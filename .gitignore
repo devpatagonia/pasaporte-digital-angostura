@@ -18,3 +18,11 @@ __pycache__/
 # Sistema
 .DS_Store
 Thumbs.db
+# Llaves y credenciales
+*.pem
+*.key
+*.p12
+*.p8
+*.jks
+*credentials*.json
+*secret*
