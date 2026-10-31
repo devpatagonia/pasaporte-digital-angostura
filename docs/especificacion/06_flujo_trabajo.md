@@ -43,11 +43,12 @@ React ni de SQLite.
   estricto, ESLint, Prettier y Jest con jest-expo. Crea la estructura de carpetas vacía y el tema
   provisional de 04_marca.md. Explica cada comando antes de ejecutarlo.»
 - **Etapa 1:** «Lee 02_datos_locales.md y 03_contenido.md. Con el especialista-datos implementa el esquema
-  SQLite, la carga de contenido_prueba.json y la sesión anónima. Luego las pantallas Bienvenida y Aviso de
-  datos (01_pantallas.md). Pruebas de CP-01 y CP-09.»
-- **Etapa 2:** «Implementa Mapa, Escanear y Estación según 01_pantallas.md. La transacción de visita la hace
+  SQLite, la carga de contenido_prueba.json y la sesión anónima. Luego, con el disenador-ui, agrega los tokens nuevos
+  y los componentes base de `src/ui/` (07_diseno_ui.md) y construye las pantallas Bienvenida y Aviso de datos
+  (01_pantallas.md). Pruebas de CP-01 y CP-09.»
+- **Etapa 2:** «Implementa Mapa, Escanear y Estación según 01_pantallas.md y 07_diseno_ui.md (disenador-ui). La transacción de visita la hace
   el especialista-datos. Cubre CP-02 a CP-05.»
-- **Etapa 3:** «Implementa el Pasaporte (HU09).»
+- **Etapa 3:** «Implementa el Pasaporte (HU09) según 07_diseno_ui.md, con el componente `Sello`.»
 - **Etapa 4:** «Implementa Colección, Ficha de especie, Desafío e insignias. CP-06 a CP-08.»
 - **Etapa 5:** «Lee 05_api.md. Crea la API FastAPI en `api/` y la infraestructura en `infra/`; el
   especialista-datos implementa la sincronización idempotente.»

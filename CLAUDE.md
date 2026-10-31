@@ -50,6 +50,7 @@ que vive en `movil/src/app/`. Detalle de carpetas internas en `docs/especificaci
 | `docs/especificacion/04_marca.md` | Tema y colores, uso del logo autorizado de Colbún |
 | `docs/especificacion/05_api.md` | Endpoints propuestos del servicio central (etapa 5) |
 | `docs/especificacion/06_flujo_trabajo.md` | Estructura interna, Git, definición de terminado, pedidos por etapa |
+| `docs/especificacion/07_diseno_ui.md` | Sistema de diseño: principios, tokens, componentes de `src/ui/`, dirección visual por pantalla, animación, lista de accesibilidad |
 
 ## Stack (Informe 2, Tabla 16)
 - **App:** React Native 0.88 + Expo SDK 58 + Expo Router; TypeScript estricto.
@@ -151,6 +152,9 @@ Las etapas 1 a 3 son el mínimo de la demostración sin conexión.
 - **Subagente `especialista-datos`** (`.claude/agents/especialista-datos.md`, modelo Opus):
   delega en él TODO lo que toque esquema SQLite, transacciones con su evento, cola de eventos,
   sincronización, endpoint de eventos, SQLAlchemy o Alembic.
+- **Subagente `disenador-ui`** (`.claude/agents/disenador-ui.md`, modelo Sonnet): delega en él los
+  componentes de `src/ui/`, el aspecto visual de cada pantalla, los tokens del tema y las animaciones.
+  No toca datos ni sincronización.
 - **Subagente `revisor`** (`.claude/agents/revisor.md`, modelo Opus): úsalo al cerrar cada etapa,
   antes del commit, para verificar contra este archivo y los CP.
 - No cambies estos modelos sin que el usuario lo pida.
