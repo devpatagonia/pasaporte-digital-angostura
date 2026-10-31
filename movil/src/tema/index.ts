@@ -1,4 +1,13 @@
 export { colores } from './colores';
 export type { NombreColor } from './colores';
 export { tipografia } from './tipografia';
-export { espaciado, radio, tactilMinimo } from './espaciado';
+export {
+  espaciado,
+  radio,
+  tactilMinimo,
+  altoBoton,
+  anchoMaximoContenido,
+  opacidad,
+} from './espaciado';
+export { elevacion } from './elevacion';
+export { duracion } from './duracion';

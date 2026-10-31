@@ -22,6 +22,9 @@ describe('tema: contraste de colores (RNF06)', () => {
     ['texto sobre acento', colores.texto, colores.acento],
     ['texto sobre agua', colores.texto, colores.agua],
     ['error sobre fondo', colores.error, colores.fondo],
+    ['primario (texto de botón secundario) sobre fondo', colores.primario, colores.fondo],
+    ['primario sobre superficie', colores.primario, colores.superficie],
+    ['error sobre superficie', colores.error, colores.superficie],
   ])('%s cumple 4,5:1', (_nombre, primero, segundo) => {
     expect(contraste(primero, segundo)).toBeGreaterThanOrEqual(4.5);
   });

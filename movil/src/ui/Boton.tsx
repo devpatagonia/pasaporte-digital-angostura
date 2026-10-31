@@ -1,0 +1,92 @@
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { altoBoton, colores, espaciado, opacidad, radio } from '@/tema';
+import { Texto } from './Texto';
+
+export type VarianteBoton = 'primario' | 'secundario' | 'texto';
+
+export type PropsBoton = {
+  titulo: string;
+  onPress: () => void;
+  variante?: VarianteBoton;
+  deshabilitado?: boolean;
+  cargando?: boolean;
+  icono?: keyof typeof Ionicons.glyphMap;
+  /** Si se omite, se usa el título. */
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  testID?: string;
+};
+
+export function Boton({
+  titulo,
+  onPress,
+  variante = 'primario',
+  deshabilitado = false,
+  cargando = false,
+  icono,
+  accessibilityLabel,
+  accessibilityHint,
+  testID,
+}: PropsBoton) {
+  const inactivo = deshabilitado || cargando;
+  const sobrePrimario = variante === 'primario';
+  const colorTexto = sobrePrimario ? colores.primarioTexto : colores.primario;
+
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? titulo}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: inactivo, busy: cargando }}
+      disabled={inactivo}
+      onPress={onPress}
+      style={({ pressed }) => [
+        estilos.base,
+        variante === 'primario' && estilos.primario,
+        variante === 'secundario' && estilos.secundario,
+        deshabilitado && { opacity: opacidad.deshabilitado },
+        pressed && !inactivo && { opacity: opacidad.presionado },
+      ]}
+    >
+      <View style={estilos.contenido}>
+        {cargando ? (
+          <ActivityIndicator color={colorTexto} />
+        ) : icono ? (
+          <Ionicons name={icono} size={24} color={colorTexto} accessible={false} />
+        ) : null}
+        <Texto
+          variante="boton"
+          tono={sobrePrimario ? 'sobrePrimario' : 'primario'}
+          centrado
+          style={estilos.texto}
+        >
+          {cargando ? `${titulo}…` : titulo}
+        </Texto>
+      </View>
+    </Pressable>
+  );
+}
+
+const estilos = StyleSheet.create({
+  base: {
+    minHeight: altoBoton,
+    borderRadius: radio.md,
+    paddingHorizontal: espaciado.lg,
+    paddingVertical: espaciado.sm,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  primario: { backgroundColor: colores.primario },
+  secundario: { backgroundColor: colores.fondo, borderColor: colores.primario },
+  texto: { flexShrink: 1 },
+  contenido: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: espaciado.sm,
+  },
+});

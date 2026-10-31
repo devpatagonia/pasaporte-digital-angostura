@@ -4,13 +4,27 @@ export const espaciado = {
   md: 16,
   lg: 24,
   xl: 32,
+  xxl: 48,
 } as const;
 
 // Tamaño mínimo de objetivos táctiles (RNF06): 44 × 44 pt.
 export const tactilMinimo = 44;
 
+// Alto mínimo de botones (≥ tactilMinimo).
+export const altoBoton = 48;
+
+// Ancho máximo legible del contenido en tablet (~60 caracteres por línea).
+export const anchoMaximoContenido = 640;
+
 export const radio = {
   sm: 8,
   md: 12,
   lg: 20,
+  completo: 999,
+} as const;
+
+// Opacidades de retroalimentación (presionado) y de estado deshabilitado.
+export const opacidad = {
+  presionado: 0.85,
+  deshabilitado: 0.5,
 } as const;
