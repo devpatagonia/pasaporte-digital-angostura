@@ -1,0 +1,107 @@
+import type { Ejecutor } from './baseDatos';
+import { cargarContenido } from './cargaContenido';
+import { estacionesDeVersion } from './consultas';
+import {
+  crearBaseDePrueba,
+  dependenciasDePrueba,
+  leerContenidoPrueba,
+  type BaseDePrueba,
+} from './pruebas/utilidades';
+
+const TABLAS_CONTENIDO = [
+  'version_recorrido',
+  'estacion',
+  'especie',
+  'estacion_especie',
+  'desafio',
+  'opcion',
+  'insignia',
+] as const;
+
+async function conteos(ejecutor: Ejecutor): Promise<Record<string, number>> {
+  const resultado: Record<string, number> = {};
+  for (const tabla of TABLAS_CONTENIDO) {
+    const fila = await ejecutor.primero<{ n: number }>(`SELECT COUNT(*) AS n FROM ${tabla}`);
+    resultado[tabla] = fila?.n ?? -1;
+  }
+  return resultado;
+}
+
+const VACIO = Object.fromEntries(TABLAS_CONTENIDO.map((t) => [t, 0]));
+
+describe('cargarContenido (HU02)', () => {
+  let base: BaseDePrueba;
+  beforeEach(async () => {
+    base = await crearBaseDePrueba();
+  });
+  afterEach(() => base.limpiar());
+
+  it('instala el contenido de prueba completo', async () => {
+    const resultado = await cargarContenido(base.db, leerContenidoPrueba(), dependenciasDePrueba());
+    expect(resultado).toEqual({ estado: 'instalada', id_version: 1, numero: 1 });
+    expect(await conteos(base.db)).toEqual({
+      version_recorrido: 1,
+      estacion: 8,
+      especie: 14,
+      estacion_especie: 14,
+      desafio: 7,
+      opcion: 21,
+      insignia: 4,
+    });
+    const estaciones = await estacionesDeVersion(base.db, 1);
+    expect(estaciones.map((e) => e.codigo)).toEqual([
+      'EST-01',
+      'EST-02',
+      'EST-03',
+      'EST-04',
+      'EST-05',
+      'EST-06',
+      'EST-07',
+      'EST-08',
+    ]);
+    expect(estaciones[7]).toMatchObject({ autoguiada: false, tiene_desafio: false });
+    expect(estaciones[0]).toMatchObject({ autoguiada: true, tiene_desafio: true });
+    expect(
+      await base.db.consultar(
+        'SELECT COUNT(*) AS correctas FROM opcion WHERE es_correcta = 1 GROUP BY id_desafio',
+      ),
+    ).toEqual(Array(7).fill({ correctas: 1 }));
+  });
+
+  it('si ya hay una version instalada no hace nada', async () => {
+    const deps = dependenciasDePrueba();
+    await cargarContenido(base.db, leerContenidoPrueba(), deps);
+    const antes = await conteos(base.db);
+    const otra = { ...leerContenidoPrueba(), version: { numero: 2, estado: 'PRUEBA' } };
+    expect(await cargarContenido(base.db, otra, deps)).toEqual({
+      estado: 'ya_instalada',
+      id_version: 1,
+      numero: 1,
+    });
+    expect(await conteos(base.db)).toEqual(antes);
+  });
+
+  it('un contenido invalido no deja nada instalado y devuelve los errores', async () => {
+    const invalido = leerContenidoPrueba() as { estaciones: { codigo: string }[] };
+    invalido.estaciones[1].codigo = 'EST-01';
+    const resultado = await cargarContenido(base.db, invalido, dependenciasDePrueba());
+    expect(resultado).toEqual({
+      estado: 'invalido',
+      errores: ['Estacion 2: codigo "EST-01" repetido'],
+    });
+    expect(await conteos(base.db)).toEqual(VACIO);
+  });
+
+  it('un fallo de SQLite a mitad de la carga revierte todo (nada a medias)', async () => {
+    base.fallo.patron = /INSERT INTO insignia /;
+    await expect(
+      cargarContenido(base.db, leerContenidoPrueba(), dependenciasDePrueba()),
+    ).rejects.toThrow(/Fallo simulado/);
+    expect(await conteos(base.db)).toEqual(VACIO);
+
+    // Al reintentar sin fallo, se instala normalmente.
+    base.fallo.patron = null;
+    const resultado = await cargarContenido(base.db, leerContenidoPrueba(), dependenciasDePrueba());
+    expect(resultado.estado).toBe('instalada');
+  });
+});

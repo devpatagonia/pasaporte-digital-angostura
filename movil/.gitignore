@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# cobertura de Jest (npm run test:cobertura)
+coverage/

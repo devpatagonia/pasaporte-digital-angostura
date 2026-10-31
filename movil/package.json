@@ -47,6 +47,7 @@
     "test": "jest",
     "test:cobertura": "jest --coverage",
     "contenido:copiar": "node scripts/copiar-contenido.mjs",
+    "migraciones:generar": "node scripts/generar-migraciones.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -62,7 +63,15 @@
     "collectCoverageFrom": [
       "src/dominio/**/*.ts",
       "!src/**/*.test.ts"
-    ]
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 60,
+        "branches": 60,
+        "functions": 60,
+        "lines": 60
+      }
+    }
   },
   "private": true
 }
