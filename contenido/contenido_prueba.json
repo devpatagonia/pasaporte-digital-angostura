@@ -1,0 +1,429 @@
+{
+  "version": {
+    "numero": 1,
+    "estado": "PRUEBA"
+  },
+  "aviso": "Contenido provisional para desarrollo. Nombres y temas de estaciones tomados de fuentes públicas (ver docs/fuentes/README.md); textos, especies, desafíos y posiciones son marcadores [PRUEBA] hasta que el equipo redacte el contenido real y el centro lo valide.",
+  "estaciones": [
+    {
+      "codigo": "EST-01",
+      "orden": 1,
+      "nombre": "Ciclo de la vida",
+      "tema": "El rol del agua en el ciclo de la vida",
+      "autoguiada": true,
+      "pos_x": 10,
+      "pos_y": 30,
+      "texto": "[PRUEBA] Texto de la estación 1 (El rol del agua en el ciclo de la vida). Pendiente de redacción del equipo y validación del centro.",
+      "fuente": "[PRUEBA] Fuente pendiente",
+      "imagen": null,
+      "especies": [
+        "ESP-01",
+        "ESP-02"
+      ],
+      "desafio": {
+        "enunciado": "[PRUEBA] Pregunta de la estación 1",
+        "retroalimentacion": "[PRUEBA] Explicación de la respuesta correcta.",
+        "opciones": [
+          {
+            "texto": "[PRUEBA] Opción A (correcta)",
+            "es_correcta": true
+          },
+          {
+            "texto": "[PRUEBA] Opción B",
+            "es_correcta": false
+          },
+          {
+            "texto": "[PRUEBA] Opción C",
+            "es_correcta": false
+          }
+        ]
+      }
+    },
+    {
+      "codigo": "EST-02",
+      "orden": 2,
+      "nombre": "Flora local",
+      "tema": "Especies botánicas nativas de la zona precordillerana del Biobío",
+      "autoguiada": true,
+      "pos_x": 37,
+      "pos_y": 30,
+      "texto": "[PRUEBA] Texto de la estación 2 (Especies botánicas nativas de la zona precordillerana del Biobío). Pendiente de redacción del equipo y validación del centro.",
+      "fuente": "[PRUEBA] Fuente pendiente",
+      "imagen": null,
+      "especies": [
+        "ESP-03",
+        "ESP-04"
+      ],
+      "desafio": {
+        "enunciado": "[PRUEBA] Pregunta de la estación 2",
+        "retroalimentacion": "[PRUEBA] Explicación de la respuesta correcta.",
+        "opciones": [
+          {
+            "texto": "[PRUEBA] Opción A (correcta)",
+            "es_correcta": true
+          },
+          {
+            "texto": "[PRUEBA] Opción B",
+            "es_correcta": false
+          },
+          {
+            "texto": "[PRUEBA] Opción C",
+            "es_correcta": false
+          }
+        ]
+      }
+    },
+    {
+      "codigo": "EST-03",
+      "orden": 3,
+      "nombre": "Fauna local",
+      "tema": "Animales silvestres y aves del entorno",
+      "autoguiada": true,
+      "pos_x": 64,
+      "pos_y": 30,
+      "texto": "[PRUEBA] Texto de la estación 3 (Animales silvestres y aves del entorno). Pendiente de redacción del equipo y validación del centro.",
+      "fuente": "[PRUEBA] Fuente pendiente",
+      "imagen": null,
+      "especies": [
+        "ESP-05",
+        "ESP-06"
+      ],
+      "desafio": {
+        "enunciado": "[PRUEBA] Pregunta de la estación 3",
+        "retroalimentacion": "[PRUEBA] Explicación de la respuesta correcta.",
+        "opciones": [
+          {
+            "texto": "[PRUEBA] Opción A (correcta)",
+            "es_correcta": true
+          },
+          {
+            "texto": "[PRUEBA] Opción B",
+            "es_correcta": false
+          },
+          {
+            "texto": "[PRUEBA] Opción C",
+            "es_correcta": false
+          }
+        ]
+      }
+    },
+    {
+      "codigo": "EST-04",
+      "orden": 4,
+      "nombre": "Proyecto hidroeléctrico",
+      "tema": "Diseño, construcción y funcionamiento de la Central Angostura",
+      "autoguiada": true,
+      "pos_x": 91,
+      "pos_y": 30,
+      "texto": "[PRUEBA] Texto de la estación 4 (Diseño, construcción y funcionamiento de la Central Angostura). Pendiente de redacción del equipo y validación del centro.",
+      "fuente": "[PRUEBA] Fuente pendiente",
+      "imagen": null,
+      "especies": [
+        "ESP-07",
+        "ESP-08"
+      ],
+      "desafio": {
+        "enunciado": "[PRUEBA] Pregunta de la estación 4",
+        "retroalimentacion": "[PRUEBA] Explicación de la respuesta correcta.",
+        "opciones": [
+          {
+            "texto": "[PRUEBA] Opción A (correcta)",
+            "es_correcta": true
+          },
+          {
+            "texto": "[PRUEBA] Opción B",
+            "es_correcta": false
+          },
+          {
+            "texto": "[PRUEBA] Opción C",
+            "es_correcta": false
+          }
+        ]
+      }
+    },
+    {
+      "codigo": "EST-05",
+      "orden": 5,
+      "nombre": "Comuna de Quilaco",
+      "tema": "Historia, identidad y tradiciones de Quilaco",
+      "autoguiada": true,
+      "pos_x": 10,
+      "pos_y": 65,
+      "texto": "[PRUEBA] Texto de la estación 5 (Historia, identidad y tradiciones de Quilaco). Pendiente de redacción del equipo y validación del centro.",
+      "fuente": "[PRUEBA] Fuente pendiente",
+      "imagen": null,
+      "especies": [
+        "ESP-09",
+        "ESP-10"
+      ],
+      "desafio": {
+        "enunciado": "[PRUEBA] Pregunta de la estación 5",
+        "retroalimentacion": "[PRUEBA] Explicación de la respuesta correcta.",
+        "opciones": [
+          {
+            "texto": "[PRUEBA] Opción A (correcta)",
+            "es_correcta": true
+          },
+          {
+            "texto": "[PRUEBA] Opción B",
+            "es_correcta": false
+          },
+          {
+            "texto": "[PRUEBA] Opción C",
+            "es_correcta": false
+          }
+        ]
+      }
+    },
+    {
+      "codigo": "EST-06",
+      "orden": 6,
+      "nombre": "Comuna de Santa Bárbara",
+      "tema": "Patrimonio histórico e identidad de Santa Bárbara",
+      "autoguiada": true,
+      "pos_x": 37,
+      "pos_y": 65,
+      "texto": "[PRUEBA] Texto de la estación 6 (Patrimonio histórico e identidad de Santa Bárbara). Pendiente de redacción del equipo y validación del centro.",
+      "fuente": "[PRUEBA] Fuente pendiente",
+      "imagen": null,
+      "especies": [
+        "ESP-11",
+        "ESP-12"
+      ],
+      "desafio": {
+        "enunciado": "[PRUEBA] Pregunta de la estación 6",
+        "retroalimentacion": "[PRUEBA] Explicación de la respuesta correcta.",
+        "opciones": [
+          {
+            "texto": "[PRUEBA] Opción A (correcta)",
+            "es_correcta": true
+          },
+          {
+            "texto": "[PRUEBA] Opción B",
+            "es_correcta": false
+          },
+          {
+            "texto": "[PRUEBA] Opción C",
+            "es_correcta": false
+          }
+        ]
+      }
+    },
+    {
+      "codigo": "EST-07",
+      "orden": 7,
+      "nombre": "Destino turístico",
+      "tema": "Atractivos y actividades del Parque Angostura",
+      "autoguiada": true,
+      "pos_x": 64,
+      "pos_y": 65,
+      "texto": "[PRUEBA] Texto de la estación 7 (Atractivos y actividades del Parque Angostura). Pendiente de redacción del equipo y validación del centro.",
+      "fuente": "[PRUEBA] Fuente pendiente",
+      "imagen": null,
+      "especies": [
+        "ESP-13",
+        "ESP-14"
+      ],
+      "desafio": {
+        "enunciado": "[PRUEBA] Pregunta de la estación 7",
+        "retroalimentacion": "[PRUEBA] Explicación de la respuesta correcta.",
+        "opciones": [
+          {
+            "texto": "[PRUEBA] Opción A (correcta)",
+            "es_correcta": true
+          },
+          {
+            "texto": "[PRUEBA] Opción B",
+            "es_correcta": false
+          },
+          {
+            "texto": "[PRUEBA] Opción C",
+            "es_correcta": false
+          }
+        ]
+      }
+    },
+    {
+      "codigo": "EST-08",
+      "orden": 8,
+      "nombre": "Tour de la Energía",
+      "tema": "Estación guiada final: conecta con los guías hacia las instalaciones",
+      "autoguiada": false,
+      "pos_x": 91,
+      "pos_y": 65,
+      "texto": "[PRUEBA] Texto de la estación 8 (Estación guiada final: conecta con los guías hacia las instalaciones). Pendiente de redacción del equipo y validación del centro.",
+      "fuente": "[PRUEBA] Fuente pendiente",
+      "imagen": null,
+      "especies": [],
+      "desafio": null
+    }
+  ],
+  "especies": [
+    {
+      "clave": "ESP-01",
+      "nombre_comun": "[PRUEBA] Especie 1",
+      "nombre_cientifico": "Genus species1",
+      "estado_conservacion": "[PRUEBA] Pendiente",
+      "descripcion": "[PRUEBA] Descripción de la especie 1.",
+      "lugar_observacion": "[PRUEBA] Pendiente",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-02",
+      "nombre_comun": "[PRUEBA] Especie 2",
+      "nombre_cientifico": "Genus species2",
+      "estado_conservacion": "[PRUEBA] Pendiente",
+      "descripcion": "[PRUEBA] Descripción de la especie 2.",
+      "lugar_observacion": "[PRUEBA] Pendiente",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-03",
+      "nombre_comun": "[PRUEBA] Especie 3",
+      "nombre_cientifico": "Genus species3",
+      "estado_conservacion": "[PRUEBA] Pendiente",
+      "descripcion": "[PRUEBA] Descripción de la especie 3.",
+      "lugar_observacion": "[PRUEBA] Pendiente",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-04",
+      "nombre_comun": "[PRUEBA] Especie 4",
+      "nombre_cientifico": "Genus species4",
+      "estado_conservacion": "[PRUEBA] Pendiente",
+      "descripcion": "[PRUEBA] Descripción de la especie 4.",
+      "lugar_observacion": "[PRUEBA] Pendiente",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-05",
+      "nombre_comun": "[PRUEBA] Especie 5",
+      "nombre_cientifico": "Genus species5",
+      "estado_conservacion": "[PRUEBA] Pendiente",
+      "descripcion": "[PRUEBA] Descripción de la especie 5.",
+      "lugar_observacion": "[PRUEBA] Pendiente",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-06",
+      "nombre_comun": "[PRUEBA] Especie 6",
+      "nombre_cientifico": "Genus species6",
+      "estado_conservacion": "[PRUEBA] Pendiente",
+      "descripcion": "[PRUEBA] Descripción de la especie 6.",
+      "lugar_observacion": "[PRUEBA] Pendiente",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-07",
+      "nombre_comun": "[PRUEBA] Especie 7",
+      "nombre_cientifico": "Genus species7",
+      "estado_conservacion": "[PRUEBA] Pendiente",
+      "descripcion": "[PRUEBA] Descripción de la especie 7.",
+      "lugar_observacion": "[PRUEBA] Pendiente",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-08",
+      "nombre_comun": "[PRUEBA] Especie 8",
+      "nombre_cientifico": "Genus species8",
+      "estado_conservacion": "[PRUEBA] Pendiente",
+      "descripcion": "[PRUEBA] Descripción de la especie 8.",
+      "lugar_observacion": "[PRUEBA] Pendiente",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-09",
+      "nombre_comun": "[PRUEBA] Especie 9",
+      "nombre_cientifico": "Genus species9",
+      "estado_conservacion": "[PRUEBA] Pendiente",
+      "descripcion": "[PRUEBA] Descripción de la especie 9.",
+      "lugar_observacion": "[PRUEBA] Pendiente",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-10",
+      "nombre_comun": "[PRUEBA] Especie 10",
+      "nombre_cientifico": "Genus species10",
+      "estado_conservacion": "[PRUEBA] Pendiente",
+      "descripcion": "[PRUEBA] Descripción de la especie 10.",
+      "lugar_observacion": "[PRUEBA] Pendiente",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-11",
+      "nombre_comun": "[PRUEBA] Especie 11",
+      "nombre_cientifico": "Genus species11",
+      "estado_conservacion": "[PRUEBA] Pendiente",
+      "descripcion": "[PRUEBA] Descripción de la especie 11.",
+      "lugar_observacion": "[PRUEBA] Pendiente",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-12",
+      "nombre_comun": "[PRUEBA] Especie 12",
+      "nombre_cientifico": "Genus species12",
+      "estado_conservacion": "[PRUEBA] Pendiente",
+      "descripcion": "[PRUEBA] Descripción de la especie 12.",
+      "lugar_observacion": "[PRUEBA] Pendiente",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-13",
+      "nombre_comun": "[PRUEBA] Especie 13",
+      "nombre_cientifico": "Genus species13",
+      "estado_conservacion": "[PRUEBA] Pendiente",
+      "descripcion": "[PRUEBA] Descripción de la especie 13.",
+      "lugar_observacion": "[PRUEBA] Pendiente",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-14",
+      "nombre_comun": "[PRUEBA] Especie 14",
+      "nombre_cientifico": "Genus species14",
+      "estado_conservacion": "[PRUEBA] Pendiente",
+      "descripcion": "[PRUEBA] Descripción de la especie 14.",
+      "lugar_observacion": "[PRUEBA] Pendiente",
+      "imagen": null,
+      "licencia_imagen": null
+    }
+  ],
+  "insignias": [
+    {
+      "nombre": "Primeros pasos",
+      "descripcion": "Visita 3 estaciones",
+      "tipo_regla": "estaciones_visitadas",
+      "umbral": 3
+    },
+    {
+      "nombre": "Naturalista",
+      "descripcion": "Descubre 6 especies",
+      "tipo_regla": "especies_descubiertas",
+      "umbral": 6
+    },
+    {
+      "nombre": "Mente curiosa",
+      "descripcion": "Responde 4 desafíos",
+      "tipo_regla": "desafios_respondidos",
+      "umbral": 4
+    },
+    {
+      "nombre": "Pasaporte completo",
+      "descripcion": "Visita las 8 estaciones",
+      "tipo_regla": "recorrido_completo",
+      "umbral": 8
+    }
+  ]
+}

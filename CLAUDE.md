@@ -1,0 +1,168 @@
+# Pasaporte Digital Visitante Angostura
+
+Proyecto de Título TIHI84 · Ingeniería en Informática · INACAP Los Ángeles · 2026
+Equipo: Juan Jara, Daniel Beltran, Gerald Salazar. Académico guía: Jonathan Garrido.
+Fuente de verdad: Informe 1 v2 (formulación) e Informe 2 v4 (diseño), en `docs/informes/`. Si algo de este archivo
+contradice los informes, avisa antes de decidir.
+
+## Qué es
+App móvil multiplataforma (Android e iPad) que acompaña al visitante del Centro de Visitantes
+Angostura (Colbún S.A., Santa Bárbara y Quilaco, Biobío). En cada estación el visitante escanea
+un QR (o ingresa el código), ve el contenido, descubre especies, responde un desafío y avanza en
+su pasaporte (sellos, porcentaje, insignias). Funciona **sin conexión** (local-first). Los datos
+de la visita son **anónimos** y se sincronizan con un servicio central solo si el visitante acepta.
+
+## Reglas de trabajo para Claude Code
+- Responde y comenta en **español**. Identificadores de código en español, sin tildes
+  (`estacion`, `sesionVisita`), igual que el modelo de datos.
+- Entorno: **Windows 11, PowerShell**, VS Code. Da los comandos para PowerShell.
+- Antes de empezar una etapa, lee su archivo en `docs/especificacion/`.
+- Prioridad: que la **demostración sin conexión** funcione en Expo Go (Android e iPad).
+  Plazo: semana 12 de 16; versión candidata el 19/11/2026.
+- Solo módulos compatibles con **Expo Go** (nada que requiera código nativo propio).
+- Fija versiones: no actualices el SDK ni dependencias mayores sin preguntar.
+- Antes de dar algo por terminado: `npx tsc --noEmit`, lint y pruebas en verde, y verifica el
+  caso de prueba (CP-xx) correspondiente.
+- Commits pequeños en español, con prefijo de la historia: `HU04: lector QR con ingreso manual`.
+- No inventes contenido real del centro. Todo texto provisional va marcado `[PRUEBA]`.
+- Nunca guardes datos personales (nombre, RUT, correo, ubicación precisa, fotos) (RNF09).
+
+## Estructura del repositorio (monorepo)
+```
+proyecto_titulo/
+├── CLAUDE.md
+├── .claude/        # settings.json (modelo) y subagentes
+├── movil/          # App Expo + React Native + TypeScript (se crea en la etapa 0)
+├── api/            # FastAPI + SQLAlchemy + Alembic (etapa 5)
+├── infra/          # docker-compose.yml, Caddyfile (etapa 5)
+├── contenido/      # contenido_prueba.json + imagenes/
+└── docs/           # informes/, especificacion/, fuentes/, modelo de datos (DBML)
+```
+La app móvil va en `movil/` (no en `app/`) para no confundirla con la carpeta de rutas de Expo Router,
+que vive en `movil/src/app/`. Detalle de carpetas internas en `docs/especificacion/06_flujo_trabajo.md`.
+
+## Especificación detallada (LEER antes de cada etapa)
+| Archivo | Qué define |
+|---|---|
+| `docs/especificacion/01_pantallas.md` | Rutas Expo Router, flujo del visitante, contenido y estados de cada pantalla, reglas de interfaz |
+| `docs/especificacion/02_datos_locales.md` | Esquema SQLite exacto, transacciones obligatorias, carga de eventos, pruebas requeridas |
+| `docs/especificacion/03_contenido.md` | Formato del JSON de contenido, validaciones, alcance de la demo, insignias |
+| `docs/especificacion/04_marca.md` | Tema y colores, uso del logo autorizado de Colbún |
+| `docs/especificacion/05_api.md` | Endpoints propuestos del servicio central (etapa 5) |
+| `docs/especificacion/06_flujo_trabajo.md` | Estructura interna, Git, definición de terminado, pedidos por etapa |
+
+## Stack (Informe 2, Tabla 16)
+- **App:** React Native 0.88 + Expo SDK 58 + Expo Router; TypeScript estricto.
+  Bibliotecas: expo-camera (QR), expo-sqlite (persistencia), react-native-svg (mapa),
+  expo-crypto (UUID v4).
+- **Pruebas app:** Jest con jest-expo y React Native Testing Library. Cobertura ≥ 60 % en dominio.
+- **Servidor:** Python 3.13, FastAPI + Pydantic + Uvicorn, SQLAlchemy 2, psycopg 3, Alembic,
+  PostgreSQL 18, SQLAdmin (panel), argon2-cffi, Caddy (TLS), Docker Compose. Pruebas: pytest, Locust.
+- **Calidad:** ESLint, Prettier, Ruff, mypy; GitHub Actions; npm audit y pip-audit.
+
+## Reglas de negocio (Informe 1, sección 3.2)
+- RN01 La sesión queda asociada a una versión publicada del recorrido hasta su cierre.
+- RN02 Una estación queda visitada al leer su QR o ingresar un código válido de la versión vigente.
+- RN03 Estación completada = contenido mostrado y, si tiene desafío, respondido con retroalimentación.
+  Acertar NO es requisito para avanzar.
+- RN04 El código de estación identifica un lugar; no es credencial ni prueba de presencia.
+- RN05 Solo el **primer intento** de cada desafío cuenta para indicadores; reintentos son práctica.
+- RN06 Las especies de una estación se agregan a la colección al visitarla (una sola vez).
+- RN07 Insignias por reglas configurables; digitales, sin valor, sin rankings.
+  Tipos: `estaciones_visitadas`, `recorrido_completo`, `especies_descubiertas`, `desafios_respondidos` + `umbral`.
+- RN08 Uso voluntario; la visita presencial y el guía se mantienen.
+- RN09 El envío al servidor requiere aceptación informada; sin ella la app funciona igual.
+- RN10 Solo personas autorizadas publican contenido; todo queda auditado.
+- RN11 Un dispositivo compartido = una sesión, no un número de personas.
+
+## Requisitos no funcionales clave
+- RNF01 HU01–HU11 operan en modo avión; tras cierre forzado se recupera el 100 % del avance.
+- RNF02 Estación abierta ≤ 2 s (p95) después de leer el código.
+- RNF04 Cero duplicados al reenviar eventos (UUID + `ON CONFLICT DO NOTHING`).
+- RNF06 Contraste ≥ 4,5:1, texto ampliable al 200 %, táctiles ≥ 44×44 pt, etiquetas de accesibilidad;
+  estado nunca solo por color (texto o ícono).
+- RNF07 Android 7+ e iOS/iPadOS 16.4+.
+- RNF12 Paquete de contenido ≤ 80 MB; imágenes ≤ 300 KB.
+
+## Estaciones
+Ocho estaciones; las siete primeras autoguiadas; la octava es guiada (cierre del circuito) y
+**no tiene desafío**. Recorrido orientativo de 20 min. Los nombres son de trabajo y deben
+validarse con el centro (Informe 2, Anexo D):
+EST-01 Ciclo de la vida · EST-02 Flora local · EST-03 Fauna local · EST-04 Proyecto hidroeléctrico ·
+EST-05 Comuna de Quilaco · EST-06 Comuna de Santa Bárbara · EST-07 Destino turístico ·
+EST-08 Tour de la Energía (guiada).
+Contenido provisional: `contenido/contenido_prueba.json` (7 desafíos, 14 especies, 4 insignias).
+
+## Identidad visual
+Logo y colores de Colbún autorizados (`docs/fuentes/marca/`). Paleta oficial y reglas de contraste en
+`docs/especificacion/04_marca.md`: nunca texto blanco sobre verde, naranja, celeste, lima o amarillo.
+No descargues logos ni inventes colores. Todo color sale de `movil/src/tema/`.
+
+**Formato del QR:** URL `https://pasaporte.<dominio>/e/EST-03`. El lector de la app extrae el
+código de la URL **sin abrirla** (funciona sin conexión). El ingreso manual acepta `EST-03` o `3`.
+
+## Arquitectura de la app (Informe 2, Tabla 25)
+Capas: interfaz (pantallas) → dominio (lógica pura, testeable) → persistencia (SQLite).
+- Interfaz: inicio y aviso de datos, mapa, lector, estación, desafío, colección, pasaporte, ajustes.
+- Lector de códigos (`ILectorCodigo`): expo-camera + ingreso manual.
+- Servicio de recorrido (`IRecorrido`): estaciones, validación de códigos (RN02), contenido de la versión.
+- Motor de progreso e insignias (`IProgreso`): sellos, %, primer intento, insignias (RN03, RN05–RN07).
+- Gestor de consentimiento (`IConsentimiento`): aviso, decisión, revocación (RN09).
+- Cliente de sincronización (`ISincronizacion`): lotes de hasta 200 eventos, reintentos con espera
+  creciente, confirmación por UUID.
+- Repositorio local (`IPersistenciaLocal`): tablas SQLite y transacciones.
+
+**Regla de oro de persistencia:** cada acción del visitante (visita, respuesta, insignia) se guarda
+**junto con su evento de sincronización en la misma transacción SQLite**. Tipos de evento:
+`visita_estacion`, `respuesta_desafio`, `insignia_obtenida`, `cierre_sesion`. Cada evento tiene
+UUID v4 generado en el dispositivo y hora del dispositivo.
+
+Modelo de datos central: `docs/Modelo_datos_Pasaporte_Digital.dbml`. El esquema local replica
+las tablas de contenido y de visita que la app necesita, más la cola de eventos con estado
+(`pendiente`, `confirmado`, `rechazado`).
+
+## Orden de construcción
+| Etapa | Historias | Resultado | Casos de prueba |
+|---|---|---|---|
+| 0 | — | Proyecto Expo en `movil/`, estructura, tema, lint y Jest; abre en Expo Go | — |
+| 1 | HU01, HU02, HU11 | Sesión anónima, contenido local cargado en SQLite, avance persistente | CP-01, CP-09 |
+| 2 | HU03, HU04, HU05 | Mapa, lector QR + ingreso manual, pantalla de estación | CP-02 a CP-05 |
+| 3 | HU09 | Pasaporte: sellos y porcentaje | — |
+| 4 | HU06, HU07, HU08, HU10 | Colección, fichas de especies, desafíos, insignias | CP-06 a CP-08 |
+| 5 | HU12, HU13 | Consentimiento + API FastAPI + sincronización idempotente | CP-10 en adelante |
+| 6 | HU15–HU18, HU14, HU19, HU20 | Panel SQLAdmin, borrado, accesibilidad, reinicio con PIN | según plan |
+
+Las etapas 1 a 3 son el mínimo de la demostración sin conexión.
+
+## Casos de prueba de referencia (Informe 2, Tabla 39)
+- CP-01 Modo avión → «Comenzar recorrido» → sesión sin datos personales; 8 estaciones disponibles.
+- CP-02 QR válido de la estación 1 → abre en ≤ 2 s; sello registrado.
+- CP-03 Código inexistente → mensaje de error; sin visita registrada.
+- CP-04 Cámara denegada → ingreso manual de la estación 2 → habilitada igual que con QR.
+- CP-05 Dos estaciones visitadas → mapa muestra 2 visitadas y 6 pendientes, distinguibles por texto o ícono.
+- CP-06 Estación con dos especies → agregadas una sola vez a la colección; ficha completa.
+- CP-07 Responder mal y luego bien → retroalimentación en ambos; solo el primer intento cuenta.
+- CP-08 Regla «tres estaciones visitadas», modo avión → insignia otorgada una vez con notificación.
+- CP-09 Avance en cuatro estaciones → cierre forzado → 100 % recuperado.
+
+## Modelos y delegación (configurado en `.claude/`)
+- **Sesión principal:** Sonnet (`.claude/settings.json` → `"model": "sonnet"`). Hace pantallas,
+  componentes, navegación, estilos, contenido de prueba y tareas generales.
+- **Subagente `especialista-datos`** (`.claude/agents/especialista-datos.md`, modelo Opus):
+  delega en él TODO lo que toque esquema SQLite, transacciones con su evento, cola de eventos,
+  sincronización, endpoint de eventos, SQLAlchemy o Alembic.
+- **Subagente `revisor`** (`.claude/agents/revisor.md`, modelo Opus): úsalo al cerrar cada etapa,
+  antes del commit, para verificar contra este archivo y los CP.
+- No cambies estos modelos sin que el usuario lo pida.
+
+## Documentación de referencia (leer solo cuando se necesite)
+No cargues estos archivos completos al iniciar; busca en ellos la sección que necesites.
+- `docs/informes/Informe1_v2.md`: contexto, reglas RN01–RN11 (3.2), historias HU01–HU20 (3.3),
+  requisitos RNF01–RNF12 (3.4), criterios de aceptación completos (Anexo A), trazabilidad (Anexo B).
+- `docs/informes/Informe2_v4.md`: stack (Tabla 16), BPMN P1–P3, casos de uso y especificaciones
+  (Tablas 18–24: CU-04, CU-07, CU-10, CU-12…), componentes (Tabla 25), modelo y diccionario de datos
+  (Tabla 26, Anexo A), comunicaciones y formato QR (3.4), KPI, plan y casos de prueba (Tabla 39).
+- `docs/Modelo_datos_Pasaporte_Digital.dbml`: modelo lógico de la base central.
+- `docs/fuentes/`: material de Colbún y del centro, con su origen y licencia (ver README).
+- `docs/guias/`: guías de la asignatura, si se agregan.
+Las imágenes que usa la app van en `contenido/imagenes/`, optimizadas a ≤ 300 KB (RNF12).

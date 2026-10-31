@@ -1,0 +1,243 @@
+// =====================================================================
+// Figura 6. Modelo lógico de datos de la base de datos central
+// Pasaporte Digital Visitante Angostura - PostgreSQL 18
+// Coherente con la Tabla 26 y el Anexo A (diccionario de datos) del informe.
+// Pegar en https://dbdiagram.io
+// =====================================================================
+
+Project pasaporte_digital_angostura {
+  database_type: 'PostgreSQL'
+  Note: 'Modelo lógico de la base de datos central. Grupos: contenido versionado, datos de la visita (anónimos) y administración.'
+}
+
+// ---------------------------------------------------------------------
+// CONTENIDO VERSIONADO (se administra en el panel y se distribuye a la app)
+// ---------------------------------------------------------------------
+Table version_recorrido {
+  id_version integer [pk, increment, note: 'Identificador de la versión']
+  numero integer [unique, not null, note: 'Número correlativo visible']
+  estado varchar(10) [not null, note: 'CHECK: borrador, publicada o retirada']
+  huella_sha256 char(64) [note: 'Huella del paquete; se calcula al publicar']
+  id_creador integer [not null, note: 'Usuario que creó el borrador']
+  id_publicador integer [note: 'Nulo en borrador. CHECK (id_publicador <> id_creador)']
+  publicada_en timestamptz
+  Note: '''
+  Separación de funciones: CHECK (id_publicador <> id_creador).
+  Solo una versión publicada a la vez: índice único parcial sobre estado WHERE estado = 'publicada'.
+  '''
+}
+
+Table estacion {
+  id_estacion integer [pk, increment]
+  id_version integer [not null]
+  codigo varchar(12) [not null, note: 'Código del QR y del ingreso manual (RN02)']
+  nombre varchar(80) [not null]
+  tema varchar(80) [not null]
+  orden smallint [not null, note: 'Posición en el recorrido (1 a 8)']
+  pos_x "numeric(5,2)" [not null, note: '% del ancho del mapa']
+  pos_y "numeric(5,2)" [not null, note: '% del alto del mapa']
+  texto text [not null]
+  fuente varchar(300) [not null]
+  indexes {
+    (id_version, codigo) [unique]
+    (id_version, orden) [unique]
+  }
+}
+
+Table especie {
+  id_especie integer [pk, increment]
+  id_version integer [not null]
+  nombre_comun varchar(80) [not null]
+  nombre_cientifico varchar(120) [not null]
+  estado_conservacion varchar(40)
+  descripcion text [not null]
+  lugar_observacion varchar(200)
+  imagen_ruta varchar(200) [note: 'Imagen optimizada (<= 300 KB)']
+  licencia_imagen varchar(200)
+}
+
+Table estacion_especie {
+  id_estacion integer [not null]
+  id_especie integer [not null]
+  indexes {
+    (id_estacion, id_especie) [pk]
+  }
+  Note: 'Tabla asociativa: resuelve la relación N:M entre estación y especie'
+}
+
+Table desafio {
+  id_desafio integer [pk, increment]
+  id_estacion integer [not null]
+  enunciado varchar(300) [not null]
+  retroalimentacion text [not null]
+}
+
+Table opcion {
+  id_opcion integer [pk, increment]
+  id_desafio integer [not null]
+  texto varchar(200) [not null]
+  es_correcta boolean [not null, note: 'Una sola correcta por desafío (validado al publicar)']
+}
+
+Table insignia {
+  id_insignia integer [pk, increment]
+  id_version integer [not null]
+  nombre varchar(80) [not null]
+  descripcion varchar(200) [not null]
+  tipo_regla varchar(30) [not null, note: 'CHECK: estaciones_visitadas, recorrido_completo, especies_descubiertas o desafios_respondidos (RN07)']
+  umbral smallint [not null, note: 'CHECK (umbral > 0)']
+}
+
+// ---------------------------------------------------------------------
+// DATOS DE LA VISITA (anónimos, generados en el dispositivo)
+// ---------------------------------------------------------------------
+Table sesion_visita {
+  uuid_sesion uuid [pk, note: 'UUID v4 generado en el dispositivo; sin datos personales']
+  id_version integer [not null, note: 'Versión usada por la sesión (RN01)']
+  token_hash char(64) [unique, not null, note: 'SHA-256 de la credencial; el token no se almacena']
+  plataforma varchar(10) [not null, note: 'CHECK: android o ios']
+  version_aviso varchar(10) [not null, note: 'Versión del aviso de datos aceptado (RN09)']
+  creada_en timestamptz [not null]
+}
+
+Table evento_sincronizacion {
+  uuid_evento uuid [pk, note: 'Generado en el dispositivo; base de la idempotencia (ON CONFLICT DO NOTHING)']
+  uuid_sesion uuid [not null]
+  tipo varchar(30) [not null, note: 'CHECK: visita_estacion, respuesta_desafio, insignia_obtenida o cierre_sesion']
+  carga jsonb [not null]
+  ocurrido_en timestamptz [not null, note: 'Hora del dispositivo']
+  recibido_en timestamptz [not null, default: `now()`]
+  estado varchar(10) [not null, note: 'CHECK: aceptado o rechazado']
+  motivo_rechazo varchar(200)
+}
+
+Table visita_estacion {
+  uuid_evento uuid [pk, note: 'Evento que la originó']
+  uuid_sesion uuid [not null]
+  id_estacion integer [not null]
+  metodo varchar(6) [not null, note: 'CHECK: qr o manual']
+  indexes {
+    (uuid_sesion, id_estacion) [unique, name: 'uq_visita_sesion_estacion']
+  }
+}
+
+Table respuesta_desafio {
+  uuid_evento uuid [pk, note: 'Evento que la originó']
+  uuid_sesion uuid [not null]
+  id_desafio integer [not null]
+  id_opcion integer [not null]
+  es_correcta boolean [not null, note: 'Recalculado por el servidor']
+  es_primer_intento boolean [not null]
+  Note: 'RN05: índice único parcial (uuid_sesion, id_desafio) WHERE es_primer_intento = true'
+}
+
+Table insignia_obtenida {
+  uuid_evento uuid [pk, note: 'Evento que la originó']
+  uuid_sesion uuid [not null]
+  id_insignia integer [not null]
+  indexes {
+    (uuid_sesion, id_insignia) [unique, name: 'uq_insignia_sesion']
+  }
+}
+
+// ---------------------------------------------------------------------
+// ADMINISTRACIÓN
+// ---------------------------------------------------------------------
+Table usuario_admin {
+  id_usuario integer [pk, increment]
+  correo varchar(120) [unique, not null, note: 'Correo institucional']
+  hash_contrasena varchar(200) [not null, note: 'Argon2id; la contraseña no se almacena']
+  activo boolean [not null]
+  intentos_fallidos smallint
+  bloqueado_hasta timestamptz [note: 'Bloqueo tras cinco intentos fallidos']
+}
+
+Table usuario_rol {
+  id_usuario integer [not null]
+  rol varchar(15) [not null, note: 'CHECK: administrador, editor, publicador o encargado']
+  asignado_por integer [not null, note: 'Administrador que asignó el rol']
+  asignado_en timestamptz [not null]
+  indexes {
+    (id_usuario, rol) [pk]
+  }
+  Note: 'Resuelve la relación N:M entre cuentas y roles; una cuenta puede tener varios roles'
+}
+
+Table registro_auditoria {
+  id_registro bigint [pk, increment]
+  id_usuario integer
+  accion varchar [not null, note: 'crear, editar, publicar, exportar, acceder']
+  entidad varchar [not null]
+  id_entidad varchar [not null]
+  ocurrido_en timestamptz [not null, note: 'Conservación de 90 días (RN10)']
+}
+
+Table configuracion_centro {
+  id_config integer [pk, increment, note: 'Un registro por centro']
+  pin_reinicio_hash char(64) [not null, note: 'SHA-256 del PIN con sal; el PIN no se almacena (CU-12)']
+  pin_sal char(32) [not null, note: 'Se renueva en cada cambio de PIN']
+  actualizado_por integer [not null]
+  actualizado_en timestamptz [not null]
+}
+
+// ---------------------------------------------------------------------
+// RELACIONES  ( > muchos a uno · - uno a uno )
+// ---------------------------------------------------------------------
+// Contenido
+Ref: estacion.id_version > version_recorrido.id_version
+Ref: especie.id_version > version_recorrido.id_version
+Ref: insignia.id_version > version_recorrido.id_version
+Ref: estacion_especie.id_estacion > estacion.id_estacion
+Ref: estacion_especie.id_especie > especie.id_especie
+Ref: desafio.id_estacion > estacion.id_estacion
+Ref: opcion.id_desafio > desafio.id_desafio
+Ref: version_recorrido.id_creador > usuario_admin.id_usuario
+Ref: version_recorrido.id_publicador > usuario_admin.id_usuario
+
+// Visita (el borrado de una sesión elimina en cascada sus eventos y registros: HU14)
+Ref: sesion_visita.id_version > version_recorrido.id_version
+Ref: evento_sincronizacion.uuid_sesion > sesion_visita.uuid_sesion [delete: cascade]
+Ref: visita_estacion.uuid_evento - evento_sincronizacion.uuid_evento [delete: cascade]
+Ref: respuesta_desafio.uuid_evento - evento_sincronizacion.uuid_evento [delete: cascade]
+Ref: insignia_obtenida.uuid_evento - evento_sincronizacion.uuid_evento [delete: cascade]
+Ref: visita_estacion.uuid_sesion > sesion_visita.uuid_sesion [delete: cascade]
+Ref: respuesta_desafio.uuid_sesion > sesion_visita.uuid_sesion [delete: cascade]
+Ref: insignia_obtenida.uuid_sesion > sesion_visita.uuid_sesion [delete: cascade]
+Ref: visita_estacion.id_estacion > estacion.id_estacion
+Ref: respuesta_desafio.id_desafio > desafio.id_desafio
+Ref: respuesta_desafio.id_opcion > opcion.id_opcion
+Ref: insignia_obtenida.id_insignia > insignia.id_insignia
+
+// Administración
+Ref: usuario_rol.id_usuario > usuario_admin.id_usuario
+Ref: usuario_rol.asignado_por > usuario_admin.id_usuario
+Ref: registro_auditoria.id_usuario > usuario_admin.id_usuario
+Ref: configuracion_centro.actualizado_por > usuario_admin.id_usuario
+
+// ---------------------------------------------------------------------
+// GRUPOS (colores en dbdiagram.io)
+// ---------------------------------------------------------------------
+TableGroup contenido_versionado [color: #1F3A5F] {
+  version_recorrido
+  estacion
+  especie
+  estacion_especie
+  desafio
+  opcion
+  insignia
+}
+
+TableGroup datos_visita [color: #2E7D5B] {
+  sesion_visita
+  evento_sincronizacion
+  visita_estacion
+  respuesta_desafio
+  insignia_obtenida
+}
+
+TableGroup administracion [color: #8A5A00] {
+  usuario_admin
+  usuario_rol
+  registro_auditoria
+  configuracion_centro
+}

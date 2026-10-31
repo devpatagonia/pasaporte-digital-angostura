@@ -1,0 +1,59 @@
+# 04 · Identidad visual
+
+Uso autorizado de logo y colores de Colbún: ver `docs/fuentes/marca/autorizacion.md`
+(autorización verbal, 17/09/2026). Paleta tomada del Manual de Normas Gráficas de Colbún (secciones 1.9 y 1.10).
+Logo: `docs/fuentes/marca/COLBUN_logo.png` (PNG con transparencia, 1552 × 448 px). En la etapa 0 se copia a
+`movil/assets/marca/logo.png`. No descargar otros logos ni inventar colores.
+
+## Paleta oficial y contraste medido (WCAG, mínimo 4,5:1 para texto)
+
+| Color | HEX | Con texto blanco | Con texto oscuro #1A1A1A | Uso permitido |
+|---|---|---|---|---|
+| Azul (principal) | `#3C6CB1` | 5,29 ✔ | 3,29 | Botones principales y encabezados con texto blanco |
+| Gris (principal) | `#505259` | 7,80 ✔ | 2,23 | Texto secundario sobre fondo blanco |
+| Verde (principal) | `#8CB740` | 2,34 ✘ | 7,43 ✔ | Fondos o insignias **con texto oscuro**; íconos |
+| Naranja (principal) | `#E09B2D` | 2,36 ✘ | 7,37 ✔ | Acentos, sellos, insignias **con texto oscuro** |
+| Celeste (secundario) | `#48ABDA` | 2,59 ✘ | 6,72 ✔ | Agua en el mapa, fondos con texto oscuro |
+| Verde complementario | `#479E50` | 3,35 ✘ | 5,20 ✔ | Ícono de estación completada (gráfico, ≥ 3:1) |
+| Verde lima | `#C4CF30` | 1,71 ✘ | 10,21 ✔ | Solo decorativo |
+| Amarillo | `#F2CB27` | 1,57 ✘ | 11,06 ✔ | Solo decorativo o fondo con texto oscuro |
+
+Regla: **nunca texto blanco sobre verde, naranja, celeste, lima o amarillo.** El estado nunca se indica solo con
+color: siempre ícono + texto (RNF06).
+
+## Tema (un solo lugar: `movil/src/tema/colores.ts`)
+
+```ts
+export const colores = {
+  // Marca Colbún
+  azul:        '#3C6CB1',
+  verde:       '#8CB740',
+  naranja:     '#E09B2D',
+  gris:        '#505259',
+  celeste:     '#48ABDA',
+  verdeComp:   '#479E50',
+  verdeLima:   '#C4CF30',
+  amarillo:    '#F2CB27',
+
+  // Roles de interfaz (las pantallas usan SOLO estos)
+  primario:      '#3C6CB1',  // azul
+  primarioTexto: '#FFFFFF',
+  fondo:         '#FFFFFF',
+  superficie:    '#F3F6F8',
+  texto:         '#1A1A1A',
+  textoSuave:    '#505259',  // gris
+  borde:         '#C9D1D8',
+  acento:        '#E09B2D',  // naranja, con texto oscuro
+  agua:          '#48ABDA',  // celeste, mapa
+  completada:    '#479E50',  // ícono ★ + texto «Completada»
+  visitada:      '#3C6CB1',  // ícono ✓ + texto «Visitada»
+  pendiente:     '#505259',  // ícono ○ + texto «Pendiente»
+  error:         '#B3261E',  // no es de marca; necesario para errores legibles
+} as const;
+```
+
+## Reglas
+- El logo aparece en Bienvenida y en Acerca de; no en cada pantalla. Sobre fondo blanco, con margen libre.
+- Tipografía del sistema (sin fuentes externas) para no aumentar el paquete.
+- Íconos: `@expo/vector-icons` (incluido en Expo).
+- Nombre visible de la app: «Pasaporte Digital Angostura».

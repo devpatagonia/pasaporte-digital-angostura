@@ -1,0 +1,113 @@
+# 01 · Pantallas y navegación
+
+Fuente: Informe 1 (HU01–HU20, Anexo A) e Informe 2 (Tabla 25, CU-01 a CU-12).
+Navegación con **Expo Router**. Rutas dentro de `movil/src/app/`.
+
+## Mapa de rutas
+
+```
+src/app/
+├── _layout.tsx            Stack raíz. Abre SQLite, carga el contenido si falta y aplica el tema.
+├── index.tsx              Redirige: sin sesión activa → /bienvenida; con sesión → /(tabs)/mapa
+├── bienvenida.tsx         HU01 · CU-01
+├── aviso-datos.tsx        HU12 · CU-02 (también se abre desde Ajustes)
+├── (tabs)/
+│   ├── _layout.tsx        Barra inferior con 5 pestañas, ícono + texto
+│   ├── mapa.tsx           HU03 · CU-03
+│   ├── escanear.tsx       HU04 · CU-04 / CU-05
+│   ├── coleccion.tsx      HU06 · CU-08
+│   ├── pasaporte.tsx      HU09, HU10 · CU-09
+│   └── ajustes.tsx        HU12, HU14, HU19, HU20
+├── estacion/[codigo].tsx  HU05 · CU-06
+├── desafio/[id].tsx       HU08 · CU-07
+└── especie/[id].tsx       HU07
+```
+
+## Flujo del visitante
+
+1. **Bienvenida** → «Comenzar recorrido» crea la sesión anónima (UUID) asociada a la versión instalada (RN01).
+2. **Aviso de datos** (siempre al iniciar, CU-01 «include» CU-02) → «Acepto enviar datos anónimos» o
+   «Prefiero no enviar». Ambas opciones dejan usar la app igual (RN09). Se guarda la versión del aviso (`v1`).
+3. **Mapa** (pestaña inicial).
+4. **Escanear** → QR o código manual → **Estación** (en ≤ 2 s, RNF02).
+5. Estación con desafío → botón «Responder desafío» → **Desafío** → retroalimentación → vuelve a la estación
+   marcada como completada (RN03). La estación 8 no tiene desafío.
+6. **Pasaporte** y **Colección** se consultan en cualquier momento.
+
+## Pantallas
+
+### Bienvenida (HU01)
+- Título de la app, logo autorizado (ver `04_marca.md`), 2–3 líneas: qué es, que es voluntaria (RN08),
+  que funciona sin internet y que no pide datos personales.
+- Botón principal «Comenzar recorrido».
+- Si ya hay sesión activa no se muestra (redirige al mapa).
+- CP-01: en modo avión crea la sesión y deja disponibles las 8 estaciones.
+
+### Aviso de datos (HU12, CU-02)
+- Texto breve: qué se envía (visitas, respuestas, insignias, plataforma, versión), qué NO
+  (nombre, RUT, correo, ubicación, fotos — RNF09), para qué (mejorar el centro), que es opcional y revocable.
+- Dos botones de igual peso visual: «Acepto enviar datos anónimos» / «Prefiero no enviar».
+- Desde Ajustes se puede cambiar la decisión en cualquier momento.
+
+### Mapa (HU03, CU-03)
+- Plano **esquemático en SVG** (react-native-svg) con las 8 estaciones en el orden del recorrido,
+  ubicadas con `pos_x` y `pos_y` (porcentajes) del contenido.
+- Cada estación: número + nombre corto + estado **con ícono y texto**, no solo color (RNF06, HU09):
+  visitada «✓ Visitada», completada «★ Completada», pendiente «○ Pendiente».
+- Encabezado: «3 de 8 estaciones visitadas».
+- Tocar una estación visitada abre su contenido; tocar una pendiente muestra «Escanea el código de esta
+  estación para abrirla» y un botón a Escanear.
+- Debajo del plano, la misma información como **lista accesible** (para lector de pantalla).
+- CP-05: con 2 visitadas muestra 2 visitadas y 6 pendientes distinguibles por texto o ícono.
+
+### Escanear (HU04, CU-04, CU-05)
+- Vista de cámara (expo-camera, solo QR). Pide permiso la primera vez con explicación previa.
+- Siempre visible: campo «Ingresar código manualmente» (acepta `EST-03`, `est-03` o `3`) + botón «Abrir».
+- Permiso denegado: mostrar solo el ingreso manual con un texto que lo explique (CP-04).
+- Código válido de la versión de la sesión → registra visita + evento (misma transacción) → abre la estación.
+- Código inválido → «Ese código no corresponde a una estación del recorrido» sin registrar nada (CP-03).
+- Estación ya visitada → abre el contenido sin nuevo sello (5a de CU-04).
+- Extrae el código de la URL `https://pasaporte.<dominio>/e/EST-03` sin abrirla.
+
+### Estación (HU05, CU-06)
+- Número y nombre, tema, imagen (si hay), texto, fuente al pie («Fuente: …»).
+- Especies de la estación (tarjetas) → se agregan a la colección al visitar (RN06); tocar abre la ficha.
+- Si tiene desafío: botón «Responder desafío» o, si ya se respondió, «Desafío respondido · Ver de nuevo».
+- Estado de la estación arriba (Visitada / Completada).
+- Tras visitar, si se cumple una insignia, aviso breve en pantalla (HU10).
+
+### Desafío (HU08, CU-07)
+- Enunciado + 3–4 opciones como botones grandes (≥ 44×44 pt).
+- Al elegir: «¡Correcto!» o «No era esa», siempre con la explicación (`retroalimentacion`) y la opción correcta.
+- Nunca bloquea el avance (RN03). Botón «Intentar de nuevo» (práctica, RN05) y «Volver a la estación».
+- Solo el primer intento se marca `es_primer_intento` (CP-07).
+
+### Colección (HU06, CU-08)
+- Grilla/lista de especies descubiertas (nombre común, nombre científico, miniatura) y contador
+  «4 de 14 especies descubiertas». Las no descubiertas se muestran como «Por descubrir» sin detalle.
+- Tocar abre la ficha.
+
+### Ficha de especie (HU07)
+- Imagen con su licencia, nombre común y científico, estado de conservación, descripción,
+  dónde observarla, estación donde se descubrió.
+
+### Pasaporte (HU09, HU10, CU-09)
+- Porcentaje de avance grande (visitadas / estaciones habilitadas) con texto, no solo barra.
+- 8 sellos: visitado = sello con ícono y nombre; pendiente = contorno con «Pendiente».
+- Insignias: obtenidas (con fecha) y por obtener (con su condición: «Visita 3 estaciones»). Sin rankings (RN07).
+
+### Ajustes
+- Decisión de envío de datos (ver/cambiar) — HU12.
+- Estado de sincronización (etapa 5): «X registros pendientes de envío» y botón «Enviar ahora».
+- «Borrar mis datos de este teléfono» con confirmación — HU14 (etapa 6).
+- «Reiniciar dispositivo (personal del centro)» con PIN — HU20 / CU-12 (etapa 6, opcional C).
+- Acerca de: versión de la app, versión del contenido, créditos y fuentes.
+
+## Reglas de interfaz (todas las pantallas)
+- Español de Chile, tuteo, frases cortas. Sin jerga técnica para el visitante.
+- No desactivar el escalado de fuente del sistema (`allowFontScaling` por defecto); las pantallas deben
+  funcionar con texto al 200 % (RNF06) usando `ScrollView` y sin alturas fijas en textos.
+- `accessibilityLabel` y `accessibilityRole` en todos los controles de los flujos críticos (TalkBack/VoiceOver).
+- Contraste mínimo 4,5:1 con los colores del tema.
+- Sin animaciones obligatorias; nada que invite a caminar mirando la pantalla.
+- Orientación vertical en teléfono; en iPad, el contenido centrado con ancho máximo legible.
