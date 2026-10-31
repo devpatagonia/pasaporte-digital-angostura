@@ -26,6 +26,8 @@ export interface EstacionContenido {
   texto: string;
   fuente: string;
   imagen: string | null;
+  /** Obligatoria si hay imagen; sin imagen puede ser null u omitirse. */
+  licencia_imagen?: string | null;
   especies: string[];
   desafio: DesafioContenido | null;
 }
@@ -213,14 +215,14 @@ function validarEstaciones(estaciones: unknown[], clavesEspecies: Set<string>, e
     if (!esPorcentaje(estacion.pos_y)) {
       errores.push(`${lugar}: "pos_y" debe estar entre 0 y 100`);
     }
-    if (!esTextoONulo(estacion.imagen)) {
-      errores.push(`${lugar}: "imagen" debe ser texto o null`);
-    } else if (esTextoNoVacio(estacion.imagen)) {
-      // 03_contenido.md exige licencia para toda imagen, pero el formato de estacion no define
-      // un campo de licencia. Hasta que el equipo lo decida, una imagen de estacion se rechaza.
-      errores.push(
-        `${lugar}: tiene imagen, pero el formato de estacion no define licencia (pendiente de decision)`,
-      );
+    exigirTextosONulos(estacion, ['imagen'], lugar, errores);
+    // licencia_imagen puede omitirse (equivale a null); si viene, debe ser texto o null.
+    if (estacion.licencia_imagen !== undefined && !esTextoONulo(estacion.licencia_imagen)) {
+      errores.push(`${lugar}: "licencia_imagen" debe ser texto o null`);
+    }
+    // 03_contenido.md: toda imagen tiene licencia (misma regla que especie).
+    if (esTextoNoVacio(estacion.imagen) && !esTextoNoVacio(estacion.licencia_imagen)) {
+      errores.push(`${lugar}: tiene imagen pero no "licencia_imagen"`);
     }
     if (!Array.isArray(estacion.especies)) {
       errores.push(`${lugar}: "especies" debe ser una lista`);

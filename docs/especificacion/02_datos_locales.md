@@ -28,6 +28,7 @@ CREATE TABLE estacion (
   texto       TEXT NOT NULL,
   fuente      TEXT NOT NULL,
   imagen      TEXT,
+  licencia_imagen TEXT,               -- obligatoria solo si hay imagen (se valida al cargar)
   UNIQUE (id_version, codigo),
   UNIQUE (id_version, orden)
 );
@@ -79,6 +80,8 @@ CREATE TABLE sesion (
   token          TEXT,                 -- credencial del servidor (etapa 5); nunca se registra en logs
   cerrada_en     TEXT                  -- NULL = sesión activa (solo una activa a la vez)
 );
+CREATE UNIQUE INDEX uq_sesion_activa                       -- la base garantiza una sola sesión activa
+  ON sesion ((cerrada_en IS NULL)) WHERE cerrada_en IS NULL;
 CREATE TABLE visita_estacion (
   uuid_evento TEXT PRIMARY KEY REFERENCES evento(uuid_evento) ON DELETE CASCADE,
   uuid_sesion TEXT NOT NULL REFERENCES sesion(uuid_sesion) ON DELETE CASCADE,
@@ -150,6 +153,15 @@ Nota: el `evento` se inserta **antes** que la fila de dominio que lo referencia,
 | Cerrar sesión | `evento(cierre_sesion)` + `sesion.cerrada_en` |
 
 Si la estación ya estaba visitada: no se crea nada (ni visita ni evento) y se abre el contenido.
+
+Reglas adicionales (decididas en la etapa 1):
+- `iniciarSesion` con una sesión activa devuelve esa misma sesión (`nueva: false`), no falla (doble toque en «Comenzar»).
+- `responderDesafio` (`repoDesafios.ts`, adelantado de la etapa 4 para probar CP-07) no permite responder el desafío
+  de una estación que no se ha visitado.
+- Toda UUID de evento o sesión se valida como v4 antes de insertarla; las cargas se arman campo por campo.
+- Todo acceso a la base pasa por una sola conexión con cola de exclusividad y `BEGIN IMMEDIATE`; no usar
+  `withExclusiveTransactionAsync` (abre otra conexión sin `foreign_keys`).
+- El esquema vive solo en `src/datos/migraciones/001_inicial.sql`; tras editarlo, `npm run migraciones:generar`.
 
 ## Carga del evento (`carga`, JSON)
 

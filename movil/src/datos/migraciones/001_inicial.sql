@@ -23,6 +23,7 @@ CREATE TABLE estacion (
   texto       TEXT NOT NULL,
   fuente      TEXT NOT NULL,
   imagen      TEXT,
+  licencia_imagen TEXT,               -- obligatoria si hay imagen (se valida al cargar)
   UNIQUE (id_version, codigo),
   UNIQUE (id_version, orden)
 );

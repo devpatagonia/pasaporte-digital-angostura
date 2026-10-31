@@ -149,7 +149,10 @@ describe('repoSesion', () => {
         version_aviso: VERSION_AVISO,
       });
       await guardarConsentimiento(base.db, sesion.uuid_sesion, 'rechazado');
-      expect(await sesionActiva(base.db)).toMatchObject({ consentimiento: 'rechazado' });
+      expect(await sesionActiva(base.db)).toMatchObject({
+        consentimiento: 'rechazado',
+        version_aviso: VERSION_AVISO,
+      });
       await expect(
         guardarConsentimiento(base.db, sesion.uuid_sesion, 'quizas' as 'aceptado'),
       ).rejects.toMatchObject({ codigo: 'dato_invalido' });
@@ -160,6 +163,25 @@ describe('repoSesion', () => {
       await base.limpiar();
     }
   });
+
+  it.each(['aceptado', 'rechazado'] as const)(
+    'guardarConsentimiento(%s) deja version_aviso = v1 en la tabla sesion',
+    async (decision) => {
+      const { base, deps } = await preparar();
+      try {
+        const { sesion } = await iniciarSesion(base.db, deps);
+        await guardarConsentimiento(base.db, sesion.uuid_sesion, decision);
+        expect(
+          await base.db.primero(
+            'SELECT consentimiento, version_aviso FROM sesion WHERE uuid_sesion = ?',
+            [sesion.uuid_sesion],
+          ),
+        ).toEqual({ consentimiento: decision, version_aviso: 'v1' });
+      } finally {
+        await base.limpiar();
+      }
+    },
+  );
 
   it('cerrarSesion guarda evento cierre_sesion y cerrada_en en la misma transaccion', async () => {
     const { base, deps } = await preparar();

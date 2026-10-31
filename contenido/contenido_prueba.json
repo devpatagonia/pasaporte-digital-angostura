@@ -16,6 +16,7 @@
       "texto": "[PRUEBA] Texto de la estación 1 (El rol del agua en el ciclo de la vida). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [
         "ESP-01",
         "ESP-02"
@@ -50,6 +51,7 @@
       "texto": "[PRUEBA] Texto de la estación 2 (Especies botánicas nativas de la zona precordillerana del Biobío). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [
         "ESP-03",
         "ESP-04"
@@ -84,6 +86,7 @@
       "texto": "[PRUEBA] Texto de la estación 3 (Animales silvestres y aves del entorno). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [
         "ESP-05",
         "ESP-06"
@@ -118,6 +121,7 @@
       "texto": "[PRUEBA] Texto de la estación 4 (Diseño, construcción y funcionamiento de la Central Angostura). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [
         "ESP-07",
         "ESP-08"
@@ -152,6 +156,7 @@
       "texto": "[PRUEBA] Texto de la estación 5 (Historia, identidad y tradiciones de Quilaco). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [
         "ESP-09",
         "ESP-10"
@@ -186,6 +191,7 @@
       "texto": "[PRUEBA] Texto de la estación 6 (Patrimonio histórico e identidad de Santa Bárbara). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [
         "ESP-11",
         "ESP-12"
@@ -220,6 +226,7 @@
       "texto": "[PRUEBA] Texto de la estación 7 (Atractivos y actividades del Parque Angostura). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [
         "ESP-13",
         "ESP-14"
@@ -254,6 +261,7 @@
       "texto": "[PRUEBA] Texto de la estación 8 (Estación guiada final: conecta con los guías hacia las instalaciones). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [],
       "desafio": null
     }

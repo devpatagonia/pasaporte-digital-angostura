@@ -149,9 +149,43 @@ describe('validarContenido (03_contenido.md)', () => {
       ).toEqual([]);
     });
 
-    it('imagen de estacion se rechaza mientras el formato no defina su licencia', () => {
-      expect(errores((c) => (c.estaciones[0].imagen = 'est01.webp'))).toEqual([
-        'Estacion 1: tiene imagen, pero el formato de estacion no define licencia (pendiente de decision)',
+    it('imagen de estacion exige licencia (null, vacia u omitida se rechaza)', () => {
+      const esperado = ['Estacion 1: tiene imagen pero no "licencia_imagen"'];
+      expect(errores((c) => (c.estaciones[0].imagen = 'est01.webp'))).toEqual(esperado);
+      expect(
+        errores((c) => {
+          c.estaciones[0].imagen = 'est01.webp';
+          c.estaciones[0].licencia_imagen = '   ';
+        }),
+      ).toEqual(esperado);
+      expect(
+        errores((c) => {
+          c.estaciones[0].imagen = 'est01.webp';
+          delete c.estaciones[0].licencia_imagen;
+        }),
+      ).toEqual(esperado);
+    });
+
+    it('imagen de estacion con licencia se acepta', () => {
+      expect(
+        errores((c) => {
+          c.estaciones[0].imagen = 'est01.webp';
+          c.estaciones[0].licencia_imagen = 'CC BY 4.0';
+        }),
+      ).toEqual([]);
+    });
+
+    it('estacion sin imagen: licencia null u omitida se acepta', () => {
+      expect(errores((c) => (c.estaciones[0].licencia_imagen = null))).toEqual([]);
+      expect(errores((c) => delete c.estaciones[0].licencia_imagen)).toEqual([]);
+    });
+
+    it('imagen y licencia_imagen de estacion deben ser texto o null', () => {
+      expect(errores((c) => (c.estaciones[0].imagen = 7))).toEqual([
+        'Estacion 1: "imagen" debe ser texto o null',
+      ]);
+      expect(errores((c) => (c.estaciones[0].licencia_imagen = 7))).toEqual([
+        'Estacion 1: "licencia_imagen" debe ser texto o null',
       ]);
     });
 

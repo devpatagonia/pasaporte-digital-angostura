@@ -45,8 +45,8 @@ async function insertarContenido(
   for (const estacion of contenido.estaciones) {
     const { ultimoId: idEstacion } = await tx.ejecutar(
       `INSERT INTO estacion (id_version, codigo, nombre, tema, orden, autoguiada, pos_x, pos_y,
-                             texto, fuente, imagen)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                             texto, fuente, imagen, licencia_imagen)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         idVersion,
         estacion.codigo,
@@ -59,6 +59,7 @@ async function insertarContenido(
         estacion.texto,
         estacion.fuente,
         estacion.imagen,
+        estacion.licencia_imagen ?? null,
       ],
     );
     for (const clave of estacion.especies) {

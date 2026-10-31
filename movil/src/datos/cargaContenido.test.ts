@@ -92,6 +92,49 @@ describe('cargarContenido (HU02)', () => {
     expect(await conteos(base.db)).toEqual(VACIO);
   });
 
+  describe('imagen y licencia de estacion', () => {
+    type EstacionJson = { codigo: string; imagen: string | null; licencia_imagen?: string | null };
+    const conEstaciones = () => leerContenidoPrueba() as { estaciones: EstacionJson[] };
+    const leerEstacion = (codigo: string) =>
+      base.db.primero<{ imagen: string | null; licencia_imagen: string | null }>(
+        'SELECT imagen, licencia_imagen FROM estacion WHERE codigo = ?',
+        [codigo],
+      );
+
+    it('con imagen y sin licencia se rechaza y no instala nada', async () => {
+      const invalido = conEstaciones();
+      invalido.estaciones[2].imagen = 'est03.webp';
+      const resultado = await cargarContenido(base.db, invalido, dependenciasDePrueba());
+      expect(resultado).toEqual({
+        estado: 'invalido',
+        errores: ['Estacion 3: tiene imagen pero no "licencia_imagen"'],
+      });
+      expect(await conteos(base.db)).toEqual(VACIO);
+    });
+
+    it('con imagen y licencia se carga y guarda ambas', async () => {
+      const contenido = conEstaciones();
+      contenido.estaciones[2].imagen = 'est03.webp';
+      contenido.estaciones[2].licencia_imagen = '[PRUEBA] CC BY 4.0';
+      const resultado = await cargarContenido(base.db, contenido, dependenciasDePrueba());
+      expect(resultado.estado).toBe('instalada');
+      expect(await leerEstacion('EST-03')).toEqual({
+        imagen: 'est03.webp',
+        licencia_imagen: '[PRUEBA] CC BY 4.0',
+      });
+    });
+
+    it('sin imagen se carga con licencia null, venga null u omitida', async () => {
+      const contenido = conEstaciones();
+      delete contenido.estaciones[1].licencia_imagen;
+      expect((await cargarContenido(base.db, contenido, dependenciasDePrueba())).estado).toBe(
+        'instalada',
+      );
+      expect(await leerEstacion('EST-01')).toEqual({ imagen: null, licencia_imagen: null });
+      expect(await leerEstacion('EST-02')).toEqual({ imagen: null, licencia_imagen: null });
+    });
+  });
+
   it('un fallo de SQLite a mitad de la carga revierte todo (nada a medias)', async () => {
     base.fallo.patron = /INSERT INTO insignia /;
     await expect(
