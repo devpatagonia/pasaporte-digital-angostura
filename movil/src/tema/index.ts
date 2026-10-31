@@ -9,6 +9,9 @@ export {
   anchoMaximoContenido,
   opacidad,
   tamanoIcono,
+  grosorBorde,
+  anchoLogo,
+  proporcionLogo,
 } from './espaciado';
 export { elevacion } from './elevacion';
 export { duracion } from './duracion';

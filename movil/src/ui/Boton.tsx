@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { altoBoton, colores, espaciado, opacidad, radio, tamanoIcono } from '@/tema';
+import { altoBoton, colores, espaciado, grosorBorde, opacidad, radio, tamanoIcono } from '@/tema';
 import { Texto } from './Texto';
 
 export type VarianteBoton = 'primario' | 'secundario' | 'texto';
@@ -77,8 +77,8 @@ const estilos = StyleSheet.create({
     paddingVertical: espaciado.sm,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: 'transparent',
+    borderWidth: grosorBorde.grueso,
+    borderColor: colores.transparente,
   },
   primario: { backgroundColor: colores.primario },
   secundario: { backgroundColor: colores.fondo, borderColor: colores.primario },

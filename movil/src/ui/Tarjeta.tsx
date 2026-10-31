@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colores, elevacion, espaciado, opacidad, radio, tactilMinimo } from '@/tema';
+import { colores, elevacion, espaciado, grosorBorde, opacidad, radio, tactilMinimo } from '@/tema';
 
 export type PropsTarjeta = {
   children: ReactNode;
@@ -50,7 +50,7 @@ const estilos = StyleSheet.create({
   tarjeta: {
     backgroundColor: colores.fondo,
     borderRadius: radio.lg,
-    borderWidth: 1,
+    borderWidth: grosorBorde.fino,
     borderColor: colores.borde,
     padding: espaciado.md,
     minHeight: tactilMinimo,

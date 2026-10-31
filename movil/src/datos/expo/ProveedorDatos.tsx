@@ -1,8 +1,9 @@
 // Abre la base local, carga el contenido si falta y expone base y sesión activa a las pantallas.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { StyleSheet } from 'react-native';
 
-import { Cargando, MensajeError } from '@/ui';
+import { Cargando, MensajeError, Pantalla } from '@/ui';
 
 import type { BaseDatos } from '../baseDatos';
 import { sesionActiva, type Sesion } from '../repoSesion';
@@ -31,7 +32,7 @@ export function useDatos(): ContextoDatos {
 
 type Estado =
   | { tipo: 'cargando' }
-  | { tipo: 'error'; mensaje: string }
+  | { tipo: 'error' }
   | { tipo: 'listo'; db: BaseDatos; sesion: Sesion | null };
 
 export function ProveedorDatos({ children }: { children: ReactNode }) {
@@ -45,9 +46,9 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
         const { db } = await prepararDatosLocales();
         const sesion = await sesionActiva(db);
         if (activo) setEstado({ tipo: 'listo', db, sesion });
-      } catch (error) {
-        const detalle = error instanceof Error ? error.message : 'error desconocido';
-        if (activo) setEstado({ tipo: 'error', mensaje: detalle });
+      } catch {
+        // Mensaje amigable al visitante; el detalle técnico no le sirve.
+        if (activo) setEstado({ tipo: 'error' });
       }
     })();
     return () => {
@@ -59,6 +60,7 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
   const refrescarSesion = useCallback(async () => {
     if (db === null) return null;
     const sesion = await sesionActiva(db);
+    // El proveedor es la raíz de la app: no se desmonta mientras las pantallas lo usan.
     setEstado({ tipo: 'listo', db, sesion });
     return sesion;
   }, [db]);
@@ -71,17 +73,29 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
     [estado, refrescarSesion],
   );
 
-  if (estado.tipo === 'cargando') return <Cargando texto="Preparando tu pasaporte…" />;
+  if (estado.tipo === 'cargando') {
+    return (
+      <Pantalla testID="pantalla-carga" contenidoStyle={estilos.centrado}>
+        <Cargando texto="Preparando tu pasaporte…" />
+      </Pantalla>
+    );
+  }
   if (estado.tipo === 'error' || valor === null) {
     return (
-      <MensajeError
-        mensaje="No pudimos preparar la app. Cierra y vuelve a abrirla, o intenta de nuevo."
-        onReintentar={() => {
-          setEstado({ tipo: 'cargando' });
-          setIntento((n) => n + 1);
-        }}
-      />
+      <Pantalla testID="pantalla-error-arranque" contenidoStyle={estilos.centrado}>
+        <MensajeError
+          mensaje="No pudimos preparar la app. Cierra y vuelve a abrirla, o intenta de nuevo."
+          onReintentar={() => {
+            setEstado({ tipo: 'cargando' });
+            setIntento((n) => n + 1);
+          }}
+        />
+      </Pantalla>
     );
   }
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
+
+const estilos = StyleSheet.create({
+  centrado: { justifyContent: 'center' },
+});

@@ -14,7 +14,7 @@ const SE_ENVIA = [
   'Qué estaciones visitaste',
   'Tus respuestas a los desafíos',
   'Las insignias que obtienes',
-  'El tipo de dispositivo y la versión de la app',
+  'La plataforma (Android o iPad) y la versión de la app',
 ];
 
 const NO_SE_ENVIA = ['Tu nombre', 'Tu RUT', 'Tu correo', 'Tu ubicación', 'Tus fotos'];
@@ -80,7 +80,7 @@ export default function AvisoDatos() {
       <ListaAviso
         titulo="Qué se envía"
         icono="checkmark-circle"
-        colorIcono={colores.completada}
+        colorIcono={colores.primario}
         items={SE_ENVIA}
       />
       <ListaAviso

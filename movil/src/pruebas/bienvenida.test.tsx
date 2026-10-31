@@ -38,20 +38,22 @@ describe('Bienvenida', () => {
   it('muestra título, logo, marcador [PRUEBA] y las tres líneas', async () => {
     await render(<Bienvenida />);
     expect(screen.getByRole('header', { name: 'Pasaporte Digital Angostura' })).toBeTruthy();
-    expect(screen.getByLabelText('Colbún')).toBeTruthy();
+    const logo = screen.getByLabelText('Colbún');
+    expect(logo.props.accessible).toBe(true);
+    expect(logo.props.accessibilityRole).toBe('image');
     expect(screen.getByText(/\[PRUEBA\]/)).toBeTruthy();
     expect(screen.getByText('Funciona sin internet.')).toBeTruthy();
-    expect(screen.getByText(/Es voluntaria/)).toBeTruthy();
+    expect(screen.getByText(/Es gratis y voluntaria/)).toBeTruthy();
     expect(screen.getByText('No te pide datos personales.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Comenzar recorrido' })).toBeTruthy();
   });
 
-  it('«Comenzar recorrido» crea la sesión, refresca y va al aviso', async () => {
+  it('«Comenzar recorrido» crea la sesión y refresca; no navega por su cuenta', async () => {
     await render(<Bienvenida />);
     await fireEvent.press(screen.getByRole('button', { name: 'Comenzar recorrido' }));
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/aviso-datos'));
+    await waitFor(() => expect(refrescarSesion).toHaveBeenCalledTimes(1));
     expect(mockIniciarSesion).toHaveBeenCalledWith(db, dependencias);
-    expect(refrescarSesion).toHaveBeenCalledTimes(1);
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it('un doble toque crea una sola sesión', async () => {
@@ -59,7 +61,7 @@ describe('Bienvenida', () => {
     const boton = screen.getByRole('button', { name: 'Comenzar recorrido' });
     await fireEvent.press(boton);
     await fireEvent.press(boton);
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(refrescarSesion).toHaveBeenCalledTimes(1));
     expect(mockIniciarSesion).toHaveBeenCalledTimes(1);
   });
 
@@ -71,8 +73,8 @@ describe('Bienvenida', () => {
     expect(mockReplace).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/aviso-datos'));
-    expect(mockIniciarSesion).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(mockIniciarSesion).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(refrescarSesion).toHaveBeenCalledTimes(1));
   });
 
   it('con sesión activa redirige en vez de mostrarse', async () => {

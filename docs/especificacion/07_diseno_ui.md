@@ -39,6 +39,9 @@ Tokens que se agregan en la etapa 1 (en `src/tema/`, sin colores nuevos fuera de
 | `opacidad.presionado` / `.deshabilitado` | 0.85 / 0.5 | Estados de controles |
 | `tamanoIcono.normal` / `.grande` | 24 / 48 | Íconos en botones y listas / en estados vacíos y destacados (nunca números sueltos) |
 | `colores.sombra` | `#000000` | No es de marca; **solo** para sombras (`elevacion`) |
+| `colores.transparente` | `'transparent'` | Utilitario, no es de marca; bordes que no se ven (p. ej. `Boton` primario) |
+| `grosorBorde.fino` / `.grueso` | 1 / 2 | Bordes de tarjetas y marcadores / de controles (botones) |
+| `anchoLogo` / `proporcionLogo` | 192 / 1552÷448 | Tamaño del logo de Colbún (`assets/marca/logo.png`) |
 
 Reglas de color (resumen de `04_marca.md`):
 - **Azul `primario`** = acción y elemento activo. Texto blanco solo sobre azul o gris.

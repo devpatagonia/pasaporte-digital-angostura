@@ -53,3 +53,17 @@ React ni de SQLite.
 - **Etapa 5:** «Lee 05_api.md. Crea la API FastAPI en `api/` y la infraestructura en `infra/`; el
   especialista-datos implementa la sincronización idempotente.»
 - Al final de cada una: «Usa el revisor para revisar la etapa N.»
+
+## Pendientes registrados
+- **Antes de cargar el contenido real (etapa 5 o antes):** hoy `cargarContenido` no instala una versión nueva si ya hay
+  una (devuelve `ya_instalada` aunque cambie `version.numero`), y para ver cambios hay que borrar los datos de Expo Go.
+  Hay que cargar una versión nueva cuando cambie la versión del JSON, **sin afectar la sesión activa**: RN01 mantiene
+  la sesión asociada a la versión con la que empezó hasta su cierre (convivencia de versiones en SQLite).
+- **Etapa 5:** los eventos y/o la sesión deben llevar la **plataforma** (Android o iPad) y la **versión de la app**,
+  como promete el aviso de datos (`aviso-datos.tsx`). Hoy ninguna carga de evento los incluye. Decidir si viajan en el
+  registro de sesión (`POST /api/v1/sesiones` ya recibe `plataforma`) o en cada lote, y reflejarlo en `05_api.md` y en
+  el aviso si cambia lo que se envía.
+- **Etapa 5:** `ON DELETE CASCADE` desde `evento` hacia `visita_estacion`, `respuesta_desafio` e `insignia_obtenida`:
+  purgar eventos confirmados de la cola borraría el avance; no purgar, o cambiar la regla antes de implementarlo.
+- **Etapa 5:** agregar `imagen` y `licencia_imagen` a `estacion` en `Modelo_datos_Pasaporte_Digital.dbml` si las
+  imágenes de estación se publican desde el panel.

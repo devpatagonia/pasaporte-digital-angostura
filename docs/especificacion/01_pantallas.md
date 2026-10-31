@@ -8,7 +8,8 @@ Navegación con **Expo Router**. Rutas dentro de `movil/src/app/`.
 ```
 src/app/
 ├── _layout.tsx            Stack raíz. Abre SQLite, carga el contenido si falta y aplica el tema.
-├── index.tsx              Redirige: sin sesión activa → /bienvenida; con sesión → /(tabs)/mapa
+├── index.tsx              Redirige: sin sesión → /bienvenida; con sesión sin decisión de datos → /aviso-datos;
+│                          con decisión → /(tabs)/mapa
 ├── bienvenida.tsx         HU01 · CU-01
 ├── aviso-datos.tsx        HU12 · CU-02 (también se abre desde Ajustes)
 ├── (tabs)/
@@ -26,7 +27,7 @@ src/app/
 ## Flujo del visitante
 
 1. **Bienvenida** → «Comenzar recorrido» crea la sesión anónima (UUID) asociada a la versión instalada (RN01).
-2. **Aviso de datos** (siempre al iniciar, CU-01 «include» CU-02) → «Acepto enviar datos anónimos» o
+2. **Aviso de datos** (siempre al iniciar cada sesión, no en cada apertura de la app; CU-01 «include» CU-02) → «Acepto enviar datos anónimos» o
    «Prefiero no enviar». Ambas opciones dejan usar la app igual (RN09). Se guarda la versión del aviso (`v1`).
 3. **Mapa** (pestaña inicial).
 4. **Escanear** → QR o código manual → **Estación** (en ≤ 2 s, RNF02).
@@ -40,7 +41,7 @@ src/app/
 - Título de la app, logo autorizado (ver `04_marca.md`), 2–3 líneas: qué es, que es voluntaria (RN08),
   que funciona sin internet y que no pide datos personales.
 - Botón principal «Comenzar recorrido».
-- Si ya hay sesión activa no se muestra (redirige al mapa).
+- Si ya hay sesión activa no se muestra: redirige al aviso si aún no hay decisión de datos, o al mapa si ya la hay.
 - CP-01: en modo avión crea la sesión y deja disponibles las 8 estaciones.
 
 ### Aviso de datos (HU12, CU-02)

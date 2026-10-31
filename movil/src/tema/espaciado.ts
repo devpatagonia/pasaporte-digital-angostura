@@ -16,6 +16,16 @@ export const tamanoIcono = {
   grande: 48,
 } as const;
 
+// Grosor de bordes: fino en tarjetas y marcadores; grueso en controles (botones).
+export const grosorBorde = {
+  fino: 1,
+  grueso: 2,
+} as const;
+
+// Logo de Colbún (assets/marca/logo.png, 1552 × 448 px): ancho en pt y proporción ancho/alto.
+export const anchoLogo = 192;
+export const proporcionLogo = 1552 / 448;
+
 // Alto mínimo de botones (≥ tactilMinimo).
 export const altoBoton = 48;
 

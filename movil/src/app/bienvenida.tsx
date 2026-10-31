@@ -1,27 +1,30 @@
-// Bienvenida (HU01, CU-01): crea la sesión anónima y sigue al aviso de datos.
+// Bienvenida (HU01, CU-01): crea la sesión anónima y, al cambiar la sesión, la redirección declarativa sigue al aviso de datos.
 import { useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { iniciarSesion } from '@/datos/repoSesion';
-import { colores, espaciado, radio, tamanoIcono } from '@/tema';
+import {
+  anchoLogo,
+  colores,
+  espaciado,
+  grosorBorde,
+  proporcionLogo,
+  radio,
+  tamanoIcono,
+} from '@/tema';
 import { Boton, MensajeError, Pantalla, Texto, Titulo } from '@/ui';
-
-// Logo de 1552 × 448 px; el ancho sale de los tokens de espaciado.
-const ANCHO_LOGO = espaciado.xxl * 4;
-const PROPORCION_LOGO = 1552 / 448;
 
 const LINEAS: { icono: keyof typeof Ionicons.glyphMap; texto: string }[] = [
   { icono: 'cloud-offline-outline', texto: 'Funciona sin internet.' },
-  { icono: 'people-outline', texto: 'Es voluntaria: la visita y tu guía siguen igual.' },
+  { icono: 'people-outline', texto: 'Es gratis y voluntaria: la visita y tu guía siguen igual.' },
   { icono: 'shield-checkmark-outline', texto: 'No te pide datos personales.' },
 ];
 
 export default function Bienvenida() {
   const { db, dependencias, sesion, refrescarSesion } = useDatos();
-  const router = useRouter();
   const [cargando, setCargando] = useState(false);
   const [hayError, setHayError] = useState(false);
   const enCurso = useRef(false);
@@ -39,7 +42,7 @@ export default function Bienvenida() {
     try {
       await iniciarSesion(db, dependencias);
       await refrescarSesion();
-      router.replace('/aviso-datos');
+      // La navegación la hace el <Redirect> de arriba cuando cambia la sesión.
     } catch {
       setHayError(true);
       setCargando(false);
@@ -52,6 +55,8 @@ export default function Bienvenida() {
       <View style={estilos.superior}>
         <Image
           source={require('../../assets/marca/logo.png')}
+          accessible
+          accessibilityRole="image"
           accessibilityLabel="Colbún"
           resizeMode="contain"
           style={estilos.logo}
@@ -118,8 +123,8 @@ const estilos = StyleSheet.create({
   superior: { alignItems: 'center', gap: espaciado.md },
   inferior: { gap: espaciado.md },
   logo: {
-    width: ANCHO_LOGO,
-    aspectRatio: PROPORCION_LOGO,
+    width: anchoLogo,
+    aspectRatio: proporcionLogo,
     marginVertical: espaciado.md,
   },
   marcador: {
@@ -128,7 +133,7 @@ const estilos = StyleSheet.create({
     gap: espaciado.sm,
     padding: espaciado.xl,
     backgroundColor: colores.superficie,
-    borderWidth: 1,
+    borderWidth: grosorBorde.fino,
     borderStyle: 'dashed',
     borderColor: colores.borde,
     borderRadius: radio.lg,

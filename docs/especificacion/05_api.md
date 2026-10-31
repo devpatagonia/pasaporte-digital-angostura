@@ -5,6 +5,10 @@ versión en la ruta `/api/v1` (Tabla 41); Caddy enruta `/api`, `/admin` y `/e/{c
 sesión en la cabecera `Authorization`; lotes de hasta 200 eventos; responsable: Daniel.
 El contrato definitivo se guarda en `api/openapi.json`.
 
+**Pendiente (decidido en la etapa 1):** el aviso de datos promete enviar la plataforma y la versión de la app; el
+contrato debe llevar ambos (`plataforma` ya está en `POST /sesiones`; falta `version_app` y definir si viaja en la
+sesión o en cada lote de eventos). Ver «Pendientes registrados» en `06_flujo_trabajo.md`.
+
 | Método y ruta | Uso | Notas |
 |---|---|---|
 | `GET /api/v1/salud` | Endpoint de salud (KPI-10) | Verifica conexión a PostgreSQL |
