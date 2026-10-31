@@ -1,0 +1,102 @@
+import { StyleSheet } from 'react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+import AvisoDatos from '@/app/aviso-datos';
+
+const mockReplace = jest.fn();
+const mockUseDatos = jest.fn();
+const mockGuardar = jest.fn();
+
+jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('expo-router', () => {
+  const { Text } = jest.requireActual('react-native');
+  return {
+    useRouter: () => ({ replace: mockReplace }),
+    Redirect: ({ href }: { href: string }) => <Text testID="redireccion">{href}</Text>,
+  };
+});
+jest.mock('@/datos/expo/ProveedorDatos', () => ({ useDatos: () => mockUseDatos() }));
+jest.mock('@/datos/repoSesion', () => ({
+  guardarConsentimiento: (...args: unknown[]) => mockGuardar(...args),
+}));
+
+const db = { id: 'db' };
+const refrescarSesion = jest.fn();
+const sesion = { uuid_sesion: 'uuid-1', consentimiento: null };
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  refrescarSesion.mockResolvedValue(null);
+  mockGuardar.mockResolvedValue(undefined);
+  mockUseDatos.mockReturnValue({ db, dependencias: {}, sesion, refrescarSesion });
+});
+
+const estilo = (el: { props: Record<string, unknown> }) =>
+  StyleSheet.flatten(el.props.style as never);
+
+describe('AvisoDatos', () => {
+  it('muestra los bloques de qué se envía y qué no', async () => {
+    await render(<AvisoDatos />);
+    expect(screen.getByRole('header', { name: 'Qué se envía' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Qué no se envía' })).toBeTruthy();
+    expect(screen.getByText('Qué estaciones visitaste')).toBeTruthy();
+    expect(screen.getByText('Tus respuestas a los desafíos')).toBeTruthy();
+    expect(screen.getByText('Las insignias que obtienes')).toBeTruthy();
+    expect(screen.getByText(/versión de la app/)).toBeTruthy();
+    for (const dato of ['Tu nombre', 'Tu RUT', 'Tu correo', 'Tu ubicación', 'Tus fotos']) {
+      expect(screen.getByText(dato)).toBeTruthy();
+    }
+    expect(screen.getByText(/Es opcional/)).toBeTruthy();
+    expect(screen.getByText(/mejorar el centro/)).toBeTruthy();
+  });
+
+  it('los dos botones tienen el mismo peso visual', async () => {
+    await render(<AvisoDatos />);
+    const a = screen.getByRole('button', { name: 'Acepto enviar datos anónimos' });
+    const b = screen.getByRole('button', { name: 'Prefiero no enviar' });
+    expect(estilo(a)).toEqual(estilo(b));
+    expect(estilo(a).minHeight).toBeGreaterThanOrEqual(44);
+  });
+
+  it('«Acepto» guarda aceptado y va al mapa', async () => {
+    await render(<AvisoDatos />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Acepto enviar datos anónimos' }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/mapa'));
+    expect(mockGuardar).toHaveBeenCalledWith(db, 'uuid-1', 'aceptado');
+    expect(refrescarSesion).toHaveBeenCalledTimes(1);
+  });
+
+  it('«Prefiero no enviar» guarda rechazado y va al mapa', async () => {
+    await render(<AvisoDatos />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Prefiero no enviar' }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/mapa'));
+    expect(mockGuardar).toHaveBeenCalledWith(db, 'uuid-1', 'rechazado');
+  });
+
+  it('un doble toque guarda una sola vez', async () => {
+    await render(<AvisoDatos />);
+    const boton = screen.getByRole('button', { name: 'Prefiero no enviar' });
+    await fireEvent.press(boton);
+    await fireEvent.press(boton);
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
+    expect(mockGuardar).toHaveBeenCalledTimes(1);
+  });
+
+  it('si falla muestra el error y reintenta la misma decisión', async () => {
+    mockGuardar.mockRejectedValueOnce(new Error('falla'));
+    await render(<AvisoDatos />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Acepto enviar datos anónimos' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/mapa'));
+    expect(mockGuardar).toHaveBeenLastCalledWith(db, 'uuid-1', 'aceptado');
+  });
+
+  it('sin sesión redirige a la bienvenida', async () => {
+    mockUseDatos.mockReturnValue({ db, dependencias: {}, sesion: null, refrescarSesion });
+    await render(<AvisoDatos />);
+    expect(screen.getByTestId('redireccion')).toHaveTextContent('/bienvenida');
+  });
+});
