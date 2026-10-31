@@ -1,0 +1,297 @@
+// Tipos del JSON de contenido y sus validaciones (03_contenido.md). Logica pura.
+// Si la validacion falla, el contenido no se instala y se informan TODOS los errores encontrados.
+
+import { esCodigoEstacion } from './codigos';
+import { esTipoRegla, type TipoRegla } from './insignias';
+
+export interface OpcionContenido {
+  texto: string;
+  es_correcta: boolean;
+}
+
+export interface DesafioContenido {
+  enunciado: string;
+  retroalimentacion: string;
+  opciones: OpcionContenido[];
+}
+
+export interface EstacionContenido {
+  codigo: string;
+  orden: number;
+  nombre: string;
+  tema: string;
+  autoguiada: boolean;
+  pos_x: number;
+  pos_y: number;
+  texto: string;
+  fuente: string;
+  imagen: string | null;
+  especies: string[];
+  desafio: DesafioContenido | null;
+}
+
+export interface EspecieContenido {
+  clave: string;
+  nombre_comun: string;
+  nombre_cientifico: string;
+  estado_conservacion: string | null;
+  descripcion: string;
+  lugar_observacion: string | null;
+  imagen: string | null;
+  licencia_imagen: string | null;
+}
+
+export interface InsigniaContenido {
+  nombre: string;
+  descripcion: string;
+  tipo_regla: TipoRegla;
+  umbral: number;
+}
+
+export interface ContenidoRecorrido {
+  version: { numero: number; estado?: string };
+  aviso?: string;
+  estaciones: EstacionContenido[];
+  especies: EspecieContenido[];
+  insignias: InsigniaContenido[];
+}
+
+export type ResultadoValidacion =
+  { valido: true; contenido: ContenidoRecorrido } | { valido: false; errores: string[] };
+
+export const MIN_OPCIONES = 3;
+export const MAX_OPCIONES = 4;
+
+type Objeto = Record<string, unknown>;
+
+function esObjeto(valor: unknown): valor is Objeto {
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+}
+
+function esTextoNoVacio(valor: unknown): valor is string {
+  return typeof valor === 'string' && valor.trim().length > 0;
+}
+
+function esTextoONulo(valor: unknown): valor is string | null {
+  return valor === null || typeof valor === 'string';
+}
+
+function esEnteroPositivo(valor: unknown): valor is number {
+  return typeof valor === 'number' && Number.isInteger(valor) && valor > 0;
+}
+
+function esPorcentaje(valor: unknown): valor is number {
+  return typeof valor === 'number' && Number.isFinite(valor) && valor >= 0 && valor <= 100;
+}
+
+function exigirTextos(objeto: Objeto, claves: readonly string[], lugar: string, errores: string[]) {
+  for (const clave of claves) {
+    if (!esTextoNoVacio(objeto[clave])) {
+      errores.push(`${lugar}: "${clave}" debe ser un texto no vacio`);
+    }
+  }
+}
+
+function exigirTextosONulos(
+  objeto: Objeto,
+  claves: readonly string[],
+  lugar: string,
+  errores: string[],
+) {
+  for (const clave of claves) {
+    if (!esTextoONulo(objeto[clave])) {
+      errores.push(`${lugar}: "${clave}" debe ser texto o null`);
+    }
+  }
+}
+
+function validarDesafio(desafio: unknown, lugar: string, errores: string[]) {
+  if (desafio === null) {
+    return;
+  }
+  if (!esObjeto(desafio)) {
+    errores.push(`${lugar}: "desafio" debe ser un objeto o null`);
+    return;
+  }
+  exigirTextos(desafio, ['enunciado', 'retroalimentacion'], `${lugar} desafio`, errores);
+  const opciones = desafio.opciones;
+  if (!Array.isArray(opciones)) {
+    errores.push(`${lugar} desafio: "opciones" debe ser una lista`);
+    return;
+  }
+  if (opciones.length < MIN_OPCIONES || opciones.length > MAX_OPCIONES) {
+    errores.push(
+      `${lugar} desafio: debe tener entre ${MIN_OPCIONES} y ${MAX_OPCIONES} opciones (tiene ${opciones.length})`,
+    );
+  }
+  let correctas = 0;
+  opciones.forEach((opcion: unknown, indice) => {
+    const lugarOpcion = `${lugar} desafio opcion ${indice + 1}`;
+    if (!esObjeto(opcion)) {
+      errores.push(`${lugarOpcion}: debe ser un objeto`);
+      return;
+    }
+    exigirTextos(opcion, ['texto'], lugarOpcion, errores);
+    if (typeof opcion.es_correcta !== 'boolean') {
+      errores.push(`${lugarOpcion}: "es_correcta" debe ser true o false`);
+    } else if (opcion.es_correcta) {
+      correctas += 1;
+    }
+  });
+  if (correctas !== 1) {
+    errores.push(
+      `${lugar} desafio: debe tener exactamente una opcion correcta (tiene ${correctas})`,
+    );
+  }
+}
+
+function validarEspecies(especies: unknown[], errores: string[]): Set<string> {
+  const claves = new Set<string>();
+  especies.forEach((especie: unknown, indice) => {
+    const lugar = `Especie ${indice + 1}`;
+    if (!esObjeto(especie)) {
+      errores.push(`${lugar}: debe ser un objeto`);
+      return;
+    }
+    exigirTextos(
+      especie,
+      ['clave', 'nombre_comun', 'nombre_cientifico', 'descripcion'],
+      lugar,
+      errores,
+    );
+    exigirTextosONulos(
+      especie,
+      ['estado_conservacion', 'lugar_observacion', 'imagen', 'licencia_imagen'],
+      lugar,
+      errores,
+    );
+    if (esTextoNoVacio(especie.clave)) {
+      if (claves.has(especie.clave)) {
+        errores.push(`${lugar}: clave "${especie.clave}" repetida`);
+      }
+      claves.add(especie.clave);
+    }
+    if (esTextoNoVacio(especie.imagen) && !esTextoNoVacio(especie.licencia_imagen)) {
+      errores.push(`${lugar}: tiene imagen pero no "licencia_imagen"`);
+    }
+  });
+  return claves;
+}
+
+function validarEstaciones(estaciones: unknown[], clavesEspecies: Set<string>, errores: string[]) {
+  if (estaciones.length === 0) {
+    errores.push('"estaciones" no puede estar vacia');
+  }
+  const codigos = new Set<string>();
+  const ordenes: number[] = [];
+  estaciones.forEach((estacion: unknown, indice) => {
+    const lugar = `Estacion ${indice + 1}`;
+    if (!esObjeto(estacion)) {
+      errores.push(`${lugar}: debe ser un objeto`);
+      return;
+    }
+    exigirTextos(estacion, ['nombre', 'tema', 'texto', 'fuente'], lugar, errores);
+    const codigo = estacion.codigo;
+    if (typeof codigo !== 'string' || !esCodigoEstacion(codigo)) {
+      errores.push(`${lugar}: "codigo" debe tener formato EST-NN`);
+    } else if (codigos.has(codigo)) {
+      errores.push(`${lugar}: codigo "${codigo}" repetido`);
+    } else {
+      codigos.add(codigo);
+    }
+    if (esEnteroPositivo(estacion.orden)) {
+      ordenes.push(estacion.orden);
+    } else {
+      errores.push(`${lugar}: "orden" debe ser un entero mayor que 0`);
+    }
+    if (typeof estacion.autoguiada !== 'boolean') {
+      errores.push(`${lugar}: "autoguiada" debe ser true o false`);
+    }
+    if (!esPorcentaje(estacion.pos_x)) {
+      errores.push(`${lugar}: "pos_x" debe estar entre 0 y 100`);
+    }
+    if (!esPorcentaje(estacion.pos_y)) {
+      errores.push(`${lugar}: "pos_y" debe estar entre 0 y 100`);
+    }
+    if (!esTextoONulo(estacion.imagen)) {
+      errores.push(`${lugar}: "imagen" debe ser texto o null`);
+    } else if (esTextoNoVacio(estacion.imagen)) {
+      // 03_contenido.md exige licencia para toda imagen, pero el formato de estacion no define
+      // un campo de licencia. Hasta que el equipo lo decida, una imagen de estacion se rechaza.
+      errores.push(
+        `${lugar}: tiene imagen, pero el formato de estacion no define licencia (pendiente de decision)`,
+      );
+    }
+    if (!Array.isArray(estacion.especies)) {
+      errores.push(`${lugar}: "especies" debe ser una lista`);
+    } else {
+      const vistas = new Set<unknown>();
+      for (const clave of estacion.especies) {
+        if (typeof clave !== 'string' || !clavesEspecies.has(clave)) {
+          errores.push(`${lugar}: la especie "${String(clave)}" no existe en "especies"`);
+        } else if (vistas.has(clave)) {
+          errores.push(`${lugar}: la especie "${clave}" esta repetida en la estacion`);
+        }
+        vistas.add(clave);
+      }
+    }
+    validarDesafio(estacion.desafio, lugar, errores);
+  });
+
+  const ordenados = [...ordenes].sort((a, b) => a - b);
+  const correlativos = ordenados.every((orden, posicion) => orden === posicion + 1);
+  if (ordenes.length === estaciones.length && !correlativos) {
+    errores.push(`Los "orden" deben ser 1..${estaciones.length} sin repetir`);
+  }
+}
+
+function validarInsignias(insignias: unknown[], totalEstaciones: number, errores: string[]) {
+  insignias.forEach((insignia: unknown, indice) => {
+    const lugar = `Insignia ${indice + 1}`;
+    if (!esObjeto(insignia)) {
+      errores.push(`${lugar}: debe ser un objeto`);
+      return;
+    }
+    exigirTextos(insignia, ['nombre', 'descripcion'], lugar, errores);
+    if (!esTipoRegla(insignia.tipo_regla)) {
+      errores.push(`${lugar}: "tipo_regla" no es valido`);
+    }
+    if (!esEnteroPositivo(insignia.umbral)) {
+      errores.push(`${lugar}: "umbral" debe ser un entero mayor que 0`);
+    } else if (
+      insignia.tipo_regla === 'recorrido_completo' &&
+      insignia.umbral !== totalEstaciones
+    ) {
+      // 02_datos_locales.md: recorrido_completo usa umbral = total de estaciones.
+      errores.push(
+        `${lugar}: "recorrido_completo" debe tener umbral igual al total de estaciones (${totalEstaciones})`,
+      );
+    }
+  });
+}
+
+/** Valida el JSON completo. No modifica la entrada. */
+export function validarContenido(datos: unknown): ResultadoValidacion {
+  const errores: string[] = [];
+  if (!esObjeto(datos)) {
+    return { valido: false, errores: ['El contenido debe ser un objeto JSON'] };
+  }
+  if (!esObjeto(datos.version) || !esEnteroPositivo(datos.version.numero)) {
+    errores.push('"version.numero" debe ser un entero mayor que 0');
+  }
+  const { estaciones, especies, insignias } = datos;
+  if (!Array.isArray(estaciones)) errores.push('"estaciones" debe ser una lista');
+  if (!Array.isArray(especies)) errores.push('"especies" debe ser una lista');
+  if (!Array.isArray(insignias)) errores.push('"insignias" debe ser una lista');
+
+  if (Array.isArray(estaciones) && Array.isArray(especies) && Array.isArray(insignias)) {
+    const clavesEspecies = validarEspecies(especies, errores);
+    validarEstaciones(estaciones, clavesEspecies, errores);
+    validarInsignias(insignias, estaciones.length, errores);
+  }
+
+  if (errores.length > 0) {
+    return { valido: false, errores };
+  }
+  return { valido: true, contenido: datos as unknown as ContenidoRecorrido };
+}
