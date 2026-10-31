@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { altoBoton, colores, espaciado, opacidad, radio } from '@/tema';
+import { altoBoton, colores, espaciado, opacidad, radio, tamanoIcono } from '@/tema';
 import { Texto } from './Texto';
 
 export type VarianteBoton = 'primario' | 'secundario' | 'texto';
@@ -54,7 +54,7 @@ export function Boton({
         {cargando ? (
           <ActivityIndicator color={colorTexto} />
         ) : icono ? (
-          <Ionicons name={icono} size={24} color={colorTexto} accessible={false} />
+          <Ionicons name={icono} size={tamanoIcono.normal} color={colorTexto} accessible={false} />
         ) : null}
         <Texto
           variante="boton"

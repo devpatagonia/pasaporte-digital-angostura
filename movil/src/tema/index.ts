@@ -8,6 +8,7 @@ export {
   altoBoton,
   anchoMaximoContenido,
   opacidad,
+  tamanoIcono,
 } from './espaciado';
 export { elevacion } from './elevacion';
 export { duracion } from './duracion';

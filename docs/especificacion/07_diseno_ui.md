@@ -34,6 +34,11 @@ Tokens que se agregan en la etapa 1 (en `src/tema/`, sin colores nuevos fuera de
 | `elevacion.tarjeta` | sombra suave (iOS `shadowOpacity` 0.08, radio 8, offset 0/2; Android `elevation` 2) | Tarjetas |
 | `elevacion.flotante` | sombra media (0.14 / 12 / 0,4; Android 6) | Botón de escanear, modales |
 | `duracion.rapida` / `.media` / `.celebracion` | 150 / 250 / 600 ms | Animaciones |
+| `altoBoton` | 48 | Alto mínimo de `Boton` |
+| `anchoMaximoContenido` | 640 | Ancho máximo legible, centrado en tablet |
+| `opacidad.presionado` / `.deshabilitado` | 0.85 / 0.5 | Estados de controles |
+| `tamanoIcono.normal` / `.grande` | 24 / 48 | Íconos en botones y listas / en estados vacíos y destacados (nunca números sueltos) |
+| `colores.sombra` | `#000000` | No es de marca; **solo** para sombras (`elevacion`) |
 
 Reglas de color (resumen de `04_marca.md`):
 - **Azul `primario`** = acción y elemento activo. Texto blanco solo sobre azul o gris.

@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colores, espaciado } from '@/tema';
+import { colores, espaciado, tamanoIcono } from '@/tema';
 import { Boton } from './Boton';
 import { Texto } from './Texto';
 
@@ -24,7 +24,12 @@ export function MensajeError({
         accessibilityLiveRegion="assertive"
         style={estilos.mensaje}
       >
-        <Ionicons name="alert-circle" size={48} color={colores.error} accessible={false} />
+        <Ionicons
+          name="alert-circle"
+          size={tamanoIcono.grande}
+          color={colores.error}
+          accessible={false}
+        />
         <Texto tono="error" centrado>
           {mensaje}
         </Texto>

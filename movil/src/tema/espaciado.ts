@@ -10,6 +10,12 @@ export const espaciado = {
 // Tamaño mínimo de objetivos táctiles (RNF06): 44 × 44 pt.
 export const tactilMinimo = 44;
 
+// Tamaños de ícono (Ionicons): normal en botones y listas; grande en estados vacíos y destacados.
+export const tamanoIcono = {
+  normal: 24,
+  grande: 48,
+} as const;
+
 // Alto mínimo de botones (≥ tactilMinimo).
 export const altoBoton = 48;
 
