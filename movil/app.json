@@ -1,4 +1,4 @@
-﻿{
+{
   "expo": {
     "name": "Pasaporte Digital Angostura",
     "slug": "pasaporte-digital-angostura",
@@ -31,7 +31,8 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
-      ]
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,
