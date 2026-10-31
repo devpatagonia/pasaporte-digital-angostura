@@ -4,3 +4,5 @@ dist/
 coverage/
 package-lock.json
 src/datos/migraciones/migraciones.generado.ts
+# Copias byte a byte del contenido (una prueba compara ambos archivos)
+assets/contenido/

@@ -107,6 +107,13 @@ function exigirTextosONulos(
   }
 }
 
+/** "imagen" es null o un nombre de archivo; "" o solo espacios no es una imagen valida. */
+function rechazarImagenVacia(objeto: Objeto, lugar: string, errores: string[]) {
+  if (typeof objeto.imagen === 'string' && objeto.imagen.trim().length === 0) {
+    errores.push(`${lugar}: "imagen" no puede ser un texto vacio (usa null si no hay imagen)`);
+  }
+}
+
 function validarDesafio(desafio: unknown, lugar: string, errores: string[]) {
   if (desafio === null) {
     return;
@@ -167,6 +174,7 @@ function validarEspecies(especies: unknown[], errores: string[]): Set<string> {
       lugar,
       errores,
     );
+    rechazarImagenVacia(especie, lugar, errores);
     if (esTextoNoVacio(especie.clave)) {
       if (claves.has(especie.clave)) {
         errores.push(`${lugar}: clave "${especie.clave}" repetida`);
@@ -216,6 +224,7 @@ function validarEstaciones(estaciones: unknown[], clavesEspecies: Set<string>, e
       errores.push(`${lugar}: "pos_y" debe estar entre 0 y 100`);
     }
     exigirTextosONulos(estacion, ['imagen'], lugar, errores);
+    rechazarImagenVacia(estacion, lugar, errores);
     // licencia_imagen puede omitirse (equivale a null); si viene, debe ser texto o null.
     if (estacion.licencia_imagen !== undefined && !esTextoONulo(estacion.licencia_imagen)) {
       errores.push(`${lugar}: "licencia_imagen" debe ser texto o null`);

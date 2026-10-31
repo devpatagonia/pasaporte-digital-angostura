@@ -1,26 +1,22 @@
 // Punto de entrada de la app a la base local: abre, migra y carga el contenido de prueba (HU02).
-// Se llama una vez al iniciar; devuelve la base lista para los repositorios.
+// Se llama una vez al iniciar; devuelve la base lista para los repositorios. La logica (cierre
+// ante fallos, contenido invalido como error, memoizacion) esta en ../prepararDatos.ts.
 import contenidoPrueba from '../../../assets/contenido/contenido_prueba.json';
-import type { BaseDatos } from '../baseDatos';
-import { cargarContenido, type ResultadoCarga } from '../cargaContenido';
-import { prepararBaseDatos } from '../migraciones/aplicarMigraciones';
+import { crearPreparador, type DatosPreparados } from '../prepararDatos';
 import { abrirConexionExpo } from './conexionExpo';
 import { dependenciasExpo } from './dependenciasExpo';
 
-let preparada: Promise<{ db: BaseDatos; carga: ResultadoCarga }> | null = null;
+const preparador = crearPreparador({
+  abrirConexion: () => abrirConexionExpo(),
+  contenido: contenidoPrueba,
+  dependencias: dependenciasExpo,
+});
 
-/** Idempotente: llamadas repetidas comparten la misma conexion. */
-export function prepararDatosLocales(): Promise<{ db: BaseDatos; carga: ResultadoCarga }> {
-  if (preparada === null) {
-    preparada = (async () => {
-      const db = await prepararBaseDatos(await abrirConexionExpo());
-      const carga = await cargarContenido(db, contenidoPrueba, dependenciasExpo);
-      return { db, carga };
-    })();
-    // Si falla, se permite reintentar en la siguiente llamada.
-    preparada.catch(() => {
-      preparada = null;
-    });
-  }
-  return preparada;
+/**
+ * Idempotente: llamadas repetidas comparten la misma conexion. Lanza ErrorDatos
+ * 'contenido_invalido' si el JSON empaquetado no pasa la validacion; tras un fallo la
+ * conexion queda cerrada y la siguiente llamada reintenta desde cero.
+ */
+export function prepararDatosLocales(): Promise<DatosPreparados> {
+  return preparador();
 }

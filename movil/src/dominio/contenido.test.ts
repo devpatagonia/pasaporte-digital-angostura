@@ -31,6 +31,15 @@ describe('validarContenido (03_contenido.md)', () => {
     }
   });
 
+  it('textos provisionales de estacion marcados [PRUEBA] (CLAUDE.md)', () => {
+    const { estaciones } = contenidoBase() as { estaciones: Json[] };
+    for (const estacion of estaciones) {
+      for (const campo of ['tema', 'texto', 'fuente']) {
+        expect(estacion[campo]).toMatch(/^\[PRUEBA\] /);
+      }
+    }
+  });
+
   it('rechaza lo que no es objeto o le faltan listas', () => {
     expect(validarContenido(null)).toEqual({
       valido: false,
@@ -178,6 +187,39 @@ describe('validarContenido (03_contenido.md)', () => {
     it('estacion sin imagen: licencia null u omitida se acepta', () => {
       expect(errores((c) => (c.estaciones[0].licencia_imagen = null))).toEqual([]);
       expect(errores((c) => delete c.estaciones[0].licencia_imagen)).toEqual([]);
+    });
+
+    it.each(['', '   '])('imagen %p (vacia) se rechaza en estacion y en especie', (vacia) => {
+      expect(errores((c) => (c.estaciones[0].imagen = vacia))).toEqual([
+        'Estacion 1: "imagen" no puede ser un texto vacio (usa null si no hay imagen)',
+      ]);
+      expect(errores((c) => (c.especies[0].imagen = vacia))).toEqual([
+        'Especie 1: "imagen" no puede ser un texto vacio (usa null si no hay imagen)',
+      ]);
+    });
+
+    it('imagen vacia se rechaza aunque traiga licencia', () => {
+      expect(
+        errores((c) => {
+          c.estaciones[0].imagen = '';
+          c.estaciones[0].licencia_imagen = 'CC BY 4.0';
+          c.especies[0].imagen = ' ';
+          c.especies[0].licencia_imagen = 'CC BY 4.0';
+        }),
+      ).toEqual([
+        'Especie 1: "imagen" no puede ser un texto vacio (usa null si no hay imagen)',
+        'Estacion 1: "imagen" no puede ser un texto vacio (usa null si no hay imagen)',
+      ]);
+    });
+
+    it('imagen null o con nombre de archivo sigue aceptandose', () => {
+      expect(
+        errores((c) => {
+          c.estaciones[0].imagen = null;
+          c.especies[0].imagen = 'esp01.webp';
+          c.especies[0].licencia_imagen = 'CC BY 4.0';
+        }),
+      ).toEqual([]);
     });
 
     it('imagen y licencia_imagen de estacion deben ser texto o null', () => {

@@ -106,7 +106,12 @@ export function crearBaseDatos(conexion: ConexionSqlite): BaseDatos {
 /** Error de reglas de datos (no de SQLite). `codigo` permite a la interfaz elegir el mensaje. */
 export class ErrorDatos extends Error {
   constructor(
-    readonly codigo: 'sin_contenido' | 'sin_sesion_activa' | 'uuid_invalido' | 'dato_invalido',
+    readonly codigo:
+      | 'sin_contenido'
+      | 'sin_sesion_activa'
+      | 'uuid_invalido'
+      | 'dato_invalido'
+      | 'contenido_invalido',
     mensaje: string,
   ) {
     super(mensaje);
