@@ -11,7 +11,7 @@ export {
   tamanoIcono,
   grosorBorde,
   anchoLogo,
-  proporcionLogo,
+  altoLogo,
 } from './espaciado';
 export { elevacion } from './elevacion';
 export { duracion } from './duracion';

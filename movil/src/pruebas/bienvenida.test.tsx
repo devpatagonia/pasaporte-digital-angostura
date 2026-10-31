@@ -1,6 +1,8 @@
+import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import Bienvenida from '@/app/bienvenida';
+import { altoLogo, anchoLogo } from '@/tema';
 
 const mockReplace = jest.fn();
 const mockUseDatos = jest.fn();
@@ -35,6 +37,19 @@ beforeEach(() => {
 });
 
 describe('Bienvenida', () => {
+  it('el logo tiene ancho y alto numéricos desde los tokens (no depende de aspectRatio)', async () => {
+    await render(<Bienvenida />);
+    const logo = screen.getByLabelText('Colbún');
+    const estilo = StyleSheet.flatten(logo.props.style);
+    expect(estilo.width).toBe(anchoLogo);
+    expect(estilo.height).toBe(altoLogo);
+    expect(typeof estilo.width).toBe('number');
+    expect(typeof estilo.height).toBe('number');
+    expect(estilo.aspectRatio).toBeUndefined();
+    expect(estilo.maxWidth).toBe('60%');
+    expect(logo.props.contentFit).toBe('contain');
+  });
+
   it('muestra título, logo, marcador [PRUEBA] y las tres líneas', async () => {
     await render(<Bienvenida />);
     expect(screen.getByRole('header', { name: 'Pasaporte Digital Angostura' })).toBeTruthy();

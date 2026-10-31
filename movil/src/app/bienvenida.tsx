@@ -1,20 +1,13 @@
 // Bienvenida (HU01, CU-01): crea la sesión anónima y, al cambiar la sesión, la redirección declarativa sigue al aviso de datos.
 import { useRef, useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Image } from 'expo-image';
 import { Redirect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { iniciarSesion } from '@/datos/repoSesion';
-import {
-  anchoLogo,
-  colores,
-  espaciado,
-  grosorBorde,
-  proporcionLogo,
-  radio,
-  tamanoIcono,
-} from '@/tema';
+import { anchoLogo, colores, espaciado, grosorBorde, altoLogo, radio, tamanoIcono } from '@/tema';
 import { Boton, MensajeError, Pantalla, Texto, Titulo } from '@/ui';
 
 const LINEAS: { icono: keyof typeof Ionicons.glyphMap; texto: string }[] = [
@@ -58,7 +51,7 @@ export default function Bienvenida() {
           accessible
           accessibilityRole="image"
           accessibilityLabel="Colbún"
-          resizeMode="contain"
+          contentFit="contain"
           style={estilos.logo}
         />
 
@@ -124,7 +117,8 @@ const estilos = StyleSheet.create({
   inferior: { gap: espaciado.md },
   logo: {
     width: anchoLogo,
-    aspectRatio: proporcionLogo,
+    height: altoLogo,
+    maxWidth: '60%',
     marginVertical: espaciado.md,
   },
   marcador: {

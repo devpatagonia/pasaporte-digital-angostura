@@ -24,7 +24,8 @@ export const grosorBorde = {
 
 // Logo de Colbún (assets/marca/logo.png, 1552 × 448 px): ancho en pt y proporción ancho/alto.
 export const anchoLogo = 192;
-export const proporcionLogo = 1552 / 448;
+// Alto derivado de la proporción real del logo (1552 × 448 px).
+export const altoLogo = Math.round((anchoLogo * 448) / 1552);
 
 // Alto mínimo de botones (≥ tactilMinimo).
 export const altoBoton = 48;
