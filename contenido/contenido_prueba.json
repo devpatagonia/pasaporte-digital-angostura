@@ -3,7 +3,7 @@
     "numero": 1,
     "estado": "PRUEBA"
   },
-  "aviso": "Contenido provisional para desarrollo. Nombres y temas de estaciones tomados de fuentes públicas (ver docs/fuentes/README.md); textos, especies, desafíos y posiciones son marcadores [PRUEBA] hasta que el equipo redacte el contenido real y el centro lo valide.",
+  "aviso": "[PRUEBA] Contenido de prueba. No corresponde a información validada por el Centro de Visitantes.",
   "estaciones": [
     {
       "codigo": "EST-01",
