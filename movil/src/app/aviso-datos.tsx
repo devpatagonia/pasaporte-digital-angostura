@@ -14,7 +14,7 @@ const SE_ENVIA = [
   'Qué estaciones visitaste',
   'Tus respuestas a los desafíos',
   'Las insignias que obtienes',
-  'La plataforma (Android o iPad) y la versión de la app',
+  'La plataforma (Android o iOS) y la versión de la app',
 ];
 
 const NO_SE_ENVIA = ['Tu nombre', 'Tu RUT', 'Tu correo', 'Tu ubicación', 'Tus fotos'];

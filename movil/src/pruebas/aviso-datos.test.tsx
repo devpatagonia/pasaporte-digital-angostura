@@ -42,7 +42,7 @@ describe('AvisoDatos', () => {
     expect(screen.getByText('Qué estaciones visitaste')).toBeTruthy();
     expect(screen.getByText('Tus respuestas a los desafíos')).toBeTruthy();
     expect(screen.getByText('Las insignias que obtienes')).toBeTruthy();
-    expect(screen.getByText(/versión de la app/)).toBeTruthy();
+    expect(screen.getByText('La plataforma (Android o iOS) y la versión de la app')).toBeTruthy();
     for (const dato of ['Tu nombre', 'Tu RUT', 'Tu correo', 'Tu ubicación', 'Tus fotos']) {
       expect(screen.getByText(dato)).toBeTruthy();
     }
