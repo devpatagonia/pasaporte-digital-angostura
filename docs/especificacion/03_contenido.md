@@ -23,7 +23,7 @@ formato se descarga desde la API como paquete versionado con huella SHA-256.
     {
       "codigo": "EST-01", "orden": 1, "nombre": "Ciclo de la vida", "tema": "…",
       "autoguiada": true, "pos_x": 12.0, "pos_y": 30.0,
-      "texto": "[PRUEBA] …", "fuente": "…", "imagen": null,
+      "texto": "[PRUEBA] …", "fuente": "…", "imagen": null, "licencia_imagen": null,
       "especies": ["ESP-01", "ESP-02"],
       "desafio": {
         "enunciado": "[PRUEBA] …",
@@ -50,7 +50,10 @@ formato se descarga desde la API como paquete versionado con huella SHA-256.
 ## Validaciones al cargar (si falla, no se instala y se informa el error)
 - Códigos únicos con formato `EST-NN`; órdenes 1..N sin repetir.
 - Cada desafío con 3–4 opciones y exactamente una correcta.
-- Toda especie referenciada existe; toda imagen tiene licencia.
+- Toda especie referenciada existe; toda imagen (de estación o de especie) tiene `licencia_imagen`. Sin imagen,
+  la licencia puede ser `null`.
+- Una especie no se repite dentro de la misma estación.
+- El umbral de la insignia `recorrido_completo` es igual al total de estaciones.
 - `pos_x` y `pos_y` entre 0 y 100.
 
 ## Insignias de la demostración

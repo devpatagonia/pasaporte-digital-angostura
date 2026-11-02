@@ -1,0 +1,62 @@
+import { contarCompletadas, estacionCompletada, porcentajeAvance } from './progreso';
+
+describe('porcentajeAvance', () => {
+  it.each([
+    [0, 8, 0],
+    [1, 8, 13], // 12,5 -> 13
+    [2, 8, 25],
+    [3, 8, 38], // 37,5 -> 38
+    [4, 8, 50],
+    [7, 8, 88], // 87,5 -> 88
+    [8, 8, 100],
+    [1, 3, 33],
+    [2, 3, 67],
+  ])('%i de %i -> %i %%', (visitadas, total, esperado) => {
+    expect(porcentajeAvance(visitadas, total)).toBe(esperado);
+  });
+
+  it('casos limite', () => {
+    expect(porcentajeAvance(0, 0)).toBe(0);
+    expect(porcentajeAvance(3, -1)).toBe(0);
+    expect(porcentajeAvance(9, 8)).toBe(100);
+    expect(porcentajeAvance(-1, 8)).toBe(0);
+    expect(porcentajeAvance(Number.NaN, 8)).toBe(0);
+  });
+});
+
+describe('estacionCompletada (RN03)', () => {
+  it('sin visita nunca esta completada', () => {
+    expect(
+      estacionCompletada({ visitada: false, tieneDesafio: false, desafioRespondido: false }),
+    ).toBe(false);
+    expect(
+      estacionCompletada({ visitada: false, tieneDesafio: true, desafioRespondido: true }),
+    ).toBe(false);
+  });
+
+  it('sin desafio basta la visita (estacion 8, guiada)', () => {
+    expect(
+      estacionCompletada({ visitada: true, tieneDesafio: false, desafioRespondido: false }),
+    ).toBe(true);
+  });
+
+  it('con desafio requiere respuesta, no acierto', () => {
+    expect(
+      estacionCompletada({ visitada: true, tieneDesafio: true, desafioRespondido: false }),
+    ).toBe(false);
+    expect(
+      estacionCompletada({ visitada: true, tieneDesafio: true, desafioRespondido: true }),
+    ).toBe(true);
+  });
+
+  it('contarCompletadas', () => {
+    expect(
+      contarCompletadas([
+        { visitada: true, tieneDesafio: true, desafioRespondido: true },
+        { visitada: true, tieneDesafio: true, desafioRespondido: false },
+        { visitada: true, tieneDesafio: false, desafioRespondido: false },
+        { visitada: false, tieneDesafio: false, desafioRespondido: false },
+      ]),
+    ).toBe(2);
+  });
+});

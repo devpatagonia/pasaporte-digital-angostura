@@ -3,19 +3,20 @@
     "numero": 1,
     "estado": "PRUEBA"
   },
-  "aviso": "Contenido provisional para desarrollo. Nombres y temas de estaciones tomados de fuentes públicas (ver docs/fuentes/README.md); textos, especies, desafíos y posiciones son marcadores [PRUEBA] hasta que el equipo redacte el contenido real y el centro lo valide.",
+  "aviso": "[PRUEBA] Contenido de prueba. No corresponde a información validada por el Centro de Visitantes.",
   "estaciones": [
     {
       "codigo": "EST-01",
       "orden": 1,
       "nombre": "Ciclo de la vida",
-      "tema": "El rol del agua en el ciclo de la vida",
+      "tema": "[PRUEBA] El rol del agua en el ciclo de la vida",
       "autoguiada": true,
       "pos_x": 10,
       "pos_y": 30,
       "texto": "[PRUEBA] Texto de la estación 1 (El rol del agua en el ciclo de la vida). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [
         "ESP-01",
         "ESP-02"
@@ -43,13 +44,14 @@
       "codigo": "EST-02",
       "orden": 2,
       "nombre": "Flora local",
-      "tema": "Especies botánicas nativas de la zona precordillerana del Biobío",
+      "tema": "[PRUEBA] Especies botánicas nativas de la zona precordillerana del Biobío",
       "autoguiada": true,
       "pos_x": 37,
       "pos_y": 30,
       "texto": "[PRUEBA] Texto de la estación 2 (Especies botánicas nativas de la zona precordillerana del Biobío). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [
         "ESP-03",
         "ESP-04"
@@ -77,13 +79,14 @@
       "codigo": "EST-03",
       "orden": 3,
       "nombre": "Fauna local",
-      "tema": "Animales silvestres y aves del entorno",
+      "tema": "[PRUEBA] Animales silvestres y aves del entorno",
       "autoguiada": true,
       "pos_x": 64,
       "pos_y": 30,
       "texto": "[PRUEBA] Texto de la estación 3 (Animales silvestres y aves del entorno). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [
         "ESP-05",
         "ESP-06"
@@ -111,13 +114,14 @@
       "codigo": "EST-04",
       "orden": 4,
       "nombre": "Proyecto hidroeléctrico",
-      "tema": "Diseño, construcción y funcionamiento de la Central Angostura",
+      "tema": "[PRUEBA] Diseño, construcción y funcionamiento de la Central Angostura",
       "autoguiada": true,
       "pos_x": 91,
       "pos_y": 30,
       "texto": "[PRUEBA] Texto de la estación 4 (Diseño, construcción y funcionamiento de la Central Angostura). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [
         "ESP-07",
         "ESP-08"
@@ -145,13 +149,14 @@
       "codigo": "EST-05",
       "orden": 5,
       "nombre": "Comuna de Quilaco",
-      "tema": "Historia, identidad y tradiciones de Quilaco",
+      "tema": "[PRUEBA] Historia, identidad y tradiciones de Quilaco",
       "autoguiada": true,
       "pos_x": 10,
       "pos_y": 65,
       "texto": "[PRUEBA] Texto de la estación 5 (Historia, identidad y tradiciones de Quilaco). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [
         "ESP-09",
         "ESP-10"
@@ -179,13 +184,14 @@
       "codigo": "EST-06",
       "orden": 6,
       "nombre": "Comuna de Santa Bárbara",
-      "tema": "Patrimonio histórico e identidad de Santa Bárbara",
+      "tema": "[PRUEBA] Patrimonio histórico e identidad de Santa Bárbara",
       "autoguiada": true,
       "pos_x": 37,
       "pos_y": 65,
       "texto": "[PRUEBA] Texto de la estación 6 (Patrimonio histórico e identidad de Santa Bárbara). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [
         "ESP-11",
         "ESP-12"
@@ -213,13 +219,14 @@
       "codigo": "EST-07",
       "orden": 7,
       "nombre": "Destino turístico",
-      "tema": "Atractivos y actividades del Parque Angostura",
+      "tema": "[PRUEBA] Atractivos y actividades del Parque Angostura",
       "autoguiada": true,
       "pos_x": 64,
       "pos_y": 65,
       "texto": "[PRUEBA] Texto de la estación 7 (Atractivos y actividades del Parque Angostura). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [
         "ESP-13",
         "ESP-14"
@@ -247,13 +254,14 @@
       "codigo": "EST-08",
       "orden": 8,
       "nombre": "Tour de la Energía",
-      "tema": "Estación guiada final: conecta con los guías hacia las instalaciones",
+      "tema": "[PRUEBA] Estación guiada final: conecta con los guías hacia las instalaciones",
       "autoguiada": false,
       "pos_x": 91,
       "pos_y": 65,
       "texto": "[PRUEBA] Texto de la estación 8 (Estación guiada final: conecta con los guías hacia las instalaciones). Pendiente de redacción del equipo y validación del centro.",
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
+      "licencia_imagen": null,
       "especies": [],
       "desafio": null
     }

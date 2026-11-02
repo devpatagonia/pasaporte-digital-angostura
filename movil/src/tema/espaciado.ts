@@ -4,13 +4,44 @@ export const espaciado = {
   md: 16,
   lg: 24,
   xl: 32,
+  xxl: 48,
 } as const;
 
 // Tamaño mínimo de objetivos táctiles (RNF06): 44 × 44 pt.
 export const tactilMinimo = 44;
 
+// Tamaños de ícono (Ionicons): normal en botones y listas; grande en estados vacíos y destacados.
+export const tamanoIcono = {
+  normal: 24,
+  grande: 48,
+} as const;
+
+// Grosor de bordes: fino en tarjetas y marcadores; grueso en controles (botones).
+export const grosorBorde = {
+  fino: 1,
+  grueso: 2,
+} as const;
+
+// Logo de Colbún (assets/marca/logo.png, 1552 × 448 px): ancho en pt y proporción ancho/alto.
+export const anchoLogo = 192;
+// Alto derivado de la proporción real del logo (1552 × 448 px).
+export const altoLogo = Math.round((anchoLogo * 448) / 1552);
+
+// Alto mínimo de botones (≥ tactilMinimo).
+export const altoBoton = 48;
+
+// Ancho máximo legible del contenido en tablet (~60 caracteres por línea).
+export const anchoMaximoContenido = 640;
+
 export const radio = {
   sm: 8,
   md: 12,
   lg: 20,
+  completo: 999,
+} as const;
+
+// Opacidades de retroalimentación (presionado) y de estado deshabilitado.
+export const opacidad = {
+  presionado: 0.85,
+  deshabilitado: 0.5,
 } as const;

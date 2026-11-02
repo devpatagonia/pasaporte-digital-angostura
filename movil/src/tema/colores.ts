@@ -26,6 +26,8 @@ export const colores = {
   visitada: '#3C6CB1', // ícono ✓ + texto «Visitada»
   pendiente: '#505259', // ícono ○ + texto «Pendiente»
   error: '#B3261E', // no es de marca; necesario para errores legibles
+  sombra: '#000000', // no es de marca; solo sombras (elevacion)
+  transparente: 'transparent', // utilitario, no es de marca; bordes que no se ven
 } as const;
 
 export type NombreColor = keyof typeof colores;

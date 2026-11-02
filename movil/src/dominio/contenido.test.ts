@@ -1,0 +1,300 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { validarContenido } from './contenido';
+
+// Las mutaciones de prueba recorren el JSON libremente; el validador recibe `unknown`.
+type Json = Record<string, any>;
+
+function contenidoBase(): Json {
+  const ruta = resolve(__dirname, '../../assets/contenido/contenido_prueba.json');
+  return JSON.parse(readFileSync(ruta, 'utf8')) as Json;
+}
+
+function errores(modificar: (c: Json) => void): string[] {
+  const contenido = contenidoBase();
+  modificar(contenido);
+  const resultado = validarContenido(contenido);
+  return resultado.valido ? [] : resultado.errores;
+}
+
+describe('validarContenido (03_contenido.md)', () => {
+  it('acepta el contenido de prueba: 8 estaciones, 14 especies, 7 desafios, 4 insignias', () => {
+    const resultado = validarContenido(contenidoBase());
+    expect(resultado.valido).toBe(true);
+    if (resultado.valido) {
+      const { estaciones, especies, insignias } = resultado.contenido;
+      expect(estaciones).toHaveLength(8);
+      expect(especies).toHaveLength(14);
+      expect(estaciones.filter((e) => e.desafio !== null)).toHaveLength(7);
+      expect(insignias).toHaveLength(4);
+    }
+  });
+
+  it('textos provisionales de estacion marcados [PRUEBA] (CLAUDE.md)', () => {
+    const { estaciones } = contenidoBase() as { estaciones: Json[] };
+    for (const estacion of estaciones) {
+      for (const campo of ['tema', 'texto', 'fuente']) {
+        expect(estacion[campo]).toMatch(/^\[PRUEBA\] /);
+      }
+    }
+  });
+
+  it('rechaza lo que no es objeto o le faltan listas', () => {
+    expect(validarContenido(null)).toEqual({
+      valido: false,
+      errores: ['El contenido debe ser un objeto JSON'],
+    });
+    expect(validarContenido([]).valido).toBe(false);
+    expect(errores((c) => delete c.estaciones)).toContain('"estaciones" debe ser una lista');
+    expect(errores((c) => (c.especies = {}))).toContain('"especies" debe ser una lista');
+    expect(errores((c) => (c.insignias = 'x'))).toContain('"insignias" debe ser una lista');
+    expect(errores((c) => (c.version = { numero: 0 }))).toContain(
+      '"version.numero" debe ser un entero mayor que 0',
+    );
+  });
+
+  describe('codigos y orden', () => {
+    it('codigo con formato EST-NN', () => {
+      expect(errores((c) => (c.estaciones[0].codigo = 'E-1'))).toEqual([
+        'Estacion 1: "codigo" debe tener formato EST-NN',
+      ]);
+    });
+
+    it('codigos unicos', () => {
+      expect(errores((c) => (c.estaciones[1].codigo = 'EST-01'))).toEqual([
+        'Estacion 2: codigo "EST-01" repetido',
+      ]);
+    });
+
+    it('ordenes 1..N sin repetir', () => {
+      expect(errores((c) => (c.estaciones[1].orden = 1))).toEqual([
+        'Los "orden" deben ser 1..8 sin repetir',
+      ]);
+      expect(errores((c) => (c.estaciones[7].orden = 9))).toEqual([
+        'Los "orden" deben ser 1..8 sin repetir',
+      ]);
+      expect(errores((c) => (c.estaciones[0].orden = 0))).toContain(
+        'Estacion 1: "orden" debe ser un entero mayor que 0',
+      );
+    });
+
+    it('lista de estaciones no vacia', () => {
+      expect(errores((c) => (c.estaciones = []))).toContain('"estaciones" no puede estar vacia');
+    });
+  });
+
+  describe('desafios', () => {
+    it('entre 3 y 4 opciones', () => {
+      expect(errores((c) => c.estaciones[0].desafio.opciones.pop())).toEqual([
+        'Estacion 1 desafio: debe tener entre 3 y 4 opciones (tiene 2)',
+      ]);
+      expect(
+        errores((c) =>
+          c.estaciones[0].desafio.opciones.push(
+            { texto: 'D', es_correcta: false },
+            { texto: 'E', es_correcta: false },
+          ),
+        ),
+      ).toEqual(['Estacion 1 desafio: debe tener entre 3 y 4 opciones (tiene 5)']);
+      expect(
+        errores((c) => c.estaciones[0].desafio.opciones.push({ texto: 'D', es_correcta: false })),
+      ).toEqual([]);
+    });
+
+    it('exactamente una correcta', () => {
+      expect(errores((c) => (c.estaciones[0].desafio.opciones[1].es_correcta = true))).toEqual([
+        'Estacion 1 desafio: debe tener exactamente una opcion correcta (tiene 2)',
+      ]);
+      expect(errores((c) => (c.estaciones[0].desafio.opciones[0].es_correcta = false))).toEqual([
+        'Estacion 1 desafio: debe tener exactamente una opcion correcta (tiene 0)',
+      ]);
+    });
+
+    it('estructura de desafio y opciones', () => {
+      expect(errores((c) => (c.estaciones[0].desafio = 'x'))).toEqual([
+        'Estacion 1: "desafio" debe ser un objeto o null',
+      ]);
+      expect(errores((c) => (c.estaciones[0].desafio.opciones = null))).toEqual([
+        'Estacion 1 desafio: "opciones" debe ser una lista',
+      ]);
+      expect(errores((c) => (c.estaciones[0].desafio.opciones[2] = 'x'))).toContain(
+        'Estacion 1 desafio opcion 3: debe ser un objeto',
+      );
+      expect(errores((c) => (c.estaciones[0].desafio.opciones[2].es_correcta = 'no'))).toContain(
+        'Estacion 1 desafio opcion 3: "es_correcta" debe ser true o false',
+      );
+      expect(errores((c) => (c.estaciones[0].desafio.enunciado = ' '))).toEqual([
+        'Estacion 1 desafio: "enunciado" debe ser un texto no vacio',
+      ]);
+    });
+  });
+
+  describe('especies', () => {
+    it('toda especie referenciada existe', () => {
+      expect(errores((c) => c.estaciones[0].especies.push('ESP-99'))).toEqual([
+        'Estacion 1: la especie "ESP-99" no existe en "especies"',
+      ]);
+    });
+
+    it('sin especies repetidas en una estacion ni claves repetidas', () => {
+      expect(errores((c) => (c.estaciones[0].especies = ['ESP-01', 'ESP-01']))).toEqual([
+        'Estacion 1: la especie "ESP-01" esta repetida en la estacion',
+      ]);
+      expect(errores((c) => (c.especies[1].clave = 'ESP-01'))).toEqual(
+        expect.arrayContaining(['Especie 2: clave "ESP-01" repetida']),
+      );
+    });
+
+    it('imagen de especie exige licencia', () => {
+      expect(errores((c) => (c.especies[0].imagen = 'esp01.webp'))).toEqual([
+        'Especie 1: tiene imagen pero no "licencia_imagen"',
+      ]);
+      expect(
+        errores((c) => {
+          c.especies[0].imagen = 'esp01.webp';
+          c.especies[0].licencia_imagen = 'CC BY 4.0';
+        }),
+      ).toEqual([]);
+    });
+
+    it('imagen de estacion exige licencia (null, vacia u omitida se rechaza)', () => {
+      const esperado = ['Estacion 1: tiene imagen pero no "licencia_imagen"'];
+      expect(errores((c) => (c.estaciones[0].imagen = 'est01.webp'))).toEqual(esperado);
+      expect(
+        errores((c) => {
+          c.estaciones[0].imagen = 'est01.webp';
+          c.estaciones[0].licencia_imagen = '   ';
+        }),
+      ).toEqual(esperado);
+      expect(
+        errores((c) => {
+          c.estaciones[0].imagen = 'est01.webp';
+          delete c.estaciones[0].licencia_imagen;
+        }),
+      ).toEqual(esperado);
+    });
+
+    it('imagen de estacion con licencia se acepta', () => {
+      expect(
+        errores((c) => {
+          c.estaciones[0].imagen = 'est01.webp';
+          c.estaciones[0].licencia_imagen = 'CC BY 4.0';
+        }),
+      ).toEqual([]);
+    });
+
+    it('estacion sin imagen: licencia null u omitida se acepta', () => {
+      expect(errores((c) => (c.estaciones[0].licencia_imagen = null))).toEqual([]);
+      expect(errores((c) => delete c.estaciones[0].licencia_imagen)).toEqual([]);
+    });
+
+    it.each(['', '   '])('imagen %p (vacia) se rechaza en estacion y en especie', (vacia) => {
+      expect(errores((c) => (c.estaciones[0].imagen = vacia))).toEqual([
+        'Estacion 1: "imagen" no puede ser un texto vacio (usa null si no hay imagen)',
+      ]);
+      expect(errores((c) => (c.especies[0].imagen = vacia))).toEqual([
+        'Especie 1: "imagen" no puede ser un texto vacio (usa null si no hay imagen)',
+      ]);
+    });
+
+    it('imagen vacia se rechaza aunque traiga licencia', () => {
+      expect(
+        errores((c) => {
+          c.estaciones[0].imagen = '';
+          c.estaciones[0].licencia_imagen = 'CC BY 4.0';
+          c.especies[0].imagen = ' ';
+          c.especies[0].licencia_imagen = 'CC BY 4.0';
+        }),
+      ).toEqual([
+        'Especie 1: "imagen" no puede ser un texto vacio (usa null si no hay imagen)',
+        'Estacion 1: "imagen" no puede ser un texto vacio (usa null si no hay imagen)',
+      ]);
+    });
+
+    it('imagen null o con nombre de archivo sigue aceptandose', () => {
+      expect(
+        errores((c) => {
+          c.estaciones[0].imagen = null;
+          c.especies[0].imagen = 'esp01.webp';
+          c.especies[0].licencia_imagen = 'CC BY 4.0';
+        }),
+      ).toEqual([]);
+    });
+
+    it('imagen y licencia_imagen de estacion deben ser texto o null', () => {
+      expect(errores((c) => (c.estaciones[0].imagen = 7))).toEqual([
+        'Estacion 1: "imagen" debe ser texto o null',
+      ]);
+      expect(errores((c) => (c.estaciones[0].licencia_imagen = 7))).toEqual([
+        'Estacion 1: "licencia_imagen" debe ser texto o null',
+      ]);
+    });
+
+    it('campos obligatorios de especie', () => {
+      expect(errores((c) => (c.especies[0].nombre_cientifico = ''))).toEqual([
+        'Especie 1: "nombre_cientifico" debe ser un texto no vacio',
+      ]);
+      expect(errores((c) => (c.especies[0].lugar_observacion = 5))).toEqual([
+        'Especie 1: "lugar_observacion" debe ser texto o null',
+      ]);
+    });
+  });
+
+  describe('posiciones y otros campos de estacion', () => {
+    it.each([
+      ['pos_x', -1],
+      ['pos_x', 100.5],
+      ['pos_y', 101],
+      ['pos_y', '50'],
+    ])('%s = %p fuera de 0..100', (campo, valor) => {
+      expect(errores((c) => (c.estaciones[2][campo] = valor))).toEqual([
+        `Estacion 3: "${campo}" debe estar entre 0 y 100`,
+      ]);
+    });
+
+    it('acepta los extremos 0 y 100', () => {
+      expect(
+        errores((c) => {
+          c.estaciones[2].pos_x = 0;
+          c.estaciones[2].pos_y = 100;
+        }),
+      ).toEqual([]);
+    });
+
+    it('autoguiada booleana y especies como lista', () => {
+      expect(errores((c) => (c.estaciones[0].autoguiada = 1))).toEqual([
+        'Estacion 1: "autoguiada" debe ser true o false',
+      ]);
+      expect(errores((c) => (c.estaciones[0].especies = 'ESP-01'))).toEqual([
+        'Estacion 1: "especies" debe ser una lista',
+      ]);
+    });
+  });
+
+  describe('insignias', () => {
+    it('tipo de regla y umbral validos', () => {
+      expect(errores((c) => (c.insignias[0].tipo_regla = 'ranking'))).toEqual([
+        'Insignia 1: "tipo_regla" no es valido',
+      ]);
+      expect(errores((c) => (c.insignias[0].umbral = 0))).toEqual([
+        'Insignia 1: "umbral" debe ser un entero mayor que 0',
+      ]);
+    });
+
+    it('recorrido_completo con umbral = total de estaciones', () => {
+      expect(errores((c) => (c.insignias[3].umbral = 7))).toEqual([
+        'Insignia 4: "recorrido_completo" debe tener umbral igual al total de estaciones (8)',
+      ]);
+    });
+  });
+
+  it('informa todos los errores a la vez', () => {
+    const lista = errores((c) => {
+      c.estaciones[0].codigo = 'X';
+      c.estaciones[1].pos_x = 200;
+      c.insignias[0].umbral = -1;
+    });
+    expect(lista).toHaveLength(3);
+  });
+});

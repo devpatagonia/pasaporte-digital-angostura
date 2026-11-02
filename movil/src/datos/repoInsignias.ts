@@ -1,0 +1,100 @@
+// Evaluacion y otorgamiento de insignias (RN07) dentro de la transaccion de la accion que las gatilla.
+import { insigniasPorOtorgar, type ConteosProgreso, type TipoRegla } from '@/dominio/insignias';
+
+import type { Ejecutor } from './baseDatos';
+import type { Dependencias } from './dependencias';
+import { insertarEvento } from './eventos';
+
+export interface InsigniaOtorgada {
+  id_insignia: number;
+  nombre: string;
+  descripcion: string;
+  tipo_regla: TipoRegla;
+  umbral: number;
+}
+
+/** Conteos de la sesion (02_datos_locales.md, "Progreso de insignias"). */
+export async function conteosProgreso(
+  ejecutor: Ejecutor,
+  uuidSesion: string,
+  idVersion: number,
+): Promise<ConteosProgreso> {
+  const fila = await ejecutor.primero<{
+    visitadas: number;
+    total: number;
+    especies: number;
+    desafios: number;
+  }>(
+    `SELECT
+       (SELECT COUNT(*) FROM visita_estacion WHERE uuid_sesion = ?) AS visitadas,
+       (SELECT COUNT(*) FROM estacion WHERE id_version = ?) AS total,
+       (SELECT COUNT(DISTINCT ee.id_especie)
+          FROM estacion_especie ee
+          JOIN visita_estacion v ON v.id_estacion = ee.id_estacion
+         WHERE v.uuid_sesion = ?) AS especies,
+       (SELECT COUNT(DISTINCT id_desafio) FROM respuesta_desafio WHERE uuid_sesion = ?) AS desafios`,
+    [uuidSesion, idVersion, uuidSesion, uuidSesion],
+  );
+  return {
+    estacionesVisitadas: fila?.visitadas ?? 0,
+    totalEstaciones: fila?.total ?? 0,
+    especiesDescubiertas: fila?.especies ?? 0,
+    desafiosRespondidos: fila?.desafios ?? 0,
+  };
+}
+
+/**
+ * Otorga las insignias recien cumplidas: por cada una, evento(insignia_obtenida) y luego
+ * insignia_obtenida. Debe llamarse con el `tx` de la accion que las gatilla.
+ */
+export async function otorgarInsigniasNuevas(
+  tx: Ejecutor,
+  sesion: { uuid_sesion: string; id_version: number },
+  ocurridoEn: string,
+  dependencias: Dependencias,
+): Promise<InsigniaOtorgada[]> {
+  const conteos = await conteosProgreso(tx, sesion.uuid_sesion, sesion.id_version);
+  const reglas = await tx.consultar<InsigniaOtorgada>(
+    `SELECT id_insignia, nombre, descripcion, tipo_regla, umbral
+       FROM insignia WHERE id_version = ? ORDER BY id_insignia`,
+    [sesion.id_version],
+  );
+  const obtenidas = await tx.consultar<{ id_insignia: number }>(
+    'SELECT id_insignia FROM insignia_obtenida WHERE uuid_sesion = ?',
+    [sesion.uuid_sesion],
+  );
+  const nuevas = insigniasPorOtorgar(
+    reglas,
+    conteos,
+    obtenidas.map((fila) => fila.id_insignia),
+  );
+  for (const insignia of nuevas) {
+    const uuidEvento = dependencias.generarUuid();
+    await insertarEvento(tx, {
+      uuid_evento: uuidEvento,
+      uuid_sesion: sesion.uuid_sesion,
+      carga: { tipo: 'insignia_obtenida', id_insignia: insignia.id_insignia },
+      ocurrido_en: ocurridoEn,
+    });
+    await tx.ejecutar(
+      `INSERT INTO insignia_obtenida (uuid_evento, uuid_sesion, id_insignia, ocurrido_en)
+       VALUES (?, ?, ?, ?)`,
+      [uuidEvento, sesion.uuid_sesion, insignia.id_insignia, ocurridoEn],
+    );
+  }
+  return nuevas;
+}
+
+/** Insignias ya obtenidas por la sesion, en orden de obtencion. */
+export function insigniasObtenidas(
+  ejecutor: Ejecutor,
+  uuidSesion: string,
+): Promise<(InsigniaOtorgada & { ocurrido_en: string })[]> {
+  return ejecutor.consultar(
+    `SELECT i.id_insignia, i.nombre, i.descripcion, i.tipo_regla, i.umbral, io.ocurrido_en
+       FROM insignia_obtenida io JOIN insignia i ON i.id_insignia = io.id_insignia
+      WHERE io.uuid_sesion = ?
+      ORDER BY io.ocurrido_en, i.id_insignia`,
+    [uuidSesion],
+  );
+}

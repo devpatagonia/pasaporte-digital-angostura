@@ -3,13 +3,16 @@
   "version": "0.1.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo/vector-icons": "^15.0.2",
     "expo": "~58.0.22",
     "expo-constants": "~58.0.14",
+    "expo-crypto": "~58.0.7",
     "expo-font": "~58.0.11",
     "expo-image": "~58.0.18",
     "expo-linking": "~58.0.15",
     "expo-router": "~58.0.29",
     "expo-splash-screen": "~58.0.12",
+    "expo-sqlite": "~58.0.15",
     "expo-status-bar": "~58.0.4",
     "expo-system-ui": "~58.0.7",
     "react": "19.3.0",
@@ -43,6 +46,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:cobertura": "jest --coverage",
+    "contenido:copiar": "node scripts/copiar-contenido.mjs",
+    "migraciones:generar": "node scripts/generar-migraciones.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -58,7 +63,18 @@
     "collectCoverageFrom": [
       "src/dominio/**/*.ts",
       "!src/**/*.test.ts"
-    ]
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 60,
+        "branches": 60,
+        "functions": 60,
+        "lines": 60
+      }
+    }
   },
-  "private": true
+  "private": true,
+  "engines": {
+    "node": ">=22.13"
+  }
 }

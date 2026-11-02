@@ -1,0 +1,230 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { ErrorDatos, type ConexionSqlite } from './baseDatos';
+import { prepararBaseDatos } from './migraciones/aplicarMigraciones';
+import { abrirYCargar, crearPreparador, type FuentesArranque } from './prepararDatos';
+import { abrirConexionNode } from './pruebas/conexionNode';
+import { dependenciasDePrueba, leerContenidoPrueba } from './pruebas/utilidades';
+
+// Fabrica de conexiones node:sqlite al mismo archivo que cuenta aperturas y cierres,
+// para verificar la regla de una sola conexion viva.
+interface Fabrica {
+  abrir: () => Promise<ConexionSqlite>;
+  abiertas: number;
+  cerradas: number;
+  /** Patron de escritura que falla (null = sin fallo). */
+  fallo: { patron: RegExp | null };
+  /** Falla la proxima apertura. */
+  fallarApertura: boolean;
+  pendientes: ConexionSqlite[];
+}
+
+function crearFabrica(ruta: string): Fabrica {
+  const fabrica: Fabrica = {
+    abiertas: 0,
+    cerradas: 0,
+    fallo: { patron: null },
+    fallarApertura: false,
+    pendientes: [],
+    abrir: async () => {
+      if (fabrica.fallarApertura) {
+        fabrica.fallarApertura = false;
+        throw new Error('Fallo simulado al abrir');
+      }
+      const cruda = abrirConexionNode(ruta, {
+        fallarSi: (sql) => fabrica.fallo.patron !== null && fabrica.fallo.patron.test(sql),
+      });
+      fabrica.abiertas += 1;
+      let cerrada = false;
+      const conexion: ConexionSqlite = {
+        ...cruda,
+        cerrar: async () => {
+          if (!cerrada) {
+            cerrada = true;
+            fabrica.cerradas += 1;
+            fabrica.pendientes = fabrica.pendientes.filter((c) => c !== conexion);
+            await cruda.cerrar();
+          }
+        },
+      };
+      fabrica.pendientes.push(conexion);
+      return conexion;
+    },
+  };
+  return fabrica;
+}
+
+const vivas = (f: Fabrica) => f.abiertas - f.cerradas;
+
+describe('prepararDatos: arranque de la base local (HU02)', () => {
+  let carpeta: string;
+  let ruta: string;
+  let fabrica: Fabrica;
+
+  const fuentes = (contenido: unknown = leerContenidoPrueba()): FuentesArranque => ({
+    abrirConexion: fabrica.abrir,
+    contenido,
+    dependencias: dependenciasDePrueba(),
+  });
+
+  const contenidoInvalido = () => {
+    const c = leerContenidoPrueba() as { estaciones: { codigo: string }[] };
+    c.estaciones[1].codigo = 'EST-01';
+    return c;
+  };
+
+  /** Cuenta versiones instaladas abriendo una conexion independiente. */
+  const versionesInstaladas = async (): Promise<number> => {
+    const db = await prepararBaseDatos(abrirConexionNode(ruta));
+    try {
+      const fila = await db.primero<{ n: number }>('SELECT COUNT(*) AS n FROM version_recorrido');
+      return fila?.n ?? -1;
+    } finally {
+      await db.cerrar();
+    }
+  };
+
+  beforeEach(() => {
+    carpeta = mkdtempSync(join(tmpdir(), 'pasaporte-arranque-'));
+    ruta = join(carpeta, 'pasaporte.db');
+    fabrica = crearFabrica(ruta);
+  });
+
+  afterEach(async () => {
+    for (const conexion of [...fabrica.pendientes]) {
+      await conexion.cerrar().catch(() => undefined);
+    }
+    rmSync(carpeta, { recursive: true, force: true });
+  });
+
+  describe('abrirYCargar', () => {
+    it('instala el contenido valido y deja una sola conexion abierta', async () => {
+      const { db, carga } = await abrirYCargar(fuentes());
+      expect(carga.estado).toBe('instalada');
+      expect(vivas(fabrica)).toBe(1);
+      const fila = await db.primero<{ n: number }>('SELECT COUNT(*) AS n FROM estacion');
+      expect(fila?.n).toBe(8);
+      await db.cerrar();
+      expect(vivas(fabrica)).toBe(0);
+    });
+
+    it('contenido invalido: lanza ErrorDatos contenido_invalido con el detalle y cierra', async () => {
+      const promesa = abrirYCargar(fuentes(contenidoInvalido()));
+      await expect(promesa).rejects.toBeInstanceOf(ErrorDatos);
+      await expect(promesa).rejects.toMatchObject({
+        codigo: 'contenido_invalido',
+        message: expect.stringContaining('Estacion 2: codigo "EST-01" repetido'),
+      });
+      expect(fabrica.abiertas).toBe(1);
+      expect(vivas(fabrica)).toBe(0);
+      expect(await versionesInstaladas()).toBe(0);
+    });
+
+    it('el mensaje incluye todos los errores de validacion', async () => {
+      const c = contenidoInvalido() as { estaciones: { codigo: string; pos_x: number }[] };
+      c.estaciones[2].pos_x = 200;
+      await expect(abrirYCargar(fuentes(c))).rejects.toThrow(
+        /codigo "EST-01" repetido; Estacion 3: "pos_x" debe estar entre 0 y 100/,
+      );
+    });
+
+    it('falla prepararBaseDatos (migracion rota): cierra la conexion y propaga el error', async () => {
+      const rota = { version: 1, nombre: '001_rota', sql: 'CREATE TABLE (' };
+      await expect(abrirYCargar({ ...fuentes(), migraciones: [rota] })).rejects.toThrow();
+      expect(fabrica.abiertas).toBe(1);
+      expect(vivas(fabrica)).toBe(0);
+    });
+
+    it('falla cargarContenido a mitad: revierte, cierra y propaga el error original', async () => {
+      fabrica.fallo.patron = /INSERT INTO insignia/;
+      await expect(abrirYCargar(fuentes())).rejects.toThrow(/Fallo simulado en: INSERT INTO/);
+      expect(vivas(fabrica)).toBe(0);
+      expect(await versionesInstaladas()).toBe(0);
+    });
+
+    it('si cerrar tambien falla, se conserva el error original', async () => {
+      const abrirOriginal = fabrica.abrir;
+      const fuentesRotas: FuentesArranque = {
+        ...fuentes(contenidoInvalido()),
+        abrirConexion: async () => {
+          const conexion = await abrirOriginal();
+          return {
+            ...conexion,
+            cerrar: async () => {
+              await conexion.cerrar();
+              throw new Error('Fallo al cerrar');
+            },
+          };
+        },
+      };
+      await expect(abrirYCargar(fuentesRotas)).rejects.toMatchObject({
+        codigo: 'contenido_invalido',
+      });
+      expect(vivas(fabrica)).toBe(0);
+    });
+
+    it('si falla la apertura no hay nada que cerrar', async () => {
+      fabrica.fallarApertura = true;
+      await expect(abrirYCargar(fuentes())).rejects.toThrow('Fallo simulado al abrir');
+      expect(fabrica.abiertas).toBe(0);
+    });
+  });
+
+  describe('crearPreparador (memoizacion y reintento)', () => {
+    it('llamadas repetidas comparten la misma promesa y la misma conexion', async () => {
+      const preparar = crearPreparador(fuentes());
+      const a = preparar();
+      const b = preparar();
+      expect(a).toBe(b);
+      const [ra, rb] = await Promise.all([a, b]);
+      expect(ra.db).toBe(rb.db);
+      expect(preparar()).toBe(a);
+      expect(fabrica.abiertas).toBe(1);
+      await ra.db.cerrar();
+    });
+
+    it('tras un fallo de carga, el reintento abre una conexion nueva y nunca hay dos vivas', async () => {
+      const preparar = crearPreparador(fuentes());
+      fabrica.fallo.patron = /INSERT INTO especie/;
+      await expect(preparar()).rejects.toThrow(/Fallo simulado/);
+      expect(vivas(fabrica)).toBe(0);
+
+      fabrica.fallo.patron = null;
+      const { db, carga } = await preparar();
+      expect(carga.estado).toBe('instalada');
+      expect(fabrica.abiertas).toBe(2);
+      expect(vivas(fabrica)).toBe(1);
+      await db.cerrar();
+    });
+
+    it('un reintento hecho dentro del catch del llamador ya no reutiliza la promesa fallida', async () => {
+      const preparar = crearPreparador(fuentes());
+      fabrica.fallarApertura = true;
+      const primera = preparar();
+      const segunda = await primera.catch(() => preparar());
+      expect(segunda.carga.estado).toBe('instalada');
+      expect(vivas(fabrica)).toBe(1);
+      await segunda.db.cerrar();
+    });
+
+    it('contenido invalido falla en cada intento sin acumular conexiones', async () => {
+      const preparar = crearPreparador(fuentes(contenidoInvalido()));
+      for (let i = 0; i < 3; i += 1) {
+        await expect(preparar()).rejects.toMatchObject({ codigo: 'contenido_invalido' });
+      }
+      expect(fabrica.abiertas).toBe(3);
+      expect(vivas(fabrica)).toBe(0);
+    });
+
+    it('con una version ya instalada, reabrir devuelve ya_instalada (recuperacion tras reinicio)', async () => {
+      const primera = await crearPreparador(fuentes())();
+      await primera.db.cerrar();
+      const segunda = await crearPreparador(fuentes())();
+      expect(segunda.carga.estado).toBe('ya_instalada');
+      expect(vivas(fabrica)).toBe(1);
+      await segunda.db.cerrar();
+    });
+  });
+});
