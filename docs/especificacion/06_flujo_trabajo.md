@@ -23,9 +23,10 @@ React ni de SQLite.
 
 ## Git (un solo desarrollador con Claude Code)
 - Rama `main` siempre funcionando (abre en Expo Go).
-- Una rama por etapa: `etapa-1-base-local`, `etapa-2-estaciones`, …
+- Una rama por etapa: `etapa-1-base-local`, `etapa-2-recorrido`, …
 - Commits pequeños en español con la historia: `HU04: ingreso manual de código`.
 - Al cerrar la etapa: subagente `revisor` → correcciones → merge a `main` → etiqueta `v0.N`.
+- Etiquetas anotadas: cada etapa cerrada → `v0.N` (`v0.1` = etapa 1); la versión candidata del 19/11/2026 → `v1.0`.
 - Repositorio remoto: GitHub `devpatagonia/pasaporte-digital-angostura` (privado). Nunca subir `.env`.
 
 ## Definición de terminado (cada historia)
