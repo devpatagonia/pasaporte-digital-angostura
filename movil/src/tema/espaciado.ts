@@ -26,6 +26,13 @@ export const grosorBorde = {
 export const anchoLogo = 192;
 // Alto derivado de la proporción real del logo (1552 × 448 px).
 export const altoLogo = Math.round((anchoLogo * 448) / 1552);
+// Logo compacto de Bienvenida: deja más alto libre para que la pantalla quepa sin desplazar.
+export const anchoLogoCompacto = 160;
+export const altoLogoCompacto = Math.round((anchoLogoCompacto * 448) / 1552);
+
+// Alto mínimo de una banda de ilustración elástica: por debajo se oculta (es decorativa y lo primero
+// que cede espacio), para no mostrar un dibujo ilegible ni recortar su etiqueta.
+export const altoMinimoIlustracion = 64;
 
 // Alto mínimo de botones (≥ tactilMinimo).
 export const altoBoton = 48;

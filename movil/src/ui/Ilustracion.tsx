@@ -19,6 +19,11 @@ const CONFIG: Record<VarianteIlustracion, Config> = {
   especie: { ancho: 400, alto: 220, sol: false, nubes: true, embalse: false },
 };
 
+/** Proporción alto ÷ ancho del dibujo de una variante (alto natural de la banda para un ancho dado). */
+export function proporcionIlustracion(variante: VarianteIlustracion): number {
+  return CONFIG[variante].alto / CONFIG[variante].ancho;
+}
+
 // Reflejos del agua (fracciones del dibujo): a la izquierda y a la derecha, en la franja visible.
 const REFLEJOS = [
   { x: 0.08, y: 0.75, ancho: 0.2 },

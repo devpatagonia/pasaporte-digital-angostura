@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { tactilMinimo, tipografia } from '@/tema';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { colores, tactilMinimo, tipografia } from '@/tema';
 import { Boton, Cargando, MensajeError, Pantalla, Tarjeta, Texto, Titulo } from '@/ui';
 
 // Ionicons carga su fuente como recurso; en Jest se reemplaza por un componente simple.
@@ -128,5 +128,57 @@ describe('Pantalla', () => {
       </Pantalla>,
     );
     expect(screen.getByText('Fija')).toBeTruthy();
+  });
+
+  it('por defecto siempre se puede desplazar', async () => {
+    await render(
+      <Pantalla>
+        <Texto>Dentro</Texto>
+      </Pantalla>,
+    );
+    const visor = screen.getByTestId('pantalla-desplazable');
+    await fireEvent(visor, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 500 } },
+    });
+    await fireEvent(visor, 'contentSizeChange', 360, 500);
+    expect(screen.getByTestId('pantalla-desplazable').props.scrollEnabled).toBe(true);
+  });
+
+  it('con desplazarSoloSiDesborda solo desplaza cuando el contenido no cabe', async () => {
+    await render(
+      <Pantalla desplazarSoloSiDesborda pie={<Texto>Pie</Texto>}>
+        <Texto>Dentro</Texto>
+      </Pantalla>,
+    );
+    const visor = () => screen.getByTestId('pantalla-desplazable');
+    const bordePie = () => StyleSheet.flatten(screen.getByTestId('pantalla-pie').props.style);
+    // Sin medir aún: se permite desplazar (nunca dejar contenido atrapado).
+    expect(visor().props.scrollEnabled).toBe(true);
+
+    await fireEvent(visor(), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 360, height: 500 } },
+    });
+    await fireEvent(visor(), 'contentSizeChange', 360, 500);
+    expect(visor().props.scrollEnabled).toBe(false);
+    expect(bordePie().borderTopColor).toBe(colores.transparente);
+
+    await fireEvent(visor(), 'contentSizeChange', 360, 900);
+    expect(visor().props.scrollEnabled).toBe(true);
+    expect(bordePie().borderTopColor).toBe(colores.borde);
+  });
+
+  it('el pie queda fuera del área desplazable', async () => {
+    await render(
+      <Pantalla desplazarSoloSiDesborda pie={<Texto>Pie</Texto>}>
+        <Texto>Dentro</Texto>
+      </Pantalla>,
+    );
+    const visor = screen.getByTestId('pantalla-desplazable');
+    expect(within(visor).queryByText('Pie')).toBeNull();
+    expect(within(screen.getByTestId('pantalla-pie')).getByText('Pie')).toBeTruthy();
+    expect(within(visor).getByText('Dentro')).toBeTruthy();
+    expect(
+      StyleSheet.flatten(screen.getByTestId('pantalla-pie').props.style).height,
+    ).toBeUndefined();
   });
 });

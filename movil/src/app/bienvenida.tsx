@@ -1,4 +1,7 @@
 // Bienvenida (HU01, CU-01): crea la sesión anónima y, al cambiar la sesión, la redirección declarativa sigue al aviso de datos.
+// Diseño sin desplazamiento: con letra normal cabe completa en un teléfono de 640 dp de alto. La banda de
+// ilustración es elástica (toma el alto libre y es lo primero que cede) y el botón va fijo al pie. Solo si
+// el contenido no cabe (letra grande o pantalla pequeña) se activa el desplazamiento; nada se recorta.
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -7,13 +10,13 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { iniciarSesion } from '@/datos/repoSesion';
-import { altoLogo, anchoLogo, colores, espaciado, tamanoIcono } from '@/tema';
+import { altoLogoCompacto, anchoLogoCompacto, colores, espaciado, tamanoIcono } from '@/tema';
 import { BotonHex, EncabezadoIlustrado, MensajeError, Pantalla, Texto, Titulo } from '@/ui';
 
 const LINEAS: { icono: keyof typeof Ionicons.glyphMap; texto: string }[] = [
   { icono: 'cloud-offline-outline', texto: 'Funciona sin internet.' },
   { icono: 'people-outline', texto: 'Es gratis y voluntaria: la visita y tu guía siguen igual.' },
-  { icono: 'shield-checkmark-outline', texto: 'No te pide datos personales.' },
+  { icono: 'shield-checkmark-outline', texto: 'No te pide cuenta ni datos personales.' },
 ];
 
 export default function Bienvenida() {
@@ -44,7 +47,28 @@ export default function Bienvenida() {
   };
 
   return (
-    <Pantalla testID="pantalla-bienvenida" contenidoStyle={estilos.pantalla}>
+    <Pantalla
+      testID="pantalla-bienvenida"
+      contenidoStyle={estilos.pantalla}
+      desplazarSoloSiDesborda
+      pie={
+        <>
+          {/* El error va junto al botón, para que se vea aunque el contenido esté desplazado. */}
+          {hayError ? (
+            <MensajeError
+              mensaje="No pudimos crear tu pasaporte. Intenta de nuevo."
+              onReintentar={comenzar}
+            />
+          ) : null}
+          <BotonHex
+            titulo="Comenzar recorrido"
+            icono="compass-outline"
+            cargando={cargando}
+            onPress={comenzar}
+          />
+        </>
+      }
+    >
       {/* El logo de Colbún va siempre sobre fondo blanco (04_marca.md). */}
       <View style={estilos.bandaLogo}>
         <Image
@@ -57,20 +81,20 @@ export default function Bienvenida() {
         />
       </View>
 
-      {/* Título y subtítulo sobre cielo liso; la ilustración va debajo como banda, sin texto encima
+      {/* Título y subtítulo sobre cielo liso; debajo, la banda de ilustración elástica, sin texto encima
           (solo su etiqueta). Todo crece con el texto al 200 %: no hay alturas fijas. */}
-      <EncabezadoIlustrado variante="bienvenida" testID="bienvenida-encabezado">
+      <EncabezadoIlustrado variante="bienvenida" elastico testID="bienvenida-encabezado">
         <View
           accessible
           accessibilityRole="header"
           accessibilityLabel="Explora Angostura, sello a sello"
           style={estilos.titulo}
         >
-          <Titulo display="grande" encabezado={false}>
+          <Titulo display="mediano" encabezado={false}>
             EXPLORA ANGOSTURA,
           </Titulo>
           <View style={estilos.destacado}>
-            <Titulo display="grande" encabezado={false}>
+            <Titulo display="mediano" encabezado={false}>
               SELLO A SELLO
             </Titulo>
             <View style={estilos.subrayado} />
@@ -81,49 +105,20 @@ export default function Bienvenida() {
         </Texto>
       </EncabezadoIlustrado>
 
-      <View style={estilos.cuerpo}>
-        <View style={estilos.lineas}>
-          {LINEAS.map((linea) => (
-            <View key={linea.texto} style={estilos.linea}>
-              <Ionicons
-                name={linea.icono}
-                size={tamanoIcono.normal}
-                color={colores.primario}
-                accessible={false}
-              />
-              <View style={estilos.textoLinea}>
-                <Texto>{linea.texto}</Texto>
-              </View>
+      <View testID="bienvenida-garantias" style={estilos.garantias}>
+        {LINEAS.map((linea) => (
+          <View key={linea.texto} style={estilos.linea}>
+            <Ionicons
+              name={linea.icono}
+              size={tamanoIcono.normal}
+              color={colores.primario}
+              accessible={false}
+            />
+            <View style={estilos.textoLinea}>
+              <Texto>{linea.texto}</Texto>
             </View>
-          ))}
-        </View>
-
-        <View style={estilos.linea}>
-          <Ionicons
-            name="lock-closed-outline"
-            size={tamanoIcono.normal}
-            color={colores.textoSuave}
-            accessible={false}
-          />
-          <View style={estilos.textoLinea}>
-            <Texto variante="pequeno" tono="suave">
-              Sin cuenta · se crea una sesión anónima en este teléfono
-            </Texto>
           </View>
-        </View>
-
-        {hayError ? (
-          <MensajeError
-            mensaje="No pudimos crear tu pasaporte. Intenta de nuevo."
-            onReintentar={comenzar}
-          />
-        ) : null}
-        <BotonHex
-          titulo="Comenzar recorrido"
-          icono="compass-outline"
-          cargando={cargando}
-          onPress={comenzar}
-        />
+        ))}
       </View>
     </Pantalla>
   );
@@ -133,16 +128,21 @@ const estilos = StyleSheet.create({
   pantalla: { paddingHorizontal: 0, paddingVertical: 0 },
   bandaLogo: {
     alignItems: 'center',
-    padding: espaciado.md,
+    paddingHorizontal: espaciado.md,
+    paddingVertical: espaciado.sm,
     backgroundColor: colores.fondo,
   },
-  logo: { width: anchoLogo, height: altoLogo, maxWidth: '60%' },
+  logo: { width: anchoLogoCompacto, height: altoLogoCompacto, maxWidth: '60%' },
   titulo: { alignItems: 'flex-start' },
   destacado: { alignSelf: 'flex-start' },
   // Subrayado naranja bajo «SELLO A SELLO»; el texto queda oscuro (el naranja no sirve como color de texto).
   subrayado: { height: espaciado.sm, backgroundColor: colores.acento },
-  cuerpo: { padding: espaciado.md, gap: espaciado.lg },
-  lineas: { gap: espaciado.md },
+  garantias: {
+    gap: espaciado.sm,
+    paddingHorizontal: espaciado.md,
+    paddingTop: espaciado.md,
+    paddingBottom: espaciado.sm,
+  },
   linea: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
   textoLinea: { flex: 1 },
 });

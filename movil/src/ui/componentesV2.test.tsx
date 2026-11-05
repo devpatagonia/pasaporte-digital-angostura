@@ -2,6 +2,7 @@ import { Dimensions, StyleSheet, Text } from 'react-native';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import {
   altoBotonHex,
+  altoMinimoIlustracion,
   colores,
   espaciado,
   grosorBorde,
@@ -23,6 +24,7 @@ import {
   PESTANAS,
   Titulo,
 } from '@/ui';
+import { proporcionIlustracion } from '@/ui/Ilustracion';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
@@ -324,6 +326,55 @@ describe('EncabezadoIlustrado', () => {
       .queryAllByText(/.+/, oculto)
       .map((t) => t.props.children);
     expect(textos).toEqual(['Ilustración provisional']);
+  });
+
+  describe('elástico', () => {
+    const medirBanda = (width: number, height: number) =>
+      fireEvent(screen.getByTestId('encabezado-banda', oculto), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width, height } },
+      });
+
+    it('la banda no pide alto propio: solo toma el que sobra', async () => {
+      await render(
+        <EncabezadoIlustrado variante="bienvenida" elastico testID="enc">
+          <Titulo display="mediano">TÍTULO</Titulo>
+        </EncabezadoIlustrado>,
+      );
+      expect(estilo(screen.getByTestId('enc')).flexGrow).toBe(1);
+      const banda = estilo(screen.getByTestId('encabezado-banda', oculto));
+      expect(banda.flexBasis).toBe(0);
+      expect(banda.flexGrow).toBe(1);
+      expect(banda.minHeight).toBe(0);
+      expect(banda.height).toBeUndefined();
+      // Antes de medir no dibuja nada.
+      expect(screen.queryByTestId('encabezado-ilustracion', oculto)).toBeNull();
+    });
+
+    it('con alto suficiente dibuja la ilustración, oculta al lector', async () => {
+      await render(<EncabezadoIlustrado variante="bienvenida" elastico />);
+      await medirBanda(360, altoMinimoIlustracion);
+      expect(screen.getByTestId('encabezado-ilustracion', oculto)).toBeTruthy();
+      const banda = screen.getByTestId('encabezado-banda', oculto);
+      expect(banda.props.accessibilityElementsHidden).toBe(true);
+      expect(banda.props.importantForAccessibility).toBe('no-hide-descendants');
+      expect(screen.queryByText('Ilustración provisional')).toBeNull();
+      expect(screen.getByText('Ilustración provisional', { hidden: true })).toBeTruthy();
+    });
+
+    it('bajo el alto mínimo se oculta (es lo primero que cede)', async () => {
+      await render(<EncabezadoIlustrado variante="bienvenida" elastico />);
+      await medirBanda(360, altoMinimoIlustracion - 1);
+      expect(screen.queryByTestId('encabezado-ilustracion', oculto)).toBeNull();
+      await medirBanda(360, 0);
+      expect(screen.queryByTestId('encabezado-ilustracion', oculto)).toBeNull();
+    });
+
+    it('nunca crece más que la proporción natural del dibujo', async () => {
+      await render(<EncabezadoIlustrado variante="bienvenida" elastico />);
+      await medirBanda(360, 100);
+      const banda = estilo(screen.getByTestId('encabezado-banda', oculto));
+      expect(banda.maxHeight).toBeCloseTo(360 * proporcionIlustracion('bienvenida'));
+    });
   });
 });
 
