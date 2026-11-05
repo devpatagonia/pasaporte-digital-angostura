@@ -63,6 +63,9 @@ Tokens nuevos de la versión 2:
 | `colores.cerro1` / `cerro2` | `verde` y `verdeComp` de la paleta (con opacidad si hace falta) | Cerros de las ilustraciones |
 | `colores.oscuroEscaner` | `#1A1A1A` (= `texto`) | Fondo del escáner |
 | `hexagono.pequeno` / `.mediano` / `.grande` | 48 / 88 / 120 de ancho | Íconos de especie, sellos del mapa, sellos del pasaporte |
+| `sombraForma` | desplazamiento 3, opacidad 0,16 (`src/tema/elevacion.ts`) | Profundidad de `Hexagono` y `BotonHex`: copia translúcida de la forma desplazada hacia abajo (la sombra de `elevacion` no se ve en formas SVG en Android). Los hexágonos no llevan contorno negro: sin borde o `grosorBorde.fino` del token `borde` |
+| `interlineadoDisplay` | 1,15 × tamaño (`src/tema/tipografia.ts`) | Interlineado de `tipografia.display` (Oswald): 28→32, 34→39, 40→46 |
+| `holguraDisplay` | 0,1 × tamaño (`src/tema/tipografia.ts`) | Margen arriba y abajo de `Titulo display`, para que Oswald no recorte tildes ni letras que bajan; crece con el texto del sistema |
 
 Reglas de color (resumen de `04_marca.md`, ajustadas a la versión 2):
 - **Naranja `acento` (`#E09B2D`) = sello, botón principal y elemento activo**, siempre con **texto e íconos
@@ -197,9 +200,11 @@ Componentes nuevos de la versión 2:
 
 1. Pruebas de componentes (RNTL): rol, etiqueta, tamaño mínimo y que los estados muestran texto.
 2. La prueba de contraste existente (`src/tema/colores.test.ts`) se amplía si se agregan combinaciones.
-3. Revisión en el teléfono con Expo Go: el usuario toma capturas de cada pantalla nueva (texto normal y al
-   200 %) y las revisa contra este archivo antes de cerrar la etapa.
-4. Referencias visuales opcionales en `docs/referencias/` (capturas de apps de museos o parques): se usan como
+3. Revisión en el teléfono y el iPad con Expo Go: el usuario guarda capturas de cada pantalla nueva (letra
+   normal y al máximo) en `docs/capturas/etapa-N/` según `docs/capturas/README.md`.
+4. Auditoría visual: el subagente `auditor-visual` revisa esas capturas al cerrar cada etapa y hace una
+   auditoría completa de toda la app antes de la versión candidata (16–18/11).
+5. Referencias visuales opcionales en `docs/referencias/` (capturas de apps de museos o parques): se usan como
    guía de jerarquía y espaciado, **nunca** para copiar marcas, íconos ni ilustraciones de otros.
 
 ## 9. Correcciones obligatorias respecto a las referencias

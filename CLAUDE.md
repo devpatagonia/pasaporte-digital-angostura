@@ -159,6 +159,12 @@ Las etapas 1 a 3 son el mínimo de la demostración sin conexión.
   No toca datos ni sincronización.
 - **Subagente `revisor`** (`.claude/agents/revisor.md`, modelo Opus): úsalo al cerrar cada etapa,
   antes del commit, para verificar contra este archivo y los CP.
+- **Subagente `auditor-visual`** (`.claude/agents/auditor-visual.md`, modelo Opus): úsalo al cerrar cada
+  etapa, después de que el usuario guarde las capturas en `docs/capturas/etapa-N/`, y en la auditoría
+  completa antes de la versión candidata. Revisa pantallas reales; no escribe código.
+- **Ajustes visuales pequeños** (un margen, un texto, un color de token) los hace la sesión principal
+  directamente, sin llamar al disenador-ui. El disenador-ui se reserva para pantallas principales y
+  componentes complejos (mapa, pasaporte, escáner, estación, desafío, animaciones).
 - No cambies estos modelos sin que el usuario lo pida.
 
 ## Documentación de referencia (leer solo cuando se necesite)
