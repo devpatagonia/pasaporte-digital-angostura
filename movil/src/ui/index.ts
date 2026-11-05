@@ -3,7 +3,7 @@ export type { PropsPantalla } from './Pantalla';
 export { Boton } from './Boton';
 export type { PropsBoton, VarianteBoton } from './Boton';
 export { Titulo } from './Titulo';
-export type { PropsTitulo } from './Titulo';
+export type { PropsTitulo, TamanoDisplay } from './Titulo';
 export { Texto } from './Texto';
 export type { PropsTexto, VarianteTexto, TonoTexto } from './Texto';
 export { Tarjeta } from './Tarjeta';

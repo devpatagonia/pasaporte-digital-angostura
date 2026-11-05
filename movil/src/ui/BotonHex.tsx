@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Polygon } from 'react-native-svg';
-import { altoBotonHex, colores, espaciado, grosorBorde, opacidad, tamanoIcono } from '@/tema';
+import { altoBotonHex, colores, espaciado, opacidad, sombraForma, tamanoIcono } from '@/tema';
 import { Hexagono } from './Hexagono';
 import { Texto } from './Texto';
 
@@ -25,7 +25,25 @@ export type PropsBotonHex = {
   testID?: string;
 };
 
-/** Botón principal: hexágono alargado naranja con texto oscuro, ícono en hexágono y «›››». */
+/** Hexágono alargado (puntas a izquierda y derecha) que ocupa `ancho` × `alto`, bajado `desplazamientoY`. */
+function puntosHexAlargado(ancho: number, alto: number, desplazamientoY = 0) {
+  const punta = alto / 2; // inclinación igual a la mitad del alto
+  return [
+    [0, alto / 2],
+    [punta, 0],
+    [ancho - punta, 0],
+    [ancho, alto / 2],
+    [ancho - punta, alto],
+    [punta, alto],
+  ]
+    .map(([x, y]) => `${x},${y + desplazamientoY}`)
+    .join(' ');
+}
+
+/**
+ * Botón principal: hexágono alargado naranja con texto oscuro, ícono en hexágono blanco y «›››».
+ * Sin contorno: la profundidad la da una sombra de forma bajo el hexágono (`sombraForma`).
+ */
 export function BotonHex({
   titulo,
   onPress,
@@ -44,23 +62,10 @@ export function BotonHex({
     setMedida({ ancho: width, alto: height });
   };
 
-  // Hexágono alargado: puntas a izquierda y derecha, inclinación igual a la mitad del alto.
+  // La forma deja abajo el espacio de la sombra; el contenido se centra en la forma, no en la caja.
   const { ancho, alto } = medida;
-  const punta = alto / 2;
-  const mitad = grosorBorde.grueso / 2;
-  const puntos =
-    ancho > 0
-      ? [
-          [mitad, alto / 2],
-          [punta, mitad],
-          [ancho - punta, mitad],
-          [ancho - mitad, alto / 2],
-          [ancho - punta, alto - mitad],
-          [punta, alto - mitad],
-        ]
-          .map(([x, y]) => `${x},${y}`)
-          .join(' ')
-      : '';
+  const altoForma = alto - sombraForma.desplazamiento;
+  const dibujable = ancho > 0 && altoForma > 0;
 
   return (
     <Pressable
@@ -78,19 +83,23 @@ export function BotonHex({
         pressed && !inactivo && { opacity: opacidad.presionado },
       ]}
     >
-      {puntos !== '' ? (
+      {dibujable ? (
         <Svg width={ancho} height={alto} style={StyleSheet.absoluteFill} pointerEvents="none">
           <Polygon
-            points={puntos}
+            testID="botonhex-sombra"
+            points={puntosHexAlargado(ancho, altoForma, sombraForma.desplazamiento)}
+            fill={colores.sombra}
+            fillOpacity={sombraForma.opacidad}
+          />
+          <Polygon
+            testID="botonhex-forma"
+            points={puntosHexAlargado(ancho, altoForma)}
             fill={colores.acento}
-            stroke={colores.texto}
-            strokeWidth={grosorBorde.grueso}
-            strokeLinejoin="round"
           />
         </Svg>
       ) : null}
       <View style={estilos.contenido}>
-        <Hexagono tamano="pequeno" relleno="fondo" borde="texto">
+        <Hexagono tamano="pequeno" relleno="fondo">
           {cargando ? (
             <ActivityIndicator color={colores.texto} />
           ) : (
@@ -114,7 +123,8 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: espaciado.sm,
-    paddingVertical: espaciado.xs,
+    paddingTop: espaciado.xs,
+    paddingBottom: espaciado.xs + sombraForma.desplazamiento,
     paddingHorizontal: espaciado.md,
   },
   titulo: { flex: 1 },

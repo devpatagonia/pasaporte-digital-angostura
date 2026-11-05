@@ -1,15 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import {
-  colores,
-  elevacion,
-  espaciado,
-  grosorBorde,
-  opacidad,
-  tactilMinimo,
-  tamanoIcono,
-} from '@/tema';
+import { colores, espaciado, grosorBorde, opacidad, tactilMinimo, tamanoIcono } from '@/tema';
 import { Hexagono } from './Hexagono';
 import { Texto } from './Texto';
 
@@ -111,11 +103,14 @@ export function BarraPestanas({ state, descriptors, navigation, testID }: PropsB
               ]}
             >
               {def.central ? (
+                // Sin contorno negro: profundidad con sombra de forma; activa, además, borde azul (el
+                // estado también se lee en el texto, con color y peso).
                 <Hexagono
                   tamano="pequeno"
                   relleno="acento"
-                  borde={enfocada ? 'primario' : 'texto'}
-                  style={elevacion.flotante}
+                  borde={enfocada ? 'primario' : undefined}
+                  grosor="grueso"
+                  elevado
                 >
                   <Ionicons
                     name={enfocada ? def.iconoActivo : def.icono}

@@ -83,7 +83,8 @@ export default function AvisoDatos() {
     <Pantalla testID="pantalla-aviso-datos" contenidoStyle={estilos.raiz}>
       <EncabezadoIlustrado variante="aviso">
         <View style={estilos.centrado}>
-          <Hexagono tamano="grande" relleno="fondo" borde="texto">
+          {/* Blanco sobre cielo claro: borde fino suave y sombra de forma, sin contorno negro. */}
+          <Hexagono tamano="grande" relleno="fondo" borde="borde" elevado>
             <Ionicons
               name="analytics-outline"
               size={tamanoIcono.grande}

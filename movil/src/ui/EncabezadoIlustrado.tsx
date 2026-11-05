@@ -19,7 +19,11 @@ export type PropsEncabezadoIlustrado = {
   /** Si se entrega, muestra el botón «Volver» a la izquierda. */
   onAtras?: () => void;
   accionDerecha?: AccionEncabezado;
-  /** Título y datos sobre el cielo (texto oscuro). El encabezado crece con el contenido. */
+  /**
+   * Título y datos (texto oscuro) sobre cielo liso, ARRIBA de la ilustración: nunca encima del dibujo,
+   * así ninguna línea de la ilustración cruza un texto, ni siquiera al 200 %. El bloque crece con el
+   * contenido.
+   */
   children?: ReactNode;
   testID?: string;
 };
@@ -37,7 +41,10 @@ function BotonCircular({ icono, etiqueta, onPress }: AccionEncabezado) {
   );
 }
 
-/** Ilustración arriba con botón atrás circular, acción opcional a la derecha y contenido encima. */
+/**
+ * Encabezado de pantalla: bloque de cielo claro con botón atrás circular, acción opcional a la derecha y
+ * contenido; debajo, la ilustración como banda (solo con su etiqueta «Ilustración provisional»).
+ */
 export function EncabezadoIlustrado({
   variante,
   onAtras,
@@ -45,34 +52,37 @@ export function EncabezadoIlustrado({
   children,
   testID,
 }: PropsEncabezadoIlustrado) {
+  const hayBotones = Boolean(onAtras || accionDerecha);
+  const hayContenido = hayBotones || children !== undefined;
   return (
     <View testID={testID} style={estilos.raiz}>
-      <Ilustracion variante={variante} relleno />
-      <View style={estilos.contenido}>
-        {onAtras || accionDerecha ? (
-          <View style={estilos.fila}>
-            {onAtras ? (
-              <BotonCircular icono="arrow-back" etiqueta="Volver" onPress={onAtras} />
-            ) : (
-              <View />
-            )}
-            {accionDerecha ? <BotonCircular {...accionDerecha} /> : null}
-          </View>
-        ) : null}
-        {children}
-      </View>
+      {hayContenido ? (
+        <View testID="encabezado-contenido" style={estilos.contenido}>
+          {hayBotones ? (
+            <View style={estilos.fila}>
+              {onAtras ? (
+                <BotonCircular icono="arrow-back" etiqueta="Volver" onPress={onAtras} />
+              ) : (
+                <View />
+              )}
+              {accionDerecha ? <BotonCircular {...accionDerecha} /> : null}
+            </View>
+          ) : null}
+          {children}
+        </View>
+      ) : null}
+      <Ilustracion variante={variante} testID="encabezado-ilustracion" />
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  raiz: { width: '100%', overflow: 'hidden' },
-  // El espacio inferior deja ver los cerros bajo el contenido, que nunca los pisa.
+  raiz: { width: '100%' },
+  // Mismo color que la parte alta del cielo de la ilustración: el bloque y la banda se ven continuos.
   contenido: {
     gap: espaciado.md,
-    paddingTop: espaciado.md,
-    paddingHorizontal: espaciado.md,
-    paddingBottom: espaciado.xxl,
+    padding: espaciado.md,
+    backgroundColor: colores.cieloClaro,
   },
   fila: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   boton: {

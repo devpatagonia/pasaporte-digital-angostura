@@ -1,6 +1,17 @@
-import { StyleSheet, Text } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
-import { altoBotonHex, hexagono, proporcionHexagono, tactilMinimo } from '@/tema';
+import { Dimensions, StyleSheet, Text } from 'react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import {
+  altoBotonHex,
+  colores,
+  espaciado,
+  grosorBorde,
+  hexagono,
+  holguraDisplay,
+  proporcionHexagono,
+  sombraForma,
+  tactilMinimo,
+  tipografia,
+} from '@/tema';
 import {
   BarraPestanas,
   BotonHex,
@@ -17,6 +28,21 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 
 const estilo = (el: { props: Record<string, unknown> }) =>
   StyleSheet.flatten(el.props.style as never);
+
+// react-native-svg entrega los colores procesados como ARGB sin signo en `payload`.
+const argb = (hex: string) => parseInt(`FF${hex.slice(1)}`, 16);
+const NEGROS = [colores.texto, colores.sombra, colores.oscuroEscaner].map(argb);
+type ElementoSvg = { props: Record<string, unknown> };
+const colorSvg = (el: ElementoSvg, prop: 'stroke' | 'fill') =>
+  (el.props[prop] as { payload?: number } | undefined)?.payload;
+const oculto = { includeHiddenElements: true } as const;
+
+/** BotonHex dibuja su forma después de medirse: simula el layout. */
+async function medirBotonHex(nombre: string) {
+  await fireEvent(screen.getByRole('button', { name: nombre }), 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: 320, height: 66 } },
+  });
+}
 
 describe('Hexagono', () => {
   it('usa el ancho del token y la proporción regular', async () => {
@@ -49,9 +75,50 @@ describe('Hexagono', () => {
     await fireEvent.press(boton);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
+
+  it('sin contorno por defecto', async () => {
+    await render(<Hexagono />);
+    const forma = screen.getByTestId('hexagono-forma', oculto);
+    expect(forma.props.stroke).toBeUndefined();
+    expect(forma.props.strokeWidth ?? 0).toBe(0);
+  });
+
+  it('con borde: fino por defecto y del color pedido, nunca negro', async () => {
+    await render(<Hexagono borde="borde" />);
+    const forma = screen.getByTestId('hexagono-forma', oculto);
+    expect(forma.props.strokeWidth).toBe(grosorBorde.fino);
+    expect(colorSvg(forma, 'stroke')).toBe(argb(colores.borde));
+    expect(NEGROS).not.toContain(colorSvg(forma, 'stroke'));
+  });
+
+  it('elevado: sombra de forma translúcida, sin trazo', async () => {
+    await render(<Hexagono elevado />);
+    const sombra = screen.getByTestId('hexagono-sombra', oculto);
+    expect(sombra.props.fillOpacity).toBe(sombraForma.opacidad);
+    expect(sombra.props.stroke).toBeUndefined();
+  });
+
+  it('sin elevado no hay sombra', async () => {
+    await render(<Hexagono />);
+    expect(screen.queryByTestId('hexagono-sombra', oculto)).toBeNull();
+  });
 });
 
 describe('BotonHex', () => {
+  it('sin contorno negro: forma naranja sin trazo, sombra de forma e ícono en hexágono blanco', async () => {
+    await render(<BotonHex titulo="Comenzar recorrido" onPress={() => {}} />);
+    await medirBotonHex('Comenzar recorrido');
+    const forma = screen.getByTestId('botonhex-forma', oculto);
+    expect(forma.props.stroke).toBeUndefined();
+    expect(colorSvg(forma, 'fill')).toBe(argb(colores.acento));
+    expect(screen.getByTestId('botonhex-sombra', oculto).props.fillOpacity).toBe(
+      sombraForma.opacidad,
+    );
+    const icono = screen.getByTestId('hexagono-forma', oculto);
+    expect(colorSvg(icono, 'fill')).toBe(argb(colores.fondo));
+    expect(icono.props.stroke).toBeUndefined();
+  });
+
   it('rol botón, etiqueta, alto mínimo >= 56 y responde', async () => {
     const onPress = jest.fn();
     await render(<BotonHex titulo="Comenzar recorrido" onPress={onPress} />);
@@ -146,6 +213,20 @@ describe('BarraPestanas', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
+  it('Escanear (central) inactivo: sin contorno, con sombra de forma', async () => {
+    await render(<BarraPestanas {...armar(0).props} />);
+    const forma = screen.getByTestId('hexagono-forma', oculto);
+    expect(forma.props.stroke).toBeUndefined();
+    expect(screen.getByTestId('hexagono-sombra', oculto)).toBeTruthy();
+  });
+
+  it('Escanear (central) activo: borde azul, nunca negro', async () => {
+    await render(<BarraPestanas {...armar(2).props} />);
+    const forma = screen.getByTestId('hexagono-forma', oculto);
+    expect(colorSvg(forma, 'stroke')).toBe(argb(colores.primario));
+    expect(NEGROS).not.toContain(colorSvg(forma, 'stroke'));
+  });
+
   it('respeta defaultPrevented', async () => {
     const { props, navigate } = armar(0, true);
     await render(<BarraPestanas {...props} />);
@@ -170,6 +251,34 @@ describe('Ilustracion', () => {
       expect(screen.getByText('Ilustración provisional', { hidden: true })).toBeTruthy();
     },
   );
+
+  it.each(['bienvenida', 'aviso', 'mapa', 'estacion'] as const)(
+    '%s: los reflejos quedan dentro de la franja visible del agua',
+    async (variante) => {
+      await render(<Ilustracion variante={variante} />);
+      const agua = screen.getByTestId('ilustracion-agua', oculto).props as Record<string, number>;
+      const reflejos = screen.getAllByTestId('ilustracion-reflejo', oculto);
+      expect(reflejos.length).toBeGreaterThan(0);
+      for (const r of reflejos) {
+        const { y, height } = r.props as Record<string, number>;
+        expect(y).toBeGreaterThanOrEqual(agua.y);
+        // La loma de abajo tapa el agua desde ~60 % de la franja: el reflejo termina antes.
+        expect(y + height).toBeLessThanOrEqual(agua.y + agua.height * 0.6);
+      }
+    },
+  );
+
+  it('la etiqueta va arriba, en el cielo, y puede crecer a lo ancho', async () => {
+    await render(<Ilustracion variante="bienvenida" />);
+    const zona = screen.getByText('Ilustración provisional', { hidden: true }).parent?.parent;
+    expect(zona).toBeTruthy();
+    const e = estilo(zona!);
+    expect(e.top).toBe(espaciado.sm);
+    expect(e.bottom).toBeUndefined();
+    expect(e.left).toBe(espaciado.sm);
+    expect(e.right).toBe(espaciado.sm);
+    expect(e.height).toBeUndefined();
+  });
 });
 
 describe('EncabezadoIlustrado', () => {
@@ -198,6 +307,65 @@ describe('EncabezadoIlustrado', () => {
   it('sin acciones no muestra botones', async () => {
     await render(<EncabezadoIlustrado variante="pasaporte" />);
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('el contenido va sobre cielo liso, fuera de la ilustración', async () => {
+    await render(
+      <EncabezadoIlustrado variante="pasaporte">
+        <Titulo display="mediano">MI PASAPORTE</Titulo>
+      </EncabezadoIlustrado>,
+    );
+    const contenido = screen.getByTestId('encabezado-contenido');
+    expect(estilo(contenido).backgroundColor).toBe(colores.cieloClaro);
+    expect(estilo(contenido).height).toBeUndefined();
+    expect(within(contenido).getByText('MI PASAPORTE')).toBeTruthy();
+    const ilustracion = screen.getByTestId('encabezado-ilustracion', oculto);
+    const textos = within(ilustracion)
+      .queryAllByText(/.+/, oculto)
+      .map((t) => t.props.children);
+    expect(textos).toEqual(['Ilustración provisional']);
+  });
+});
+
+describe('Titulo display (Oswald)', () => {
+  const tamanos = Object.keys(tipografia.display) as (keyof typeof tipografia.display)[];
+
+  it.each(tamanos)('%s: interlineado compacto entre 1,10 y 1,15', (tamano) => {
+    const { fontSize, lineHeight } = tipografia.display[tamano];
+    expect(lineHeight / fontSize).toBeGreaterThanOrEqual(1.1);
+    expect(lineHeight / fontSize).toBeLessThanOrEqual(1.15);
+  });
+
+  it.each(tamanos)(
+    '%s: holgura arriba y abajo que crece con la escala de texto; sin alto fijo',
+    async (tamano) => {
+      await render(<Titulo display={tamano}>ÁRBOLES ÍNDIGO</Titulo>);
+      const e = estilo(screen.getByRole('header', { name: 'ÁRBOLES ÍNDIGO' }));
+      const escala = Dimensions.get('window').fontScale || 1;
+      const esperada = Math.ceil(tipografia.display[tamano].fontSize * holguraDisplay * escala);
+      expect(e.paddingTop).toBe(esperada);
+      expect(e.paddingBottom).toBe(esperada);
+      expect(e.lineHeight).toBe(tipografia.display[tamano].lineHeight);
+      expect(e.height).toBeUndefined();
+      expect(e.maxHeight).toBeUndefined();
+    },
+  );
+
+  it('sin display no agrega holgura ni interlineado', async () => {
+    await render(<Titulo>Hola</Titulo>);
+    const e = estilo(screen.getByRole('header'));
+    expect(e.paddingTop).toBeUndefined();
+    expect(e.lineHeight).toBeUndefined();
+  });
+
+  it('con encabezado={false} no se anuncia como encabezado', async () => {
+    await render(
+      <Titulo display="grande" encabezado={false}>
+        LÍNEA
+      </Titulo>,
+    );
+    expect(screen.queryByRole('header')).toBeNull();
+    expect(screen.getByText('LÍNEA')).toBeTruthy();
   });
 });
 

@@ -1,8 +1,14 @@
 import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import Bienvenida from '@/app/bienvenida';
-import { altoLogo, anchoLogo } from '@/tema';
+import { altoLogo, anchoLogo, colores, tipografia } from '@/tema';
+
+const oculto = { includeHiddenElements: true } as const;
+// react-native-svg entrega los colores como ARGB sin signo en `payload`.
+const NEGROS = [colores.texto, colores.sombra, colores.oscuroEscaner].map((hex) =>
+  parseInt(`FF${hex.slice(1)}`, 16),
+);
 
 const mockReplace = jest.fn();
 const mockUseDatos = jest.fn();
@@ -62,6 +68,52 @@ describe('Bienvenida', () => {
     expect(screen.getByText(/Es gratis y voluntaria/)).toBeTruthy();
     expect(screen.getByText('No te pide datos personales.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Comenzar recorrido' })).toBeTruthy();
+  });
+
+  it('ningún texto encima de la ilustración: solo su etiqueta', async () => {
+    await render(<Bienvenida />);
+    const encabezado = screen.getByTestId('bienvenida-encabezado');
+    const ilustracion = within(encabezado).getByTestId('encabezado-ilustracion', oculto);
+    const textos = within(ilustracion)
+      .queryAllByText(/.+/, oculto)
+      .map((t) => t.props.children);
+    expect(textos).toEqual(['Ilustración provisional']);
+    // Título y subtítulo van en el bloque de cielo liso, sin alto fijo.
+    const contenido = within(encabezado).getByTestId('encabezado-contenido');
+    expect(StyleSheet.flatten(contenido.props.style).backgroundColor).toBe(colores.cieloClaro);
+    expect(StyleSheet.flatten(contenido.props.style).height).toBeUndefined();
+    expect(within(contenido).getByText('EXPLORA ANGOSTURA,')).toBeTruthy();
+    expect(within(contenido).getByText('SELLO A SELLO')).toBeTruthy();
+    expect(within(contenido).getByText(/Recorre las estaciones/)).toBeTruthy();
+  });
+
+  it('el título usa Oswald con interlineado compacto y sin alto fijo', async () => {
+    await render(<Bienvenida />);
+    for (const linea of ['EXPLORA ANGOSTURA,', 'SELLO A SELLO']) {
+      const e = StyleSheet.flatten(screen.getByText(linea).props.style);
+      expect(e.fontFamily).toBe(tipografia.display.grande.fontFamily);
+      expect(e.lineHeight).toBe(tipografia.display.grande.lineHeight);
+      expect(e.paddingTop).toBeGreaterThan(0);
+      expect(e.height).toBeUndefined();
+    }
+    // Un solo encabezado para el título compuesto.
+    expect(screen.getAllByRole('header')).toHaveLength(1);
+  });
+
+  it('ninguna forma SVG tiene contorno negro', async () => {
+    await render(<Bienvenida />);
+    await fireEvent(screen.getByRole('button', { name: 'Comenzar recorrido' }), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 320, height: 66 } },
+    });
+    const formas = [
+      ...screen.getAllByTestId('hexagono-forma', oculto),
+      ...screen.getAllByTestId('botonhex-forma', oculto),
+    ];
+    expect(formas.length).toBeGreaterThanOrEqual(2);
+    for (const forma of formas) {
+      const trazo = (forma.props.stroke as { payload?: number } | undefined)?.payload;
+      expect(NEGROS).not.toContain(trazo);
+    }
   });
 
   it('«Comenzar recorrido» crea la sesión y refresca; no navega por su cuenta', async () => {

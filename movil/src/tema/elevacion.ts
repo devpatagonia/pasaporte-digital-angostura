@@ -17,3 +17,11 @@ export const elevacion = {
     elevation: 6,
   },
 } as const;
+
+// Sombra de formas SVG (hexágonos, BotonHex): una copia de la forma en `colores.sombra`, desplazada hacia
+// abajo y translúcida. `elevation` de Android no proyecta sombra en vistas sin fondo, así que las formas
+// dibujadas con react-native-svg dan su profundidad así, igual en Android e iOS (en vez de un contorno).
+export const sombraForma = {
+  desplazamiento: 3,
+  opacidad: 0.16,
+} as const;

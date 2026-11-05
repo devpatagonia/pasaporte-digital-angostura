@@ -8,15 +8,23 @@ export type VarianteIlustracion =
 
 type Config = { ancho: number; alto: number; sol: boolean; nubes: boolean; embalse: boolean };
 
-// Geometría del dibujo (viewBox) por variante; no son medidas de interfaz.
+// Geometría del dibujo (viewBox) por variante; no son medidas de interfaz. La ilustración es una banda
+// sin texto encima (salvo su etiqueta): el alto es la proporción de esa banda.
 const CONFIG: Record<VarianteIlustracion, Config> = {
-  bienvenida: { ancho: 400, alto: 300, sol: true, nubes: true, embalse: true },
-  aviso: { ancho: 400, alto: 240, sol: false, nubes: false, embalse: true },
+  bienvenida: { ancho: 400, alto: 240, sol: true, nubes: true, embalse: true },
+  aviso: { ancho: 400, alto: 160, sol: false, nubes: false, embalse: true },
   mapa: { ancho: 400, alto: 300, sol: true, nubes: false, embalse: true },
   estacion: { ancho: 400, alto: 220, sol: true, nubes: true, embalse: true },
   pasaporte: { ancho: 400, alto: 220, sol: true, nubes: true, embalse: false },
   especie: { ancho: 400, alto: 220, sol: false, nubes: true, embalse: false },
 };
+
+// Reflejos del agua (fracciones del dibujo): a la izquierda y a la derecha, en la franja visible.
+const REFLEJOS = [
+  { x: 0.08, y: 0.75, ancho: 0.2 },
+  { x: 0.6, y: 0.77, ancho: 0.24 },
+] as const;
+const GROSOR_REFLEJO = 0.012;
 
 export type PropsIlustracion = {
   variante: VarianteIlustracion;
@@ -89,23 +97,28 @@ export function Ilustracion({
         />
         {embalse ? (
           <>
-            <Rect x={0} y={h * 0.7} width={w} height={h * 0.2} fill={colores.agua} />
             <Rect
-              x={w * 0.12}
-              y={h * 0.77}
-              width={w * 0.2}
-              height={h * 0.012}
-              rx={h * 0.006}
-              fill={colores.cieloClaro}
+              testID="ilustracion-agua"
+              x={0}
+              y={h * 0.7}
+              width={w}
+              height={h * 0.2}
+              fill={colores.agua}
             />
-            <Rect
-              x={w * 0.55}
-              y={h * 0.83}
-              width={w * 0.25}
-              height={h * 0.012}
-              rx={h * 0.006}
-              fill={colores.cieloClaro}
-            />
+            {/* Reflejos: dentro de la franja de agua visible (entre 0,70 h y la loma de abajo, que
+                empieza en ≥ 0,82 h), lejos de la etiqueta, que va arriba en el cielo. */}
+            {REFLEJOS.map((r) => (
+              <Rect
+                key={r.x}
+                testID="ilustracion-reflejo"
+                x={w * r.x}
+                y={h * r.y}
+                width={w * r.ancho}
+                height={h * GROSOR_REFLEJO}
+                rx={(h * GROSOR_REFLEJO) / 2}
+                fill={colores.cieloClaro}
+              />
+            ))}
           </>
         ) : null}
         <Path
@@ -116,10 +129,14 @@ export function Ilustracion({
         <Circle cx={w * 0.15} cy={h * 0.89} r={h * 0.045} fill={colores.verde} />
         <Circle cx={w * 0.88} cy={h * 0.88} r={h * 0.055} fill={colores.verde} />
       </Svg>
-      <View style={estilos.etiqueta}>
-        <Texto variante="etiqueta" tono="suave">
-          Ilustración provisional
-        </Texto>
+      {/* Única etiqueta sobre el dibujo: arriba, en el cielo (sin líneas), sobre fondo blanco propio.
+          Puede crecer en ancho y alto con el texto al 200 %. */}
+      <View style={estilos.zonaEtiqueta}>
+        <View style={estilos.etiqueta}>
+          <Texto variante="etiqueta" tono="suave">
+            Ilustración provisional
+          </Texto>
+        </View>
       </View>
     </View>
   );
@@ -127,10 +144,14 @@ export function Ilustracion({
 
 const estilos = StyleSheet.create({
   redondeada: { borderRadius: radio.lg, overflow: 'hidden' },
-  etiqueta: {
+  zonaEtiqueta: {
     position: 'absolute',
+    top: espaciado.sm,
     left: espaciado.sm,
-    bottom: espaciado.sm,
+    right: espaciado.sm,
+    alignItems: 'flex-start',
+  },
+  etiqueta: {
     paddingVertical: espaciado.xs,
     paddingHorizontal: espaciado.sm,
     borderRadius: radio.sm,

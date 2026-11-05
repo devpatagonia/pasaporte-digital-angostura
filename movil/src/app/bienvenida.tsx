@@ -1,14 +1,14 @@
 // Bienvenida (HU01, CU-01): crea la sesión anónima y, al cambiar la sesión, la redirección declarativa sigue al aviso de datos.
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Redirect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { iniciarSesion } from '@/datos/repoSesion';
-import { altoLogo, anchoLogo, colores, espaciado, tamanoIcono, tipografia } from '@/tema';
-import { BotonHex, EncabezadoIlustrado, MensajeError, Pantalla, Texto } from '@/ui';
+import { altoLogo, anchoLogo, colores, espaciado, tamanoIcono } from '@/tema';
+import { BotonHex, EncabezadoIlustrado, MensajeError, Pantalla, Texto, Titulo } from '@/ui';
 
 const LINEAS: { icono: keyof typeof Ionicons.glyphMap; texto: string }[] = [
   { icono: 'cloud-offline-outline', texto: 'Funciona sin internet.' },
@@ -57,16 +57,22 @@ export default function Bienvenida() {
         />
       </View>
 
-      <EncabezadoIlustrado variante="bienvenida">
+      {/* Título y subtítulo sobre cielo liso; la ilustración va debajo como banda, sin texto encima
+          (solo su etiqueta). Todo crece con el texto al 200 %: no hay alturas fijas. */}
+      <EncabezadoIlustrado variante="bienvenida" testID="bienvenida-encabezado">
         <View
           accessible
           accessibilityRole="header"
           accessibilityLabel="Explora Angostura, sello a sello"
           style={estilos.titulo}
         >
-          <Text style={estilos.display}>EXPLORA ANGOSTURA,</Text>
+          <Titulo display="grande" encabezado={false}>
+            EXPLORA ANGOSTURA,
+          </Titulo>
           <View style={estilos.destacado}>
-            <Text style={estilos.display}>SELLO A SELLO</Text>
+            <Titulo display="grande" encabezado={false}>
+              SELLO A SELLO
+            </Titulo>
             <View style={estilos.subrayado} />
           </View>
         </View>
@@ -132,7 +138,6 @@ const estilos = StyleSheet.create({
   },
   logo: { width: anchoLogo, height: altoLogo, maxWidth: '60%' },
   titulo: { alignItems: 'flex-start' },
-  display: { ...tipografia.display.grande, color: colores.texto },
   destacado: { alignSelf: 'flex-start' },
   // Subrayado naranja bajo «SELLO A SELLO»; el texto queda oscuro (el naranja no sirve como color de texto).
   subrayado: { height: espaciado.sm, backgroundColor: colores.acento },
