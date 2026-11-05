@@ -1,4 +1,19 @@
-import { contarCompletadas, estacionCompletada, porcentajeAvance } from './progreso';
+import { contarCompletadas, estacionCompletada, estadoVisita, porcentajeAvance } from './progreso';
+
+describe('estadoVisita (RN03)', () => {
+  it.each([
+    [false, false, false, 'pendiente'],
+    [false, true, true, 'pendiente'],
+    [true, false, false, 'completada'],
+    [true, true, false, 'visitada'],
+    [true, true, true, 'completada'],
+  ] as const)(
+    'visitada=%p, tieneDesafio=%p, respondido=%p -> %s',
+    (visitada, tieneDesafio, desafioRespondido, esperado) => {
+      expect(estadoVisita({ visitada, tieneDesafio, desafioRespondido })).toBe(esperado);
+    },
+  );
+});
 
 describe('porcentajeAvance', () => {
   it.each([

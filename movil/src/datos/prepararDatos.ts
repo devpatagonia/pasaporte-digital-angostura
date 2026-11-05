@@ -58,21 +58,58 @@ export async function abrirYCargar(fuentes: FuentesArranque): Promise<DatosPrepa
   }
 }
 
-/** Devuelve una funcion idempotente: llamadas repetidas comparten la misma conexion. */
-export function crearPreparador(fuentes: FuentesArranque): () => Promise<DatosPreparados> {
+export interface Preparador {
+  /** Idempotente: llamadas repetidas comparten la misma conexion. */
+  (): Promise<DatosPreparados>;
+  /**
+   * SOLO DESARROLLO (la guarda __DEV__ esta en la capa expo). Espera la preparacion vigente,
+   * CIERRA su conexion, ejecuta `borrar` (con la conexion ya cerrada) y prepara desde cero.
+   * Mientras dura, las llamadas al preparador reciben esta misma promesa, asi nunca hay dos
+   * conexiones vivas. Si `borrar` o la nueva preparacion fallan, la siguiente llamada reintenta
+   * desde cero (abre lo que haya quedado en disco).
+   */
+  reiniciar(borrar: () => Promise<void>): Promise<DatosPreparados>;
+}
+
+/** Devuelve un preparador idempotente con opcion de reinicio (ver Preparador). */
+export function crearPreparador(fuentes: FuentesArranque): Preparador {
   let preparada: Promise<DatosPreparados> | null = null;
-  return () => {
-    if (preparada === null) {
-      const intento = abrirYCargar(fuentes);
-      preparada = intento;
-      // Si falla, se permite reintentar en la siguiente llamada. Este manejador se registra
-      // antes que el del llamador, asi un reintento hecho en su catch ya abre una conexion nueva.
-      intento.catch(() => {
-        if (preparada === intento) {
-          preparada = null;
-        }
-      });
-    }
-    return preparada;
+
+  const memoizar = (intento: Promise<DatosPreparados>): Promise<DatosPreparados> => {
+    preparada = intento;
+    // Si falla, se permite reintentar en la siguiente llamada. Este manejador se registra
+    // antes que el del llamador, asi un reintento hecho en su catch ya abre una conexion nueva.
+    intento.catch(() => {
+      if (preparada === intento) {
+        preparada = null;
+      }
+    });
+    return intento;
   };
+
+  const preparar = (): Promise<DatosPreparados> => preparada ?? memoizar(abrirYCargar(fuentes));
+
+  const reiniciar = (borrar: () => Promise<void>): Promise<DatosPreparados> => {
+    const anterior = preparada;
+    return memoizar(
+      (async () => {
+        if (anterior !== null) {
+          let vigente: DatosPreparados | null = null;
+          try {
+            vigente = await anterior;
+          } catch {
+            // La preparacion anterior fallo: abrirYCargar ya cerro su conexion.
+          }
+          // Se cierra en cola: las operaciones pendientes terminan antes del cierre. Si ya estaba
+          // cerrada se sigue; si el cierre real fallo, `borrar` falla (expo-sqlite no borra una
+          // base abierta) y el error llega al llamador.
+          await vigente?.db.cerrar().catch(() => undefined);
+        }
+        await borrar();
+        return abrirYCargar(fuentes);
+      })(),
+    );
+  };
+
+  return Object.assign(preparar, { reiniciar });
 }
