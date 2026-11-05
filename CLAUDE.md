@@ -154,7 +154,7 @@ Las etapas 1 a 3 son el mínimo de la demostración sin conexión.
 - **Subagente `especialista-datos`** (`.claude/agents/especialista-datos.md`, modelo Opus):
   delega en él TODO lo que toque esquema SQLite, transacciones con su evento, cola de eventos,
   sincronización, endpoint de eventos, SQLAlchemy o Alembic.
-- **Subagente `disenador-ui`** (`.claude/agents/disenador-ui.md`, modelo Sonnet): delega en él los
+- **Subagente `disenador-ui`** (`.claude/agents/disenador-ui.md`, modelo Opus): delega en él los
   componentes de `src/ui/`, el aspecto visual de cada pantalla, los tokens del tema y las animaciones.
   No toca datos ni sincronización.
 - **Subagente `revisor`** (`.claude/agents/revisor.md`, modelo Opus): úsalo al cerrar cada etapa,
