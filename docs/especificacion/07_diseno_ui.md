@@ -1,18 +1,29 @@
-# 07 · Sistema de diseño de la interfaz
+# 07 · Sistema de diseño de la interfaz (versión 2)
 
 Complementa `01_pantallas.md` (qué muestra cada pantalla) y `04_marca.md` (colores y logo).
-Este archivo define **cómo se ve y se siente** la app. Se aplica en todas las etapas.
+Este archivo define **cómo se ve y se siente** la app. Se aplica desde la etapa 2.
+
+**Versión 2 (02/11/2026):** adopta la propuesta visual del usuario (`docs/referencias/propuesta-gerald/`,
+16 pantallas) **adaptada** a la marca de Colbún, a RNF06 y a las reglas de negocio. Las referencias muestran la
+dirección; donde chocan con este archivo, **manda este archivo** (ver §9). Las pantallas Bienvenida y Aviso de
+la etapa 1 se rehacen con este estilo en la etapa 2.
 
 ## 1. Principios
 
-1. **La naturaleza es la protagonista.** Fotos grandes, mucho espacio en blanco y una interfaz que no compite
-   con el contenido.
-2. **Una acción principal por pantalla.** Un solo botón primario (azul). Lo demás es secundario o de texto.
-3. **Legible al sol y para todas las edades.** Texto oscuro sobre fondo claro, tamaños generosos, objetivos
+1. **El hexágono es el sello.** Es la forma que une la app: sellos del pasaporte y del mapa, insignias, íconos
+   de especies, marco del escáner y botón principal. Se usa con intención, no como adorno en todo.
+2. **Paisaje ilustrado.** Ilustraciones vectoriales simples (cielo, cerros, embalse) hechas con
+   `react-native-svg`, en colores de la paleta. Toda ilustración de relleno lleva la etiqueta
+   «ilustración provisional» hasta tener imágenes reales con licencia.
+3. **Una acción principal por pantalla.** Un solo botón hexagonal destacado (`BotonHex`). Lo demás es
+   secundario o de texto. Excepción obligatoria: el Aviso de datos (§5).
+4. **Legible al sol y para todas las edades.** Texto oscuro sobre fondo claro, tamaños generosos, objetivos
    táctiles grandes. El público incluye niños, adultos mayores y grupos escolares.
-4. **El pasaporte se siente como un pasaporte.** Sellos, progreso visible y pequeñas celebraciones al lograr algo.
-5. **Coherencia antes que creatividad.** Cada pantalla se arma con los componentes de `src/ui/`. Si falta un
-   componente, se crea en `src/ui/` y se reutiliza; no se estiliza «a mano» dentro de una pantalla.
+5. **El pasaporte se siente como un pasaporte.** Sellos, progreso visible y pequeñas celebraciones.
+6. **La interfaz muestra los datos, no los inventa.** Nombres, temas, número de estaciones, especies,
+   opciones de desafío e insignias salen del contenido (JSON). Ningún texto de las referencias se copia como
+   dato (p. ej. «Energía», «5 min», «2 de 5»).
+7. **Coherencia antes que creatividad.** Cada pantalla se arma con los componentes de `src/ui/`.
 
 ## 2. Tokens (únicos valores permitidos)
 
@@ -43,24 +54,42 @@ Tokens que se agregan en la etapa 1 (en `src/tema/`, sin colores nuevos fuera de
 | `grosorBorde.fino` / `.grueso` | 1 / 2 | Bordes de tarjetas y marcadores / de controles (botones) |
 | `anchoLogo` / `altoLogo` | 192 / `round(192 × 448 ÷ 1552)` ≈ 55 | Tamaño del logo de Colbún (`assets/marca/logo.png`) |
 
-Reglas de color (resumen de `04_marca.md`):
-- **Azul `primario`** = acción y elemento activo. Texto blanco solo sobre azul o gris.
-- **Naranja `acento`** = sellos e insignias, siempre con texto oscuro `#1A1A1A`.
-- **Verde complementario** = estado «Completada» (ícono + texto). **Celeste** = agua en el mapa.
-- Lima y amarillo: solo decorativos (fondos de ilustración, confeti), nunca con texto blanco.
-- `superficie` (#F3F6F8) para fondos de sección; tarjetas en `fondo` (#FFFFFF) con `borde` o `elevacion.tarjeta`.
-- Solo tema claro: en `app.json` se fija `"userInterfaceStyle": "light"`. El modo oscuro queda fuera del alcance.
+Tokens nuevos de la versión 2:
+
+| Token | Valor | Uso |
+|---|---|---|
+| `tipografia.display` | Oswald 600–700 (`@expo-google-fonts/oswald`), tamaños 28 / 34 / 40 | Solo títulos cortos y cifras (§3) |
+| `colores.cielo` / `colores.cieloClaro` | derivados **solo decorativos** del celeste de Colbún (p. ej. `#BFE3F5` / `#E8F4FB`) | Fondo de ilustraciones; nunca bajo texto blanco |
+| `colores.cerro1` / `cerro2` | `verde` y `verdeComp` de la paleta (con opacidad si hace falta) | Cerros de las ilustraciones |
+| `colores.oscuroEscaner` | `#1A1A1A` (= `texto`) | Fondo del escáner |
+| `hexagono.pequeno` / `.mediano` / `.grande` | 48 / 88 / 120 de ancho | Íconos de especie, sellos del mapa, sellos del pasaporte |
+
+Reglas de color (resumen de `04_marca.md`, ajustadas a la versión 2):
+- **Naranja `acento` (`#E09B2D`) = sello, botón principal y elemento activo**, siempre con **texto e íconos
+  oscuros** `#1A1A1A` (7,37:1). **Prohibido** el naranja intenso de las referencias (≈ `#F26B1F`) y el texto
+  blanco sobre naranja (2,36:1).
+- **Azul `primario`** = enlaces, íconos de información, sellos de estaciones y texto blanco sobre azul (5,29:1).
+- Sellos obtenidos del pasaporte con colores de la paleta (azul, verde, verde complementario, celeste,
+  naranja): con **azul o gris → número blanco**; con verde, celeste o naranja → **número oscuro**. Nada de
+  índigo ni colores fuera de la paleta.
+- Títulos sobre cielo o ilustración: **texto oscuro**. El texto blanco solo va sobre azul, gris u `oscuroEscaner`.
+- **Verde complementario** = «Completada/Correcta» (ícono + texto). `error` = «Incorrecta» (ícono + texto).
+- Lima y amarillo: solo decorativos (sol, confeti).
+- Solo tema claro (`"userInterfaceStyle": "light"`), salvo el escáner, que es oscuro por la cámara.
 
 ## 3. Tipografía y texto
 
-- Fuente del sistema (San Francisco / Roboto); sin fuentes externas.
-- Mínimo **16** para texto de lectura; **14** solo para metadatos; **13** solo en etiquetas en mayúscula inicial.
+- **Títulos cortos y cifras:** Oswald (licencia SIL Open Font License; registrar en `docs/fuentes/README.md`),
+  cargada con `expo-font` antes de ocultar el splash; si falla la carga, se usa la fuente del sistema. Se
+  permite MAYÚSCULAS solo en títulos de hasta ~5 palabras («MI PASAPORTE», «CICLO DEL AGUA»).
+- **Texto de lectura, botones secundarios, listas y etiquetas:** fuente del sistema, en tipo oración.
+  Nunca párrafos en mayúsculas ni en Oswald.
+- Mínimo **16** para lectura; **14** metadatos; **13** etiquetas.
 - **Nunca** desactivar `allowFontScaling`. Nada de alturas fijas en contenedores con texto: deben crecer.
-  Probar cada pantalla con el texto del sistema al **200 %** (RNF06): no se corta ni se superpone.
-- Títulos en «Tipo oración» (no TODO MAYÚSCULAS). Máximo ~60 caracteres por línea en textos largos
-  (`maxWidth` del contenedor en tablets).
-- Tono de los textos: tuteo, frases cortas, positivo y claro. «¡Sello obtenido!», no «Operación exitosa».
-  Errores: qué pasó y qué hacer («No reconocimos el código. Revisa que sea de una estación o escríbelo abajo»).
+  Probar con el texto del sistema al máximo (RNF06): no se corta ni se superpone. (Las referencias tienen
+  superposiciones, p. ej. «Por descubrir / Bloqueada»: no se deben repetir.)
+- Máximo ~60 caracteres por línea en textos largos.
+- Tono: tuteo, frases cortas, positivo y claro. Errores: qué pasó y qué hacer.
 
 ## 4. Componentes base (`movil/src/ui/`)
 
@@ -82,30 +111,66 @@ correctos, prueba con React Native Testing Library. Se exportan desde `src/ui/in
 | `MensajeError` | Ícono + texto en color `error` + acción para reintentar | Nunca solo un color rojo |
 | `Cargando` | Indicador centrado con texto | Para cargas > 300 ms |
 
-Íconos: `@expo/vector-icons` (familia **Ionicons** en toda la app, sin mezclar familias). Tamaño 24 en
-botones y listas, 32–48 en estados vacíos. Si el paquete no está declarado en `movil/package.json`, se pide
-autorización y se instala con `npx expo install @expo/vector-icons`.
+Componentes nuevos de la versión 2:
 
-## 5. Dirección visual por pantalla
+| Componente | Descripción | Reglas clave |
+|---|---|---|
+| `Hexagono` | Polígono SVG de 6 lados con relleno, borde y contenido centrado | Base de sellos, íconos e insignias; si es tocable, área ≥ 44 × 44 |
+| `BotonHex` | Botón principal con forma de hexágono alargado, ícono en hexágono a la izquierda y «›››» | Fondo `acento` con **texto oscuro**; alto ≥ 56; estados deshabilitado y cargando; rol `button` |
+| `BarraPestanas` | 5 pestañas (Mapa, Colección, **Escanear** central destacado en hexágono, Pasaporte, Ajustes) | Ícono + texto en todas; la activa con color **y** peso de texto distinto |
+| `Ilustracion` | Paisaje SVG (cielo, cerros, embalse, sol, nubes) con variantes por pantalla | Decorativa: `accessible={false}`; etiqueta «ilustración provisional» visible |
+| `EncabezadoIlustrado` | Ilustración arriba + botón atrás circular blanco + (opcional) acción a la derecha | Botones de 48 × 48 con etiqueta accesible |
+| `FichaDato` | Par «etiqueta / valor» (Especies · 3, Sello · Obtenido) | Valor en Oswald; solo datos que existen en el contenido |
+| `OpcionDesafio` | Opción con letra en hexágono (A, B, C…) | Estados: normal, elegida, correcta (✓ + «Correcta»), incorrecta (✕ + «Tu respuesta») |
+| `Chip` | Filtro o etiqueta (Todas · Flora · Fauna; «Descubierta») | Seleccionado con color **y** borde/peso; alto ≥ 44 si es tocable |
 
-- **Bienvenida:** fondo blanco; logo de Colbún arriba con margen libre; ilustración o foto del embalse/río
-  (de prueba, marcada `[PRUEBA]` si aplica); título grande; 3 líneas con íconos (sin internet · gratis y
-  voluntario · sin datos personales); botón primario «Comenzar recorrido» abajo, al alcance del pulgar.
-- **Aviso de datos:** texto en bloques cortos con íconos ✓ «Qué se envía» / ✕ «Qué no se envía». Dos botones de
-  **igual peso visual** (ambos `secundario` o ambos del mismo tamaño; ninguno destacado) para no inducir la
-  decisión (RN09).
-- **Mapa:** plano SVG limpio sobre `superficie`; agua en celeste; estaciones como círculos numerados con
-  `ChipEstado`; encabezado con `BarraProgreso`; lista accesible debajo.
-- **Escanear:** cámara a pantalla completa con un marco guía y una frase («Apunta al código QR de la
-  estación»); entrada manual siempre visible abajo; linterna si el dispositivo la tiene.
-- **Estación:** foto grande arriba (`ImagenContenido`), número y nombre, `ChipEstado`, texto en párrafos
-  cortos, especies como tarjetas horizontales, botón primario «Responder desafío» (no en la estación 8).
-- **Desafío:** una pregunta, opciones como tarjetas grandes tocables; tras responder, retroalimentación con
-  ícono + texto (✓ «¡Correcto!» / ✕ «No es correcta, pero…») y la explicación; luego «Volver a la estación».
-- **Pasaporte:** se ve como libreta: cuadrícula de 8 `Sello`, `BarraProgreso`, insignias debajo.
-- **Colección:** cuadrícula de 2 columnas con foto y nombre; especies no descubiertas como silueta con «?»
-  y texto «Por descubrir».
-- **Ajustes:** lista agrupada con secciones (Datos y privacidad, Acerca de); filas de alto ≥ 48.
+Íconos: `@expo/vector-icons` (familia **Ionicons**). Se permite un set propio de íconos SVG simples (ave,
+árbol, gota) dentro de `Hexagono`, siempre con etiqueta accesible.
+
+## 5. Dirección visual por pantalla (referencia: `docs/referencias/propuesta-gerald/`)
+
+- **01 Bienvenida:** ilustración de embalse y cordillera; **logo de Colbún arriba sobre una banda o tarjeta
+  blanca** (obligatorio, `04_marca.md`); título Oswald «EXPLORA ANGOSTURA, SELLO A SELLO» en texto oscuro (el naranja
+  sobre fondo claro da ~2:1 y no se permite como color de texto; «SELLO A SELLO» se destaca con un subrayado o
+  hexágono naranja detrás, no con texto naranja); subtítulo con datos del
+  contenido («Recorre N estaciones…»); las 3 garantías (sin internet · gratis y voluntaria · sin datos
+  personales) con ícono; «Sin cuenta · se crea una sesión anónima en este teléfono»; `BotonHex` «Comenzar recorrido».
+- **02 Aviso de datos:** ilustración con hexágono e ícono; título «¿Nos ayudas a mejorar el centro?»; listas
+  **exactas** «Qué se envía» / «Qué no se envía» de la etapa 1 (no decir «cuánto tiempo»: no se envía); nota
+  de que es opcional y revocable. **Dos botones de igual tamaño y peso visual** (RN09), p. ej. dos botones de
+  borde con el mismo estilo. **Prohibido** el patrón «SÍ grande naranja / No, gracias gris» de la referencia.
+- **03 Mapa:** ilustración con embalse al centro; estaciones como `Hexagono` numerados unidos por un sendero
+  punteado, ubicados con `pos_x`/`pos_y`; leyenda «Sellada · Siguiente · Pendiente» con forma **y** texto;
+  tarjeta «N de 8 sellos»; «Siguiente» = la estación pendiente de menor `orden` (es una sugerencia, el orden es
+  libre). Debajo, la **lista accesible** de estaciones con su estado en texto. Sin indicador de red real
+  (no hay detección de conexión): si se muestra algo, «Funciona sin internet».
+- **04 Escanear:** fondo `oscuroEscaner`, marco hexagonal sobre la cámara, estado con punto **y texto**
+  («Buscando código…», «Código reconocido», «Código no reconocido»); linterna; tarjeta blanca «¿No funciona la
+  cámara? Ingresa el código» con ejemplo **`EST-04` o `4`** (no «ANG-04»); botón «Abrir» con texto oscuro.
+- **05 Estación:** `EncabezadoIlustrado`; «ESTACIÓN 03 · <categoría corta>»; título Oswald con el **nombre**;
+  `FichaDato` solo con datos reales (Especies · N, Sello · Obtenido/Pendiente), **sin «Duración»**; texto;
+  especies en tarjetas con `Hexagono`; `BotonHex` «Responder desafío» (deshabilitado con «Disponible
+  próximamente» hasta la etapa 4; no aparece en la estación 8). Una estación pendiente **no** se abre: el mapa
+  muestra «Escanea el código de esta estación» + botón a Escanear (01_pantallas.md).
+- **06 Pasaporte:** encabezado ilustrado con «MI PASAPORTE» en **texto oscuro**; tarjeta «N / 8 sellos» con
+  barra segmentada (8 segmentos, `accessibilityValue`); panal de 8 `Hexagono` (obtenidos con color de paleta,
+  número e ícono; pendientes en blanco con «PENDIENTE»; el siguiente con borde naranja y «SIGUIENTE»);
+  insignias en carrusel con su total real (4 en el contenido de prueba).
+- **07 Colección:** «MI COLECCIÓN» + «N/14 especies descubiertas» (total del contenido); filtros `Chip` Todas ·
+  Flora · Fauna; cuadrícula 2 columnas; no descubiertas con «?» y «Por descubrir · Visita la estación 0N».
+  **Requiere el campo `grupo` ('flora' | 'fauna') en cada especie** (contenido, esquema y validación; lo
+  agrega el especialista-datos en la etapa 4).
+- **08 Ficha de especie:** encabezado ilustrado con `Hexagono` grande; chips «FAUNA» y «✓ Descubierta»;
+  nombre común (Oswald) y científico (cursiva); `FichaDato` «Dónde verla» (estación) y «Hábitat»
+  (`lugar_observacion`); descripción; estado de conservación del contenido (si es null: «Por validar con
+  fuente oficial»).
+- **09 Desafío:** encabezado naranja con «DESAFÍO · ESTACIÓN 0N» en **texto oscuro**; pregunta en tarjeta
+  hexagonal; `OpcionDesafio` por cada opción del contenido (3 o 4); `BotonHex` «Confirmar». Tras confirmar:
+  correcta con ✓ + «Correcta»; si falló, ✕ + «Tu respuesta» **y además** se marca la correcta y se muestra la
+  **explicación** (HU08); luego «Volver a la estación». Solo el primer intento cuenta (RN05).
+- **10 Ajustes:** secciones Privacidad (interruptor «Enviar datos anónimos» con texto del estado; «Borrar mis
+  datos» con confirmación, etapa 6) y Acerca de (logo de Colbún, versión de la app y del contenido, créditos y
+  fuentes). **No mostrar el ID de sesión.** Sección «Desarrollo» solo con `__DEV__`.
 
 ## 6. Movimiento y celebración
 
@@ -136,3 +201,19 @@ autorización y se instala con `npx expo install @expo/vector-icons`.
    200 %) y las revisa contra este archivo antes de cerrar la etapa.
 4. Referencias visuales opcionales en `docs/referencias/` (capturas de apps de museos o parques): se usan como
    guía de jerarquía y espaciado, **nunca** para copiar marcas, íconos ni ilustraciones de otros.
+
+## 9. Correcciones obligatorias respecto a las referencias
+
+| Referencia | Problema | Cómo se resuelve |
+|---|---|---|
+| Naranja intenso con texto blanco (botones, «MI PASAPORTE») | No es de Colbún; ~3:1, incumple RNF06 | Naranja `#E09B2D` con texto oscuro; texto blanco solo sobre azul/gris |
+| Aviso: «SÍ» grande vs «No, gracias» gris | Induce la decisión (RN09) | Dos botones iguales |
+| Aviso: «cuánto tiempo» | No se envía | Listas exactas de la etapa 1 |
+| Bienvenida sin logo | `04_marca.md` exige el logo | Logo sobre banda blanca |
+| Sellos en índigo, cerros fuera de paleta | Colores inventados | Solo paleta Colbún y derivados decorativos |
+| Categorías «Energía, Biodiversidad…», «Duración 5 min», «2 de 5», «5/12» | Datos inventados | Todo desde el contenido |
+| Ejemplo de código «ANG-04» | Formato real `EST-04` o `4` | Corregir el ejemplo |
+| Desafío fallido sin la correcta ni explicación | HU08 exige retroalimentación | Marcar la correcta + explicación |
+| ID de sesión visible en Ajustes | No aporta al visitante | Quitarlo |
+| Botón de audio en Estación | Fuera de alcance | Solo si sobra tiempo al final (opcional) |
+| Textos superpuestos en tarjetas | Rompe con texto grande | Contenedores que crecen |
