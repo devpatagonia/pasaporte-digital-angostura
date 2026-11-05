@@ -1,0 +1,139 @@
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import { colores, espaciado, radio } from '@/tema';
+import { Texto } from './Texto';
+
+export type VarianteIlustracion =
+  'bienvenida' | 'aviso' | 'mapa' | 'estacion' | 'pasaporte' | 'especie';
+
+type Config = { ancho: number; alto: number; sol: boolean; nubes: boolean; embalse: boolean };
+
+// Geometría del dibujo (viewBox) por variante; no son medidas de interfaz.
+const CONFIG: Record<VarianteIlustracion, Config> = {
+  bienvenida: { ancho: 400, alto: 300, sol: true, nubes: true, embalse: true },
+  aviso: { ancho: 400, alto: 240, sol: false, nubes: false, embalse: true },
+  mapa: { ancho: 400, alto: 300, sol: true, nubes: false, embalse: true },
+  estacion: { ancho: 400, alto: 220, sol: true, nubes: true, embalse: true },
+  pasaporte: { ancho: 400, alto: 220, sol: true, nubes: true, embalse: false },
+  especie: { ancho: 400, alto: 220, sol: false, nubes: true, embalse: false },
+};
+
+export type PropsIlustracion = {
+  variante: VarianteIlustracion;
+  /** Si es true, ocupa todo el contenedor (recortando a los lados) en vez de usar su proporción propia. */
+  relleno?: boolean;
+  /** Esquinas redondeadas (para usarla como tarjeta). */
+  redondeada?: boolean;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+};
+
+/** Paisaje vectorial decorativo (cielo, cerros, embalse). Lleva la etiqueta «ilustración provisional». */
+export function Ilustracion({
+  variante,
+  relleno = false,
+  redondeada = false,
+  style,
+  testID,
+}: PropsIlustracion) {
+  const { ancho: w, alto: h, sol, nubes, embalse } = CONFIG[variante];
+  return (
+    <View
+      testID={testID}
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      pointerEvents="none"
+      style={[
+        relleno ? StyleSheet.absoluteFill : { width: '100%', aspectRatio: w / h },
+        redondeada && estilos.redondeada,
+        style,
+      ]}
+    >
+      <Svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${w} ${h}`}
+        preserveAspectRatio="xMidYMax slice"
+      >
+        <Rect x={0} y={0} width={w} height={h} fill={colores.cielo} />
+        <Rect x={0} y={0} width={w} height={h * 0.45} fill={colores.cieloClaro} />
+        {sol ? <Circle cx={w * 0.8} cy={h * 0.24} r={h * 0.09} fill={colores.amarillo} /> : null}
+        {nubes ? (
+          <>
+            <Rect
+              x={w * 0.1}
+              y={h * 0.3}
+              width={w * 0.2}
+              height={h * 0.06}
+              rx={h * 0.03}
+              fill={colores.fondo}
+            />
+            <Rect
+              x={w * 0.16}
+              y={h * 0.26}
+              width={w * 0.09}
+              height={h * 0.06}
+              rx={h * 0.03}
+              fill={colores.fondo}
+            />
+          </>
+        ) : null}
+        <Path
+          d={`M${w * 0.3} ${h * 0.75} Q${w * 0.62} ${h * 0.2} ${w} ${h * 0.45} L${w} ${h * 0.78} L${w * 0.3} ${h * 0.78} Z`}
+          fill={colores.cerro2}
+        />
+        <Path
+          d={`M0 ${h * 0.58} Q${w * 0.28} ${h * 0.4} ${w * 0.6} ${h * 0.78} L0 ${h * 0.78} Z`}
+          fill={colores.cerro1}
+        />
+        {embalse ? (
+          <>
+            <Rect x={0} y={h * 0.7} width={w} height={h * 0.2} fill={colores.agua} />
+            <Rect
+              x={w * 0.12}
+              y={h * 0.77}
+              width={w * 0.2}
+              height={h * 0.012}
+              rx={h * 0.006}
+              fill={colores.cieloClaro}
+            />
+            <Rect
+              x={w * 0.55}
+              y={h * 0.83}
+              width={w * 0.25}
+              height={h * 0.012}
+              rx={h * 0.006}
+              fill={colores.cieloClaro}
+            />
+          </>
+        ) : null}
+        <Path
+          d={`M0 ${h} L0 ${h * 0.88} Q${w * 0.5} ${h * 0.76} ${w} ${h * 0.9} L${w} ${h} Z`}
+          fill={colores.verdeComp}
+        />
+        <Circle cx={w * 0.1} cy={h * 0.86} r={h * 0.06} fill={colores.verde} />
+        <Circle cx={w * 0.15} cy={h * 0.89} r={h * 0.045} fill={colores.verde} />
+        <Circle cx={w * 0.88} cy={h * 0.88} r={h * 0.055} fill={colores.verde} />
+      </Svg>
+      <View style={estilos.etiqueta}>
+        <Texto variante="etiqueta" tono="suave">
+          Ilustración provisional
+        </Texto>
+      </View>
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  redondeada: { borderRadius: radio.lg, overflow: 'hidden' },
+  etiqueta: {
+    position: 'absolute',
+    left: espaciado.sm,
+    bottom: espaciado.sm,
+    paddingVertical: espaciado.xs,
+    paddingHorizontal: espaciado.sm,
+    borderRadius: radio.sm,
+    backgroundColor: colores.fondo,
+  },
+});

@@ -26,6 +26,13 @@ export const colores = {
   visitada: '#3C6CB1', // ícono ✓ + texto «Visitada»
   pendiente: '#505259', // ícono ○ + texto «Pendiente»
   error: '#B3261E', // no es de marca; necesario para errores legibles
+  // Decorativos de ilustración (versión 2): derivados de la paleta; nunca bajo texto blanco.
+  cielo: '#BFE3F5', // derivado del celeste
+  cieloClaro: '#E8F4FB', // derivado del celeste
+  cerro1: '#8CB740A6', // verde de la paleta con opacidad
+  cerro2: '#479E50BF', // verde complementario con opacidad
+  oscuroEscaner: '#1A1A1A', // igual a texto; fondo del escáner
+
   sombra: '#000000', // no es de marca; solo sombras (elevacion)
   transparente: 'transparent', // utilitario, no es de marca; bordes que no se ven
 } as const;

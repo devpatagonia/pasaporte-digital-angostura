@@ -1,14 +1,14 @@
 // Bienvenida (HU01, CU-01): crea la sesión anónima y, al cambiar la sesión, la redirección declarativa sigue al aviso de datos.
 import { useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Redirect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { iniciarSesion } from '@/datos/repoSesion';
-import { anchoLogo, colores, espaciado, grosorBorde, altoLogo, radio, tamanoIcono } from '@/tema';
-import { Boton, MensajeError, Pantalla, Texto, Titulo } from '@/ui';
+import { altoLogo, anchoLogo, colores, espaciado, tamanoIcono, tipografia } from '@/tema';
+import { BotonHex, EncabezadoIlustrado, MensajeError, Pantalla, Texto } from '@/ui';
 
 const LINEAS: { icono: keyof typeof Ionicons.glyphMap; texto: string }[] = [
   { icono: 'cloud-offline-outline', texto: 'Funciona sin internet.' },
@@ -45,7 +45,8 @@ export default function Bienvenida() {
 
   return (
     <Pantalla testID="pantalla-bienvenida" contenidoStyle={estilos.pantalla}>
-      <View style={estilos.superior}>
+      {/* El logo de Colbún va siempre sobre fondo blanco (04_marca.md). */}
+      <View style={estilos.bandaLogo}>
         <Image
           source={require('../../assets/marca/logo.png')}
           accessible
@@ -54,28 +55,27 @@ export default function Bienvenida() {
           contentFit="contain"
           style={estilos.logo}
         />
+      </View>
 
+      <EncabezadoIlustrado variante="bienvenida">
         <View
           accessible
-          accessibilityLabel="Marcador de imagen de prueba: aquí irá una foto del embalse o del río"
-          style={estilos.marcador}
+          accessibilityRole="header"
+          accessibilityLabel="Explora Angostura, sello a sello"
+          style={estilos.titulo}
         >
-          <Ionicons
-            name="image-outline"
-            size={tamanoIcono.grande}
-            color={colores.textoSuave}
-            accessible={false}
-          />
-          <Texto variante="pequeno" tono="suave" centrado>
-            [PRUEBA] Aquí irá una foto del embalse o del río
-          </Texto>
+          <Text style={estilos.display}>EXPLORA ANGOSTURA,</Text>
+          <View style={estilos.destacado}>
+            <Text style={estilos.display}>SELLO A SELLO</Text>
+            <View style={estilos.subrayado} />
+          </View>
         </View>
-
-        <Titulo centrado>Pasaporte Digital Angostura</Titulo>
-        <Texto tono="suave" centrado>
-          Recorre las estaciones, descubre especies y junta sellos.
+        <Texto>
+          Recorre las estaciones, descubre especies del entorno y completa tu pasaporte.
         </Texto>
+      </EncabezadoIlustrado>
 
+      <View style={estilos.cuerpo}>
         <View style={estilos.lineas}>
           {LINEAS.map((linea) => (
             <View key={linea.texto} style={estilos.linea}>
@@ -91,18 +91,30 @@ export default function Bienvenida() {
             </View>
           ))}
         </View>
-      </View>
 
-      <View style={estilos.inferior}>
+        <View style={estilos.linea}>
+          <Ionicons
+            name="lock-closed-outline"
+            size={tamanoIcono.normal}
+            color={colores.textoSuave}
+            accessible={false}
+          />
+          <View style={estilos.textoLinea}>
+            <Texto variante="pequeno" tono="suave">
+              Sin cuenta · se crea una sesión anónima en este teléfono
+            </Texto>
+          </View>
+        </View>
+
         {hayError ? (
           <MensajeError
             mensaje="No pudimos crear tu pasaporte. Intenta de nuevo."
             onReintentar={comenzar}
           />
         ) : null}
-        <Boton
+        <BotonHex
           titulo="Comenzar recorrido"
-          icono="arrow-forward"
+          icono="compass-outline"
           cargando={cargando}
           onPress={comenzar}
         />
@@ -112,27 +124,20 @@ export default function Bienvenida() {
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { justifyContent: 'space-between', gap: espaciado.lg },
-  superior: { alignItems: 'center', gap: espaciado.md },
-  inferior: { gap: espaciado.md },
-  logo: {
-    width: anchoLogo,
-    height: altoLogo,
-    maxWidth: '60%',
-    marginVertical: espaciado.md,
-  },
-  marcador: {
-    alignSelf: 'stretch',
+  pantalla: { paddingHorizontal: 0, paddingVertical: 0 },
+  bandaLogo: {
     alignItems: 'center',
-    gap: espaciado.sm,
-    padding: espaciado.xl,
-    backgroundColor: colores.superficie,
-    borderWidth: grosorBorde.fino,
-    borderStyle: 'dashed',
-    borderColor: colores.borde,
-    borderRadius: radio.lg,
+    padding: espaciado.md,
+    backgroundColor: colores.fondo,
   },
-  lineas: { alignSelf: 'stretch', gap: espaciado.md, marginTop: espaciado.sm },
+  logo: { width: anchoLogo, height: altoLogo, maxWidth: '60%' },
+  titulo: { alignItems: 'flex-start' },
+  display: { ...tipografia.display.grande, color: colores.texto },
+  destacado: { alignSelf: 'flex-start' },
+  // Subrayado naranja bajo «SELLO A SELLO»; el texto queda oscuro (el naranja no sirve como color de texto).
+  subrayado: { height: espaciado.sm, backgroundColor: colores.acento },
+  cuerpo: { padding: espaciado.md, gap: espaciado.lg },
+  lineas: { gap: espaciado.md },
   linea: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
   textoLinea: { flex: 1 },
 });

@@ -1,0 +1,172 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import {
+  colores,
+  elevacion,
+  espaciado,
+  grosorBorde,
+  opacidad,
+  tactilMinimo,
+  tamanoIcono,
+} from '@/tema';
+import { Hexagono } from './Hexagono';
+import { Texto } from './Texto';
+
+type Icono = keyof typeof Ionicons.glyphMap;
+
+type DefinicionPestana = {
+  /** Nombre de la ruta en expo-router (archivo dentro de `(tabs)`). */
+  ruta: string;
+  titulo: string;
+  icono: Icono;
+  iconoActivo: Icono;
+  central?: boolean;
+};
+
+/** Las 5 pestañas, en orden. Las rutas que no estén aquí (p. ej. `estacion/[codigo]`) no se muestran. */
+export const PESTANAS: readonly DefinicionPestana[] = [
+  { ruta: 'mapa', titulo: 'Mapa', icono: 'map-outline', iconoActivo: 'map' },
+  {
+    ruta: 'coleccion',
+    titulo: 'Colección',
+    icono: 'leaf-outline',
+    iconoActivo: 'leaf',
+  },
+  {
+    ruta: 'escanear',
+    titulo: 'Escanear',
+    icono: 'qr-code-outline',
+    iconoActivo: 'qr-code',
+    central: true,
+  },
+  {
+    ruta: 'pasaporte',
+    titulo: 'Pasaporte',
+    icono: 'ribbon-outline',
+    iconoActivo: 'ribbon',
+  },
+  {
+    ruta: 'ajustes',
+    titulo: 'Ajustes',
+    icono: 'settings-outline',
+    iconoActivo: 'settings',
+  },
+];
+
+// Subconjunto estructural de `BottomTabBarProps` (React Navigation): así `<Tabs tabBar={(p) => <BarraPestanas {...p} />}>`
+// de expo-router compila sin importar tipos de otro paquete.
+export type PropsBarraPestanas = {
+  state: {
+    index: number;
+    routes: readonly { key: string; name: string; params?: object }[];
+  };
+  descriptors?: Record<string, { options?: { title?: string; tabBarAccessibilityLabel?: string } }>;
+  navigation: {
+    emit: (evento: { type: 'tabPress'; target: string; canPreventDefault: true }) => {
+      defaultPrevented: boolean;
+    };
+    navigate: (nombre: string, params?: object) => void;
+  };
+  testID?: string;
+};
+
+// La etiqueta puede crecer hasta 1,3× con el texto del sistema (antes se encoge) para que las 5 pestañas
+// quepan en teléfono; el resto de la app sí escala al 200 %.
+const ESCALA_MAXIMA_ETIQUETA = 1.3;
+
+/** Barra inferior de 5 pestañas, compatible con la prop `tabBar` de `Tabs` de expo-router. */
+export function BarraPestanas({ state, descriptors, navigation, testID }: PropsBarraPestanas) {
+  const activa = state.routes[state.index]?.name;
+
+  return (
+    <SafeAreaView edges={['bottom']} style={estilos.raiz} testID={testID}>
+      <View accessibilityRole="tablist" style={estilos.fila}>
+        {PESTANAS.map((def) => {
+          const ruta = state.routes.find((r) => r.name === def.ruta);
+          if (!ruta) return null;
+          const enfocada = activa === def.ruta;
+          const opciones = descriptors?.[ruta.key]?.options;
+          const titulo = opciones?.title ?? def.titulo;
+
+          const alPresionar = () => {
+            const evento = navigation.emit({
+              type: 'tabPress',
+              target: ruta.key,
+              canPreventDefault: true,
+            });
+            if (!enfocada && !evento.defaultPrevented) navigation.navigate(ruta.name, ruta.params);
+          };
+
+          return (
+            <Pressable
+              key={ruta.key}
+              accessibilityRole="tab"
+              accessibilityLabel={opciones?.tabBarAccessibilityLabel ?? titulo}
+              accessibilityState={{ selected: enfocada }}
+              onPress={alPresionar}
+              style={({ pressed }) => [
+                estilos.pestana,
+                pressed && { opacity: opacidad.presionado },
+              ]}
+            >
+              {def.central ? (
+                <Hexagono
+                  tamano="pequeno"
+                  relleno="acento"
+                  borde={enfocada ? 'primario' : 'texto'}
+                  style={elevacion.flotante}
+                >
+                  <Ionicons
+                    name={enfocada ? def.iconoActivo : def.icono}
+                    size={tamanoIcono.normal}
+                    color={colores.texto}
+                    accessible={false}
+                  />
+                </Hexagono>
+              ) : (
+                <Ionicons
+                  name={enfocada ? def.iconoActivo : def.icono}
+                  size={tamanoIcono.normal}
+                  color={enfocada ? colores.primario : colores.textoSuave}
+                  accessible={false}
+                />
+              )}
+              <Texto
+                variante="etiqueta"
+                tono={enfocada ? 'primario' : 'suave'}
+                centrado
+                numberOfLines={1}
+                style={enfocada ? estilos.textoActivo : estilos.textoInactivo}
+                ajustarAlAncho
+                escalaMaxima={ESCALA_MAXIMA_ETIQUETA}
+              >
+                {titulo}
+              </Texto>
+            </Pressable>
+          );
+        })}
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const estilos = StyleSheet.create({
+  raiz: {
+    backgroundColor: colores.fondo,
+    borderTopWidth: grosorBorde.fino,
+    borderTopColor: colores.borde,
+  },
+  fila: { flexDirection: 'row', alignItems: 'flex-end' },
+  pestana: {
+    flex: 1,
+    minHeight: tactilMinimo,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: espaciado.xs,
+    paddingVertical: espaciado.sm,
+    paddingHorizontal: espaciado.xs,
+  },
+  textoActivo: { fontWeight: '700' },
+  textoInactivo: { fontWeight: '400' },
+});

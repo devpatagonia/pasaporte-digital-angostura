@@ -50,13 +50,14 @@ describe('Bienvenida', () => {
     expect(logo.props.contentFit).toBe('contain');
   });
 
-  it('muestra título, logo, marcador [PRUEBA] y las tres líneas', async () => {
+  it('muestra título, logo, ilustración provisional y las tres líneas', async () => {
     await render(<Bienvenida />);
-    expect(screen.getByRole('header', { name: 'Pasaporte Digital Angostura' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Explora Angostura, sello a sello' })).toBeTruthy();
     const logo = screen.getByLabelText('Colbún');
     expect(logo.props.accessible).toBe(true);
     expect(logo.props.accessibilityRole).toBe('image');
-    expect(screen.getByText(/\[PRUEBA\]/)).toBeTruthy();
+    expect(screen.getByText('Ilustración provisional', { hidden: true })).toBeTruthy();
+    expect(screen.getByText(/Sin cuenta/)).toBeTruthy();
     expect(screen.getByText('Funciona sin internet.')).toBeTruthy();
     expect(screen.getByText(/Es gratis y voluntaria/)).toBeTruthy();
     expect(screen.getByText('No te pide datos personales.')).toBeTruthy();

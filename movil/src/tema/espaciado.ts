@@ -45,3 +45,14 @@ export const opacidad = {
   presionado: 0.85,
   deshabilitado: 0.5,
 } as const;
+
+// Ancho de los hexágonos (punta arriba). El alto es ancho × proporcionHexagono (2 ÷ √3).
+export const hexagono = {
+  pequeno: 48,
+  mediano: 88,
+  grande: 120,
+} as const;
+export const proporcionHexagono = 2 / Math.sqrt(3);
+
+// Alto mínimo del botón principal hexagonal (BotonHex).
+export const altoBotonHex = 56;

@@ -8,7 +8,16 @@ import { Ionicons } from '@expo/vector-icons';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { guardarConsentimiento, type Consentimiento } from '@/datos/repoSesion';
 import { colores, espaciado, tamanoIcono, tipografia } from '@/tema';
-import { Boton, MensajeError, Pantalla, Tarjeta, Texto, Titulo } from '@/ui';
+import {
+  Boton,
+  EncabezadoIlustrado,
+  Hexagono,
+  MensajeError,
+  Pantalla,
+  Tarjeta,
+  Texto,
+  Titulo,
+} from '@/ui';
 
 const SE_ENVIA = [
   'Qué estaciones visitaste',
@@ -71,68 +80,86 @@ export default function AvisoDatos() {
   const ocupado = guardando !== null;
 
   return (
-    <Pantalla testID="pantalla-aviso-datos" contenidoStyle={estilos.pantalla}>
-      <Titulo>Tus datos, tu decisión</Titulo>
-      <Texto>
-        Si quieres, puedes enviar datos anónimos de tu visita para ayudar a mejorar el centro.
-      </Texto>
-
-      <ListaAviso
-        titulo="Qué se envía"
-        icono="checkmark-circle"
-        colorIcono={colores.primario}
-        items={SE_ENVIA}
-      />
-      <ListaAviso
-        titulo="Qué no se envía"
-        icono="close-circle"
-        colorIcono={colores.textoSuave}
-        items={NO_SE_ENVIA}
-      />
-
-      <View style={estilos.fila}>
-        <Ionicons
-          name="information-circle-outline"
-          size={tamanoIcono.normal}
-          color={colores.primario}
-          accessible={false}
-        />
-        <View style={estilos.textoFila}>
-          <Texto>
-            Es opcional y la app funciona igual. Puedes cambiar tu decisión después, en Ajustes.
-          </Texto>
+    <Pantalla testID="pantalla-aviso-datos" contenidoStyle={estilos.raiz}>
+      <EncabezadoIlustrado variante="aviso">
+        <View style={estilos.centrado}>
+          <Hexagono tamano="grande" relleno="fondo" borde="texto">
+            <Ionicons
+              name="analytics-outline"
+              size={tamanoIcono.grande}
+              color={colores.texto}
+              accessible={false}
+            />
+          </Hexagono>
         </View>
-      </View>
+      </EncabezadoIlustrado>
 
-      {fallida !== null ? (
-        <MensajeError
-          mensaje="No pudimos guardar tu decisión. Intenta de nuevo."
-          onReintentar={() => decidir(fallida)}
-        />
-      ) : null}
+      <View style={estilos.pantalla}>
+        <Texto variante="etiqueta" tono="suave">
+          AVISO DE DATOS
+        </Texto>
+        <Titulo display="pequeno">¿Nos ayudas a mejorar el centro?</Titulo>
+        <Texto>Si quieres, puedes enviar datos anónimos de tu visita. La decisión es tuya.</Texto>
 
-      <View style={estilos.botones}>
-        <Boton
-          titulo="Acepto enviar datos anónimos"
-          variante="secundario"
-          cargando={guardando === 'aceptado'}
-          deshabilitado={ocupado && guardando !== 'aceptado'}
-          onPress={() => decidir('aceptado')}
+        <ListaAviso
+          titulo="Qué se envía"
+          icono="checkmark-circle"
+          colorIcono={colores.primario}
+          items={SE_ENVIA}
         />
-        <Boton
-          titulo="Prefiero no enviar"
-          variante="secundario"
-          cargando={guardando === 'rechazado'}
-          deshabilitado={ocupado && guardando !== 'rechazado'}
-          onPress={() => decidir('rechazado')}
+        <ListaAviso
+          titulo="Qué no se envía"
+          icono="close-circle"
+          colorIcono={colores.textoSuave}
+          items={NO_SE_ENVIA}
         />
+
+        <View style={estilos.fila}>
+          <Ionicons
+            name="information-circle-outline"
+            size={tamanoIcono.normal}
+            color={colores.primario}
+            accessible={false}
+          />
+          <View style={estilos.textoFila}>
+            <Texto>
+              Es opcional y la app funciona igual. Puedes cambiar tu decisión después, en Ajustes.
+            </Texto>
+          </View>
+        </View>
+
+        {fallida !== null ? (
+          <MensajeError
+            mensaje="No pudimos guardar tu decisión. Intenta de nuevo."
+            onReintentar={() => decidir(fallida)}
+          />
+        ) : null}
+
+        <View style={estilos.botones}>
+          <Boton
+            titulo="Acepto enviar datos anónimos"
+            variante="secundario"
+            cargando={guardando === 'aceptado'}
+            deshabilitado={ocupado && guardando !== 'aceptado'}
+            onPress={() => decidir('aceptado')}
+          />
+          <Boton
+            titulo="Prefiero no enviar"
+            variante="secundario"
+            cargando={guardando === 'rechazado'}
+            deshabilitado={ocupado && guardando !== 'rechazado'}
+            onPress={() => decidir('rechazado')}
+          />
+        </View>
       </View>
     </Pantalla>
   );
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { gap: espaciado.md },
+  raiz: { paddingHorizontal: 0, paddingVertical: 0 },
+  centrado: { alignItems: 'center' },
+  pantalla: { padding: espaciado.md, gap: espaciado.md },
   tarjeta: { gap: espaciado.sm },
   fila: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
   textoFila: { flex: 1 },

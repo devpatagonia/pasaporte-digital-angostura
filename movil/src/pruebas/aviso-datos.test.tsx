@@ -47,7 +47,7 @@ describe('AvisoDatos', () => {
       expect(screen.getByText(dato)).toBeTruthy();
     }
     expect(screen.getByText(/Es opcional/)).toBeTruthy();
-    expect(screen.getByText(/mejorar el centro/)).toBeTruthy();
+    expect(screen.getByRole('header', { name: '¿Nos ayudas a mejorar el centro?' })).toBeTruthy();
   });
 
   it('los dos botones tienen el mismo peso visual', async () => {
