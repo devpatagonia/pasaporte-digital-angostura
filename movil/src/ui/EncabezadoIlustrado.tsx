@@ -25,6 +25,11 @@ export type PropsEncabezadoIlustrado = {
    * contenido.
    */
   children?: ReactNode;
+  /**
+   * Elemento SIN texto (p. ej. un `Hexagono` con ícono) superpuesto a la ilustración, centrado y apoyado
+   * en su parte baja. Es lo único que puede ir sobre el dibujo; el texto nunca.
+   */
+  flotante?: ReactNode;
   testID?: string;
 };
 
@@ -50,6 +55,7 @@ export function EncabezadoIlustrado({
   onAtras,
   accionDerecha,
   children,
+  flotante,
   testID,
 }: PropsEncabezadoIlustrado) {
   const hayBotones = Boolean(onAtras || accionDerecha);
@@ -71,7 +77,14 @@ export function EncabezadoIlustrado({
           {children}
         </View>
       ) : null}
-      <Ilustracion variante={variante} testID="encabezado-ilustracion" />
+      <View>
+        <Ilustracion variante={variante} testID="encabezado-ilustracion" />
+        {flotante !== undefined ? (
+          <View testID="encabezado-flotante" pointerEvents="box-none" style={estilos.flotante}>
+            {flotante}
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -83,6 +96,13 @@ const estilos = StyleSheet.create({
     gap: espaciado.md,
     padding: espaciado.md,
     backgroundColor: colores.cieloClaro,
+  },
+  flotante: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: espaciado.md,
+    alignItems: 'center',
   },
   fila: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   boton: {

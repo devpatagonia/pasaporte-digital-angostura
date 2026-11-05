@@ -81,9 +81,10 @@ export default function AvisoDatos() {
 
   return (
     <Pantalla testID="pantalla-aviso-datos" contenidoStyle={estilos.raiz}>
-      <EncabezadoIlustrado variante="aviso">
-        <View style={estilos.centrado}>
-          {/* Blanco sobre cielo claro: borde fino suave y sombra de forma, sin contorno negro. */}
+      {/* El hexágono con ícono (sin texto) va superpuesto a la ilustración; ningún texto va encima. */}
+      <EncabezadoIlustrado
+        variante="aviso"
+        flotante={
           <Hexagono tamano="grande" relleno="fondo" borde="borde" elevado>
             <Ionicons
               name="analytics-outline"
@@ -92,8 +93,8 @@ export default function AvisoDatos() {
               accessible={false}
             />
           </Hexagono>
-        </View>
-      </EncabezadoIlustrado>
+        }
+      />
 
       <View style={estilos.pantalla}>
         <Texto variante="etiqueta" tono="suave">
@@ -159,7 +160,6 @@ export default function AvisoDatos() {
 
 const estilos = StyleSheet.create({
   raiz: { paddingHorizontal: 0, paddingVertical: 0 },
-  centrado: { alignItems: 'center' },
   pantalla: { padding: espaciado.md, gap: espaciado.md },
   tarjeta: { gap: espaciado.sm },
   fila: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },

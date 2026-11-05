@@ -12,7 +12,7 @@ type Config = { ancho: number; alto: number; sol: boolean; nubes: boolean; embal
 // sin texto encima (salvo su etiqueta): el alto es la proporción de esa banda.
 const CONFIG: Record<VarianteIlustracion, Config> = {
   bienvenida: { ancho: 400, alto: 240, sol: true, nubes: true, embalse: true },
-  aviso: { ancho: 400, alto: 160, sol: false, nubes: false, embalse: true },
+  aviso: { ancho: 400, alto: 220, sol: false, nubes: false, embalse: true },
   mapa: { ancho: 400, alto: 300, sol: true, nubes: false, embalse: true },
   estacion: { ancho: 400, alto: 220, sol: true, nubes: true, embalse: true },
   pasaporte: { ancho: 400, alto: 220, sol: true, nubes: true, embalse: false },

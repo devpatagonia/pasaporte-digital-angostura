@@ -80,6 +80,16 @@ describe('AvisoDatos', () => {
     expect(textos).toEqual(['Ilustración provisional']);
   });
 
+  it('el hexágono va superpuesto a la ilustración y sin texto', async () => {
+    await render(<AvisoDatos />);
+    const oculto = { includeHiddenElements: true } as const;
+    const flotante = screen.getByTestId('encabezado-flotante', oculto);
+    expect(within(flotante).getByTestId('hexagono-forma', oculto)).toBeTruthy();
+    expect(within(flotante).queryAllByText(/.+/, oculto)).toHaveLength(0);
+    // Mismo contenedor que la ilustración (superpuesto), no en un bloque aparte sobre el cielo.
+    expect(screen.queryByTestId('encabezado-contenido', oculto)).toBeNull();
+  });
+
   it('«Acepto» guarda aceptado y va al mapa', async () => {
     await render(<AvisoDatos />);
     await fireEvent.press(screen.getByRole('button', { name: 'Acepto enviar datos anónimos' }));
