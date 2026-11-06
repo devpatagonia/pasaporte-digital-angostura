@@ -68,7 +68,11 @@ describe('consultas del recorrido (etapa 2)', () => {
         'EST-08',
       ]);
       expect(porEstado('completada')).toEqual([]);
-      expect(recorrido.siguiente).toMatchObject({ codigo: 'EST-03', orden: 3, estado: 'pendiente' });
+      expect(recorrido.siguiente).toMatchObject({
+        codigo: 'EST-03',
+        orden: 3,
+        estado: 'pendiente',
+      });
       expect(recorrido.conteo).toEqual({ visitadas: 2, total: 8 });
       // Ordenadas por `orden` y coherentes con los booleanos existentes.
       expect(recorrido.estaciones.map((e) => e.orden)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
@@ -120,7 +124,10 @@ describe('consultas del recorrido (etapa 2)', () => {
 
     it('solo cuenta las visitas de la sesion consultada', async () => {
       await visitar('EST-01');
-      const otra = { uuid_sesion: '00000000-0000-4000-8000-000000000000', id_version: sesion.id_version };
+      const otra = {
+        uuid_sesion: '00000000-0000-4000-8000-000000000000',
+        id_version: sesion.id_version,
+      };
       const recorrido = await estadoRecorrido(db, otra);
       expect(recorrido.conteo).toEqual({ visitadas: 0, total: 8 });
     });
