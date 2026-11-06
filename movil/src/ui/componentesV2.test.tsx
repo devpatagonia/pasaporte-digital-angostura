@@ -4,6 +4,7 @@ import {
   altoBotonHex,
   altoMinimoIlustracion,
   colores,
+  escalaMaximaDisplay,
   espaciado,
   grosorBorde,
   hexagono,
@@ -22,6 +23,7 @@ import {
   Hexagono,
   Ilustracion,
   PESTANAS,
+  Texto,
   Titulo,
 } from '@/ui';
 import { proporcionIlustracion } from '@/ui/Ilustracion';
@@ -392,7 +394,7 @@ describe('Titulo display (Oswald)', () => {
     async (tamano) => {
       await render(<Titulo display={tamano}>ÁRBOLES ÍNDIGO</Titulo>);
       const e = estilo(screen.getByRole('header', { name: 'ÁRBOLES ÍNDIGO' }));
-      const escala = Dimensions.get('window').fontScale || 1;
+      const escala = Math.min(Dimensions.get('window').fontScale || 1, escalaMaximaDisplay);
       const esperada = Math.ceil(tipografia.display[tamano].fontSize * holguraDisplay * escala);
       expect(e.paddingTop).toBe(esperada);
       expect(e.paddingBottom).toBe(esperada);
@@ -401,6 +403,24 @@ describe('Titulo display (Oswald)', () => {
       expect(e.maxHeight).toBeUndefined();
     },
   );
+
+  it('display limita la ampliación del texto a escalaMaximaDisplay; la lectura no se limita', async () => {
+    expect(escalaMaximaDisplay).toBe(1.5);
+    await render(
+      <>
+        <Titulo display="mediano">TÍTULO OSWALD</Titulo>
+        <Titulo>Título normal</Titulo>
+        <Texto>Texto de lectura</Texto>
+      </>,
+    );
+    expect(screen.getByRole('header', { name: 'TÍTULO OSWALD' }).props.maxFontSizeMultiplier).toBe(
+      escalaMaximaDisplay,
+    );
+    expect(
+      screen.getByRole('header', { name: 'Título normal' }).props.maxFontSizeMultiplier,
+    ).toBeUndefined();
+    expect(screen.getByText('Texto de lectura').props.maxFontSizeMultiplier).toBeUndefined();
+  });
 
   it('sin display no agrega holgura ni interlineado', async () => {
     await render(<Titulo>Hola</Titulo>);

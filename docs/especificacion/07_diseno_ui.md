@@ -65,6 +65,9 @@ Tokens nuevos de la versión 2:
 | `hexagono.pequeno` / `.mediano` / `.grande` | 48 / 88 / 120 de ancho | Íconos de especie, sellos del mapa, sellos del pasaporte |
 | `sombraForma` | desplazamiento 3, opacidad 0,16 (`src/tema/elevacion.ts`) | Profundidad de `Hexagono` y `BotonHex`: copia translúcida de la forma desplazada hacia abajo (la sombra de `elevacion` no se ve en formas SVG en Android). Los hexágonos no llevan contorno negro: sin borde o `grosorBorde.fino` del token `borde` |
 | `interlineadoDisplay` | 1,15 × tamaño (`src/tema/tipografia.ts`) | Interlineado de `tipografia.display` (Oswald): 28→32, 34→39, 40→46 |
+| `anchoLogoCompacto` / `altoLogoCompacto` | 160 / `round(160 × 448 ÷ 1552)` ≈ 46 (`src/tema/espaciado.ts`) | Logo de Colbún de Bienvenida, para que la pantalla quepa sin desplazar |
+| `altoMinimoIlustracion` | 64 | Alto mínimo de una banda de ilustración elástica; por debajo se oculta (decorativa, se anuncia como oculta al lector) |
+| `escalaMaximaDisplay` | 1,5 | Tope de ampliación del texto del sistema en `Titulo` con `display` (Oswald), que aplica `maxFontSizeMultiplier` y escala la holgura hasta ese tope. El texto de lectura (`Texto`, `Titulo` sin `display`) **no** se limita (RNF06) |
 | `holguraDisplay` | 0,1 × tamaño (`src/tema/tipografia.ts`) | Margen arriba y abajo de `Titulo display`, para que Oswald no recorte tildes ni letras que bajan; crece con el texto del sistema |
 
 Reglas de color (resumen de `04_marca.md`, ajustadas a la versión 2):
@@ -136,8 +139,14 @@ Componentes nuevos de la versión 2:
   blanca** (obligatorio, `04_marca.md`); título Oswald «EXPLORA ANGOSTURA, SELLO A SELLO» en texto oscuro (el naranja
   sobre fondo claro da ~2:1 y no se permite como color de texto; «SELLO A SELLO» se destaca con un subrayado o
   hexágono naranja detrás, no con texto naranja); subtítulo con datos del
-  contenido («Recorre N estaciones…»); las 3 garantías (sin internet · gratis y voluntaria · sin datos
-  personales) con ícono; «Sin cuenta · se crea una sesión anónima en este teléfono»; `BotonHex` «Comenzar recorrido».
+  contenido («Recorre N estaciones…»); las 3 garantías con ícono (sin internet · gratis y voluntaria ·
+  «No te pide cuenta ni datos personales»; ya no hay una línea aparte «Sin cuenta…»).
+  **Sin desplazamiento en teléfonos comunes** (incluido 640 dp de alto con letra normal): el logo es compacto
+  (`anchoLogoCompacto`), el título Oswald es `mediano` (34) y la **banda de ilustración es elástica**: ocupa el
+  espacio libre entre el título y las garantías, nunca crece más que su proporción y se encoge hasta ocultarse
+  (bajo `altoMinimoIlustracion`); es decorativa, así que es lo primero que cede. **`BotonHex` «Comenzar
+  recorrido» va fijo al pie**, fuera del área desplazable (el mensaje de error también). El desplazamiento solo
+  se activa si el contenido no cabe (letra al máximo o pantalla pequeña); nunca se corta texto.
 - **02 Aviso de datos:** ilustración con hexágono e ícono; título «¿Nos ayudas a mejorar el centro?»; listas
   **exactas** «Qué se envía» / «Qué no se envía» de la etapa 1 (no decir «cuánto tiempo»: no se envía); nota
   de que es opcional y revocable. **Dos botones de igual tamaño y peso visual** (RN09), p. ej. dos botones de

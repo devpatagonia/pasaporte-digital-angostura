@@ -15,6 +15,7 @@ export {
   anchoLogoCompacto,
   altoLogoCompacto,
   altoMinimoIlustracion,
+  escalaMaximaDisplay,
   hexagono,
   proporcionHexagono,
   altoBotonHex,

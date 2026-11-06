@@ -34,6 +34,10 @@ export const altoLogoCompacto = Math.round((anchoLogoCompacto * 448) / 1552);
 // que cede espacio), para no mostrar un dibujo ilegible ni recortar su etiqueta.
 export const altoMinimoIlustracion = 64;
 
+// Tope de ampliación del texto del sistema para títulos Oswald (display): 1,5×. El texto de lectura
+// no se limita (RNF06); los títulos en mayúsculas condensadas ya son grandes y se parten a mitad de palabra.
+export const escalaMaximaDisplay = 1.5;
+
 // Alto mínimo de botones (≥ tactilMinimo).
 export const altoBoton = 48;
 

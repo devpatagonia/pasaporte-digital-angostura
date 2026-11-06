@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Text, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
-import { colores, holguraDisplay, tipografia } from '@/tema';
+import { colores, escalaMaximaDisplay, holguraDisplay, tipografia } from '@/tema';
 
 export type TamanoDisplay = keyof typeof tipografia.display;
 
@@ -25,7 +25,9 @@ export function useHolguraDisplay(tamano: TamanoDisplay | undefined): TextStyle 
   const { fontScale } = useWindowDimensions();
   if (!tamano) return null;
   const holgura = Math.ceil(
-    tipografia.display[tamano].fontSize * holguraDisplay * (fontScale || 1),
+    tipografia.display[tamano].fontSize *
+      holguraDisplay *
+      Math.min(fontScale || 1, escalaMaximaDisplay),
   );
   return { paddingTop: holgura, paddingBottom: holgura };
 }
@@ -41,6 +43,7 @@ export function Titulo({
   return (
     <Text
       accessibilityRole={encabezado ? 'header' : undefined}
+      maxFontSizeMultiplier={display ? escalaMaximaDisplay : undefined}
       style={[
         display ? tipografia.display[display] : tipografia.titulo,
         holgura,
