@@ -52,6 +52,7 @@
     "test": "jest",
     "test:cobertura": "jest --coverage",
     "contenido:copiar": "node scripts/copiar-contenido.mjs",
+    "qr:generar": "node scripts/generar-qr.mjs",
     "migraciones:generar": "node scripts/generar-migraciones.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
