@@ -27,6 +27,7 @@ const NEGROS = [colores.texto, colores.sombra, colores.oscuroEscaner].map((hex) 
 const mockReplace = jest.fn();
 const mockUseDatos = jest.fn();
 const mockIniciarSesion = jest.fn();
+const mockTotalEstaciones = jest.fn();
 let mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1 };
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
@@ -42,6 +43,9 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/datos/expo/ProveedorDatos', () => ({ useDatos: () => mockUseDatos() }));
+jest.mock('@/datos/consultas', () => ({
+  totalEstacionesInstaladas: (...args: unknown[]) => mockTotalEstaciones(...args),
+}));
 jest.mock('@/datos/repoSesion', () => ({
   iniciarSesion: (...args: unknown[]) => mockIniciarSesion(...args),
 }));
@@ -138,6 +142,7 @@ beforeEach(() => {
   mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1 };
   refrescarSesion.mockResolvedValue(null);
   mockIniciarSesion.mockResolvedValue({ sesion: {}, nueva: true });
+  mockTotalEstaciones.mockResolvedValue(8);
   datos();
 });
 
@@ -243,7 +248,28 @@ describe('Bienvenida', () => {
     expect(StyleSheet.flatten(contenido.props.style).height).toBeUndefined();
     expect(within(contenido).getByText('EXPLORA ANGOSTURA,')).toBeTruthy();
     expect(within(contenido).getByText('SELLO A SELLO')).toBeTruthy();
-    expect(within(contenido).getByText(/Recorre las estaciones/)).toBeTruthy();
+    expect(await within(contenido).findByText(/^Recorre 8 estaciones, descubre/)).toBeTruthy();
+  });
+
+  it('el subtítulo usa el N de estaciones del contenido (no un 8 fijo)', async () => {
+    mockTotalEstaciones.mockResolvedValue(5);
+    await render(<Bienvenida />);
+    expect(
+      await screen.findByText(
+        'Recorre 5 estaciones, descubre especies del entorno y completa tu pasaporte.',
+      ),
+    ).toBeTruthy();
+    expect(mockTotalEstaciones).toHaveBeenCalledWith(db);
+  });
+
+  it('mientras no hay N (o falla la consulta) el subtítulo va sin número', async () => {
+    mockTotalEstaciones.mockRejectedValue(new Error('fallo'));
+    await render(<Bienvenida />);
+    expect(
+      await screen.findByText(
+        'Recorre las estaciones, descubre especies del entorno y completa tu pasaporte.',
+      ),
+    ).toBeTruthy();
   });
 
   it('ninguna forma SVG tiene contorno negro', async () => {

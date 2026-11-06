@@ -1,6 +1,6 @@
 import type { BaseDatos } from './baseDatos';
 import { cargarContenido } from './cargaContenido';
-import { detalleEstacion, estadoRecorrido } from './consultas';
+import { detalleEstacion, estadoRecorrido, totalEstacionesInstaladas } from './consultas';
 import type { Dependencias } from './dependencias';
 import {
   crearBaseDePrueba,
@@ -41,6 +41,21 @@ describe('consultas del recorrido (etapa 2)', () => {
     if (fila === null) throw new Error(`sin desafio en ${codigo}`);
     return fila;
   };
+
+  describe('totalEstacionesInstaladas', () => {
+    it('cuenta las estaciones de la version instalada (8 en el contenido de prueba)', async () => {
+      expect(await totalEstacionesInstaladas(db)).toBe(8);
+    });
+
+    it('sin contenido cargado devuelve 0', async () => {
+      const vacia = await crearBaseDePrueba();
+      try {
+        expect(await totalEstacionesInstaladas(vacia.db)).toBe(0);
+      } finally {
+        await vacia.limpiar();
+      }
+    });
+  });
 
   describe('estadoRecorrido', () => {
     it('sin visitas: 8 pendientes, siguiente EST-01, conteo 0 de 8', async () => {

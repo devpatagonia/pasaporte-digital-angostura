@@ -94,6 +94,18 @@ export function versionInstalada(
   );
 }
 
+/**
+ * Numero de estaciones de la version instalada (la vigente). Sirve antes de iniciar sesion,
+ * p. ej. el subtitulo de Bienvenida. Devuelve 0 si aun no hay contenido cargado.
+ */
+export async function totalEstacionesInstaladas(ejecutor: Ejecutor): Promise<number> {
+  const fila = await ejecutor.primero<{ total: number }>(
+    `SELECT COUNT(*) AS total FROM estacion
+      WHERE id_version = (SELECT id_version FROM version_recorrido ORDER BY numero DESC LIMIT 1)`,
+  );
+  return fila?.total ?? 0;
+}
+
 interface FilaEstacion extends Omit<EstacionResumen, 'autoguiada' | 'tiene_desafio'> {
   autoguiada: number;
   tiene_desafio: number;

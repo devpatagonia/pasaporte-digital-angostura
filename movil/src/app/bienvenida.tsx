@@ -2,13 +2,14 @@
 // Diseño sin desplazamiento: con letra normal cabe completa en un teléfono de 640 dp de alto. La banda de
 // ilustración es elástica (toma el alto libre y es lo primero que cede) y el botón va fijo al pie. Solo si
 // el contenido no cabe (letra grande o pantalla pequeña) se activa el desplazamiento; nada se recorta.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Redirect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useDatos } from '@/datos/expo/ProveedorDatos';
+import { totalEstacionesInstaladas } from '@/datos/consultas';
 import { iniciarSesion } from '@/datos/repoSesion';
 import { altoLogoCompacto, anchoLogoCompacto, colores, espaciado, tamanoIcono } from '@/tema';
 import { BotonHex, EncabezadoIlustrado, MensajeError, Pantalla, Texto, Titulo } from '@/ui';
@@ -24,6 +25,20 @@ export default function Bienvenida() {
   const [cargando, setCargando] = useState(false);
   const [hayError, setHayError] = useState(false);
   const enCurso = useRef(false);
+  // N de estaciones del contenido instalado; mientras carga (o si falla) el texto va sin número.
+  const [totalEstaciones, setTotalEstaciones] = useState(0);
+
+  useEffect(() => {
+    let activo = true;
+    totalEstacionesInstaladas(db)
+      .then((total) => {
+        if (activo) setTotalEstaciones(total);
+      })
+      .catch(() => {});
+    return () => {
+      activo = false;
+    };
+  }, [db]);
 
   // Con sesión activa no se muestra (misma lógica que index.tsx).
   if (sesion !== null) {
@@ -101,7 +116,8 @@ export default function Bienvenida() {
           </View>
         </View>
         <Texto>
-          Recorre las estaciones, descubre especies del entorno y completa tu pasaporte.
+          Recorre {totalEstaciones > 0 ? `${totalEstaciones} estaciones` : 'las estaciones'},
+          descubre especies del entorno y completa tu pasaporte.
         </Texto>
       </EncabezadoIlustrado>
 
