@@ -25,6 +25,7 @@ de la visita son **anónimos** y se sincronizan con un servicio central solo si 
   caso de prueba (CP-xx) correspondiente.
 - Commits pequeños en español, con prefijo de la historia: `HU04: lector QR con ingreso manual`.
 - Nunca usar `git add -A` ni `git add .`; agregar archivos por nombre y revisar `git status` antes de cada commit.
+- Antes de cada commit ejecutar `npm run format:check`; los subagentes también.
 - No inventes contenido real del centro. Todo texto provisional va marcado `[PRUEBA]`.
 - Nunca guardes datos personales (nombre, RUT, correo, ubicación precisa, fotos) (RNF09).
 
