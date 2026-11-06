@@ -3,7 +3,9 @@ import { Alert, StyleSheet, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 
 import { useDatos } from '@/datos/expo/ProveedorDatos';
+import { estadoRecorrido } from '@/datos/consultas';
 import { cerrarSesion } from '@/datos/repoSesion';
+import { registrarVisita } from '@/datos/repoVisitas';
 import { espaciado, tipografia } from '@/tema';
 import { Boton, MensajeError, Pantalla, Texto, Titulo } from '@/ui';
 
@@ -13,6 +15,7 @@ export default function Ajustes() {
   const { db, dependencias, sesion, refrescarSesion, reiniciar } = useDatos();
   const router = useRouter();
   const [hayError, setHayError] = useState(false);
+  const [mensajeSimulacion, setMensajeSimulacion] = useState<string | null>(null);
   const enCurso = useRef(false);
 
   // Sin sesión (tras cerrarla o reiniciar la base) no hay nada que ajustar: vuelve al inicio.
@@ -30,6 +33,35 @@ export default function Ajustes() {
       router.replace('/bienvenida');
     } catch {
       setHayError(true);
+    } finally {
+      enCurso.current = false;
+    }
+  };
+
+  // SOLO DESARROLLO: registra la visita de la estación «siguiente» con la misma transacción real
+  // (visita + evento + insignias) que usará el lector, sin necesitar un QR.
+  const simularVisita = async () => {
+    if (enCurso.current) return;
+    enCurso.current = true;
+    setMensajeSimulacion(null);
+    try {
+      const { siguiente } = await estadoRecorrido(db, sesion);
+      if (siguiente === null) {
+        setMensajeSimulacion('[PRUEBA] No quedan estaciones pendientes.');
+        return;
+      }
+      const resultado = await registrarVisita(
+        db,
+        { entrada: siguiente.codigo, metodo: 'manual' },
+        dependencias,
+      );
+      setMensajeSimulacion(
+        resultado.estado === 'registrada'
+          ? `[PRUEBA] Visita registrada: ${siguiente.codigo}.`
+          : `[PRUEBA] No se registró la visita de ${siguiente.codigo}.`,
+      );
+    } catch {
+      setMensajeSimulacion('[PRUEBA] No se pudo simular la visita.');
     } finally {
       enCurso.current = false;
     }
@@ -72,6 +104,17 @@ export default function Ajustes() {
           </Texto>
           {hayError ? (
             <MensajeError mensaje="No pudimos cerrar la sesión. Intenta de nuevo." />
+          ) : null}
+          <Boton
+            titulo="Simular visita a la siguiente estación"
+            variante="secundario"
+            onPress={() => void simularVisita()}
+            testID="boton-simular-visita"
+          />
+          {mensajeSimulacion !== null ? (
+            <View testID="mensaje-simulacion" accessibilityLiveRegion="polite">
+              <Texto variante="pequeno">{mensajeSimulacion}</Texto>
+            </View>
           ) : null}
           <Boton
             titulo="Cerrar sesión de prueba"

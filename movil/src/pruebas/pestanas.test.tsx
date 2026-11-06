@@ -10,6 +10,8 @@ import Pasaporte from '@/app/(tabs)/pasaporte';
 const mockReplace = jest.fn();
 const mockUseDatos = jest.fn();
 const mockCerrarSesion = jest.fn();
+const mockEstadoRecorrido = jest.fn();
+const mockRegistrarVisita = jest.fn();
 const mockNavigateToTab = jest.fn();
 const mockEmit = jest.fn();
 
@@ -56,6 +58,13 @@ jest.mock('@/datos/repoSesion', () => ({
   cerrarSesion: (...args: unknown[]) => mockCerrarSesion(...args),
 }));
 
+jest.mock('@/datos/consultas', () => ({
+  estadoRecorrido: (...args: unknown[]) => mockEstadoRecorrido(...args),
+}));
+jest.mock('@/datos/repoVisitas', () => ({
+  registrarVisita: (...args: unknown[]) => mockRegistrarVisita(...args),
+}));
+
 const globalDev = globalThis as unknown as { __DEV__: boolean };
 const devOriginal = globalDev.__DEV__;
 
@@ -63,7 +72,7 @@ const db = { id: 'db' };
 const dependencias = { id: 'dependencias' };
 const refrescarSesion = jest.fn();
 const reiniciar = jest.fn();
-const sesion = { uuid_sesion: 'uuid-1', consentimiento: 'aceptado' };
+const sesion = { uuid_sesion: 'uuid-1', id_version: 1, consentimiento: 'aceptado' };
 let alerta: jest.SpyInstance;
 
 /** Pulsa el botón de la última alerta mostrada (por su texto). */
@@ -78,6 +87,8 @@ beforeEach(() => {
   alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   refrescarSesion.mockResolvedValue(null);
   mockCerrarSesion.mockResolvedValue(true);
+  mockEstadoRecorrido.mockResolvedValue({ siguiente: { codigo: 'EST-03' } });
+  mockRegistrarVisita.mockResolvedValue({ estado: 'registrada' });
   mockEmit.mockReturnValue({ defaultPrevented: false });
   mockUseDatos.mockReturnValue({ db, dependencias, sesion, refrescarSesion, reiniciar });
 });
@@ -128,9 +139,12 @@ describe('Pantallas provisionales [PRUEBA]', () => {
 });
 
 describe('Ajustes', () => {
-  it('con __DEV__ muestra la sección Desarrollo con sus dos acciones', async () => {
+  it('con __DEV__ muestra la sección Desarrollo con sus tres acciones', async () => {
     await render(<Ajustes />);
     expect(screen.getByTestId('seccion-desarrollo')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Simular visita a la siguiente estación' }),
+    ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cerrar sesión de prueba' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Borrar base y recargar contenido' })).toBeTruthy();
   });
@@ -143,6 +157,54 @@ describe('Ajustes', () => {
     expect(screen.queryByText('Desarrollo')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Cerrar sesión de prueba' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Borrar base y recargar contenido' })).toBeNull();
+    expect(
+      screen.queryByRole('button', { name: 'Simular visita a la siguiente estación' }),
+    ).toBeNull();
+  });
+
+  describe('Simular visita a la siguiente estación', () => {
+    const boton = () =>
+      screen.getByRole('button', { name: 'Simular visita a la siguiente estación' });
+
+    it('registra la visita de la estación «siguiente» con registrarVisita (misma transacción real)', async () => {
+      await render(<Ajustes />);
+      await fireEvent.press(boton());
+      await waitFor(() => expect(mockRegistrarVisita).toHaveBeenCalledTimes(1));
+      expect(mockEstadoRecorrido).toHaveBeenCalledWith(db, sesion);
+      expect(mockRegistrarVisita).toHaveBeenCalledWith(
+        db,
+        { entrada: 'EST-03', metodo: 'manual' },
+        dependencias,
+      );
+      expect(await screen.findByText('[PRUEBA] Visita registrada: EST-03.')).toBeTruthy();
+    });
+
+    it('sin estaciones pendientes no registra nada y lo avisa', async () => {
+      mockEstadoRecorrido.mockResolvedValue({ siguiente: null });
+      await render(<Ajustes />);
+      await fireEvent.press(boton());
+      expect(await screen.findByText('[PRUEBA] No quedan estaciones pendientes.')).toBeTruthy();
+      expect(mockRegistrarVisita).not.toHaveBeenCalled();
+    });
+
+    it('si falla muestra el error', async () => {
+      mockRegistrarVisita.mockRejectedValue(new Error('fallo'));
+      await render(<Ajustes />);
+      await fireEvent.press(boton());
+      expect(await screen.findByText('[PRUEBA] No se pudo simular la visita.')).toBeTruthy();
+    });
+
+    it('un doble toque (con la primera visita aún en curso) registra una sola visita', async () => {
+      let terminar: (r: { estado: string }) => void = () => {};
+      mockRegistrarVisita.mockReturnValue(new Promise((resolver) => (terminar = resolver)));
+      await render(<Ajustes />);
+      await fireEvent.press(boton());
+      await waitFor(() => expect(mockRegistrarVisita).toHaveBeenCalledTimes(1));
+      await fireEvent.press(boton());
+      await act(async () => terminar({ estado: 'registrada' }));
+      expect(mockRegistrarVisita).toHaveBeenCalledTimes(1);
+      expect(mockEstadoRecorrido).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('sin sesión redirige a /bienvenida', async () => {
