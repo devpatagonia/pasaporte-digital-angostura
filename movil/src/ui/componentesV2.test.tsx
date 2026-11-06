@@ -256,7 +256,8 @@ describe('Ilustracion', () => {
     },
   );
 
-  it.each(['bienvenida', 'aviso', 'mapa', 'estacion'] as const)(
+  // «mapa» es un plano con el embalse al centro (elipse): se prueba en componentesMapa.test.tsx.
+  it.each(['bienvenida', 'aviso', 'estacion'] as const)(
     '%s: los reflejos quedan dentro de la franja visible del agua',
     async (variante) => {
       await render(<Ilustracion variante={variante} />);
@@ -454,13 +455,14 @@ describe('ChipEstado', () => {
     ['pendiente', 'Pendiente'],
     ['visitada', 'Sello obtenido'],
     ['completada', 'Completada'],
+    ['siguiente', 'Siguiente'],
   ] as const)('%s muestra el texto «%s» (nunca solo color)', async (estado, texto) => {
     await render(<ChipEstado estado={estado} />);
     expect(screen.getByText(texto)).toBeTruthy();
     expect(screen.getByLabelText(texto)).toBeTruthy();
   });
 
-  it.each(['pendiente', 'visitada', 'completada'] as const)(
+  it.each(['pendiente', 'visitada', 'completada', 'siguiente'] as const)(
     'el texto de %s nunca dice «visitada»',
     async (estado) => {
       await render(<ChipEstado estado={estado} />);

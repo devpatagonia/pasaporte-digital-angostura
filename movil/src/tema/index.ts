@@ -19,6 +19,9 @@ export {
   hexagono,
   proporcionHexagono,
   altoBotonHex,
+  anchoMaximoPlano,
+  anchoPlanoSellosMedianos,
+  sendero,
 } from './espaciado';
 export { elevacion, sombraForma } from './elevacion';
 export { duracion } from './duracion';

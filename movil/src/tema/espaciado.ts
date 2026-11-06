@@ -12,6 +12,8 @@ export const tactilMinimo = 44;
 
 // Tamaños de ícono (Ionicons): normal en botones y listas; grande en estados vacíos y destacados.
 export const tamanoIcono = {
+  // Íconos dentro de marcas pequeñas (insignia ✓ de un sello del mapa, hexágonos de la leyenda).
+  pequeno: 16,
   normal: 24,
   grande: 48,
 } as const;
@@ -20,6 +22,8 @@ export const tamanoIcono = {
 export const grosorBorde = {
   fino: 1,
   grueso: 2,
+  // Señal de estado sobre una ilustración (p. ej. borde naranja de la estación «Siguiente» del mapa).
+  destacado: 4,
 } as const;
 
 // Logo de Colbún (assets/marca/logo.png, 1552 × 448 px): ancho en pt y proporción ancho/alto.
@@ -59,6 +63,8 @@ export const opacidad = {
 
 // Ancho de los hexágonos (punta arriba). El alto es ancho × proporcionHexagono (2 ÷ √3).
 export const hexagono = {
+  // Solo leyendas (no tocable: queda bajo 44 × 44).
+  mini: 28,
   pequeno: 48,
   mediano: 88,
   grande: 120,
@@ -67,3 +73,15 @@ export const proporcionHexagono = 2 / Math.sqrt(3);
 
 // Alto mínimo del botón principal hexagonal (BotonHex).
 export const altoBotonHex = 56;
+
+// Plano del mapa (03 Mapa). Conserva la proporción de su ilustración y no se estira: en tablet se centra
+// con este ancho máximo. Con un plano de al menos `anchoPlanoSellosMedianos` los sellos son `mediano`;
+// por debajo (teléfono) son `pequeno` para que no se toquen entre sí (siguen siendo ≥ 44 × 44).
+export const anchoMaximoPlano = 560;
+export const anchoPlanoSellosMedianos = 440;
+
+// Sendero punteado que une las estaciones en orden: grosor del trazo y separación entre puntos.
+export const sendero = {
+  grosor: 4,
+  separacion: 10,
+} as const;

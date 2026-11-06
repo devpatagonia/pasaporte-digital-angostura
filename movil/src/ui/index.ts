@@ -25,4 +25,23 @@ export type { PropsEncabezadoIlustrado, AccionEncabezado } from './EncabezadoIlu
 export { FichaDato } from './FichaDato';
 export type { PropsFichaDato } from './FichaDato';
 export { ChipEstado } from './ChipEstado';
-export type { PropsChipEstado, EstadoEstacion } from './ChipEstado';
+export type { PropsChipEstado, EstadoEstacion, EstadoChip } from './ChipEstado';
+export { SelloMapa } from './SelloMapa';
+export type { PropsSelloMapa } from './SelloMapa';
+export { PlanoRecorrido } from './PlanoRecorrido';
+export type { PropsPlanoRecorrido, EstacionPlano } from './PlanoRecorrido';
+export { LeyendaRecorrido } from './LeyendaRecorrido';
+export type { PropsLeyendaRecorrido } from './LeyendaRecorrido';
+export { FilaEstacion } from './FilaEstacion';
+export type { PropsFilaEstacion } from './FilaEstacion';
+export { AvisoEstacionPendiente, TITULO_AVISO_PENDIENTE } from './AvisoEstacionPendiente';
+export type { PropsAvisoEstacionPendiente } from './AvisoEstacionPendiente';
+export {
+  TEXTO_ESTADO_MAPA,
+  CHIP_ESTADO_MAPA,
+  estadoEnMapa,
+  etiquetaEstacion,
+  pistaEstacion,
+  fraccionPlano,
+} from './estadoMapa';
+export type { EstadoMapa } from './estadoMapa';

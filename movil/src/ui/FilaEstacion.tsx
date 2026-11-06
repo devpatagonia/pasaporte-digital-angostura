@@ -1,0 +1,59 @@
+import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { colores, espaciado, tamanoIcono } from '@/tema';
+import { ChipEstado } from './ChipEstado';
+import { SelloMapa } from './SelloMapa';
+import { Tarjeta } from './Tarjeta';
+import { Texto } from './Texto';
+import { CHIP_ESTADO_MAPA, etiquetaEstacion, pistaEstacion, type EstadoMapa } from './estadoMapa';
+
+export type PropsFilaEstacion = {
+  numero: number;
+  nombre: string;
+  estado: EstadoMapa;
+  onPress: () => void;
+  testID?: string;
+};
+
+/**
+ * Fila de la lista accesible del mapa: número, nombre y estado en texto. Toda la fila es un botón con la
+ * misma acción que el sello del plano. Crece en alto con el texto al 200 % (sin alturas fijas).
+ */
+export function FilaEstacion({ numero, nombre, estado, onPress, testID }: PropsFilaEstacion) {
+  return (
+    <Tarjeta
+      testID={testID}
+      onPress={onPress}
+      accessibilityLabel={etiquetaEstacion(numero, nombre, estado)}
+      accessibilityHint={pistaEstacion(estado)}
+      style={estilos.tarjeta}
+    >
+      <View style={estilos.fila}>
+        <SelloMapa estado={estado} numero={numero} tamano="pequeno" />
+        <View style={estilos.textos}>
+          <Texto variante="pequeno" tono="suave">
+            {`Estación ${numero}`}
+          </Texto>
+          <Texto>{nombre}</Texto>
+          <ChipEstado estado={CHIP_ESTADO_MAPA[estado]} />
+        </View>
+        <Ionicons
+          name="chevron-forward"
+          size={tamanoIcono.normal}
+          color={colores.textoSuave}
+          accessible={false}
+        />
+      </View>
+    </Tarjeta>
+  );
+}
+
+const estilos = StyleSheet.create({
+  tarjeta: { paddingVertical: espaciado.sm },
+  fila: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaciado.md,
+  },
+  textos: { flex: 1, gap: espaciado.xs },
+});
