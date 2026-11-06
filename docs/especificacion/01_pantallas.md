@@ -53,13 +53,19 @@ src/app/
 ### Mapa (HU03, CU-03)
 - Plano **esquemático en SVG** (react-native-svg) con las 8 estaciones en el orden del recorrido,
   ubicadas con `pos_x` y `pos_y` (porcentajes) del contenido.
-- Cada estación: número + nombre corto + estado **con ícono y texto**, no solo color (RNF06, HU09):
-  visitada «✓ Visitada», completada «★ Completada», pendiente «○ Pendiente».
-- Encabezado: «3 de 8 estaciones visitadas».
-- Tocar una estación visitada abre su contenido; tocar una pendiente muestra «Escanea el código de esta
+- Las estaciones rodean el embalse y se unen con un sendero punteado en orden (`pos_x`/`pos_y` del contenido).
+- **El mapa tiene tres estados**, cada uno con forma **y** texto, no solo color (RNF06, HU09):
+  «Pendiente», «Siguiente» (la pendiente de menor `orden`; es una sugerencia, el orden es libre) y
+  «Sello obtenido» (estación visitada o completada).
+- «★ Completada» **no** es un cuarto estado del plano: se muestra en **Estación**, en **Pasaporte** y como
+  **texto en la lista accesible** del mapa (junto a «Sello obtenido»). Se implementa en la **etapa 4**,
+  cuando existen los desafíos; hasta entonces el mapa y su lista muestran solo los tres estados.
+- Tarjeta «N de 8 sellos» (N = estaciones con sello; 8 = total del contenido).
+- Tocar una estación con sello abre su contenido; tocar una pendiente muestra «Escanea el código de esta
   estación para abrirla» y un botón a Escanear.
 - Debajo del plano, la misma información como **lista accesible** (para lector de pantalla).
-- CP-05: con 2 visitadas muestra 2 visitadas y 6 pendientes distinguibles por texto o ícono.
+- CP-05: con 2 sellos muestra «2 de 8 sellos», 2 «Sello obtenido» y 6 sin sello (1 «Siguiente» + 5
+  «Pendiente»), distinguibles por texto o forma, en el plano y en la lista.
 
 ### Escanear (HU04, CU-04, CU-05)
 - Vista de cámara (expo-camera, solo QR). Pide permiso la primera vez con explicación previa.
@@ -74,7 +80,7 @@ src/app/
 - Número y nombre, tema, imagen (si hay), texto, fuente al pie («Fuente: …»).
 - Especies de la estación (tarjetas) → se agregan a la colección al visitar (RN06); tocar abre la ficha.
 - Si tiene desafío: botón «Responder desafío» o, si ya se respondió, «Desafío respondido · Ver de nuevo».
-- Estado de la estación arriba (Visitada / Completada).
+- Estado de la estación arriba («Sello obtenido» / «★ Completada»; «Completada» se implementa en la etapa 4).
 - Tras visitar, si se cumple una insignia, aviso breve en pantalla (HU10).
 
 ### Desafío (HU08, CU-07)

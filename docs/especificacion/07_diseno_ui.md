@@ -63,7 +63,7 @@ Tokens nuevos de la versión 2:
 | `colores.cerro1` / `cerro2` | `verde` y `verdeComp` de la paleta (con opacidad si hace falta) | Cerros de las ilustraciones |
 | `colores.oscuroEscaner` | `#1A1A1A` (= `texto`) | Fondo del escáner |
 | `hexagono.pequeno` / `.mediano` / `.grande` | 48 / 88 / 120 de ancho | Íconos de especie, sellos del mapa, sellos del pasaporte |
-| `sombraForma` | desplazamiento 3, opacidad 0,16 (`src/tema/elevacion.ts`) | Profundidad de `Hexagono` y `BotonHex`: copia translúcida de la forma desplazada hacia abajo (la sombra de `elevacion` no se ve en formas SVG en Android). Los hexágonos no llevan contorno negro: sin borde o `grosorBorde.fino` del token `borde` |
+| `sombraForma` | desplazamiento 3, opacidad 0,16 (`src/tema/elevacion.ts`) | Profundidad de `Hexagono` y `BotonHex`: copia translúcida de la forma desplazada hacia abajo (la sombra de `elevacion` no se ve en formas SVG en Android). Los hexágonos no llevan contorno negro: sin borde o `grosorBorde.fino` del token `borde` (excepciones documentadas en §5, punto 03: borde blanco grueso del sello obtenido y borde naranja de «Siguiente») |
 | `interlineadoDisplay` | 1,15 × tamaño (`src/tema/tipografia.ts`) | Interlineado de `tipografia.display` (Oswald): 28→32, 34→39, 40→46 |
 | `anchoLogoCompacto` / `altoLogoCompacto` | 160 / `round(160 × 448 ÷ 1552)` ≈ 46 (`src/tema/espaciado.ts`) | Logo de Colbún de Bienvenida, para que la pantalla quepa sin desplazar |
 | `altoMinimoIlustracion` | 64 | Alto mínimo de una banda de ilustración elástica; por debajo se oculta (decorativa, se anuncia como oculta al lector) |
@@ -155,7 +155,13 @@ Componentes nuevos de la versión 2:
   punteado, ubicados con `pos_x`/`pos_y`; leyenda «Sellada · Siguiente · Pendiente» con forma **y** texto;
   tarjeta «N de 8 sellos»; «Siguiente» = la estación pendiente de menor `orden` (es una sugerencia, el orden es
   libre). Debajo, la **lista accesible** de estaciones con su estado en texto. Sin indicador de red real
-  (no hay detección de conexión): si se muestra algo, «Funciona sin internet».
+  (no hay detección de conexión): si se muestra algo, «Funciona sin internet». Tres estados (Pendiente,
+  Siguiente, Sello obtenido); «★ Completada» va en Estación, Pasaporte y como texto de la lista (etapa 4).
+  **Excepciones a la regla de `Hexagono`** (borde fino `borde` o ninguno): (a) el **sello obtenido** lleva un
+  **borde blanco grueso** (token `fondo`), porque el naranja `acento` y el verde del plano tienen luminancia
+  parecida y sin ese borde la forma se funde con el terreno; (b) «Siguiente» lleva **borde naranja grueso**
+  (`grosorBorde.destacado`), que es solo un refuerzo gráfico (2,36:1 sobre blanco): la señal principal es la
+  insignia oscura, la forma continua frente a la punteada de «Pendiente» y el texto. Ningún borde es negro.
 - **04 Escanear:** fondo `oscuroEscaner`, marco hexagonal sobre la cámara, estado con punto **y texto**
   («Buscando código…», «Código reconocido», «Código no reconocido»); linterna; tarjeta blanca «¿No funciona la
   cámara? Ingresa el código» con ejemplo **`EST-04` o `4`** (no «ANG-04»); botón «Abrir» con texto oscuro.
@@ -167,6 +173,7 @@ Componentes nuevos de la versión 2:
 - **06 Pasaporte:** encabezado ilustrado con «MI PASAPORTE» en **texto oscuro**; tarjeta «N / 8 sellos» con
   barra segmentada (8 segmentos, `accessibilityValue`); panal de 8 `Hexagono` (obtenidos con color de paleta,
   número e ícono; pendientes en blanco con «PENDIENTE»; el siguiente con borde naranja y «SIGUIENTE»);
+  en la etapa 4 los sellos de estaciones completadas añaden «★ Completada» (texto + ícono);
   insignias en carrusel con su total real (4 en el contenido de prueba).
 - **07 Colección:** «MI COLECCIÓN» + «N/14 especies descubiertas» (total del contenido); filtros `Chip` Todas ·
   Flora · Fauna; cuadrícula 2 columnas; no descubiertas con «?» y «Por descubrir · Visita la estación 0N».
