@@ -59,7 +59,12 @@ export const radio = {
 export const opacidad = {
   presionado: 0.85,
   deshabilitado: 0.5,
+  // Velo oscuro sobre la cámara fuera del marco hexagonal del escáner: muestra dónde apuntar.
+  velo: 0.55,
 } as const;
+
+// Lado máximo del visor cuadrado del escáner (en tablet no crece más; en teléfono usa el ancho).
+export const anchoMaximoMarcoEscaner = 320;
 
 // Ancho de los hexágonos (punta arriba). El alto es ancho × proporcionHexagono (2 ÷ √3).
 export const hexagono = {

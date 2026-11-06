@@ -45,3 +45,12 @@ export {
   fraccionPlano,
 } from './estadoMapa';
 export type { EstadoMapa } from './estadoMapa';
+export { VistaEscaner, ESTADO_ESCANER } from './VistaEscaner';
+export type { PropsVistaEscaner, EstadoEscaner, PermisoEscaner } from './VistaEscaner';
+export {
+  VistaEstacion,
+  etiquetaNumeroEstacion,
+  TEXTO_SELLO_OBTENIDO,
+  TEXTO_PROXIMAMENTE,
+} from './VistaEstacion';
+export type { PropsVistaEstacion, EspecieEstacion, AvisoEstacion } from './VistaEstacion';

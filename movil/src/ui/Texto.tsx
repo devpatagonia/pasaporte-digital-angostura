@@ -5,7 +5,7 @@ import { colores, tipografia } from '@/tema';
 const ESCALA_MINIMA_AJUSTE = 0.8;
 
 export type VarianteTexto = 'cuerpo' | 'pequeno' | 'etiqueta' | 'cifra' | 'subtitulo' | 'boton';
-export type TonoTexto = 'normal' | 'suave' | 'error' | 'primario' | 'sobrePrimario';
+export type TonoTexto = 'normal' | 'suave' | 'error' | 'primario' | 'sobrePrimario' | 'sobreOscuro';
 
 const colorPorTono = {
   normal: colores.texto,
@@ -13,6 +13,8 @@ const colorPorTono = {
   error: colores.error,
   primario: colores.primario,
   sobrePrimario: colores.primarioTexto,
+  // Blanco sobre `oscuroEscaner` (17:1); solo en el escáner.
+  sobreOscuro: colores.primarioTexto,
 } as const;
 
 export type PropsTexto = {
