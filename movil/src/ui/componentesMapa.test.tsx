@@ -285,7 +285,7 @@ describe('Ilustracion mapa (plano)', () => {
     expect(agua.cx / 400).toBeCloseTo(0.5);
     expect(agua.cy / 400).toBeGreaterThan(0.4);
     expect(agua.cy / 400).toBeLessThan(0.6);
-    expect(agua.rx / 400).toBeGreaterThan(0.3);
+    expect(agua.rx / 400).toBeGreaterThanOrEqual(0.25);
   });
 
   it('los reflejos quedan dentro del embalse', async () => {

@@ -40,20 +40,20 @@ const REFLEJOS = [
 ] as const;
 const GROSOR_REFLEJO = 0.012;
 
-// Plano del Mapa (fracciones del dibujo). El embalse queda al centro, entre las dos filas de estaciones
-// del contenido de prueba (pos_y 30 y 65); los árboles van donde no hay estaciones.
-const EMBALSE_PLANO = { cx: 0.5, cy: 0.475, rx: 0.38, ry: 0.095 } as const;
-const BRAZO_EMBALSE = { cx: 0.64, cy: 0.515, rx: 0.2, ry: 0.07 } as const;
+// Plano del Mapa (fracciones del dibujo). El embalse queda al centro y las 8 estaciones del contenido de
+// prueba lo rodean en anillo (03-mapa.png); los árboles van donde no hay estaciones.
+const EMBALSE_PLANO = { cx: 0.5, cy: 0.45, rx: 0.3, ry: 0.16 } as const;
+const BRAZO_EMBALSE = { cx: 0.6, cy: 0.52, rx: 0.14, ry: 0.07 } as const;
 const REFLEJOS_PLANO = [
-  { x: 0.26, y: 0.45, ancho: 0.16 },
-  { x: 0.52, y: 0.5, ancho: 0.2 },
+  { x: 0.3, y: 0.42, ancho: 0.18 },
+  { x: 0.5, y: 0.5, ancho: 0.2 },
 ] as const;
 const ARBOLES_PLANO = [
-  { x: 0.05, y: 0.48, r: 0.03 },
-  { x: 0.95, y: 0.47, r: 0.025 },
-  { x: 0.24, y: 0.84, r: 0.035 },
-  { x: 0.5, y: 0.82, r: 0.025 },
-  { x: 0.78, y: 0.86, r: 0.035 },
+  { x: 0.05, y: 0.5, r: 0.03 },
+  { x: 0.96, y: 0.44, r: 0.025 },
+  { x: 0.07, y: 0.88, r: 0.035 },
+  { x: 0.5, y: 0.77, r: 0.025 },
+  { x: 0.9, y: 0.84, r: 0.035 },
 ] as const;
 
 /** Plano del Mapa: cielo arriba, terreno con lomas y el embalse al centro. */
