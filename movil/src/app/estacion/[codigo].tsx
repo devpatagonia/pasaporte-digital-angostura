@@ -1,29 +1,116 @@
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
+import { detalleEstacion, type DetalleEstacion } from '@/datos/consultas';
+import { useDatos } from '@/datos/expo/ProveedorDatos';
+import { consumirAviso, consumirMsDesdeLectura, type AvisoEstacion } from '@/estado/avisosEstacion';
 import { espaciado } from '@/tema';
-import { Boton, Pantalla, Texto, Titulo } from '@/ui';
+import { Cargando, MensajeError, Pantalla, VistaEstacion } from '@/ui';
 
-// [PRUEBA] Ruta provisional: el contenido de la estación (HU05) llega en la parte 3c.
+type Carga =
+  | { tipo: 'cargando' }
+  | { tipo: 'error' }
+  // Pendiente o código inexistente: una estación sin sello no se abre (RN02).
+  | { tipo: 'no_disponible' }
+  | { tipo: 'listo'; detalle: DetalleEstacion; aviso: AvisoEstacion | null };
+
+/** Estación (HU05, CU-06): contenido de una estación con sello. Una pendiente redirige al Mapa. */
 export default function Estacion() {
   const { codigo } = useLocalSearchParams<{ codigo: string }>();
+  const { db, sesion } = useDatos();
   const router = useRouter();
+  const [carga, setCarga] = useState<Carga>({ tipo: 'cargando' });
+  const [intento, setIntento] = useState(0);
+  // El aviso se consume una sola vez por apertura; el ref lo conserva entre renders y reejecuciones del efecto.
+  const aviso = useRef<{ codigo: string; valor: AvisoEstacion | null } | null>(null);
 
-  // Toda acción con botón visible (07_diseno_ui.md §7): vuelve al mapa aunque se haya entrado directo.
+  useEffect(() => {
+    if (sesion === null || !codigo) return undefined;
+    let activo = true;
+    detalleEstacion(db, sesion, codigo).then(
+      (detalle) => {
+        if (!activo) return;
+        if (detalle === null) {
+          setCarga({ tipo: 'no_disponible' });
+          return;
+        }
+        if (aviso.current?.codigo !== codigo) {
+          aviso.current = { codigo, valor: consumirAviso(codigo) };
+        }
+        const avisoActual = aviso.current.valor;
+        setCarga({ tipo: 'listo', detalle, aviso: avisoActual });
+      },
+      () => {
+        if (activo) setCarga({ tipo: 'error' });
+      },
+    );
+    return () => {
+      activo = false;
+    };
+  }, [db, sesion, codigo, intento]);
+
+  // RNF02: ms entre la lectura del código y la estación ya visible (solo desarrollo).
+  const visible = carga.tipo === 'listo';
+  useEffect(() => {
+    if (!__DEV__ || !visible || !codigo) return;
+    const ms = consumirMsDesdeLectura(codigo, Date.now());
+    if (ms !== null)
+      console.log(`[RNF02] ${codigo}: ${ms} ms desde la lectura hasta la estación visible`);
+  }, [visible, codigo]);
+
+  if (sesion === null) return <Redirect href="/bienvenida" />;
+  if (carga.tipo === 'no_disponible') return <Redirect href="/mapa" />;
+
+  // Botón visible para volver aunque se haya entrado directo (07_diseno_ui.md §7).
   const volver = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/mapa');
   };
 
+  if (carga.tipo === 'cargando') {
+    return (
+      <Pantalla testID="pantalla-estacion" contenidoStyle={estilos.centrado}>
+        <Cargando texto="Abriendo la estación…" />
+      </Pantalla>
+    );
+  }
+  if (carga.tipo === 'error') {
+    return (
+      <Pantalla testID="pantalla-estacion" contenidoStyle={estilos.centrado}>
+        <MensajeError
+          mensaje="No pudimos abrir la estación. Intenta de nuevo."
+          onReintentar={() => {
+            setCarga({ tipo: 'cargando' });
+            setIntento((n) => n + 1);
+          }}
+        />
+      </Pantalla>
+    );
+  }
+
+  const { detalle } = carga;
   return (
-    <Pantalla testID="pantalla-estacion" contenidoStyle={estilos.contenido}>
-      <Titulo display="mediano">{codigo ?? ''}</Titulo>
-      <Texto>[PRUEBA] Aquí irá la estación; es la parte 3c.</Texto>
-      <Boton titulo="Volver al mapa" variante="secundario" icono="arrow-back" onPress={volver} />
-    </Pantalla>
+    <VistaEstacion
+      testID="pantalla-estacion"
+      numero={detalle.orden}
+      nombre={detalle.nombre}
+      tema={detalle.tema}
+      estado={detalle.estado}
+      texto={detalle.texto}
+      fuente={detalle.fuente}
+      especies={detalle.especies.map((e) => ({
+        id: e.id_especie,
+        nombre: e.nombre_comun,
+        cientifico: e.nombre_cientifico,
+      }))}
+      mostrarDesafio={detalle.tiene_desafio}
+      aviso={carga.aviso}
+      onAtras={volver}
+    />
   );
 }
 
 const estilos = StyleSheet.create({
-  contenido: { gap: espaciado.md },
+  centrado: { justifyContent: 'center', gap: espaciado.md },
 });
