@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 
 import Ajustes from '@/app/(tabs)/ajustes';
 import Coleccion from '@/app/(tabs)/coleccion';
-import Escanear from '@/app/(tabs)/escanear';
 import LayoutPestanas from '@/app/(tabs)/_layout';
 import Pasaporte from '@/app/(tabs)/pasaporte';
 
@@ -129,7 +128,6 @@ describe('Pantallas provisionales [PRUEBA]', () => {
   it.each([
     ['Colección', Coleccion, 'COLECCIÓN'],
     ['Pasaporte', Pasaporte, 'PASAPORTE'],
-    ['Escanear', Escanear, 'ESCANEAR'],
   ])('%s: título Oswald y «Disponible en una próxima etapa»', async (_n, Pantalla, titulo) => {
     await render(<Pantalla />);
     expect(screen.getByRole('header', { name: titulo })).toBeTruthy();
