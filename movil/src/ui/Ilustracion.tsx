@@ -199,6 +199,8 @@ export type PropsIlustracion = {
   relleno?: boolean;
   /** Esquinas redondeadas (para usarla como tarjeta). */
   redondeada?: boolean;
+  /** Si es false, no dibuja la etiqueta «Ilustración provisional» (quien la usa la muestra aparte, p. ej. como pie). */
+  etiqueta?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
@@ -208,6 +210,7 @@ export function Ilustracion({
   variante,
   relleno = false,
   redondeada = false,
+  etiqueta: conEtiqueta = true,
   style,
   testID,
 }: PropsIlustracion) {
@@ -239,13 +242,15 @@ export function Ilustracion({
       </Svg>
       {/* Única etiqueta sobre el dibujo: arriba, en el cielo (sin líneas), sobre fondo blanco propio.
           Puede crecer en ancho y alto con el texto al 200 %. */}
-      <View style={estilos.zonaEtiqueta}>
-        <View style={estilos.etiqueta}>
-          <Texto variante="etiqueta" tono="suave">
-            Ilustración provisional
-          </Texto>
+      {conEtiqueta ? (
+        <View style={estilos.zonaEtiqueta}>
+          <View style={estilos.etiqueta}>
+            <Texto variante="etiqueta" tono="suave">
+              Ilustración provisional
+            </Texto>
+          </View>
         </View>
-      </View>
+      ) : null}
     </View>
   );
 }

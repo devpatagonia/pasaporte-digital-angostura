@@ -276,6 +276,17 @@ describe('PlanoRecorrido', () => {
   });
 });
 
+describe('PlanoRecorrido: etiqueta provisional', () => {
+  it('va como pie bajo el plano, no dentro del dibujo', async () => {
+    await render(<PlanoRecorrido testID="p" estaciones={[]} onPressEstacion={jest.fn()} />);
+    const etiqueta = screen.getByText('Ilustración provisional');
+    expect(
+      within(screen.getByTestId('p')).queryByText('Ilustración provisional', oculto),
+    ).toBeNull();
+    expect(etiqueta).toBeTruthy();
+  });
+});
+
 describe('Ilustracion mapa (plano)', () => {
   it('es cuadrada y el embalse queda visible al centro', async () => {
     expect(proporcionIlustracion('mapa')).toBe(1);

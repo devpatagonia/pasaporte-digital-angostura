@@ -11,6 +11,7 @@ import {
   sendero,
 } from '@/tema';
 import { Ilustracion, proporcionIlustracion } from './Ilustracion';
+import { Texto } from './Texto';
 import { SelloMapa } from './SelloMapa';
 import { etiquetaEstacion, fraccionPlano, pistaEstacion, type EstadoMapa } from './estadoMapa';
 
@@ -78,60 +79,68 @@ export function PlanoRecorrido({ estaciones, onPressEstacion, testID }: PropsPla
       : '';
 
   return (
-    <View
-      testID={testID}
-      onLayout={alMedir}
-      style={[estilos.plano, { aspectRatio: 1 / PROPORCION }]}
-    >
-      <Ilustracion variante="mapa" relleno redondeada />
-      {ancho > 0 && enOrden.length > 1 ? (
-        <Svg
-          width={ancho}
-          height={alto}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-          accessible={false}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <Polyline
-            testID="plano-sendero"
-            points={puntos}
-            fill="none"
-            stroke={colores.fondo}
-            strokeWidth={sendero.grosor}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeDasharray={[1, sendero.separacion]}
-          />
-        </Svg>
-      ) : null}
-      {enOrden.map((e) => (
-        <View
-          key={e.codigo}
-          pointerEvents="box-none"
-          style={[
-            estilos.lugar,
-            posicion(e),
-            ancho > 0 ? null : { marginLeft: -anchoSello / 2, marginTop: -altoSello / 2 },
-          ]}
-        >
-          <SelloMapa
-            testID={`plano-sello-${e.codigo}`}
-            estado={e.estado}
-            numero={e.numero}
-            tamano={tamano}
-            onPress={() => onPressEstacion(e.codigo)}
-            accessibilityLabel={etiquetaEstacion(e.numero, e.nombre, e.estado)}
-            accessibilityHint={pistaEstacion(e.estado)}
-          />
-        </View>
-      ))}
+    <View style={estilos.contenedor}>
+      <View
+        testID={testID}
+        onLayout={alMedir}
+        style={[estilos.plano, { aspectRatio: 1 / PROPORCION }]}
+      >
+        <Ilustracion variante="mapa" relleno redondeada etiqueta={false} />
+        {ancho > 0 && enOrden.length > 1 ? (
+          <Svg
+            width={ancho}
+            height={alto}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+            accessible={false}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Polyline
+              testID="plano-sendero"
+              points={puntos}
+              fill="none"
+              stroke={colores.fondo}
+              strokeWidth={sendero.grosor}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeDasharray={[1, sendero.separacion]}
+            />
+          </Svg>
+        ) : null}
+        {enOrden.map((e) => (
+          <View
+            key={e.codigo}
+            pointerEvents="box-none"
+            style={[
+              estilos.lugar,
+              posicion(e),
+              ancho > 0 ? null : { marginLeft: -anchoSello / 2, marginTop: -altoSello / 2 },
+            ]}
+          >
+            <SelloMapa
+              testID={`plano-sello-${e.codigo}`}
+              estado={e.estado}
+              numero={e.numero}
+              tamano={tamano}
+              onPress={() => onPressEstacion(e.codigo)}
+              accessibilityLabel={etiquetaEstacion(e.numero, e.nombre, e.estado)}
+              accessibilityHint={pistaEstacion(e.estado)}
+            />
+          </View>
+        ))}
+      </View>
+      {/* Pie fuera del dibujo: con letra grande crece hacia abajo sin tapar ningún sello. */}
+      <Texto variante="etiqueta" tono="suave" style={estilos.pie}>
+        Ilustración provisional
+      </Texto>
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
+  contenedor: { width: '100%', maxWidth: anchoMaximoPlano, alignSelf: 'center', gap: espaciado.xs },
+  pie: { textAlign: 'left' },
   plano: {
     width: '100%',
     maxWidth: anchoMaximoPlano,
