@@ -104,6 +104,7 @@ export default function Mapa() {
     <Pantalla
       testID="pantalla-mapa"
       contenidoStyle={estilos.contenido}
+      velo={pendiente !== null}
       pie={
         pendiente ? (
           <AvisoEstacionPendiente

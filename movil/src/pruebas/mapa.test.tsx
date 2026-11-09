@@ -201,6 +201,7 @@ describe('Mapa: tocar una estación', () => {
     await fireEvent.press(screen.getByTestId('plano-sello-EST-05-hex'));
 
     const aviso = screen.getByTestId('aviso-pendiente');
+    expect(screen.getByTestId('pantalla-velo', { includeHiddenElements: true })).toBeTruthy();
     expect(aviso.props.accessibilityLiveRegion).toBe('polite');
     expect(within(aviso).getByText('Escanea el código de esta estación')).toBeTruthy();
     expect(within(aviso).getByText(/Estación 5 · Comuna de Quilaco/)).toBeTruthy();
@@ -210,6 +211,7 @@ describe('Mapa: tocar una estación', () => {
     expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith('/escanear');
     expect(screen.queryByTestId('aviso-pendiente')).toBeNull();
+    expect(screen.queryByTestId('pantalla-velo', { includeHiddenElements: true })).toBeNull();
   });
 
   it('la «Siguiente» tampoco abre (es pendiente); el aviso se puede cerrar', async () => {

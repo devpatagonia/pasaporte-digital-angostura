@@ -61,6 +61,8 @@ export const opacidad = {
   deshabilitado: 0.5,
   // Velo oscuro sobre la cámara fuera del marco hexagonal del escáner: muestra dónde apuntar.
   velo: 0.55,
+  // Velo sobre el contenido detrás de un panel inferior (p. ej. estación pendiente en el mapa).
+  veloPanel: 0.4,
 } as const;
 
 // Ancho de la ventana hexagonal del escáner como fracción del ancho de la zona de cámara (también se acota
