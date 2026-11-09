@@ -195,6 +195,18 @@ describe('BarraPestanas', () => {
     espiar.mockRestore();
   });
 
+  it('las 5 etiquetas usan el mismo tamaño de letra, también con letra grande', async () => {
+    const { PixelRatio } = jest.requireActual('react-native');
+    const escala = jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(2);
+    await render(<BarraPestanas {...armar(0).props} />);
+    const tamanos = PESTANAS.map((p) => {
+      const estilo = StyleSheet.flatten(screen.getByText(p.titulo).props.style);
+      return estilo.fontSize;
+    });
+    expect(new Set(tamanos).size).toBe(1);
+    escala.mockRestore();
+  });
+
   it('muestra las 5 pestañas con texto y no las rutas ocultas', async () => {
     await render(<BarraPestanas {...armar(0).props} />);
     expect(screen.getAllByRole('tab')).toHaveLength(5);

@@ -1,8 +1,23 @@
 import { useEffect, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
+import {
+  Keyboard,
+  PixelRatio,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import { colores, espaciado, grosorBorde, opacidad, tactilMinimo, tamanoIcono } from '@/tema';
+import {
+  colores,
+  espaciado,
+  grosorBorde,
+  opacidad,
+  tactilMinimo,
+  tamanoIcono,
+  tipografia,
+} from '@/tema';
 import { Hexagono } from './Hexagono';
 import { Texto } from './Texto';
 
@@ -77,6 +92,21 @@ export type PropsBarraPestanas = {
 // quepan en teléfono; el resto de la app sí escala al 200 %.
 const ESCALA_MAXIMA_ETIQUETA = 1.3;
 
+// Ancho aproximado de un carácter de la etiqueta, como fracción de su tamaño de letra (semibold con espaciado).
+const ANCHO_CARACTER = 0.6;
+const CARACTERES_MAS_LARGO = Math.max(...PESTANAS.map((p) => p.titulo.length));
+
+/**
+ * Tamaño de letra común a las 5 etiquetas: crece con el texto del sistema hasta 1,3× y se acota para que
+ * la más larga quepa en su pestaña. Todas usan el mismo tamaño (ninguna se ve más grande que otra).
+ */
+function tamanoEtiqueta(anchoPantalla: number): number {
+  const deseado =
+    tipografia.etiqueta.fontSize * Math.min(PixelRatio.getFontScale(), ESCALA_MAXIMA_ETIQUETA);
+  const anchoUtil = anchoPantalla / PESTANAS.length - 2 * espaciado.xs;
+  return Math.min(deseado, anchoUtil / (CARACTERES_MAS_LARGO * ANCHO_CARACTER));
+}
+
 /** true mientras el teclado del sistema está abierto. */
 function useTecladoAbierto(): boolean {
   const [abierto, setAbierto] = useState(false);
@@ -99,6 +129,8 @@ export function BarraPestanas({ state, descriptors, navigation, testID }: PropsB
     rutaActiva !== undefined &&
     descriptors?.[rutaActiva.key]?.options?.tabBarHideOnKeyboard === true;
   const tecladoAbierto = useTecladoAbierto();
+  const { width: anchoPantalla } = useWindowDimensions();
+  const tamanoLetra = tamanoEtiqueta(anchoPantalla);
   if (ocultarConTeclado && tecladoAbierto) return null;
 
   return (
@@ -162,9 +194,11 @@ export function BarraPestanas({ state, descriptors, navigation, testID }: PropsB
                 tono={enfocada ? 'primario' : 'suave'}
                 centrado
                 numberOfLines={1}
-                style={enfocada ? estilos.textoActivo : estilos.textoInactivo}
-                ajustarAlAncho
-                escalaMaxima={ESCALA_MAXIMA_ETIQUETA}
+                style={[
+                  enfocada ? estilos.textoActivo : estilos.textoInactivo,
+                  { fontSize: tamanoLetra },
+                ]}
+                escalaMaxima={1}
               >
                 {titulo}
               </Texto>
