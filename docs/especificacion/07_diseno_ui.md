@@ -74,6 +74,10 @@ Reglas de color (resumen de `04_marca.md`, ajustadas a la versión 2):
 - **Naranja `acento` (`#E09B2D`) = sello, botón principal y elemento activo**, siempre con **texto e íconos
   oscuros** `#1A1A1A` (7,37:1). **Prohibido** el naranja intenso de las referencias (≈ `#F26B1F`) y el texto
   blanco sobre naranja (2,36:1).
+- **«Sello obtenido»:** el **hexágono naranja** es el sello (mapa, pasaporte). El **chip de texto «Sello obtenido»**
+  (lista del mapa, Estación) va en **azul** `primario` con ✓ y texto: el texto necesita ≥ 4,5:1 y el naranja sobre
+  blanco solo da 2,36:1; el azul cumple además el contraste de gráficos ≥ 3:1 (RNF06). Son dos señales distintas
+  del mismo hecho, a propósito.
 - **Azul `primario`** = enlaces, íconos de información, sellos de estaciones y texto blanco sobre azul (5,29:1).
 - Sellos obtenidos del pasaporte con colores de la paleta (azul, verde, verde complementario, celeste,
   naranja): con **azul o gris → número blanco**; con verde, celeste o naranja → **número oscuro**. Nada de
@@ -105,7 +109,7 @@ correctos, prueba con React Native Testing Library. Se exportan desde `src/ui/in
 | Componente | Descripción | Reglas clave |
 |---|---|---|
 | `Pantalla` | Contenedor con `SafeAreaView`, fondo y `ScrollView` opcional | Margen lateral `espaciado.md`; respeta áreas seguras |
-| `Boton` | Variantes `primario` (azul, texto blanco), `secundario` (borde azul, texto azul), `texto` | Alto ≥ 48 (≥ `tactilMinimo`), `radio.md`, estado deshabilitado y cargando, retroalimentación al presionar (opacidad o escala 0.97) |
+| `Boton` | Variantes `primario` (azul, texto blanco), `secundario` (borde azul, texto azul), `texto` y `acento` (naranja `acento`, **texto oscuro**, nunca blanco; para la acción principal de un formulario o pantalla sin cámara, p. ej. «Abrir» en Ingresar código, «Ingresar código» sin permiso de cámara; en el resto de la app la acción principal es `BotonHex`) | Alto ≥ 48 (≥ `tactilMinimo`), `radio.md`, estado deshabilitado y cargando, retroalimentación al presionar (opacidad o escala 0.97) |
 | `Titulo` / `Texto` | Envuelven `Text` con las variantes de `tipografia` | `Titulo` usa `accessibilityRole="header"` |
 | `Tarjeta` | Superficie blanca, `radio.lg`, `elevacion.tarjeta`, padding `espaciado.md` | Si es tocable: `Pressable` con rol `button` |
 | `ChipEstado` | Estado de estación: `pendiente` ○, `visitada` ✓, `completada` ★ | **Ícono + texto siempre**, nunca solo color (RNF06) |
@@ -166,7 +170,8 @@ Componentes nuevos de la versión 2:
   el espacio libre hasta la barra de pestañas, con velo y marco hexagonal grande (~70 % del ancho, acotado por el alto);
   el estado con punto/ícono **y texto** («Buscando código…», «Código reconocido», «Código no reconocido»), el mensaje
   de QR no reconocido y la linterna van **superpuestos** abajo sobre la cámara; al pie, botón secundario con ícono de
-  teclado «Ingresar código». Con letra grande la cámara se achica (nunca se desplaza). Sin permiso: explicación con
+  teclado «Ingresar código». Con letra grande la cámara se achica (nunca se desplaza). El título «ESCANEAR» va **centrado**: excepción de
+  pantalla de cámara (en el resto de las pantallas los títulos van a la izquierda). Sin permiso: explicación con
   «Ingresar código» como acción principal y «Permitir cámara» / «Abrir ajustes» como secundaria.
   **Ingresar código** (`/ingresar-codigo`, pantalla dedicada del stack): botón atrás, título Oswald, explicación con el
   ejemplo **`EST-04` o `4`** (no «ANG-04»), campo con foco automático, botón «Abrir» con texto oscuro y el error bajo
