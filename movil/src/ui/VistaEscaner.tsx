@@ -198,13 +198,13 @@ function IndicadorEstado({ estado }: { estado: EstadoEscaner }) {
 
 /** Interruptor de la linterna: ícono + texto visible del estado, y el mismo estado para el lector. */
 function BotonLinterna({ activa, onAlternar }: { activa: boolean; onAlternar: () => void }) {
-  const texto = activa ? 'Linterna encendida' : 'Linterna apagada';
+  // La etiqueta nombra la acción (lo que pasa al tocar); el estado lo lleva accessibilityState.
+  const texto = activa ? 'Apagar linterna' : 'Encender linterna';
   return (
     <Pressable
       testID="escaner-linterna"
       accessibilityRole="switch"
       accessibilityLabel={texto}
-      accessibilityHint={activa ? 'Toca para apagarla' : 'Toca para encenderla'}
       accessibilityState={{ checked: activa }}
       onPress={onAlternar}
       style={({ pressed }) => [

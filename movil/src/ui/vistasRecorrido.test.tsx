@@ -159,10 +159,10 @@ describe('VistaEscaner', () => {
       <VistaEscaner {...propsEscaner({ linterna: { activa: false, onAlternar: alternar } })} />,
     );
     const apagada = within(screen.getByTestId('escaner-marco')).getByRole('switch', {
-      name: 'Linterna apagada',
+      name: 'Encender linterna',
     });
     expect(apagada.props.accessibilityState).toMatchObject({ checked: false });
-    expect(screen.getByText('Linterna apagada')).toBeTruthy();
+    expect(screen.getByText('Encender linterna')).toBeTruthy();
     expect(estilo(apagada).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
     await fireEvent.press(apagada);
     expect(alternar).toHaveBeenCalledTimes(1);
@@ -170,7 +170,7 @@ describe('VistaEscaner', () => {
     await rerender(
       <VistaEscaner {...propsEscaner({ linterna: { activa: true, onAlternar: alternar } })} />,
     );
-    const encendida = screen.getByRole('switch', { name: 'Linterna encendida' });
+    const encendida = screen.getByRole('switch', { name: 'Apagar linterna' });
     expect(encendida.props.accessibilityState).toMatchObject({ checked: true });
     expect(estilo(encendida).backgroundColor).toBe(colores.acento);
   });
@@ -329,7 +329,7 @@ describe('VistaIngresarCodigo', () => {
     await render(<VistaIngresarCodigo {...propsIngresar({ valor: 'EST-04' })} />);
     const campo = screen.getByLabelText('Código de la estación');
     expect(campo.props.autoFocus).toBe(true);
-    expect(campo.props.placeholder).toBe('EST-04 o 4');
+    expect(campo.props.placeholder).toBe('Ej.: EST-04 o 4');
     expect(campo.props.value).toBe('EST-04');
     expect(campo.props.autoCapitalize).toBe('characters');
     expect(campo.props.autoCorrect).toBe(false);

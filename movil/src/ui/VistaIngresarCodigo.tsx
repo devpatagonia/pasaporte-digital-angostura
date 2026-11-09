@@ -128,7 +128,7 @@ export function VistaIngresarCodigo({
                 onFocus={() => setEnfocado(true)}
                 onBlur={() => setEnfocado(false)}
                 autoFocus
-                placeholder="EST-04 o 4"
+                placeholder="Ej.: EST-04 o 4"
                 placeholderTextColor={colores.textoSuave}
                 accessibilityLabel="Código de la estación"
                 accessibilityHint="Escribe, por ejemplo, EST-04 o 4"
