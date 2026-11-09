@@ -1,5 +1,29 @@
-// Tipografía del sistema (sin fuentes externas). Los tamaños se escalan con el
-// texto del dispositivo, así que no se fija alto de línea en píxeles absolutos.
+// Tipografía del sistema y, solo para títulos cortos y cifras, Oswald (SIL OFL). Oswald se carga en el
+// layout raíz con expo-font; si la carga falla, React Native usa la fuente del sistema.
+// Los estilos de lectura no fijan alto de línea. Los de Oswald sí (interlineado compacto): React Native
+// multiplica `lineHeight` por la escala de texto del sistema, así que crece junto con la letra.
+
+// Nombres de familia que registra @expo-google-fonts/oswald.
+export const familiaOswald = {
+  semibold: 'Oswald_600SemiBold',
+  bold: 'Oswald_700Bold',
+} as const;
+
+// Interlineado compacto de los títulos Oswald (1,15 × tamaño).
+export const interlineadoDisplay = 1.15;
+
+// Holgura arriba y abajo de un título Oswald, como fracción del tamaño de letra (se multiplica por la
+// escala de texto del sistema en `Titulo`). Con interlineado 1,15 las mayúsculas con tilde de Oswald
+// (Á, É, Í, Ó, Ú llegan a 1,075 del tamaño) y las descendentes (j, y, coma) sobresalen ~0,05–0,08 de la
+// caja de línea; sin holgura Android las recorta en la primera y la última línea.
+export const holguraDisplay = 0.1;
+
+const display = (fontFamily: string, fontSize: number) => ({
+  fontFamily,
+  fontSize,
+  lineHeight: Math.round(fontSize * interlineadoDisplay),
+});
+
 export const tipografia = {
   titulo: { fontSize: 28, fontWeight: '700' },
   subtitulo: { fontSize: 20, fontWeight: '600' },
@@ -8,4 +32,10 @@ export const tipografia = {
   boton: { fontSize: 17, fontWeight: '600' },
   etiqueta: { fontSize: 13, fontWeight: '600', letterSpacing: 0.3 },
   cifra: { fontSize: 34, fontWeight: '700' },
+  // Solo títulos cortos y cifras (07_diseno_ui.md §3). Sin fontWeight: el peso lo da la familia.
+  display: {
+    pequeno: display(familiaOswald.semibold, 28),
+    mediano: display(familiaOswald.bold, 34),
+    grande: display(familiaOswald.bold, 40),
+  },
 } as const;

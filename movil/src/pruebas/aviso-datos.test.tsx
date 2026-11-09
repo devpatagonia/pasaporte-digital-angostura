@@ -1,7 +1,8 @@
 import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import AvisoDatos from '@/app/aviso-datos';
+import { colores, grosorBorde } from '@/tema';
 
 const mockReplace = jest.fn();
 const mockUseDatos = jest.fn();
@@ -47,7 +48,7 @@ describe('AvisoDatos', () => {
       expect(screen.getByText(dato)).toBeTruthy();
     }
     expect(screen.getByText(/Es opcional/)).toBeTruthy();
-    expect(screen.getByText(/mejorar el centro/)).toBeTruthy();
+    expect(screen.getByRole('header', { name: '¿Nos ayudas a mejorar el centro?' })).toBeTruthy();
   });
 
   it('los dos botones tienen el mismo peso visual', async () => {
@@ -56,6 +57,37 @@ describe('AvisoDatos', () => {
     const b = screen.getByRole('button', { name: 'Prefiero no enviar' });
     expect(estilo(a)).toEqual(estilo(b));
     expect(estilo(a).minHeight).toBeGreaterThanOrEqual(44);
+  });
+
+  it('el hexágono del encabezado no tiene contorno negro: borde fino suave y sombra de forma', async () => {
+    await render(<AvisoDatos />);
+    const oculto = { includeHiddenElements: true } as const;
+    const forma = screen.getByTestId('hexagono-forma', oculto);
+    const trazo = (forma.props.stroke as { payload?: number } | undefined)?.payload;
+    expect(trazo).toBe(parseInt(`FF${colores.borde.slice(1)}`, 16));
+    expect(trazo).not.toBe(parseInt(`FF${colores.texto.slice(1)}`, 16));
+    expect(forma.props.strokeWidth).toBe(grosorBorde.fino);
+    expect(screen.getByTestId('hexagono-sombra', oculto)).toBeTruthy();
+  });
+
+  it('ningún texto encima de la ilustración: solo su etiqueta', async () => {
+    await render(<AvisoDatos />);
+    const oculto = { includeHiddenElements: true } as const;
+    const ilustracion = screen.getByTestId('encabezado-ilustracion', oculto);
+    const textos = within(ilustracion)
+      .queryAllByText(/.+/, oculto)
+      .map((t) => t.props.children);
+    expect(textos).toEqual(['Ilustración provisional']);
+  });
+
+  it('el hexágono va superpuesto a la ilustración y sin texto', async () => {
+    await render(<AvisoDatos />);
+    const oculto = { includeHiddenElements: true } as const;
+    const flotante = screen.getByTestId('encabezado-flotante', oculto);
+    expect(within(flotante).getByTestId('hexagono-forma', oculto)).toBeTruthy();
+    expect(within(flotante).queryAllByText(/.+/, oculto)).toHaveLength(0);
+    // Mismo contenedor que la ilustración (superpuesto), no en un bloque aparte sobre el cielo.
+    expect(screen.queryByTestId('encabezado-contenido', oculto)).toBeNull();
   });
 
   it('«Acepto» guarda aceptado y va al mapa', async () => {

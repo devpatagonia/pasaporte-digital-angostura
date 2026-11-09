@@ -53,7 +53,9 @@ export const colores = {
 ```
 
 ## Reglas
-- El logo aparece en Bienvenida y en Acerca de; no en cada pantalla. Sobre fondo blanco, con margen libre.
-- Tipografía del sistema (sin fuentes externas) para no aumentar el paquete.
+- El logo aparece en Bienvenida y en Acerca de; no en cada pantalla. Sobre fondo blanco (banda o tarjeta blanca si la pantalla tiene ilustración), con margen libre.
+- Tipografía: Oswald (OFL) solo para títulos cortos y cifras; el resto, fuente del sistema (ver `07_diseno_ui.md` §3, versión 2).
+- El naranja de la interfaz es **solo** `#E09B2D` y siempre con texto oscuro; no usar naranjas más intensos.
+- Fondos decorativos de ilustración (cielo, cerros) se derivan de la paleta y nunca llevan texto blanco encima.
 - Íconos: `@expo/vector-icons` (incluido en Expo).
 - Nombre visible de la app: «Pasaporte Digital Angostura».

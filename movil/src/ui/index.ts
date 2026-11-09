@@ -3,7 +3,7 @@ export type { PropsPantalla } from './Pantalla';
 export { Boton } from './Boton';
 export type { PropsBoton, VarianteBoton } from './Boton';
 export { Titulo } from './Titulo';
-export type { PropsTitulo } from './Titulo';
+export type { PropsTitulo, TamanoDisplay } from './Titulo';
 export { Texto } from './Texto';
 export type { PropsTexto, VarianteTexto, TonoTexto } from './Texto';
 export { Tarjeta } from './Tarjeta';
@@ -12,3 +12,47 @@ export { Cargando } from './Cargando';
 export type { PropsCargando } from './Cargando';
 export { MensajeError } from './MensajeError';
 export type { PropsMensajeError } from './MensajeError';
+export { Hexagono } from './Hexagono';
+export type { PropsHexagono, TamanoHexagono } from './Hexagono';
+export { BotonHex } from './BotonHex';
+export type { PropsBotonHex } from './BotonHex';
+export { BarraPestanas, PESTANAS } from './BarraPestanas';
+export type { PropsBarraPestanas } from './BarraPestanas';
+export { Ilustracion } from './Ilustracion';
+export type { PropsIlustracion, VarianteIlustracion } from './Ilustracion';
+export { EncabezadoIlustrado } from './EncabezadoIlustrado';
+export type { PropsEncabezadoIlustrado, AccionEncabezado } from './EncabezadoIlustrado';
+export { FichaDato } from './FichaDato';
+export type { PropsFichaDato } from './FichaDato';
+export { ChipEstado } from './ChipEstado';
+export type { PropsChipEstado, EstadoEstacion, EstadoChip } from './ChipEstado';
+export { SelloMapa } from './SelloMapa';
+export type { PropsSelloMapa } from './SelloMapa';
+export { PlanoRecorrido } from './PlanoRecorrido';
+export type { PropsPlanoRecorrido, EstacionPlano } from './PlanoRecorrido';
+export { LeyendaRecorrido } from './LeyendaRecorrido';
+export type { PropsLeyendaRecorrido } from './LeyendaRecorrido';
+export { FilaEstacion } from './FilaEstacion';
+export type { PropsFilaEstacion } from './FilaEstacion';
+export { AvisoEstacionPendiente, TITULO_AVISO_PENDIENTE } from './AvisoEstacionPendiente';
+export type { PropsAvisoEstacionPendiente } from './AvisoEstacionPendiente';
+export {
+  TEXTO_ESTADO_MAPA,
+  CHIP_ESTADO_MAPA,
+  estadoEnMapa,
+  etiquetaEstacion,
+  pistaEstacion,
+  fraccionPlano,
+} from './estadoMapa';
+export type { EstadoMapa } from './estadoMapa';
+export { VistaEscaner, ESTADO_ESCANER } from './VistaEscaner';
+export type { PropsVistaEscaner, EstadoEscaner, PermisoEscaner } from './VistaEscaner';
+export { VistaIngresarCodigo } from './VistaIngresarCodigo';
+export type { PropsVistaIngresarCodigo } from './VistaIngresarCodigo';
+export {
+  VistaEstacion,
+  etiquetaNumeroEstacion,
+  TEXTO_SELLO_OBTENIDO,
+  TEXTO_PROXIMAMENTE,
+} from './VistaEstacion';
+export type { PropsVistaEstacion, EspecieEstacion, AvisoEstacion } from './VistaEstacion';

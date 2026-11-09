@@ -12,6 +12,8 @@ export const tactilMinimo = 44;
 
 // Tamaños de ícono (Ionicons): normal en botones y listas; grande en estados vacíos y destacados.
 export const tamanoIcono = {
+  // Íconos dentro de marcas pequeñas (insignia ✓ de un sello del mapa, hexágonos de la leyenda).
+  pequeno: 16,
   normal: 24,
   grande: 48,
 } as const;
@@ -20,12 +22,25 @@ export const tamanoIcono = {
 export const grosorBorde = {
   fino: 1,
   grueso: 2,
+  // Señal de estado sobre una ilustración (p. ej. borde naranja de la estación «Siguiente» del mapa).
+  destacado: 4,
 } as const;
 
 // Logo de Colbún (assets/marca/logo.png, 1552 × 448 px): ancho en pt y proporción ancho/alto.
 export const anchoLogo = 192;
 // Alto derivado de la proporción real del logo (1552 × 448 px).
 export const altoLogo = Math.round((anchoLogo * 448) / 1552);
+// Logo compacto de Bienvenida: deja más alto libre para que la pantalla quepa sin desplazar.
+export const anchoLogoCompacto = 160;
+export const altoLogoCompacto = Math.round((anchoLogoCompacto * 448) / 1552);
+
+// Alto mínimo de una banda de ilustración elástica: por debajo se oculta (es decorativa y lo primero
+// que cede espacio), para no mostrar un dibujo ilegible ni recortar su etiqueta.
+export const altoMinimoIlustracion = 64;
+
+// Tope de ampliación del texto del sistema para títulos Oswald (display): 1,5×. El texto de lectura
+// no se limita (RNF06); los títulos en mayúsculas condensadas ya son grandes y se parten a mitad de palabra.
+export const escalaMaximaDisplay = 1.5;
 
 // Alto mínimo de botones (≥ tactilMinimo).
 export const altoBoton = 48;
@@ -44,4 +59,37 @@ export const radio = {
 export const opacidad = {
   presionado: 0.85,
   deshabilitado: 0.5,
+  // Velo oscuro sobre la cámara fuera del marco hexagonal del escáner: muestra dónde apuntar.
+  velo: 0.55,
+  // Velo sobre el contenido detrás de un panel inferior (p. ej. estación pendiente en el mapa).
+  veloPanel: 0.4,
+} as const;
+
+// Ancho de la ventana hexagonal del escáner como fracción del ancho de la zona de cámara (también se acota
+// por el alto libre sobre los avisos superpuestos, para que con letra grande la ventana se achique).
+export const fraccionAnchoMarcoEscaner = 0.7;
+
+// Ancho de los hexágonos (punta arriba). El alto es ancho × proporcionHexagono (2 ÷ √3).
+export const hexagono = {
+  // Solo leyendas (no tocable: queda bajo 44 × 44).
+  mini: 28,
+  pequeno: 48,
+  mediano: 88,
+  grande: 120,
+} as const;
+export const proporcionHexagono = 2 / Math.sqrt(3);
+
+// Alto mínimo del botón principal hexagonal (BotonHex).
+export const altoBotonHex = 56;
+
+// Plano del mapa (03 Mapa). Conserva la proporción de su ilustración y no se estira: en tablet se centra
+// con este ancho máximo. Con un plano de al menos `anchoPlanoSellosMedianos` los sellos son `mediano`;
+// por debajo (teléfono) son `pequeno` para que no se toquen entre sí (siguen siendo ≥ 44 × 44).
+export const anchoMaximoPlano = 560;
+export const anchoPlanoSellosMedianos = 440;
+
+// Sendero punteado que une las estaciones en orden: grosor del trazo y separación entre puntos.
+export const sendero = {
+  grosor: 4,
+  separacion: 10,
 } as const;

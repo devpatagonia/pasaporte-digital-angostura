@@ -25,12 +25,45 @@ describe('tema: contraste de colores (RNF06)', () => {
     ['primario (texto de botón secundario) sobre fondo', colores.primario, colores.fondo],
     ['primario sobre superficie', colores.primario, colores.superficie],
     ['error sobre superficie', colores.error, colores.superficie],
+    // Versión 2
+    ['texto sobre cielo', colores.texto, colores.cielo],
+    ['texto sobre cieloClaro', colores.texto, colores.cieloClaro],
+    ['textoSuave sobre cielo', colores.textoSuave, colores.cielo],
+    ['texto sobre verde (sello verde)', colores.texto, colores.verde],
+    ['texto sobre verdeComp (sello verde comp.)', colores.texto, colores.verdeComp],
+    ['texto sobre celeste (sello celeste)', colores.texto, colores.celeste],
+    ['texto sobre naranja (sello naranja)', colores.texto, colores.naranja],
+    ['primarioTexto sobre azul (sello azul)', colores.primarioTexto, colores.azul],
+    ['primarioTexto sobre gris (sello gris)', colores.primarioTexto, colores.gris],
+    ['blanco sobre oscuroEscaner', colores.primarioTexto, colores.oscuroEscaner],
+    ['cieloClaro sobre oscuroEscaner', colores.cieloClaro, colores.oscuroEscaner],
   ])('%s cumple 4,5:1', (_nombre, primero, segundo) => {
     expect(contraste(primero, segundo)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('el ícono de estación completada cumple 3:1 sobre el fondo', () => {
     expect(contraste(colores.completada, colores.fondo)).toBeGreaterThanOrEqual(3);
+  });
+
+  it('oscuroEscaner es igual a texto', () => {
+    expect(colores.oscuroEscaner).toBe(colores.texto);
+  });
+
+  it('los íconos de estado cumplen 3:1 sobre el fondo', () => {
+    for (const color of [
+      colores.primario,
+      colores.pendiente,
+      colores.completada,
+      colores.visitada,
+    ]) {
+      expect(contraste(color, colores.fondo)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('el texto blanco sobre cielo y cieloClaro NO cumple (solo texto oscuro)', () => {
+    for (const color of [colores.cielo, colores.cieloClaro]) {
+      expect(contraste('#FFFFFF', color)).toBeLessThan(4.5);
+    }
   });
 
   it('el texto blanco sobre verde, naranja y celeste NO cumple (regla de la marca)', () => {

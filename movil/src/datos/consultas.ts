@@ -1,5 +1,11 @@
 // Consultas derivadas (no se guardan, se calculan): estaciones de la version, visitas y avance.
-import { estacionCompletada, porcentajeAvance } from '@/dominio/progreso';
+import { normalizarCodigo } from '@/dominio/codigos';
+import {
+  estacionCompletada,
+  estadoVisita,
+  porcentajeAvance,
+  type EstadoVisita,
+} from '@/dominio/progreso';
 
 import type { BaseDatos, Ejecutor } from './baseDatos';
 import { conteosProgreso, insigniasObtenidas, type InsigniaOtorgada } from './repoInsignias';
@@ -19,6 +25,47 @@ export interface EstacionResumen {
 export interface EstadoEstacion extends EstacionResumen {
   visitada: boolean;
   completada: boolean;
+  /** Mismo dato que visitada/completada en una sola etiqueta (RN03). */
+  estado: EstadoVisita;
+}
+
+/** Sesion minima que necesitan las consultas: su UUID y la version asociada (RN01). */
+export interface SesionConsulta {
+  uuid_sesion: string;
+  id_version: number;
+}
+
+export interface EstadoRecorrido {
+  /** Todas las estaciones de la version, ordenadas por `orden`. */
+  estaciones: EstadoEstacion[];
+  /** Estacion pendiente de menor `orden`; null si todas estan visitadas. */
+  siguiente: EstadoEstacion | null;
+  /** Una estacion completada cuenta como visitada. */
+  conteo: { visitadas: number; total: number };
+}
+
+export interface EspecieDeEstacion {
+  id_especie: number;
+  nombre_comun: string;
+  nombre_cientifico: string;
+}
+
+export interface DetalleEstacion {
+  id_estacion: number;
+  codigo: string;
+  nombre: string;
+  tema: string;
+  orden: number;
+  autoguiada: boolean;
+  texto: string;
+  fuente: string;
+  imagen: string | null;
+  licencia_imagen: string | null;
+  tiene_desafio: boolean;
+  /** Nunca 'pendiente': una estacion sin visita no se abre. */
+  estado: Exclude<EstadoVisita, 'pendiente'>;
+  desafioRespondido: boolean;
+  especies: EspecieDeEstacion[];
 }
 
 export interface VisitaSesion {
@@ -45,6 +92,18 @@ export function versionInstalada(
   return ejecutor.primero(
     'SELECT id_version, numero, instalada_en FROM version_recorrido ORDER BY numero DESC LIMIT 1',
   );
+}
+
+/**
+ * Numero de estaciones de la version instalada (la vigente). Sirve antes de iniciar sesion,
+ * p. ej. el subtitulo de Bienvenida. Devuelve 0 si aun no hay contenido cargado.
+ */
+export async function totalEstacionesInstaladas(ejecutor: Ejecutor): Promise<number> {
+  const fila = await ejecutor.primero<{ total: number }>(
+    `SELECT COUNT(*) AS total FROM estacion
+      WHERE id_version = (SELECT id_version FROM version_recorrido ORDER BY numero DESC LIMIT 1)`,
+  );
+  return fila?.total ?? 0;
 }
 
 interface FilaEstacion extends Omit<EstacionResumen, 'autoguiada' | 'tiene_desafio'> {
@@ -103,15 +162,103 @@ async function estadoEstacionesCon(
     ).map((fila) => fila.id_estacion),
   );
   return estaciones.map((estacion) => {
-    const visitada = visitadas.has(estacion.id_estacion);
+    const situacion = {
+      visitada: visitadas.has(estacion.id_estacion),
+      tieneDesafio: estacion.tiene_desafio,
+      desafioRespondido: respondidas.has(estacion.id_estacion),
+    };
     return {
       ...estacion,
-      visitada,
-      completada: estacionCompletada({
-        visitada,
-        tieneDesafio: estacion.tiene_desafio,
-        desafioRespondido: respondidas.has(estacion.id_estacion),
-      }),
+      visitada: situacion.visitada,
+      completada: estacionCompletada(situacion),
+      estado: estadoVisita(situacion),
+    };
+  });
+}
+
+/**
+ * Mapa del recorrido (HU03, CP-05): estado de cada estacion, la siguiente sugerida y el conteo.
+ * Lectura consistente en una transaccion.
+ */
+export function estadoRecorrido(db: BaseDatos, sesion: SesionConsulta): Promise<EstadoRecorrido> {
+  return db.transaccion(async (tx) => {
+    const estaciones = await estadoEstacionesCon(tx, sesion.uuid_sesion, sesion.id_version);
+    // estadoEstacionesCon ya viene ordenado por `orden`.
+    const siguiente = estaciones.find((estacion) => estacion.estado === 'pendiente') ?? null;
+    return {
+      estaciones,
+      siguiente,
+      conteo: {
+        visitadas: estaciones.filter((estacion) => estacion.estado !== 'pendiente').length,
+        total: estaciones.length,
+      },
+    };
+  });
+}
+
+interface FilaDetalle extends Omit<
+  DetalleEstacion,
+  'autoguiada' | 'tiene_desafio' | 'estado' | 'desafioRespondido' | 'especies'
+> {
+  autoguiada: number;
+  tiene_desafio: number;
+  visitada: number;
+  desafio_respondido: number;
+}
+
+/**
+ * Contenido de una estacion (HU05). Devuelve null si el codigo no corresponde a una estacion
+ * de la version de la sesion o si la estacion aun no esta visitada (una pendiente no se abre).
+ * `codigo` acepta lo mismo que el lector: 'EST-03', '3' o la URL del QR (se normaliza).
+ * Lectura consistente en una transaccion.
+ */
+export function detalleEstacion(
+  db: BaseDatos,
+  sesion: SesionConsulta,
+  codigo: string,
+): Promise<DetalleEstacion | null> {
+  const normalizado = normalizarCodigo(codigo);
+  if (normalizado === null) {
+    return Promise.resolve(null);
+  }
+  return db.transaccion(async (tx) => {
+    const fila = await tx.primero<FilaDetalle>(
+      `SELECT e.id_estacion, e.codigo, e.nombre, e.tema, e.orden, e.autoguiada, e.texto, e.fuente,
+              e.imagen, e.licencia_imagen,
+              EXISTS (SELECT 1 FROM desafio d WHERE d.id_estacion = e.id_estacion) AS tiene_desafio,
+              EXISTS (SELECT 1 FROM visita_estacion v
+                       WHERE v.id_estacion = e.id_estacion AND v.uuid_sesion = ?) AS visitada,
+              EXISTS (SELECT 1 FROM respuesta_desafio r
+                        JOIN desafio d ON d.id_desafio = r.id_desafio
+                       WHERE d.id_estacion = e.id_estacion AND r.uuid_sesion = ?) AS desafio_respondido
+         FROM estacion e
+        WHERE e.id_version = ? AND e.codigo = ?`,
+      [sesion.uuid_sesion, sesion.uuid_sesion, sesion.id_version, normalizado],
+    );
+    if (fila === null || fila.visitada !== 1) {
+      return null;
+    }
+    const especies = await tx.consultar<EspecieDeEstacion>(
+      `SELECT es.id_especie, es.nombre_comun, es.nombre_cientifico
+         FROM estacion_especie ee JOIN especie es ON es.id_especie = ee.id_especie
+        WHERE ee.id_estacion = ? ORDER BY es.id_especie`,
+      [fila.id_estacion],
+    );
+    const { visitada, desafio_respondido, autoguiada, tiene_desafio, ...resto } = fila;
+    const situacion = {
+      visitada: visitada === 1,
+      tieneDesafio: tiene_desafio === 1,
+      desafioRespondido: desafio_respondido === 1,
+    };
+    const estado = estadoVisita(situacion);
+    // visitada === 1 garantiza que no es 'pendiente'.
+    return {
+      ...resto,
+      autoguiada: autoguiada === 1,
+      tiene_desafio: situacion.tieneDesafio,
+      estado: estado === 'completada' ? 'completada' : 'visitada',
+      desafioRespondido: situacion.desafioRespondido,
+      especies,
     };
   });
 }

@@ -1,10 +1,13 @@
 // Punto de entrada de la app a la base local: abre, migra y carga el contenido de prueba (HU02).
 // Se llama una vez al iniciar; devuelve la base lista para los repositorios. La logica (cierre
-// ante fallos, contenido invalido como error, memoizacion) esta en ../prepararDatos.ts.
+// ante fallos, contenido invalido como error, memoizacion, reinicio) esta en ../prepararDatos.ts.
+import * as SQLite from 'expo-sqlite';
+
 import contenidoPrueba from '../../../assets/contenido/contenido_prueba.json';
 import { crearPreparador, type DatosPreparados } from '../prepararDatos';
-import { abrirConexionExpo } from './conexionExpo';
+import { abrirConexionExpo, NOMBRE_BASE } from './conexionExpo';
 import { dependenciasExpo } from './dependenciasExpo';
+import { exigirModoDesarrollo } from './modoDesarrollo';
 
 const preparador = crearPreparador({
   abrirConexion: () => abrirConexionExpo(),
@@ -19,4 +22,19 @@ const preparador = crearPreparador({
  */
 export function prepararDatosLocales(): Promise<DatosPreparados> {
   return preparador();
+}
+
+/**
+ * SOLO DESARROLLO: cierra la conexion, borra el archivo SQLite (con sus -wal/-shm) y vuelve a
+ * cargar el contenido. Se pierde TODO el avance local y la cola de eventos.
+ * Rechaza sin tocar nada si __DEV__ es false.
+ * Mientras dura, prepararDatosLocales() devuelve esta misma promesa.
+ */
+export function reiniciarBase(): Promise<DatosPreparados> {
+  try {
+    exigirModoDesarrollo('reiniciarBase');
+  } catch (error) {
+    return Promise.reject(error);
+  }
+  return preparador.reiniciar(() => SQLite.deleteDatabaseAsync(NOMBRE_BASE));
 }

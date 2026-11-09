@@ -1,19 +1,23 @@
 // Bienvenida (HU01, CU-01): crea la sesión anónima y, al cambiar la sesión, la redirección declarativa sigue al aviso de datos.
-import { useRef, useState } from 'react';
+// Diseño sin desplazamiento: con letra normal cabe completa en un teléfono de 640 dp de alto. La banda de
+// ilustración es elástica (toma el alto libre y es lo primero que cede) y el botón va fijo al pie. Solo si
+// el contenido no cabe (letra grande o pantalla pequeña) se activa el desplazamiento; nada se recorta.
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Redirect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useDatos } from '@/datos/expo/ProveedorDatos';
+import { totalEstacionesInstaladas } from '@/datos/consultas';
 import { iniciarSesion } from '@/datos/repoSesion';
-import { anchoLogo, colores, espaciado, grosorBorde, altoLogo, radio, tamanoIcono } from '@/tema';
-import { Boton, MensajeError, Pantalla, Texto, Titulo } from '@/ui';
+import { altoLogoCompacto, anchoLogoCompacto, colores, espaciado, tamanoIcono } from '@/tema';
+import { BotonHex, EncabezadoIlustrado, MensajeError, Pantalla, Texto, Titulo } from '@/ui';
 
 const LINEAS: { icono: keyof typeof Ionicons.glyphMap; texto: string }[] = [
   { icono: 'cloud-offline-outline', texto: 'Funciona sin internet.' },
   { icono: 'people-outline', texto: 'Es gratis y voluntaria: la visita y tu guía siguen igual.' },
-  { icono: 'shield-checkmark-outline', texto: 'No te pide datos personales.' },
+  { icono: 'shield-checkmark-outline', texto: 'No te pide cuenta ni datos personales.' },
 ];
 
 export default function Bienvenida() {
@@ -21,6 +25,20 @@ export default function Bienvenida() {
   const [cargando, setCargando] = useState(false);
   const [hayError, setHayError] = useState(false);
   const enCurso = useRef(false);
+  // N de estaciones del contenido instalado; mientras carga (o si falla) el texto va sin número.
+  const [totalEstaciones, setTotalEstaciones] = useState(0);
+
+  useEffect(() => {
+    let activo = true;
+    totalEstacionesInstaladas(db)
+      .then((total) => {
+        if (activo) setTotalEstaciones(total);
+      })
+      .catch(() => {});
+    return () => {
+      activo = false;
+    };
+  }, [db]);
 
   // Con sesión activa no se muestra (misma lógica que index.tsx).
   if (sesion !== null) {
@@ -44,8 +62,30 @@ export default function Bienvenida() {
   };
 
   return (
-    <Pantalla testID="pantalla-bienvenida" contenidoStyle={estilos.pantalla}>
-      <View style={estilos.superior}>
+    <Pantalla
+      testID="pantalla-bienvenida"
+      contenidoStyle={estilos.pantalla}
+      desplazarSoloSiDesborda
+      pie={
+        <>
+          {/* El error va junto al botón, para que se vea aunque el contenido esté desplazado. */}
+          {hayError ? (
+            <MensajeError
+              mensaje="No pudimos crear tu pasaporte. Intenta de nuevo."
+              onReintentar={comenzar}
+            />
+          ) : null}
+          <BotonHex
+            titulo="Comenzar recorrido"
+            icono="compass-outline"
+            cargando={cargando}
+            onPress={comenzar}
+          />
+        </>
+      }
+    >
+      {/* El logo de Colbún va siempre sobre fondo blanco (04_marca.md). */}
+      <View style={estilos.bandaLogo}>
         <Image
           source={require('../../assets/marca/logo.png')}
           accessible
@@ -54,85 +94,71 @@ export default function Bienvenida() {
           contentFit="contain"
           style={estilos.logo}
         />
-
-        <View
-          accessible
-          accessibilityLabel="Marcador de imagen de prueba: aquí irá una foto del embalse o del río"
-          style={estilos.marcador}
-        >
-          <Ionicons
-            name="image-outline"
-            size={tamanoIcono.grande}
-            color={colores.textoSuave}
-            accessible={false}
-          />
-          <Texto variante="pequeno" tono="suave" centrado>
-            [PRUEBA] Aquí irá una foto del embalse o del río
-          </Texto>
-        </View>
-
-        <Titulo centrado>Pasaporte Digital Angostura</Titulo>
-        <Texto tono="suave" centrado>
-          Recorre las estaciones, descubre especies y junta sellos.
-        </Texto>
-
-        <View style={estilos.lineas}>
-          {LINEAS.map((linea) => (
-            <View key={linea.texto} style={estilos.linea}>
-              <Ionicons
-                name={linea.icono}
-                size={tamanoIcono.normal}
-                color={colores.primario}
-                accessible={false}
-              />
-              <View style={estilos.textoLinea}>
-                <Texto>{linea.texto}</Texto>
-              </View>
-            </View>
-          ))}
-        </View>
       </View>
 
-      <View style={estilos.inferior}>
-        {hayError ? (
-          <MensajeError
-            mensaje="No pudimos crear tu pasaporte. Intenta de nuevo."
-            onReintentar={comenzar}
-          />
-        ) : null}
-        <Boton
-          titulo="Comenzar recorrido"
-          icono="arrow-forward"
-          cargando={cargando}
-          onPress={comenzar}
-        />
+      {/* Título y subtítulo sobre cielo liso; debajo, la banda de ilustración elástica, sin texto encima
+          (solo su etiqueta). Todo crece con el texto al 200 %: no hay alturas fijas. */}
+      <EncabezadoIlustrado variante="bienvenida" elastico testID="bienvenida-encabezado">
+        <View
+          accessible
+          accessibilityRole="header"
+          accessibilityLabel="Explora Angostura, sello a sello"
+          style={estilos.titulo}
+        >
+          <Titulo display="mediano" encabezado={false}>
+            EXPLORA ANGOSTURA,
+          </Titulo>
+          <View style={estilos.destacado}>
+            <Titulo display="mediano" encabezado={false}>
+              SELLO A SELLO
+            </Titulo>
+            <View style={estilos.subrayado} />
+          </View>
+        </View>
+        <Texto>
+          Recorre {totalEstaciones > 0 ? `${totalEstaciones} estaciones` : 'las estaciones'},
+          descubre especies del entorno y completa tu pasaporte.
+        </Texto>
+      </EncabezadoIlustrado>
+
+      <View testID="bienvenida-garantias" style={estilos.garantias}>
+        {LINEAS.map((linea) => (
+          <View key={linea.texto} style={estilos.linea}>
+            <Ionicons
+              name={linea.icono}
+              size={tamanoIcono.normal}
+              color={colores.primario}
+              accessible={false}
+            />
+            <View style={estilos.textoLinea}>
+              <Texto>{linea.texto}</Texto>
+            </View>
+          </View>
+        ))}
       </View>
     </Pantalla>
   );
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { justifyContent: 'space-between', gap: espaciado.lg },
-  superior: { alignItems: 'center', gap: espaciado.md },
-  inferior: { gap: espaciado.md },
-  logo: {
-    width: anchoLogo,
-    height: altoLogo,
-    maxWidth: '60%',
-    marginVertical: espaciado.md,
-  },
-  marcador: {
-    alignSelf: 'stretch',
+  pantalla: { paddingHorizontal: 0, paddingVertical: 0 },
+  bandaLogo: {
     alignItems: 'center',
-    gap: espaciado.sm,
-    padding: espaciado.xl,
-    backgroundColor: colores.superficie,
-    borderWidth: grosorBorde.fino,
-    borderStyle: 'dashed',
-    borderColor: colores.borde,
-    borderRadius: radio.lg,
+    paddingHorizontal: espaciado.md,
+    paddingVertical: espaciado.sm,
+    backgroundColor: colores.fondo,
   },
-  lineas: { alignSelf: 'stretch', gap: espaciado.md, marginTop: espaciado.sm },
+  logo: { width: anchoLogoCompacto, height: altoLogoCompacto, maxWidth: '60%' },
+  titulo: { alignItems: 'flex-start' },
+  destacado: { alignSelf: 'flex-start' },
+  // Subrayado naranja bajo «SELLO A SELLO»; el texto queda oscuro (el naranja no sirve como color de texto).
+  subrayado: { height: espaciado.sm, backgroundColor: colores.acento },
+  garantias: {
+    gap: espaciado.sm,
+    paddingHorizontal: espaciado.md,
+    paddingTop: espaciado.md,
+    paddingBottom: espaciado.sm,
+  },
   linea: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
   textoLinea: { flex: 1 },
 });

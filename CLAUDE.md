@@ -24,6 +24,8 @@ de la visita son **anónimos** y se sincronizan con un servicio central solo si 
 - Antes de dar algo por terminado: `npx tsc --noEmit`, lint y pruebas en verde, y verifica el
   caso de prueba (CP-xx) correspondiente.
 - Commits pequeños en español, con prefijo de la historia: `HU04: lector QR con ingreso manual`.
+- Nunca usar `git add -A` ni `git add .`; agregar archivos por nombre y revisar `git status` antes de cada commit.
+- Antes de cada commit ejecutar `npm run format:check`; los subagentes también.
 - No inventes contenido real del centro. Todo texto provisional va marcado `[PRUEBA]`.
 - Nunca guardes datos personales (nombre, RUT, correo, ubicación precisa, fotos) (RNF09).
 
@@ -153,11 +155,17 @@ Las etapas 1 a 3 son el mínimo de la demostración sin conexión.
 - **Subagente `especialista-datos`** (`.claude/agents/especialista-datos.md`, modelo Opus):
   delega en él TODO lo que toque esquema SQLite, transacciones con su evento, cola de eventos,
   sincronización, endpoint de eventos, SQLAlchemy o Alembic.
-- **Subagente `disenador-ui`** (`.claude/agents/disenador-ui.md`, modelo Sonnet): delega en él los
+- **Subagente `disenador-ui`** (`.claude/agents/disenador-ui.md`, modelo Opus): delega en él los
   componentes de `src/ui/`, el aspecto visual de cada pantalla, los tokens del tema y las animaciones.
   No toca datos ni sincronización.
 - **Subagente `revisor`** (`.claude/agents/revisor.md`, modelo Opus): úsalo al cerrar cada etapa,
   antes del commit, para verificar contra este archivo y los CP.
+- **Subagente `auditor-visual`** (`.claude/agents/auditor-visual.md`, modelo Opus): úsalo al cerrar cada
+  etapa, después de que el usuario guarde las capturas en `docs/capturas/etapa-N/`, y en la auditoría
+  completa antes de la versión candidata. Revisa pantallas reales; no escribe código.
+- **Ajustes visuales pequeños** (un margen, un texto, un color de token) los hace la sesión principal
+  directamente, sin llamar al disenador-ui. El disenador-ui se reserva para pantallas principales y
+  componentes complejos (mapa, pasaporte, escáner, estación, desafío, animaciones).
 - No cambies estos modelos sin que el usuario lo pida.
 
 ## Documentación de referencia (leer solo cuando se necesite)

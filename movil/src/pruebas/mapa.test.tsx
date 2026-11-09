@@ -1,0 +1,316 @@
+import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+
+import Mapa from '@/app/(tabs)/mapa';
+import type { EstadoEstacion, EstadoRecorrido } from '@/datos/consultas';
+import { anchoMaximoPlano, espaciado, hexagono, proporcionHexagono } from '@/tema';
+import { proporcionIlustracion } from '@/ui/Ilustracion';
+import contenido from '../../assets/contenido/contenido_prueba.json';
+
+const mockPush = jest.fn();
+const mockUseDatos = jest.fn();
+const mockEstadoRecorrido = jest.fn();
+// Último callback entregado a useFocusEffect: permite simular que la pestaña vuelve a ganar foco.
+let mockEnfocar: (() => void) | null = null;
+
+jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('react-native-safe-area-context', () => {
+  const { View } = jest.requireActual('react-native');
+  return { SafeAreaView: View };
+});
+jest.mock('expo-router', () => {
+  const { Text } = jest.requireActual('react-native');
+  const { useEffect } = jest.requireActual('react');
+  return {
+    useRouter: () => ({ push: mockPush }),
+    Redirect: ({ href }: { href: string }) => <Text testID="redireccion">{href}</Text>,
+    // Como en Expo Router: corre al enfocar (aquí, al montar) y su limpieza al perder el foco.
+    useFocusEffect: (efecto: () => void | (() => void)) => {
+      mockEnfocar = () => {
+        efecto();
+      };
+      useEffect(() => efecto(), [efecto]);
+    },
+  };
+});
+jest.mock('@/datos/expo/ProveedorDatos', () => ({ useDatos: () => mockUseDatos() }));
+jest.mock('@/datos/consultas', () => ({
+  estadoRecorrido: (...args: unknown[]) => mockEstadoRecorrido(...args),
+}));
+
+const db = { id: 'db' };
+const sesion = { uuid_sesion: 'u-1', id_version: 1, consentimiento: 'no' };
+
+/**
+ * EstadoRecorrido armado con las 8 estaciones reales de contenido_prueba.json (nombres, orden y
+ * pos_x/pos_y), igual que lo entrega `estadoRecorrido`: ordenadas por `orden`, `siguiente` = pendiente de
+ * menor orden y `conteo` con visitadas (incluye completadas) y total.
+ */
+function recorrido(
+  estados: Partial<Record<string, 'visitada' | 'completada'>>,
+  cuantas = contenido.estaciones.length,
+): EstadoRecorrido {
+  const estaciones: EstadoEstacion[] = contenido.estaciones.slice(0, cuantas).map((e) => {
+    const estado = estados[e.codigo] ?? 'pendiente';
+    return {
+      id_estacion: e.orden,
+      codigo: e.codigo,
+      nombre: e.nombre,
+      tema: e.tema,
+      orden: e.orden,
+      autoguiada: e.autoguiada,
+      pos_x: e.pos_x,
+      pos_y: e.pos_y,
+      tiene_desafio: e.desafio !== null,
+      visitada: estado !== 'pendiente',
+      completada: estado === 'completada',
+      estado,
+    };
+  });
+  return {
+    estaciones,
+    siguiente: estaciones.find((e) => e.estado === 'pendiente') ?? null,
+    conteo: {
+      visitadas: estaciones.filter((e) => e.estado !== 'pendiente').length,
+      total: estaciones.length,
+    },
+  };
+}
+
+async function montar(datos: EstadoRecorrido) {
+  mockEstadoRecorrido.mockResolvedValue(datos);
+  await render(<Mapa />);
+  await screen.findByTestId('mapa-plano');
+}
+
+const estilo = (el: { props: Record<string, unknown> }) =>
+  StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
+const etiquetas = (contenedor: string) =>
+  within(screen.getByTestId(contenedor))
+    .getAllByRole('button')
+    .map((b) => String(b.props.accessibilityLabel));
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockEnfocar = null;
+  mockUseDatos.mockReturnValue({ db, sesion });
+});
+
+describe('Mapa (HU03)', () => {
+  it('sin sesión redirige a Bienvenida y no consulta', async () => {
+    mockUseDatos.mockReturnValue({ db, sesion: null });
+    await render(<Mapa />);
+    expect(screen.getByTestId('redireccion').props.children).toBe('/bienvenida');
+    expect(mockEstadoRecorrido).not.toHaveBeenCalled();
+  });
+
+  it('consulta el recorrido con la base y la sesión del proveedor', async () => {
+    await montar(recorrido({}));
+    expect(mockEstadoRecorrido).toHaveBeenCalledWith(db, sesion);
+  });
+
+  it('CP-05: con 2 sellos muestra «2 de 8 sellos», 2 con sello y 6 sin sello distinguibles por texto', async () => {
+    // EST-01 visitada y EST-03 completada: ambas tienen sello. Las otras 6 son las «pendientes» del CP-05
+    // (sin sello): 1 «Siguiente» (la de menor orden, EST-02) + 5 «Pendiente».
+    await montar(recorrido({ 'EST-01': 'visitada', 'EST-03': 'completada' }));
+    expect(screen.getByText('2 de 8 sellos')).toBeTruthy();
+
+    // Plano: cada sello se anuncia con número, nombre y estado en texto.
+    const plano = etiquetas('mapa-plano');
+    expect(plano).toHaveLength(8);
+    const conSello = plano.filter((l) => l.endsWith(', Sello obtenido'));
+    const siguientes = plano.filter((l) => l.endsWith(', Siguiente'));
+    const pendientes = plano.filter((l) => l.endsWith(', Pendiente'));
+    expect(conSello).toEqual([
+      'Estación 1, Ciclo de la vida, Sello obtenido',
+      'Estación 3, Fauna local, Sello obtenido',
+    ]);
+    expect(siguientes).toEqual(['Estación 2, Flora local, Siguiente']);
+    expect(pendientes).toHaveLength(5);
+    expect(siguientes.length + pendientes.length).toBe(6); // las 6 sin sello
+
+    // Lista accesible: lo mismo, con el estado como texto visible (chip ícono + texto).
+    const lista = within(screen.getByTestId('mapa-lista'));
+    expect(lista.getAllByText('Sello obtenido')).toHaveLength(2);
+    expect(lista.getAllByText('Siguiente')).toHaveLength(1);
+    expect(lista.getAllByText('Pendiente')).toHaveLength(5);
+    expect(etiquetas('mapa-lista')).toEqual(plano); // misma información y mismo orden
+    for (const e of contenido.estaciones) {
+      expect(lista.getByText(e.nombre)).toBeTruthy();
+      expect(lista.getByText(`Estación ${e.orden}`)).toBeTruthy();
+    }
+  });
+
+  it('la leyenda usa los mismos textos que los estados, con forma y texto', async () => {
+    await montar(recorrido({}));
+    const leyenda = screen.getByTestId('mapa-leyenda');
+    expect(leyenda.props.accessibilityLabel).toBe('Leyenda: Sello obtenido, Siguiente, Pendiente');
+    for (const texto of ['Sello obtenido', 'Siguiente', 'Pendiente']) {
+      expect(within(leyenda).getByText(texto)).toBeTruthy();
+    }
+  });
+
+  it('con 0 sellos la primera estación es «Siguiente» y el resto «Pendiente»', async () => {
+    await montar(recorrido({}));
+    expect(screen.getByText('0 de 8 sellos')).toBeTruthy();
+    const plano = etiquetas('mapa-plano');
+    expect(plano[0]).toBe('Estación 1, Ciclo de la vida, Siguiente');
+    expect(plano.slice(1).every((l) => l.endsWith(', Pendiente'))).toBe(true);
+    expect(screen.getByText(/seguir con la estación 1, Ciclo de la vida/)).toBeTruthy();
+  });
+
+  it('usa el total de estaciones del contenido (no un 8 fijo)', async () => {
+    await montar(recorrido({ 'EST-01': 'visitada' }, 7));
+    expect(screen.getByText('1 de 7 sellos')).toBeTruthy();
+    expect(etiquetas('mapa-plano')).toHaveLength(7);
+  });
+
+  it('con todos los sellos no hay «Siguiente» y lo celebra', async () => {
+    const todas = Object.fromEntries(
+      contenido.estaciones.map((e) => [e.codigo, 'visitada'] as const),
+    );
+    await montar(recorrido(todas));
+    expect(screen.getByText('8 de 8 sellos')).toBeTruthy();
+    expect(screen.getByText('¡Tienes todos los sellos del recorrido!')).toBeTruthy();
+    expect(etiquetas('mapa-plano').every((l) => l.endsWith(', Sello obtenido'))).toBe(true);
+  });
+
+  it('no muestra indicador de red; solo «Funciona sin internet»', async () => {
+    await montar(recorrido({}));
+    expect(screen.getByText('Funciona sin internet')).toBeTruthy();
+    expect(screen.queryByText(/sin conexión|conectado|en línea/i)).toBeNull();
+  });
+});
+
+describe('Mapa: tocar una estación', () => {
+  it('con sello abre la estación con su código real (desde el plano y desde la lista)', async () => {
+    await montar(recorrido({ 'EST-01': 'visitada', 'EST-03': 'completada' }));
+    await fireEvent.press(
+      within(screen.getByTestId('mapa-plano')).getByLabelText(
+        'Estación 3, Fauna local, Sello obtenido',
+      ),
+    );
+    expect(mockPush).toHaveBeenLastCalledWith('/estacion/EST-03');
+    await fireEvent.press(screen.getByTestId('fila-EST-01'));
+    expect(mockPush).toHaveBeenLastCalledWith('/estacion/EST-01');
+    expect(screen.queryByText('Escanea el código de esta estación')).toBeNull();
+  });
+
+  it('pendiente: no abre; muestra «Escanea el código de esta estación» y lleva a Escanear', async () => {
+    await montar(recorrido({ 'EST-01': 'visitada' }));
+    await fireEvent.press(screen.getByTestId('plano-sello-EST-05-hex'));
+
+    const aviso = screen.getByTestId('aviso-pendiente');
+    expect(screen.getByTestId('pantalla-velo', { includeHiddenElements: true })).toBeTruthy();
+    expect(aviso.props.accessibilityLiveRegion).toBe('polite');
+    expect(within(aviso).getByText('Escanea el código de esta estación')).toBeTruthy();
+    expect(within(aviso).getByText(/Estación 5 · Comuna de Quilaco/)).toBeTruthy();
+    expect(mockPush).not.toHaveBeenCalled();
+
+    await fireEvent.press(within(aviso).getByRole('button', { name: 'Ir a Escanear' }));
+    expect(mockPush).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith('/escanear');
+    expect(screen.queryByTestId('aviso-pendiente')).toBeNull();
+    expect(screen.queryByTestId('pantalla-velo', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it('la «Siguiente» tampoco abre (es pendiente); el aviso se puede cerrar', async () => {
+    await montar(recorrido({ 'EST-01': 'visitada' }));
+    await fireEvent.press(screen.getByTestId('fila-EST-02'));
+    expect(screen.getByText(/Estación 2 · Flora local/)).toBeTruthy();
+    expect(mockPush).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar mensaje' }));
+    expect(screen.queryByTestId('aviso-pendiente')).toBeNull();
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+});
+
+describe('Mapa: recarga y errores', () => {
+  it('al volver a la pestaña relee el recorrido y muestra el sello nuevo', async () => {
+    await montar(recorrido({ 'EST-01': 'visitada' }));
+    expect(screen.getByText('1 de 8 sellos')).toBeTruthy();
+
+    mockEstadoRecorrido.mockResolvedValue(
+      recorrido({ 'EST-01': 'visitada', 'EST-02': 'visitada' }),
+    );
+    await act(async () => {
+      mockEnfocar?.();
+    });
+    expect(await screen.findByText('2 de 8 sellos')).toBeTruthy();
+    expect(mockEstadoRecorrido).toHaveBeenCalledTimes(2);
+  });
+
+  it('si la consulta falla muestra el error y permite reintentar', async () => {
+    mockEstadoRecorrido.mockRejectedValueOnce(new Error('SQLite'));
+    await render(<Mapa />);
+    expect(await screen.findByText('No pudimos mostrar el mapa. Intenta de nuevo.')).toBeTruthy();
+
+    mockEstadoRecorrido.mockResolvedValue(recorrido({}));
+    await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(await screen.findByText('0 de 8 sellos')).toBeTruthy();
+  });
+});
+
+describe('Mapa: el plano conserva su proporción', () => {
+  const proporcion = 1 / proporcionIlustracion('mapa');
+
+  async function medir(ancho: number) {
+    await fireEvent(screen.getByTestId('mapa-plano'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: ancho, height: ancho / proporcion } },
+    });
+  }
+
+  it('usa aspectRatio de la ilustración, ancho máximo y ningún alto fijo', async () => {
+    await montar(recorrido({}));
+    const e = estilo(screen.getByTestId('mapa-plano'));
+    expect(e.aspectRatio).toBeCloseTo(proporcion);
+    expect(e.height).toBeUndefined();
+    expect(e.width).toBe('100%');
+    expect(e.maxWidth).toBe(anchoMaximoPlano);
+    expect(e.alignSelf).toBe('center');
+  });
+
+  it('en iPad (≈820 dp) no supera su ancho máximo ni cambia de proporción; sellos medianos', async () => {
+    await montar(recorrido({ 'EST-01': 'visitada' }));
+    const disponible = 820 - 2 * espaciado.md;
+    const ancho = Math.min(disponible, anchoMaximoPlano); // lo que Yoga le daría con maxWidth
+    expect(anchoMaximoPlano).toBeLessThan(disponible);
+    await medir(ancho);
+
+    const e = estilo(screen.getByTestId('mapa-plano'));
+    expect(e.aspectRatio).toBeCloseTo(proporcion);
+    expect(e.height).toBeUndefined();
+    const alto = ancho / proporcion;
+    for (const est of contenido.estaciones) {
+      const sello = estilo(screen.getByTestId(`plano-sello-${est.codigo}`));
+      expect(sello.width).toBe(hexagono.mediano);
+      const lugar = estilo(screen.getByTestId(`plano-sello-${est.codigo}`).parent!);
+      const izq = lugar.left as number;
+      const arriba = lugar.top as number;
+      expect(izq).toBeGreaterThanOrEqual(0);
+      expect(arriba).toBeGreaterThanOrEqual(0);
+      expect(izq + hexagono.mediano).toBeLessThanOrEqual(ancho);
+      expect(arriba + hexagono.mediano * proporcionHexagono).toBeLessThanOrEqual(alto);
+      // Centro en pos_x / pos_y (% del plano).
+      expect(izq + hexagono.mediano / 2).toBeCloseTo((est.pos_x / 100) * ancho);
+      expect(arriba + (hexagono.mediano * proporcionHexagono) / 2).toBeCloseTo(
+        (est.pos_y / 100) * alto,
+      );
+    }
+  });
+
+  it('en teléfono (≈360 dp) usa sellos pequeños (≥ 44 × 44) dentro del plano', async () => {
+    await montar(recorrido({}));
+    const ancho = 360 - 2 * espaciado.md;
+    await medir(ancho);
+    for (const est of contenido.estaciones) {
+      const sello = estilo(screen.getByTestId(`plano-sello-${est.codigo}`));
+      expect(sello.width).toBe(hexagono.pequeno);
+      expect(sello.width as number).toBeGreaterThanOrEqual(44);
+      const lugar = estilo(screen.getByTestId(`plano-sello-${est.codigo}`).parent!);
+      expect(lugar.left as number).toBeGreaterThanOrEqual(0);
+      expect((lugar.left as number) + hexagono.pequeno).toBeLessThanOrEqual(ancho);
+    }
+  });
+});

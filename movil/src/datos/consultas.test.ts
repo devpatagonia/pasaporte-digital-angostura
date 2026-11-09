@@ -1,0 +1,246 @@
+import type { BaseDatos } from './baseDatos';
+import { cargarContenido } from './cargaContenido';
+import { detalleEstacion, estadoRecorrido, totalEstacionesInstaladas } from './consultas';
+import type { Dependencias } from './dependencias';
+import {
+  crearBaseDePrueba,
+  dependenciasDePrueba,
+  leerContenidoPrueba,
+  type BaseDePrueba,
+} from './pruebas/utilidades';
+import { responderDesafio } from './repoDesafios';
+import { iniciarSesion, type Sesion } from './repoSesion';
+import { registrarVisita } from './repoVisitas';
+
+describe('consultas del recorrido (etapa 2)', () => {
+  let base: BaseDePrueba;
+  let db: BaseDatos;
+  let deps: Dependencias;
+  let sesion: Sesion;
+
+  beforeEach(async () => {
+    base = await crearBaseDePrueba();
+    db = base.db;
+    deps = dependenciasDePrueba();
+    await cargarContenido(db, leerContenidoPrueba(), deps);
+    sesion = (await iniciarSesion(db, deps)).sesion;
+  });
+  afterEach(() => base.limpiar());
+
+  const visitar = (entrada: string) => registrarVisita(db, { entrada, metodo: 'manual' }, deps);
+
+  /** Desafio de la estacion y una opcion correcta o incorrecta. */
+  const opcionDe = async (codigo: string, correcta: boolean) => {
+    const fila = await db.primero<{ id_desafio: number; id_opcion: number }>(
+      `SELECT d.id_desafio, o.id_opcion FROM desafio d
+         JOIN estacion e ON e.id_estacion = d.id_estacion
+         JOIN opcion o ON o.id_desafio = d.id_desafio
+        WHERE e.codigo = ? AND o.es_correcta = ? ORDER BY o.id_opcion LIMIT 1`,
+      [codigo, correcta ? 1 : 0],
+    );
+    if (fila === null) throw new Error(`sin desafio en ${codigo}`);
+    return fila;
+  };
+
+  describe('totalEstacionesInstaladas', () => {
+    it('cuenta las estaciones de la version instalada (8 en el contenido de prueba)', async () => {
+      expect(await totalEstacionesInstaladas(db)).toBe(8);
+    });
+
+    it('sin contenido cargado devuelve 0', async () => {
+      const vacia = await crearBaseDePrueba();
+      try {
+        expect(await totalEstacionesInstaladas(vacia.db)).toBe(0);
+      } finally {
+        await vacia.limpiar();
+      }
+    });
+  });
+
+  describe('estadoRecorrido', () => {
+    it('sin visitas: 8 pendientes, siguiente EST-01, conteo 0 de 8', async () => {
+      const recorrido = await estadoRecorrido(db, sesion);
+      expect(recorrido.estaciones).toHaveLength(8);
+      expect(recorrido.estaciones.every((e) => e.estado === 'pendiente')).toBe(true);
+      expect(recorrido.siguiente?.codigo).toBe('EST-01');
+      expect(recorrido.conteo).toEqual({ visitadas: 0, total: 8 });
+    });
+
+    it('CP-05: EST-01 y EST-02 visitadas -> 2 visitadas, 6 pendientes, siguiente EST-03, 2 de 8', async () => {
+      await visitar('EST-01');
+      await visitar('EST-02');
+      const recorrido = await estadoRecorrido(db, sesion);
+
+      const porEstado = (estado: string) =>
+        recorrido.estaciones.filter((e) => e.estado === estado).map((e) => e.codigo);
+      expect(porEstado('visitada')).toEqual(['EST-01', 'EST-02']);
+      expect(porEstado('pendiente')).toEqual([
+        'EST-03',
+        'EST-04',
+        'EST-05',
+        'EST-06',
+        'EST-07',
+        'EST-08',
+      ]);
+      expect(porEstado('completada')).toEqual([]);
+      expect(recorrido.siguiente).toMatchObject({
+        codigo: 'EST-03',
+        orden: 3,
+        estado: 'pendiente',
+      });
+      expect(recorrido.conteo).toEqual({ visitadas: 2, total: 8 });
+      // Ordenadas por `orden` y coherentes con los booleanos existentes.
+      expect(recorrido.estaciones.map((e) => e.orden)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+      for (const e of recorrido.estaciones) {
+        expect(e.visitada).toBe(e.estado !== 'pendiente');
+        expect(e.completada).toBe(e.estado === 'completada');
+      }
+    });
+
+    it('siguiente es la pendiente de menor orden aunque se haya saltado una', async () => {
+      await visitar('EST-01');
+      await visitar('EST-03');
+      const recorrido = await estadoRecorrido(db, sesion);
+      expect(recorrido.siguiente?.codigo).toBe('EST-02');
+    });
+
+    it('RN03: EST-08 (sin desafio) queda completada al visitarla', async () => {
+      await visitar('EST-08');
+      const recorrido = await estadoRecorrido(db, sesion);
+      expect(recorrido.estaciones[7]).toMatchObject({
+        codigo: 'EST-08',
+        tiene_desafio: false,
+        estado: 'completada',
+      });
+      // Una completada cuenta como visitada.
+      expect(recorrido.conteo).toEqual({ visitadas: 1, total: 8 });
+    });
+
+    it('RN03: una estacion con desafio queda visitada hasta responder (acertar no es requisito)', async () => {
+      await visitar('EST-01');
+      let recorrido = await estadoRecorrido(db, sesion);
+      expect(recorrido.estaciones[0]).toMatchObject({ tiene_desafio: true, estado: 'visitada' });
+
+      const { id_desafio, id_opcion } = await opcionDe('EST-01', false);
+      const respuesta = await responderDesafio(db, { id_desafio, id_opcion }, deps);
+      expect(respuesta).toMatchObject({ estado: 'registrada', es_correcta: false });
+
+      recorrido = await estadoRecorrido(db, sesion);
+      expect(recorrido.estaciones[0].estado).toBe('completada');
+      expect(recorrido.conteo).toEqual({ visitadas: 1, total: 8 });
+    });
+
+    it('todas visitadas: siguiente es null y conteo 8 de 8', async () => {
+      for (let n = 1; n <= 8; n += 1) await visitar(String(n));
+      const recorrido = await estadoRecorrido(db, sesion);
+      expect(recorrido.siguiente).toBeNull();
+      expect(recorrido.conteo).toEqual({ visitadas: 8, total: 8 });
+    });
+
+    it('solo cuenta las visitas de la sesion consultada', async () => {
+      await visitar('EST-01');
+      const otra = {
+        uuid_sesion: '00000000-0000-4000-8000-000000000000',
+        id_version: sesion.id_version,
+      };
+      const recorrido = await estadoRecorrido(db, otra);
+      expect(recorrido.conteo).toEqual({ visitadas: 0, total: 8 });
+    });
+  });
+
+  describe('detalleEstacion', () => {
+    it('estacion pendiente: null (no se abre)', async () => {
+      expect(await detalleEstacion(db, sesion, 'EST-03')).toBeNull();
+    });
+
+    it.each(['EST-09', '42', 'hola', '', 'https://otro.cl/e/EST-03'])(
+      'codigo %p inexistente o invalido: null',
+      async (codigo) => {
+        await visitar('EST-03');
+        expect(await detalleEstacion(db, sesion, codigo)).toBeNull();
+      },
+    );
+
+    it('EST-03 visitada: contenido completo con sus dos especies', async () => {
+      await visitar('EST-03');
+      const detalle = await detalleEstacion(db, sesion, 'EST-03');
+      expect(detalle).toEqual({
+        id_estacion: expect.any(Number),
+        codigo: 'EST-03',
+        nombre: 'Fauna local',
+        tema: '[PRUEBA] Animales silvestres y aves del entorno',
+        orden: 3,
+        autoguiada: true,
+        texto: expect.stringContaining('[PRUEBA] Texto de la estación 3'),
+        fuente: '[PRUEBA] Fuente pendiente',
+        imagen: null,
+        licencia_imagen: null,
+        tiene_desafio: true,
+        estado: 'visitada',
+        desafioRespondido: false,
+        especies: [
+          {
+            id_especie: expect.any(Number),
+            nombre_comun: '[PRUEBA] Especie 5',
+            nombre_cientifico: 'Genus species5',
+          },
+          {
+            id_especie: expect.any(Number),
+            nombre_comun: '[PRUEBA] Especie 6',
+            nombre_cientifico: 'Genus species6',
+          },
+        ],
+      });
+      // Los id_especie son los de la tabla especie.
+      const ids = await db.consultar<{ id_especie: number }>(
+        `SELECT ee.id_especie FROM estacion_especie ee JOIN estacion e ON e.id_estacion = ee.id_estacion
+          WHERE e.codigo = 'EST-03' ORDER BY ee.id_especie`,
+      );
+      expect(detalle?.especies.map((e) => e.id_especie)).toEqual(ids.map((f) => f.id_especie));
+    });
+
+    it('normaliza el codigo: "3", "est-3" y la URL del QR abren la misma estacion', async () => {
+      await visitar('EST-03');
+      for (const codigo of ['3', 'est-3', 'https://pasaporte.ejemplo.cl/e/EST-03']) {
+        expect((await detalleEstacion(db, sesion, codigo))?.codigo).toBe('EST-03');
+      }
+    });
+
+    it('tras responder el desafio: completada y desafioRespondido', async () => {
+      await visitar('EST-03');
+      const { id_desafio, id_opcion } = await opcionDe('EST-03', true);
+      await responderDesafio(db, { id_desafio, id_opcion }, deps);
+      expect(await detalleEstacion(db, sesion, 'EST-03')).toMatchObject({
+        estado: 'completada',
+        desafioRespondido: true,
+      });
+    });
+
+    it('EST-08 visitada: completada, sin desafio y sin especies', async () => {
+      await visitar('EST-08');
+      expect(await detalleEstacion(db, sesion, '8')).toMatchObject({
+        codigo: 'EST-08',
+        tiene_desafio: false,
+        estado: 'completada',
+        desafioRespondido: false,
+        especies: [],
+      });
+    });
+
+    it('solo abre estaciones de la version de la sesion (RN01)', async () => {
+      await visitar('EST-03');
+      const otraVersion = { ...sesion, id_version: sesion.id_version + 1 };
+      expect(await detalleEstacion(db, otraVersion, 'EST-03')).toBeNull();
+    });
+
+    it('es solo lectura: no crea visitas ni eventos', async () => {
+      await visitar('EST-03');
+      const contar = async (tabla: string) =>
+        (await db.primero<{ n: number }>(`SELECT COUNT(*) AS n FROM ${tabla}`))?.n;
+      const antes = [await contar('visita_estacion'), await contar('evento')];
+      await detalleEstacion(db, sesion, 'EST-03');
+      await detalleEstacion(db, sesion, 'EST-04');
+      expect([await contar('visita_estacion'), await contar('evento')]).toEqual(antes);
+    });
+  });
+});

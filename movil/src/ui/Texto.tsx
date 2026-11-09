@@ -2,8 +2,10 @@ import type { ReactNode } from 'react';
 import { Text, type StyleProp, type TextStyle } from 'react-native';
 import { colores, tipografia } from '@/tema';
 
+const ESCALA_MINIMA_AJUSTE = 0.8;
+
 export type VarianteTexto = 'cuerpo' | 'pequeno' | 'etiqueta' | 'cifra' | 'subtitulo' | 'boton';
-export type TonoTexto = 'normal' | 'suave' | 'error' | 'primario' | 'sobrePrimario';
+export type TonoTexto = 'normal' | 'suave' | 'error' | 'primario' | 'sobrePrimario' | 'sobreOscuro';
 
 const colorPorTono = {
   normal: colores.texto,
@@ -11,6 +13,8 @@ const colorPorTono = {
   error: colores.error,
   primario: colores.primario,
   sobrePrimario: colores.primarioTexto,
+  // Blanco sobre `oscuroEscaner` (17:1); solo en el escáner.
+  sobreOscuro: colores.primarioTexto,
 } as const;
 
 export type PropsTexto = {
@@ -20,6 +24,10 @@ export type PropsTexto = {
   centrado?: boolean;
   style?: StyleProp<TextStyle>;
   numberOfLines?: number;
+  /** Encoge el texto (hasta 80 %) para que quepa en una línea; para etiquetas de barras. */
+  ajustarAlAncho?: boolean;
+  /** Tope de ampliación del texto del sistema; solo para barras con poco espacio. */
+  escalaMaxima?: number;
   accessibilityLabel?: string;
 };
 
@@ -30,12 +38,17 @@ export function Texto({
   centrado = false,
   style,
   numberOfLines,
+  ajustarAlAncho = false,
+  escalaMaxima,
   accessibilityLabel,
 }: PropsTexto) {
   return (
     <Text
       accessibilityLabel={accessibilityLabel}
       numberOfLines={numberOfLines}
+      adjustsFontSizeToFit={ajustarAlAncho || undefined}
+      minimumFontScale={ajustarAlAncho ? ESCALA_MINIMA_AJUSTE : undefined}
+      maxFontSizeMultiplier={escalaMaxima}
       style={[
         tipografia[variante],
         { color: colorPorTono[tono] },

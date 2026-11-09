@@ -8,7 +8,8 @@ import { Cargando, MensajeError, Pantalla } from '@/ui';
 import type { BaseDatos } from '../baseDatos';
 import { sesionActiva, type Sesion } from '../repoSesion';
 import { dependenciasExpo } from './dependenciasExpo';
-import { prepararDatosLocales } from './prepararDatosLocales';
+import { exigirModoDesarrollo } from './modoDesarrollo';
+import { prepararDatosLocales, reiniciarBase } from './prepararDatosLocales';
 import type { Dependencias } from '../dependencias';
 
 export type ContextoDatos = {
@@ -18,6 +19,11 @@ export type ContextoDatos = {
   sesion: Sesion | null;
   /** Vuelve a leer la sesión desde SQLite (tras crearla o cambiar el consentimiento). */
   refrescarSesion: () => Promise<Sesion | null>;
+  /**
+   * SOLO DESARROLLO: borra la base local y vuelve a prepararla. Deja la app en «cargando»
+   * (las pantallas se desmontan antes de cerrar la conexión). Lanza si __DEV__ es false.
+   */
+  reiniciar: () => void;
 };
 
 const Contexto = createContext<ContextoDatos | null>(null);
@@ -37,13 +43,19 @@ type Estado =
 
 export function ProveedorDatos({ children }: { children: ReactNode }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
-  const [intento, setIntento] = useState(0);
+  // Cada intento dispara el efecto; `reiniciar` indica si antes se borra la base.
+  const [intento, setIntento] = useState<{ numero: number; reiniciar: boolean }>({
+    numero: 0,
+    reiniciar: false,
+  });
 
   useEffect(() => {
     let activo = true;
     (async () => {
       try {
-        const { db } = await prepararDatosLocales();
+        // El efecto corre tras renderizar «cargando»: las pantallas ya no usan la base cuando
+        // reiniciarBase la cierra.
+        const { db } = await (intento.reiniciar ? reiniciarBase() : prepararDatosLocales());
         const sesion = await sesionActiva(db);
         if (activo) setEstado({ tipo: 'listo', db, sesion });
       } catch {
@@ -65,12 +77,25 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
     return sesion;
   }, [db]);
 
+  const reiniciar = useCallback(() => {
+    // Lanza antes de tocar el estado: fuera de desarrollo la app sigue como estaba.
+    exigirModoDesarrollo('reiniciar');
+    setEstado({ tipo: 'cargando' });
+    setIntento((previo) => ({ numero: previo.numero + 1, reiniciar: true }));
+  }, []);
+
   const valor = useMemo<ContextoDatos | null>(
     () =>
       estado.tipo === 'listo'
-        ? { db: estado.db, dependencias: dependenciasExpo, sesion: estado.sesion, refrescarSesion }
+        ? {
+            db: estado.db,
+            dependencias: dependenciasExpo,
+            sesion: estado.sesion,
+            refrescarSesion,
+            reiniciar,
+          }
         : null,
-    [estado, refrescarSesion],
+    [estado, refrescarSesion, reiniciar],
   );
 
   if (estado.tipo === 'cargando') {
@@ -87,7 +112,8 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
           mensaje="No pudimos preparar la app. Cierra y vuelve a abrirla, o intenta de nuevo."
           onReintentar={() => {
             setEstado({ tipo: 'cargando' });
-            setIntento((n) => n + 1);
+            // Reintentar nunca borra: si falló un reinicio, abre lo que quedó en disco.
+            setIntento((previo) => ({ numero: previo.numero + 1, reiniciar: false }));
           }}
         />
       </Pantalla>

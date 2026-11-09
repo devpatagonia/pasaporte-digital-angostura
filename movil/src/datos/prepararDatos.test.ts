@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -7,6 +7,8 @@ import { prepararBaseDatos } from './migraciones/aplicarMigraciones';
 import { abrirYCargar, crearPreparador, type FuentesArranque } from './prepararDatos';
 import { abrirConexionNode } from './pruebas/conexionNode';
 import { dependenciasDePrueba, leerContenidoPrueba } from './pruebas/utilidades';
+import { iniciarSesion } from './repoSesion';
+import { registrarVisita } from './repoVisitas';
 
 // Fabrica de conexiones node:sqlite al mismo archivo que cuenta aperturas y cierres,
 // para verificar la regla de una sola conexion viva.
@@ -225,6 +227,104 @@ describe('prepararDatos: arranque de la base local (HU02)', () => {
       expect(segunda.carga.estado).toBe('ya_instalada');
       expect(vivas(fabrica)).toBe(1);
       await segunda.db.cerrar();
+    });
+  });
+
+  describe('crearPreparador.reiniciar (solo desarrollo)', () => {
+    /** Borra el archivo y sus companeros, como deleteDatabaseAsync de expo-sqlite. */
+    const borrarArchivo = jest.fn(async () => {
+      // Si quedara una conexion viva, en Windows el borrado fallaria; se exige explicitamente.
+      expect(vivas(fabrica)).toBe(0);
+      for (const sufijo of ['', '-wal', '-shm', '-journal']) {
+        rmSync(ruta + sufijo, { force: true });
+      }
+    });
+
+    beforeEach(() => borrarArchivo.mockClear());
+
+    const contar = async (db: { primero: <T>(sql: string) => Promise<T | null> }, tabla: string) =>
+      (await db.primero<{ n: number }>(`SELECT COUNT(*) AS n FROM ${tabla}`))?.n;
+
+    it('cierra la conexion vigente ANTES de borrar, elimina el avance y recarga el contenido', async () => {
+      const preparar = crearPreparador(fuentes());
+      const { db } = await preparar();
+      const deps = dependenciasDePrueba();
+      await iniciarSesion(db, deps);
+      await registrarVisita(db, { entrada: '1', metodo: 'qr' }, deps);
+      expect(await contar(db, 'evento')).toBe(1);
+
+      const nueva = await preparar.reiniciar(borrarArchivo);
+      expect(borrarArchivo).toHaveBeenCalledTimes(1);
+      expect(nueva.carga.estado).toBe('instalada');
+      expect(nueva.db).not.toBe(db);
+      await expect(db.primero('SELECT 1')).rejects.toThrow(/cerrada/);
+      expect(await contar(nueva.db, 'sesion')).toBe(0);
+      expect(await contar(nueva.db, 'visita_estacion')).toBe(0);
+      expect(await contar(nueva.db, 'evento')).toBe(0);
+      expect(await contar(nueva.db, 'estacion')).toBe(8);
+      expect(fabrica.abiertas).toBe(2);
+      expect(vivas(fabrica)).toBe(1);
+      // Despues del reinicio el preparador entrega la base nueva.
+      expect((await preparar()).db).toBe(nueva.db);
+      await nueva.db.cerrar();
+    });
+
+    it('las llamadas al preparador durante el reinicio reciben la misma promesa', async () => {
+      const preparar = crearPreparador(fuentes());
+      await preparar();
+      const reinicio = preparar.reiniciar(borrarArchivo);
+      expect(preparar()).toBe(reinicio);
+      const { db } = await reinicio;
+      expect(vivas(fabrica)).toBe(1);
+      await db.cerrar();
+    });
+
+    it('espera una preparacion aun en curso antes de cerrarla', async () => {
+      const preparar = crearPreparador(fuentes());
+      void preparar();
+      const { db } = await preparar.reiniciar(borrarArchivo);
+      expect(fabrica.abiertas).toBe(2);
+      expect(vivas(fabrica)).toBe(1);
+      await db.cerrar();
+    });
+
+    it('sin preparacion previa o tras una fallida: borra y prepara', async () => {
+      const preparar = crearPreparador(fuentes());
+      fabrica.fallarApertura = true;
+      await expect(preparar()).rejects.toThrow('Fallo simulado al abrir');
+      const { db, carga } = await preparar.reiniciar(borrarArchivo);
+      expect(carga.estado).toBe('instalada');
+      expect(vivas(fabrica)).toBe(1);
+      await db.cerrar();
+
+      const otro = crearPreparador(fuentes());
+      const segunda = await otro.reiniciar(borrarArchivo);
+      expect(segunda.carga.estado).toBe('instalada');
+      await segunda.db.cerrar();
+    });
+
+    it('si borrar falla: rechaza, no deja conexiones y el siguiente intento abre lo que hay en disco', async () => {
+      const preparar = crearPreparador(fuentes());
+      const { db } = await preparar();
+      const deps = dependenciasDePrueba();
+      await iniciarSesion(db, deps);
+      await registrarVisita(db, { entrada: '1', metodo: 'qr' }, deps);
+
+      await expect(
+        preparar.reiniciar(async () => {
+          throw new Error('No se pudo borrar');
+        }),
+      ).rejects.toThrow('No se pudo borrar');
+      expect(vivas(fabrica)).toBe(0);
+      expect(existsSync(ruta)).toBe(true);
+
+      // El avance sigue intacto (no se perdio nada por un reinicio fallido).
+      const reabierta = await preparar();
+      expect(reabierta.carga.estado).toBe('ya_instalada');
+      expect(await contar(reabierta.db, 'visita_estacion')).toBe(1);
+      expect(await contar(reabierta.db, 'evento')).toBe(1);
+      expect(vivas(fabrica)).toBe(1);
+      await reabierta.db.cerrar();
     });
   });
 });

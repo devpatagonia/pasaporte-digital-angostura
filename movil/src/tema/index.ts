@@ -1,6 +1,6 @@
 export { colores } from './colores';
 export type { NombreColor } from './colores';
-export { tipografia } from './tipografia';
+export { tipografia, familiaOswald, interlineadoDisplay, holguraDisplay } from './tipografia';
 export {
   espaciado,
   radio,
@@ -12,6 +12,17 @@ export {
   grosorBorde,
   anchoLogo,
   altoLogo,
+  anchoLogoCompacto,
+  altoLogoCompacto,
+  altoMinimoIlustracion,
+  escalaMaximaDisplay,
+  hexagono,
+  proporcionHexagono,
+  altoBotonHex,
+  anchoMaximoPlano,
+  anchoPlanoSellosMedianos,
+  sendero,
+  fraccionAnchoMarcoEscaner,
 } from './espaciado';
-export { elevacion } from './elevacion';
+export { elevacion, sombraForma } from './elevacion';
 export { duracion } from './duracion';

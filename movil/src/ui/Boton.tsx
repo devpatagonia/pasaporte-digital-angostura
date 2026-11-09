@@ -3,7 +3,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { altoBoton, colores, espaciado, grosorBorde, opacidad, radio, tamanoIcono } from '@/tema';
 import { Texto } from './Texto';
 
-export type VarianteBoton = 'primario' | 'secundario' | 'texto';
+/** `acento`: naranja con texto oscuro (nunca blanco sobre naranja); para la acción de un formulario. */
+export type VarianteBoton = 'primario' | 'secundario' | 'texto' | 'acento';
 
 export type PropsBoton = {
   titulo: string;
@@ -31,7 +32,12 @@ export function Boton({
 }: PropsBoton) {
   const inactivo = deshabilitado || cargando;
   const sobrePrimario = variante === 'primario';
-  const colorTexto = sobrePrimario ? colores.primarioTexto : colores.primario;
+  const sobreAcento = variante === 'acento';
+  const colorTexto = sobrePrimario
+    ? colores.primarioTexto
+    : sobreAcento
+      ? colores.texto
+      : colores.primario;
 
   return (
     <Pressable
@@ -46,6 +52,7 @@ export function Boton({
         estilos.base,
         variante === 'primario' && estilos.primario,
         variante === 'secundario' && estilos.secundario,
+        sobreAcento && estilos.acento,
         deshabilitado && { opacity: opacidad.deshabilitado },
         pressed && !inactivo && { opacity: opacidad.presionado },
       ]}
@@ -58,7 +65,7 @@ export function Boton({
         ) : null}
         <Texto
           variante="boton"
-          tono={sobrePrimario ? 'sobrePrimario' : 'primario'}
+          tono={sobrePrimario ? 'sobrePrimario' : sobreAcento ? 'normal' : 'primario'}
           centrado
           style={estilos.texto}
         >
@@ -82,6 +89,7 @@ const estilos = StyleSheet.create({
   },
   primario: { backgroundColor: colores.primario },
   secundario: { backgroundColor: colores.fondo, borderColor: colores.primario },
+  acento: { backgroundColor: colores.acento },
   texto: { flexShrink: 1 },
   contenido: {
     flexDirection: 'row',

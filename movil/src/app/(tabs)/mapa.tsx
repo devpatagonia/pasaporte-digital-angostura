@@ -1,11 +1,173 @@
-import { Pantalla, Texto, Titulo } from '@/ui';
+import { useCallback, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 
-// [PRUEBA] Stub de la etapa 1: el mapa real (HU03) se construye en la etapa 2.
+import { estadoRecorrido, type EstadoEstacion, type EstadoRecorrido } from '@/datos/consultas';
+import { useDatos } from '@/datos/expo/ProveedorDatos';
+import { colores, espaciado, tamanoIcono } from '@/tema';
+import {
+  AvisoEstacionPendiente,
+  Cargando,
+  estadoEnMapa,
+  FilaEstacion,
+  LeyendaRecorrido,
+  MensajeError,
+  Pantalla,
+  PlanoRecorrido,
+  Tarjeta,
+  Texto,
+  Titulo,
+  type EstacionPlano,
+} from '@/ui';
+
+type Carga =
+  { tipo: 'cargando' } | { tipo: 'error' } | { tipo: 'listo'; recorrido: EstadoRecorrido };
+
+/** Mapa del recorrido (HU03, CU-03, CP-05): plano ilustrado + lista accesible con el estado en texto. */
 export default function Mapa() {
+  const { db, sesion } = useDatos();
+  const router = useRouter();
+  const [carga, setCarga] = useState<Carga>({ tipo: 'cargando' });
+  // Estación sin sello que se tocó: muestra el aviso «Escanea el código de esta estación».
+  const [pendiente, setPendiente] = useState<EstadoEstacion | null>(null);
+
+  // Lee el estado del recorrido. Devuelve la limpieza: descarta una lectura que llega tarde y cierra el
+  // aviso (al salir de la pestaña ya no aplica).
+  const cargar = useCallback(() => {
+    if (sesion === null) return undefined;
+    let activo = true;
+    estadoRecorrido(db, sesion).then(
+      (recorrido) => {
+        if (activo) setCarga({ tipo: 'listo', recorrido });
+      },
+      () => {
+        if (activo) setCarga({ tipo: 'error' });
+      },
+    );
+    return () => {
+      activo = false;
+      setPendiente(null);
+    };
+  }, [db, sesion]);
+
+  // Las pestañas quedan montadas: se relee al volver a la pestaña para que aparezca un sello nuevo. Mientras
+  // relee se mantiene lo último mostrado (sin parpadeo de «Cargando»).
+  useFocusEffect(cargar);
+
+  if (sesion === null) return <Redirect href="/bienvenida" />;
+
+  if (carga.tipo === 'cargando') {
+    return (
+      <Pantalla testID="pantalla-mapa" contenidoStyle={estilos.centrado}>
+        <Cargando texto="Cargando el mapa…" />
+      </Pantalla>
+    );
+  }
+  if (carga.tipo === 'error') {
+    return (
+      <Pantalla testID="pantalla-mapa" contenidoStyle={estilos.centrado}>
+        <MensajeError
+          mensaje="No pudimos mostrar el mapa. Intenta de nuevo."
+          onReintentar={() => {
+            setCarga({ tipo: 'cargando' });
+            cargar();
+          }}
+        />
+      </Pantalla>
+    );
+  }
+
+  const { estaciones, siguiente, conteo } = carga.recorrido;
+  const enMapa: EstacionPlano[] = estaciones.map((e) => ({
+    codigo: e.codigo,
+    numero: e.orden,
+    nombre: e.nombre,
+    pos_x: e.pos_x,
+    pos_y: e.pos_y,
+    estado: estadoEnMapa(e.estado, e.id_estacion === siguiente?.id_estacion),
+  }));
+
+  const alTocar = (codigo: string) => {
+    const estacion = estaciones.find((e) => e.codigo === codigo);
+    if (!estacion) return;
+    if (estacion.estado === 'pendiente') {
+      // Una estación sin sello no se abre (RN02): se explica cómo obtenerlo.
+      setPendiente(estacion);
+      return;
+    }
+    setPendiente(null);
+    router.push(`/estacion/${estacion.codigo}`);
+  };
+
   return (
-    <Pantalla>
-      <Titulo>Mapa</Titulo>
-      <Texto>[PRUEBA] Aquí irá el mapa de las 8 estaciones.</Texto>
+    <Pantalla
+      testID="pantalla-mapa"
+      contenidoStyle={estilos.contenido}
+      velo={pendiente !== null}
+      pie={
+        pendiente ? (
+          <AvisoEstacionPendiente
+            testID="aviso-pendiente"
+            numero={pendiente.orden}
+            nombre={pendiente.nombre}
+            onEscanear={() => {
+              setPendiente(null);
+              router.push('/escanear');
+            }}
+            onCerrar={() => setPendiente(null)}
+          />
+        ) : undefined
+      }
+    >
+      <Titulo display="mediano">MAPA DEL RECORRIDO</Titulo>
+
+      <Tarjeta testID="mapa-resumen" style={estilos.resumen}>
+        <Texto variante="subtitulo">{`${conteo.visitadas} de ${conteo.total} sellos`}</Texto>
+        <Texto tono="suave">
+          {siguiente
+            ? `Te sugerimos seguir con la estación ${siguiente.orden}, ${siguiente.nombre}. Puedes ir en el orden que quieras.`
+            : '¡Tienes todos los sellos del recorrido!'}
+        </Texto>
+        <View style={estilos.sinInternet}>
+          <Ionicons
+            name="cloud-offline-outline"
+            size={tamanoIcono.normal}
+            color={colores.textoSuave}
+            accessible={false}
+          />
+          <Texto variante="pequeno" tono="suave" style={estilos.flexible}>
+            Funciona sin internet
+          </Texto>
+        </View>
+      </Tarjeta>
+
+      <LeyendaRecorrido testID="mapa-leyenda" />
+
+      <PlanoRecorrido testID="mapa-plano" estaciones={enMapa} onPressEstacion={alTocar} />
+
+      <Titulo>Estaciones</Titulo>
+      <View testID="mapa-lista" style={estilos.lista}>
+        {enMapa.map((e) => (
+          <FilaEstacion
+            key={e.codigo}
+            testID={`fila-${e.codigo}`}
+            numero={e.numero}
+            nombre={e.nombre}
+            estado={e.estado}
+            onPress={() => alTocar(e.codigo)}
+          />
+        ))}
+      </View>
     </Pantalla>
   );
 }
+
+const estilos = StyleSheet.create({
+  centrado: { justifyContent: 'center' },
+  contenido: { gap: espaciado.md },
+  resumen: { gap: espaciado.xs },
+  sinInternet: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
+  flexible: { flexShrink: 1 },
+  lista: { gap: espaciado.sm },
+});

@@ -1,0 +1,132 @@
+import { useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import Svg, { Polygon } from 'react-native-svg';
+import { altoBotonHex, colores, espaciado, opacidad, sombraForma, tamanoIcono } from '@/tema';
+import { Hexagono } from './Hexagono';
+import { Texto } from './Texto';
+
+export type PropsBotonHex = {
+  titulo: string;
+  onPress: () => void;
+  /** Ícono dentro del hexágono de la izquierda. */
+  icono?: keyof typeof Ionicons.glyphMap;
+  deshabilitado?: boolean;
+  cargando?: boolean;
+  /** Si se omite, se usa el título. */
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  testID?: string;
+};
+
+/** Hexágono alargado (puntas a izquierda y derecha) que ocupa `ancho` × `alto`, bajado `desplazamientoY`. */
+function puntosHexAlargado(ancho: number, alto: number, desplazamientoY = 0) {
+  const punta = alto / 2; // inclinación igual a la mitad del alto
+  return [
+    [0, alto / 2],
+    [punta, 0],
+    [ancho - punta, 0],
+    [ancho, alto / 2],
+    [ancho - punta, alto],
+    [punta, alto],
+  ]
+    .map(([x, y]) => `${x},${y + desplazamientoY}`)
+    .join(' ');
+}
+
+/**
+ * Botón principal: hexágono alargado naranja con texto oscuro, ícono en hexágono blanco y «›››».
+ * Sin contorno: la profundidad la da una sombra de forma bajo el hexágono (`sombraForma`).
+ */
+export function BotonHex({
+  titulo,
+  onPress,
+  icono = 'arrow-forward',
+  deshabilitado = false,
+  cargando = false,
+  accessibilityLabel,
+  accessibilityHint,
+  testID,
+}: PropsBotonHex) {
+  const [medida, setMedida] = useState({ ancho: 0, alto: 0 });
+  const inactivo = deshabilitado || cargando;
+
+  const alMedir = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setMedida({ ancho: width, alto: height });
+  };
+
+  // La forma deja abajo el espacio de la sombra; el contenido se centra en la forma, no en la caja.
+  const { ancho, alto } = medida;
+  const altoForma = alto - sombraForma.desplazamiento;
+  const dibujable = ancho > 0 && altoForma > 0;
+
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? titulo}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ disabled: inactivo, busy: cargando }}
+      disabled={inactivo}
+      onPress={onPress}
+      onLayout={alMedir}
+      style={({ pressed }) => [
+        estilos.base,
+        deshabilitado && { opacity: opacidad.deshabilitado },
+        pressed && !inactivo && { opacity: opacidad.presionado },
+      ]}
+    >
+      {dibujable ? (
+        <Svg width={ancho} height={alto} style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Polygon
+            testID="botonhex-sombra"
+            points={puntosHexAlargado(ancho, altoForma, sombraForma.desplazamiento)}
+            fill={colores.sombra}
+            fillOpacity={sombraForma.opacidad}
+          />
+          <Polygon
+            testID="botonhex-forma"
+            points={puntosHexAlargado(ancho, altoForma)}
+            fill={colores.acento}
+          />
+        </Svg>
+      ) : null}
+      <View style={estilos.contenido}>
+        <Hexagono tamano="pequeno" relleno="fondo">
+          {cargando ? (
+            <ActivityIndicator color={colores.texto} />
+          ) : (
+            <Ionicons name={icono} size={tamanoIcono.normal} color={colores.texto} />
+          )}
+        </Hexagono>
+        <View style={estilos.titulo}>
+          <Texto variante="boton">{cargando ? `${titulo}…` : titulo}</Texto>
+        </View>
+        <Texto variante="boton" style={estilos.flechas}>
+          ›››
+        </Texto>
+      </View>
+    </Pressable>
+  );
+}
+
+const estilos = StyleSheet.create({
+  base: { minHeight: altoBotonHex, justifyContent: 'center' },
+  contenido: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaciado.sm,
+    paddingTop: espaciado.xs,
+    paddingBottom: espaciado.xs + sombraForma.desplazamiento,
+    paddingHorizontal: espaciado.md,
+  },
+  titulo: { flex: 1 },
+  flechas: { paddingRight: espaciado.sm },
+});
