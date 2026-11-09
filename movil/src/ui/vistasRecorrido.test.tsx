@@ -89,7 +89,8 @@ describe('VistaEscaner', () => {
     expect(within(screen.getByTestId('escaner-marco')).getByTestId('camara-falsa')).toBeTruthy();
     const chip = screen.getByTestId('escaner-estado');
     expect(chip.props.accessibilityLabel).toBe('Lector: Buscando código…');
-    expect(chip.props.accessibilityLiveRegion).toBe('polite');
+    // Un solo mecanismo de anuncio: manual (announceForAccessibility), sin región viva.
+    expect(chip.props.accessibilityLiveRegion).toBeUndefined();
     expect(within(chip).getByText('Buscando código…')).toBeTruthy();
     expect(screen.getByText('Apunta al código QR del panel')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Permitir cámara' })).toBeNull();
@@ -241,7 +242,8 @@ describe('VistaEscaner', () => {
     expect(screen.getByText('Usa la cámara para leer el código')).toBeTruthy();
     expect(screen.queryByTestId('camara-falsa')).toBeNull();
     expect(screen.queryByTestId('escaner-estado')).toBeNull();
-    expect(hayScrollView()).toBe(false);
+    // Sin cámara no hay nada que se corte: con letra enorme el contenido se desplaza en vez de recortarse.
+    expect(hayScrollView()).toBe(true);
 
     const nombres = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
     expect(nombres).toEqual(['Ingresar código', 'Permitir cámara']);
@@ -262,6 +264,7 @@ describe('VistaEscaner', () => {
   it('permiso denegado (CP-04): explica el ingreso manual; «Ingresar código» principal y «Abrir ajustes» secundario', async () => {
     const props = propsEscaner({ permiso: 'denegado' });
     await render(<VistaEscaner {...props} />);
+    expect(hayScrollView()).toBe(true);
     expect(screen.getByText('La cámara no tiene permiso')).toBeTruthy();
     expect(screen.getByText(/Puedes escribir el código del panel/)).toBeTruthy();
     expect(screen.queryByTestId('camara-falsa')).toBeNull();

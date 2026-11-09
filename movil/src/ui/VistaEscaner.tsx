@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
   type LayoutChangeEvent,
@@ -168,11 +169,14 @@ function MarcoEscaner({
   );
 }
 
-/** Chip blanco con ícono y texto del estado; región viva para que el lector anuncie los cambios. */
+/**
+ * Chip blanco con ícono y texto del estado. Un solo mecanismo de anuncio: `announceForAccessibility` (funciona en
+ * iOS y Android); sin región viva, para que TalkBack no lo lea dos veces.
+ */
 function IndicadorEstado({ estado }: { estado: EstadoEscaner }) {
   const { texto, icono, colorIcono } = ESTADO_ESCANER[estado];
 
-  // iOS no tiene regiones vivas: se anuncia explícitamente el resultado de una lectura.
+  // Se anuncia el resultado de una lectura (no «Buscando código…», que es el estado de reposo).
   useEffect(() => {
     if (estado !== 'buscando') AccessibilityInfo.announceForAccessibility(texto);
   }, [estado, texto]);
@@ -182,7 +186,6 @@ function IndicadorEstado({ estado }: { estado: EstadoEscaner }) {
       testID="escaner-estado"
       accessible
       accessibilityLabel={`Lector: ${texto}`}
-      accessibilityLiveRegion="polite"
       style={estilos.chip}
     >
       <Ionicons name={icono} size={tamanoIcono.normal} color={colorIcono} accessible={false} />
@@ -341,7 +344,13 @@ function SinCamara({
 }) {
   const explicacion = permiso === 'explicacion';
   return (
-    <View testID={`escaner-${permiso}`} style={estilos.sinCamara}>
+    // Sin cámara no hay nada que se corte al desplazar: con letra enorme, el contenido se desplaza en vez de
+    // recortarse (el hexágono decorativo sigue siendo lo primero que cede).
+    <ScrollView
+      testID={`escaner-${permiso}`}
+      style={estilos.sinCamaraScroll}
+      contentContainerStyle={estilos.sinCamara}
+    >
       <HexagonoElastico icono={explicacion ? 'camera-outline' : 'keypad-outline'} />
       <View accessible style={estilos.textosSinCamara}>
         <Texto variante="subtitulo" tono="sobreOscuro" centrado>
@@ -380,7 +389,7 @@ function SinCamara({
           />
         )}
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
@@ -480,7 +489,8 @@ const estilos = StyleSheet.create({
   chipError: { borderRadius: radio.md, paddingVertical: espaciado.sm },
   linternaActiva: { backgroundColor: colores.acento },
   textoFlexible: { flexShrink: 1 },
-  sinCamara: { flex: 1, gap: espaciado.md },
+  sinCamaraScroll: { flex: 1 },
+  sinCamara: { flexGrow: 1, gap: espaciado.md },
   // Base 0: solo toma el alto que sobra; con letra grande queda en 0 y el hexágono desaparece.
   hexagonoElastico: {
     flexGrow: 1,
