@@ -81,6 +81,7 @@ src/app/
 - Especies de la estación (tarjetas) → se agregan a la colección al visitar (RN06); tocar abre la ficha.
 - Si tiene desafío: botón «Responder desafío» o, si ya se respondió, «Desafío respondido · Ver de nuevo».
 - Estado de la estación arriba («Sello obtenido» / «★ Completada»; «Completada» se implementa en la etapa 4).
+- Una estación **sin desafío** (la 8, guiada) queda completada al verla (RN03: contenido mostrado y, si tiene desafío, respondido), así que su estado ya es «★ Completada» desde la etapa 2; en el Mapa sigue contando como «Sello obtenido».
 - Tras visitar, si se cumple una insignia, aviso breve en pantalla (HU10).
 
 ### Desafío (HU08, CU-07)

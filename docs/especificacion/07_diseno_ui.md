@@ -123,7 +123,7 @@ Componentes nuevos de la versión 2:
 |---|---|---|
 | `Hexagono` | Polígono SVG de 6 lados con relleno, borde y contenido centrado | Base de sellos, íconos e insignias; si es tocable, área ≥ 44 × 44 |
 | `BotonHex` | Botón principal con forma de hexágono alargado, ícono en hexágono a la izquierda y «›››» | Fondo `acento` con **texto oscuro**; alto ≥ 56; estados deshabilitado y cargando; rol `button` |
-| `BarraPestanas` | 5 pestañas (Mapa, Colección, **Escanear** central destacado en hexágono, Pasaporte, Ajustes) | Ícono + texto en todas; la activa con color **y** peso de texto distinto |
+| `BarraPestanas` | 5 pestañas (Mapa, Colección, **Escanear** central destacado en hexágono, Pasaporte, Ajustes) | Ícono + texto en todas; la activa con color **y** peso de texto distinto. **Excepción a RNF06 (texto al 200 %):** la etiqueta visible de cada pestaña crece hasta **1,3×** (`escalaMaxima`, antes se encoge al ancho) y va en una sola línea, para que las 5 quepan en teléfono; compensa que cada pestaña lleva `accessibilityLabel` completo (el título entero, p. ej. «Colección»), que el lector de pantalla lee sin recortes. Se oculta con el teclado abierto (`tabBarHideOnKeyboard`) |
 | `Ilustracion` | Paisaje SVG (cielo, cerros, embalse, sol, nubes) con variantes por pantalla | Decorativa: `accessible={false}`; etiqueta «ilustración provisional» visible |
 | `EncabezadoIlustrado` | Ilustración arriba + botón atrás circular blanco + (opcional) acción a la derecha | Botones de 48 × 48 con etiqueta accesible |
 | `FichaDato` | Par «etiqueta / valor» (Especies · 3, Sello · Obtenido) | Valor en Oswald; solo datos que existen en el contenido |

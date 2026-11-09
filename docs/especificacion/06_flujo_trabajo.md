@@ -56,6 +56,9 @@ React ni de SQLite.
 - Al final de cada una: «Usa el revisor para revisar la etapa N.»
 
 ## Pendientes registrados
+- **Antes de cargar el contenido real:** la pantalla Estación (`VistaEstacion`) no muestra la **imagen** de la estación ni su
+  **licencia** (`imagen`, `licencia_imagen`), que 01_pantallas.md pide «si hay». Hoy todas son `null`; hay que dibujarlas
+  (con la licencia visible y texto alternativo) antes de publicar contenido con imágenes.
 - **Antes de cargar el contenido real (etapa 5 o antes):** hoy `cargarContenido` no instala una versión nueva si ya hay
   una (devuelve `ya_instalada` aunque cambie `version.numero`), y para ver cambios hay que borrar los datos de Expo Go.
   Hay que cargar una versión nueva cuando cambie la versión del JSON, **sin afectar la sesión activa**: RN01 mantiene
