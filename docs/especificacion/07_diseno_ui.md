@@ -162,9 +162,15 @@ Componentes nuevos de la versión 2:
   parecida y sin ese borde la forma se funde con el terreno; (b) «Siguiente» lleva **borde naranja grueso**
   (`grosorBorde.destacado`), que es solo un refuerzo gráfico (2,36:1 sobre blanco): la señal principal es la
   insignia oscura, la forma continua frente a la punteada de «Pendiente» y el texto. Ningún borde es negro.
-- **04 Escanear:** fondo `oscuroEscaner`, marco hexagonal sobre la cámara, estado con punto **y texto**
-  («Buscando código…», «Código reconocido», «Código no reconocido»); linterna; tarjeta blanca «¿No funciona la
-  cámara? Ingresa el código» con ejemplo **`EST-04` o `4`** (no «ANG-04»); botón «Abrir» con texto oscuro.
+- **04 Escanear:** fondo `oscuroEscaner`, **sin desplazamiento** (layout fijo): título arriba; la cámara ocupa todo
+  el espacio libre hasta la barra de pestañas, con velo y marco hexagonal grande (~70 % del ancho, acotado por el alto);
+  el estado con punto/ícono **y texto** («Buscando código…», «Código reconocido», «Código no reconocido»), el mensaje
+  de QR no reconocido y la linterna van **superpuestos** abajo sobre la cámara; al pie, botón secundario con ícono de
+  teclado «Ingresar código». Con letra grande la cámara se achica (nunca se desplaza). Sin permiso: explicación con
+  «Ingresar código» como acción principal y «Permitir cámara» / «Abrir ajustes» como secundaria.
+  **Ingresar código** (`/ingresar-codigo`, pantalla dedicada del stack): botón atrás, título Oswald, explicación con el
+  ejemplo **`EST-04` o `4`** (no «ANG-04»), campo con foco automático, botón «Abrir» con texto oscuro y el error bajo
+  el campo; el ingreso manual ya no es una tarjeta dentro de Escanear.
 - **05 Estación:** `EncabezadoIlustrado`; «ESTACIÓN 03 · <categoría corta>»; título Oswald con el **nombre**;
   `FichaDato` solo con datos reales (Especies · N, Sello · Obtenido/Pendiente), **sin «Duración»**; texto;
   especies en tarjetas con `Hexagono`; `BotonHex` «Responder desafío» (deshabilitado con «Disponible

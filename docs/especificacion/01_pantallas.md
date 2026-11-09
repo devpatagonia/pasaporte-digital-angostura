@@ -19,6 +19,7 @@ src/app/
 │   ├── coleccion.tsx      HU06 · CU-08
 │   ├── pasaporte.tsx      HU09, HU10 · CU-09
 │   └── ajustes.tsx        HU12, HU14, HU19, HU20
+├── ingresar-codigo.tsx    HU04 · CU-05 (código escrito a mano; en el stack, con botón atrás)
 ├── estacion/[codigo].tsx  HU05 · CU-06
 ├── desafio/[id].tsx       HU08 · CU-07
 └── especie/[id].tsx       HU07
@@ -30,7 +31,7 @@ src/app/
 2. **Aviso de datos** (siempre al iniciar cada sesión, no en cada apertura de la app; CU-01 «include» CU-02) → «Acepto enviar datos anónimos» o
    «Prefiero no enviar». Ambas opciones dejan usar la app igual (RN09). Se guarda la versión del aviso (`v1`).
 3. **Mapa** (pestaña inicial).
-4. **Escanear** → QR o código manual → **Estación** (en ≤ 2 s, RNF02).
+4. **Escanear** → QR, o «Ingresar código» (pantalla dedicada, a un toque) → **Estación** (en ≤ 2 s, RNF02).
 5. Estación con desafío → botón «Responder desafío» → **Desafío** → retroalimentación → vuelve a la estación
    marcada como completada (RN03). La estación 8 no tiene desafío.
 6. **Pasaporte** y **Colección** se consultan en cualquier momento.
@@ -67,14 +68,27 @@ src/app/
 - CP-05: con 2 sellos muestra «2 de 8 sellos», 2 «Sello obtenido» y 6 sin sello (1 «Siguiente» + 5
   «Pendiente»), distinguibles por texto o forma, en el plano y en la lista.
 
-### Escanear (HU04, CU-04, CU-05)
+### Escanear (HU04, CU-04)
+- **Sin desplazamiento** (en Android la vista de la cámara se corta al desplazar): título arriba; la cámara ocupa
+  todo el espacio disponible hasta la barra de pestañas, con marco hexagonal grande; el estado y la linterna van
+  **superpuestos** sobre la cámara, abajo; al pie, botón secundario con ícono de teclado «Ingresar código». Con
+  letra grande la cámara se achica; la pantalla nunca se desplaza.
 - Vista de cámara (expo-camera, solo QR). Pide permiso la primera vez con explicación previa.
-- Siempre visible: campo «Ingresar código manualmente» (acepta `EST-03`, `est-03` o `3`) + botón «Abrir».
-- Permiso denegado: mostrar solo el ingreso manual con un texto que lo explique (CP-04).
 - Código válido de la versión de la sesión → registra visita + evento (misma transacción) → abre la estación.
-- Código inválido → «Ese código no corresponde a una estación del recorrido» sin registrar nada (CP-03).
+- QR no reconocido → «Ese código no corresponde a una estación del recorrido» sobre la cámara, sin registrar nada
+  (CP-03); el mismo QR que sigue en cuadro no se reprocesa.
 - Estación ya visitada → abre el contenido sin nuevo sello (5a de CU-04).
 - Extrae el código de la URL `https://pasaporte.<dominio>/e/EST-03` sin abrirla.
+- **Sin permiso de cámara (CP-04):** la explicación, «Ingresar código» como acción **principal** y «Permitir cámara»
+  (si el sistema aún deja pedirlo) o «Abrir ajustes» como acción secundaria.
+
+### Ingresar código (HU04, CU-05, CP-03, CP-04) — `/ingresar-codigo`
+- Pantalla del stack con botón atrás: título, «Escribe el código del panel, por ejemplo EST-04 o 4», campo con foco
+  automático (acepta `EST-03`, `est-03`, `3`), botón «Abrir» y el mensaje de error bajo el campo; el teclado no
+  tapa nada.
+- Mismo camino que el QR: parser → `registrarVisita` → estación. Código inválido: «Ese código no corresponde a una
+  estación del recorrido», sin registrar nada. Al abrir la estación **reemplaza** esta pantalla, así «atrás» vuelve
+  a Escanear.
 
 ### Estación (HU05, CU-06)
 - Número y nombre, tema, imagen (si hay), texto, fuente al pie («Fuente: …»).
