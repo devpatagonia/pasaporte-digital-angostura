@@ -63,12 +63,9 @@ export const opacidad = {
   velo: 0.55,
 } as const;
 
-// Lado máximo del visor cuadrado del escáner (en tablet no crece más; en teléfono usa el ancho).
-export const anchoMaximoMarcoEscaner = 320;
-// El visor es una fracción del alto de la pantalla (así caben título, estado y el inicio de la tarjeta manual
-// sin desplazar en un teléfono de ~800 dp), nunca menor que este lado.
-export const fraccionAltoMarcoEscaner = 0.3;
-export const anchoMinimoMarcoEscaner = 180;
+// Ancho de la ventana hexagonal del escáner como fracción del ancho de la zona de cámara (también se acota
+// por el alto libre sobre los avisos superpuestos, para que con letra grande la ventana se achique).
+export const fraccionAnchoMarcoEscaner = 0.7;
 
 // Ancho de los hexágonos (punta arriba). El alto es ancho × proporcionHexagono (2 ÷ √3).
 export const hexagono = {

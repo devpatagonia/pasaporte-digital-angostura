@@ -47,6 +47,8 @@ export {
 export type { EstadoMapa } from './estadoMapa';
 export { VistaEscaner, ESTADO_ESCANER } from './VistaEscaner';
 export type { PropsVistaEscaner, EstadoEscaner, PermisoEscaner } from './VistaEscaner';
+export { VistaIngresarCodigo } from './VistaIngresarCodigo';
+export type { PropsVistaIngresarCodigo } from './VistaIngresarCodigo';
 export {
   VistaEstacion,
   etiquetaNumeroEstacion,

@@ -1,7 +1,14 @@
 import { AccessibilityInfo, StyleSheet, View } from 'react-native';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { colores, grosorBorde, tactilMinimo } from '@/tema';
-import { Boton, VistaEscaner, VistaEstacion, type PropsVistaEscaner } from '@/ui';
+import { colores, fraccionAnchoMarcoEscaner, grosorBorde, tactilMinimo } from '@/tema';
+import {
+  Boton,
+  VistaEscaner,
+  VistaEstacion,
+  VistaIngresarCodigo,
+  type PropsVistaEscaner,
+  type PropsVistaIngresarCodigo,
+} from '@/ui';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => {
@@ -12,6 +19,39 @@ jest.mock('react-native-safe-area-context', () => {
 const estilo = (el: { props: Record<string, unknown> }) =>
   StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
 const oculto = { includeHiddenElements: true } as const;
+
+type NodoJson = { type?: string; props?: Record<string, unknown>; children?: unknown };
+
+/** Recorre el árbol renderizado en orden de lectura y devuelve cada nodo nativo. */
+function nodosRenderizados(): NodoJson[] {
+  const nodos: NodoJson[] = [];
+  const recorrer = (nodo: unknown) => {
+    if (nodo === null || typeof nodo !== 'object') return;
+    if (Array.isArray(nodo)) {
+      nodo.forEach(recorrer);
+      return;
+    }
+    const n = nodo as NodoJson;
+    nodos.push(n);
+    recorrer(n.children);
+  };
+  recorrer(screen.toJSON());
+  return nodos;
+}
+const hayScrollView = () => nodosRenderizados().some((n) => n.type === 'RCTScrollView');
+const ordenTestIDs = () =>
+  nodosRenderizados()
+    .map((n) => n.props?.testID)
+    .filter((id): id is string => typeof id === 'string');
+
+/** Números de los puntos del hexágono (react-native-svg dibuja el Polygon como un Path «M x,y x,y … Z»). */
+function puntosHexagono() {
+  const marco = screen.getByTestId('escaner-hexagono', oculto).props;
+  const numeros = (String(marco.d ?? marco.points).match(/-?[\d.]+/g) ?? []).map(Number);
+  const xs = numeros.filter((_, i) => i % 2 === 0);
+  const ys = numeros.filter((_, i) => i % 2 === 1);
+  return { numeros, xs, ys };
+}
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -26,23 +66,24 @@ function propsEscaner(cambios: Partial<PropsVistaEscaner> = {}): PropsVistaEscan
     camara: <View testID="camara-falsa" />,
     onPedirPermiso: jest.fn(),
     onAbrirAjustes: jest.fn(),
-    valor: '',
-    onCambiarValor: jest.fn(),
-    onAbrir: jest.fn(),
+    onIngresarCodigo: jest.fn(),
     error: null,
-    ocupado: false,
     ...cambios,
   };
 }
 
-async function medirMarco(lado: number) {
+/** Simula el layout: zona de cámara de `ancho` × `alto` con los avisos empezando en `arribaAvisos`. */
+async function medirZona(ancho: number, alto: number, arribaAvisos: number) {
   await fireEvent(screen.getByTestId('escaner-marco'), 'layout', {
-    nativeEvent: { layout: { x: 0, y: 0, width: lado, height: lado } },
+    nativeEvent: { layout: { x: 0, y: 0, width: ancho, height: alto } },
+  });
+  await fireEvent(screen.getByTestId('escaner-avisos'), 'layout', {
+    nativeEvent: { layout: { x: 0, y: arribaAvisos, width: ancho, height: alto - arribaAvisos } },
   });
 }
 
 describe('VistaEscaner', () => {
-  it('con permiso: título, cámara en el marco, estado con ícono + texto y ayuda', async () => {
+  it('con permiso: título, cámara en la zona, estado con ícono + texto y ayuda', async () => {
     await render(<VistaEscaner {...propsEscaner()} />);
     expect(screen.getByRole('header', { name: 'ESCANEAR' })).toBeTruthy();
     expect(within(screen.getByTestId('escaner-marco')).getByTestId('camara-falsa')).toBeTruthy();
@@ -50,7 +91,7 @@ describe('VistaEscaner', () => {
     expect(chip.props.accessibilityLabel).toBe('Lector: Buscando código…');
     expect(chip.props.accessibilityLiveRegion).toBe('polite');
     expect(within(chip).getByText('Buscando código…')).toBeTruthy();
-    expect(screen.getByText('Apunta al código QR del panel de la estación')).toBeTruthy();
+    expect(screen.getByText('Apunta al código QR del panel')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Permitir cámara' })).toBeNull();
   });
 
@@ -60,6 +101,16 @@ describe('VistaEscaner', () => {
     expect(estilo(screen.getByRole('header', { name: 'ESCANEAR' })).color).toBe(
       colores.primarioTexto,
     );
+  });
+
+  it('diseño fijo: sin ScrollView ni campo de texto, y la zona de cámara toma el alto libre', async () => {
+    await render(<VistaEscaner {...propsEscaner()} />);
+    expect(hayScrollView()).toBe(false);
+    expect(screen.queryByLabelText('Código de la estación')).toBeNull();
+    const zona = estilo(screen.getByTestId('escaner-marco'));
+    expect(zona.flexGrow).toBe(1);
+    expect(zona.height).toBeUndefined();
+    expect(zona.aspectRatio).toBeUndefined();
   });
 
   it.each([
@@ -72,33 +123,43 @@ describe('VistaEscaner', () => {
       await render(<VistaEscaner {...propsEscaner({ estado })} />);
       expect(screen.getByText(texto)).toBeTruthy();
       expect(anunciar).toHaveBeenCalledWith(texto);
-      await medirMarco(300);
+      await medirZona(300, 500, 400);
       const marco = screen.getByTestId('escaner-hexagono', oculto);
       expect(Boolean(marco.props.strokeDasharray)).toBe(punteado);
       expect(marco.props.strokeWidth).toBe(grosorBorde.destacado);
     },
   );
 
-  it('el marco hexagonal queda dentro del visor y fuera hay un velo', async () => {
+  it('ventana hexagonal grande (70 % del ancho), centrada sobre los avisos, con velo alrededor', async () => {
     await render(<VistaEscaner {...propsEscaner()} />);
-    await medirMarco(300);
-    // react-native-svg dibuja el Polygon como un Path «M x,y x,y … Z».
-    const marco = screen.getByTestId('escaner-hexagono', oculto).props;
-    const numeros = (String(marco.d ?? marco.points).match(/-?[\d.]+/g) ?? []).map(Number);
+    await medirZona(300, 500, 400);
+    const { numeros, xs, ys } = puntosHexagono();
     expect(numeros.length).toBeGreaterThanOrEqual(12);
-    for (const n of numeros) {
-      expect(n).toBeGreaterThanOrEqual(0);
-      expect(n).toBeLessThanOrEqual(300);
-    }
+    expect(Math.max(...xs) - Math.min(...xs)).toBeCloseTo(300 * fraccionAnchoMarcoEscaner);
+    expect((Math.max(...xs) + Math.min(...xs)) / 2).toBeCloseTo(150);
+    // No invade los avisos: queda entera sobre ellos.
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(400);
     expect(screen.getByTestId('escaner-velo', oculto).props.fillRule).toBeDefined();
   });
 
-  it('linterna: interruptor ≥ 44 pt con su estado en el texto y en accessibilityState', async () => {
+  it('con poco alto (letra grande) la ventana se achica y sigue dentro de la zona', async () => {
+    await render(<VistaEscaner {...propsEscaner()} />);
+    await medirZona(300, 200, 120);
+    const { xs, ys } = puntosHexagono();
+    expect(Math.max(...xs) - Math.min(...xs)).toBeLessThan(300 * fraccionAnchoMarcoEscaner);
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(200);
+  });
+
+  it('linterna: interruptor ≥ 44 pt superpuesto en la cámara, con su estado en texto y accessibilityState', async () => {
     const alternar = jest.fn();
     const { rerender } = await render(
       <VistaEscaner {...propsEscaner({ linterna: { activa: false, onAlternar: alternar } })} />,
     );
-    const apagada = screen.getByRole('switch', { name: 'Linterna apagada' });
+    const apagada = within(screen.getByTestId('escaner-marco')).getByRole('switch', {
+      name: 'Linterna apagada',
+    });
     expect(apagada.props.accessibilityState).toMatchObject({ checked: false });
     expect(screen.getByText('Linterna apagada')).toBeTruthy();
     expect(estilo(apagada).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
@@ -118,53 +179,169 @@ describe('VistaEscaner', () => {
     expect(screen.queryByTestId('escaner-linterna')).toBeNull();
   });
 
-  it('el visor se acota por la altura de la pantalla (~800 dp → 240 dp) para no desplazar', async () => {
-    const { Dimensions } = jest.requireActual('react-native');
-    const espiar = jest
-      .spyOn(Dimensions, 'get')
-      .mockReturnValue({ width: 400, height: 800, scale: 1, fontScale: 1 });
+  it('el estado va superpuesto en la cámara, en un chip blanco con texto oscuro', async () => {
     await render(<VistaEscaner {...propsEscaner()} />);
-    expect(estilo(screen.getByTestId('escaner-marco')).maxWidth).toBe(240);
-    espiar.mockRestore();
+    const chip = within(screen.getByTestId('escaner-marco')).getByTestId('escaner-estado');
+    expect(estilo(chip).backgroundColor).toBe(colores.fondo);
+    expect(estilo(within(chip).getByText('Buscando código…')).color).toBe(colores.texto);
   });
 
-  it('explicación previa: texto + «Permitir cámara»; sin cámara ni estado; tarjeta manual visible', async () => {
+  it('error: superpuesto en la cámara, rol alert con ícono + texto, anunciado una vez por cambio', async () => {
+    const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    const mensaje = 'Ese código no corresponde a una estación del recorrido';
+    const { rerender } = await render(<VistaEscaner {...propsEscaner({ error: mensaje })} />);
+    const alerta = within(screen.getByTestId('escaner-marco')).getByRole('alert');
+    expect(within(alerta).getByText(mensaje)).toBeTruthy();
+    expect(estilo(alerta).backgroundColor).toBe(colores.fondo);
+    expect(estilo(within(alerta).getByText(mensaje)).color).toBe(colores.error);
+    expect(anunciar.mock.calls.filter(([t]) => t === mensaje)).toHaveLength(1);
+
+    // El mismo mensaje en otro render no se vuelve a anunciar; uno nuevo sí.
+    await rerender(<VistaEscaner {...propsEscaner({ error: mensaje })} />);
+    expect(anunciar.mock.calls.filter(([t]) => t === mensaje)).toHaveLength(1);
+    await rerender(<VistaEscaner {...propsEscaner({ error: 'Otro mensaje' })} />);
+    expect(anunciar).toHaveBeenCalledWith('Otro mensaje');
+  });
+
+  it('sin error no hay alerta', async () => {
+    await render(<VistaEscaner {...propsEscaner()} />);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('«Ingresar código»: botón secundario ≥ 44 pt al pie, con pista, que llama a onIngresarCodigo', async () => {
+    const props = propsEscaner();
+    await render(<VistaEscaner {...props} />);
+    const ingresar = screen.getByRole('button', { name: 'Ingresar código' });
+    expect(ingresar.props.accessibilityHint).toBe(
+      'Abre una pantalla para escribir el código del panel',
+    );
+    expect(estilo(ingresar).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
+    expect(estilo(ingresar).height).toBeUndefined();
+    expect(estilo(ingresar).backgroundColor).toBe(colores.fondo);
+    expect(estilo(ingresar).borderColor).toBe(colores.primario);
+    // Fuera de la zona de cámara, después de ella.
+    expect(within(screen.getByTestId('escaner-marco')).queryByText('Ingresar código')).toBeNull();
+    const orden = ordenTestIDs();
+    expect(orden.indexOf('escaner-ingresar')).toBeGreaterThan(orden.indexOf('escaner-marco'));
+    await fireEvent.press(ingresar);
+    expect(props.onIngresarCodigo).toHaveBeenCalledTimes(1);
+  });
+
+  it('con permiso y linterna, el único botón es «Ingresar código» (es una pestaña, sin cerrar)', async () => {
+    await render(
+      <VistaEscaner {...propsEscaner({ linterna: { activa: false, onAlternar: jest.fn() } })} />,
+    );
+    const nombres = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
+    expect(nombres).toEqual(['Ingresar código']);
+  });
+
+  it('explicación previa: «Ingresar código» principal y «Permitir cámara» secundario; sin cámara ni estado', async () => {
     const props = propsEscaner({ permiso: 'explicacion' });
     await render(<VistaEscaner {...props} />);
     expect(screen.getByText('Usa la cámara para leer el código')).toBeTruthy();
     expect(screen.queryByTestId('camara-falsa')).toBeNull();
     expect(screen.queryByTestId('escaner-estado')).toBeNull();
+    expect(hayScrollView()).toBe(false);
+
+    const nombres = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
+    expect(nombres).toEqual(['Ingresar código', 'Permitir cámara']);
+
+    const ingresar = screen.getByRole('button', { name: 'Ingresar código' });
+    expect(estilo(ingresar).backgroundColor).toBe(colores.acento);
+    expect(estilo(screen.getByText('Ingresar código')).color).toBe(colores.texto);
+    await fireEvent.press(ingresar);
+    expect(props.onIngresarCodigo).toHaveBeenCalledTimes(1);
+
     const permitir = screen.getByRole('button', { name: 'Permitir cámara' });
+    expect(estilo(permitir).backgroundColor).toBe(colores.fondo);
     expect(estilo(permitir).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
     await fireEvent.press(permitir);
     expect(props.onPedirPermiso).toHaveBeenCalled();
-    expect(screen.getByTestId('escaner-manual')).toBeTruthy();
   });
 
-  it('permiso denegado (CP-04): explica el ingreso manual y ofrece «Abrir ajustes»', async () => {
+  it('permiso denegado (CP-04): explica el ingreso manual; «Ingresar código» principal y «Abrir ajustes» secundario', async () => {
     const props = propsEscaner({ permiso: 'denegado' });
     await render(<VistaEscaner {...props} />);
     expect(screen.getByText('La cámara no tiene permiso')).toBeTruthy();
-    expect(screen.getByText(/Puedes ingresar el código del panel aquí abajo/)).toBeTruthy();
+    expect(screen.getByText(/Puedes escribir el código del panel/)).toBeTruthy();
     expect(screen.queryByTestId('camara-falsa')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir ajustes' }));
+    expect(screen.queryByLabelText('Código de la estación')).toBeNull();
+
+    const nombres = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
+    expect(nombres).toEqual(['Ingresar código', 'Abrir ajustes']);
+    expect(estilo(screen.getByRole('button', { name: 'Ingresar código' })).backgroundColor).toBe(
+      colores.acento,
+    );
+    const ajustes = screen.getByRole('button', { name: 'Abrir ajustes' });
+    expect(estilo(ajustes).backgroundColor).toBe(colores.fondo);
+    await fireEvent.press(ajustes);
     expect(props.onAbrirAjustes).toHaveBeenCalled();
-    expect(screen.getByLabelText('Código de la estación')).toBeTruthy();
   });
 
-  it('ingreso manual: etiqueta, ejemplo EST-04 o 4, escribir y abrir (botón y teclado)', async () => {
-    const props = propsEscaner({ valor: 'EST-04' });
-    await render(<VistaEscaner {...props} />);
-    expect(screen.getByText('¿No funciona la cámara? Ingresa el código')).toBeTruthy();
+  it('sin permiso, lo único que cede con poco alto es el hexágono decorativo', async () => {
+    await render(<VistaEscaner {...propsEscaner({ permiso: 'explicacion' })} />);
+    const zona = screen.getByTestId('escaner-hexagono-decorativo', oculto);
+    expect(zona.props.importantForAccessibility).toBe('no-hide-descendants');
+
+    await fireEvent(zona, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 400 } },
+    });
+    expect(screen.getByTestId('escaner-hexagono-icono', oculto)).toBeTruthy();
+
+    await fireEvent(zona, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 40 } },
+    });
+    expect(screen.queryByTestId('escaner-hexagono-icono', oculto)).toBeNull();
+    // Los textos y las dos acciones siguen ahí.
+    expect(screen.getByText('Usa la cámara para leer el código')).toBeTruthy();
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------
+// VistaIngresarCodigo
+// ---------------------------------------------------------------------------------------------------
+
+function propsIngresar(cambios: Partial<PropsVistaIngresarCodigo> = {}): PropsVistaIngresarCodigo {
+  return {
+    valor: '',
+    onCambiarValor: jest.fn(),
+    onAbrir: jest.fn(),
+    error: null,
+    ocupado: false,
+    onAtras: jest.fn(),
+    ...cambios,
+  };
+}
+
+describe('VistaIngresarCodigo', () => {
+  it('fondo claro, título Oswald y explicación con el ejemplo EST-04 o 4', async () => {
+    await render(<VistaIngresarCodigo {...propsIngresar({ testID: 'v' })} />);
+    expect(estilo(screen.getByTestId('v')).backgroundColor).toBe(colores.fondo);
+    expect(screen.getByRole('header', { name: 'INGRESAR CÓDIGO' })).toBeTruthy();
+    expect(screen.getByText('Escribe el código del panel, por ejemplo EST-04 o 4')).toBeTruthy();
+  });
+
+  it('campo con etiqueta, foco automático, mayúsculas sin autocorrección y tecla «Ir»', async () => {
+    await render(<VistaIngresarCodigo {...propsIngresar({ valor: 'EST-04' })} />);
     const campo = screen.getByLabelText('Código de la estación');
+    expect(campo.props.autoFocus).toBe(true);
     expect(campo.props.placeholder).toBe('EST-04 o 4');
     expect(campo.props.value).toBe('EST-04');
+    expect(campo.props.autoCapitalize).toBe('characters');
+    expect(campo.props.autoCorrect).toBe(false);
+    expect(campo.props.returnKeyType).toBe('go');
     expect(campo.props.allowFontScaling).not.toBe(false);
     expect(estilo(campo).height).toBeUndefined();
     expect(estilo(campo).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
+  });
 
-    await fireEvent.changeText(campo, '4');
-    expect(props.onCambiarValor).toHaveBeenCalledWith('4');
+  it('escribir y abrir con el botón o con la tecla del teclado', async () => {
+    const props = propsIngresar({ valor: '4' });
+    await render(<VistaIngresarCodigo {...props} />);
+    const campo = screen.getByLabelText('Código de la estación');
+    await fireEvent.changeText(campo, 'EST-04');
+    expect(props.onCambiarValor).toHaveBeenCalledWith('EST-04');
     await fireEvent(campo, 'submitEditing');
     expect(props.onAbrir).toHaveBeenCalledTimes(1);
 
@@ -175,47 +352,61 @@ describe('VistaEscaner', () => {
   });
 
   it('«Abrir» es naranja con texto oscuro (nunca blanco sobre naranja)', async () => {
-    await render(<VistaEscaner {...propsEscaner()} />);
+    await render(<VistaIngresarCodigo {...propsIngresar()} />);
     expect(estilo(screen.getByRole('button', { name: 'Abrir' })).backgroundColor).toBe(
       colores.acento,
     );
     expect(estilo(screen.getByText('Abrir')).color).toBe(colores.texto);
   });
 
-  it('ocupado: «Abrir» deshabilitado y el teclado no abre', async () => {
-    const props = propsEscaner({ ocupado: true });
-    await render(<VistaEscaner {...props} />);
-    const abrir = screen.getByTestId('escaner-abrir');
+  it('ocupado: «Abrir» deshabilitado y cargando; ni el botón ni el teclado disparan', async () => {
+    const props = propsIngresar({ ocupado: true });
+    await render(<VistaIngresarCodigo {...props} />);
+    const abrir = screen.getByTestId('ingresar-abrir');
     expect(abrir.props.accessibilityState).toMatchObject({ disabled: true, busy: true });
     await fireEvent(screen.getByLabelText('Código de la estación'), 'submitEditing');
     await fireEvent.press(abrir);
     expect(props.onAbrir).not.toHaveBeenCalled();
   });
 
-  it('error: rol alert con ícono + texto, se anuncia y el campo se marca', async () => {
+  it('error bajo el campo: rol alert con ícono + texto, se anuncia y el borde del campo se marca', async () => {
     const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     const mensaje = 'Ese código no corresponde a una estación del recorrido';
-    await render(<VistaEscaner {...propsEscaner({ error: mensaje })} />);
+    await render(<VistaIngresarCodigo {...propsIngresar({ error: mensaje })} />);
     const alerta = screen.getByRole('alert');
     expect(within(alerta).getByText(mensaje)).toBeTruthy();
+    expect(estilo(within(alerta).getByText(mensaje)).color).toBe(colores.error);
     expect(anunciar).toHaveBeenCalledWith(mensaje);
     expect(estilo(screen.getByLabelText('Código de la estación')).borderColor).toBe(colores.error);
+    const orden = ordenTestIDs();
+    expect(orden.indexOf('ingresar-error')).toBeGreaterThan(orden.indexOf('ingresar-campo'));
+    expect(orden.indexOf('ingresar-error')).toBeLessThan(orden.indexOf('ingresar-abrir'));
   });
 
-  it('sin error no hay alerta; el contenido se desplaza y los toques llegan con el teclado abierto', async () => {
-    await render(<VistaEscaner {...propsEscaner()} />);
+  it('sin error no hay alerta; el formulario se desplaza y los toques llegan con el teclado abierto', async () => {
+    await render(<VistaIngresarCodigo {...propsIngresar()} />);
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(screen.getByTestId('escaner-desplazable').props.keyboardShouldPersistTaps).toBe(
+    expect(hayScrollView()).toBe(true);
+    expect(screen.getByTestId('ingresar-desplazable').props.keyboardShouldPersistTaps).toBe(
       'handled',
     );
   });
 
-  it('sin botón de cerrar (es una pestaña)', async () => {
-    await render(
-      <VistaEscaner {...propsEscaner({ linterna: { activa: false, onAlternar: jest.fn() } })} />,
-    );
-    const nombres = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
-    expect(nombres).toEqual(['Abrir']);
+  it('«Volver» es un botón ≥ 44 × 44 que llama a onAtras', async () => {
+    const props = propsIngresar();
+    await render(<VistaIngresarCodigo {...props} />);
+    const volver = screen.getByRole('button', { name: 'Volver' });
+    expect(estilo(volver).width as number).toBeGreaterThanOrEqual(tactilMinimo);
+    expect(estilo(volver).height as number).toBeGreaterThanOrEqual(tactilMinimo);
+    await fireEvent.press(volver);
+    expect(props.onAtras).toHaveBeenCalledTimes(1);
+  });
+
+  it('textos sin alto fijo (crecen al 200 %)', async () => {
+    await render(<VistaIngresarCodigo {...propsIngresar({ error: '[PRUEBA] Error' })} />);
+    for (const t of screen.getAllByText(/.+/, oculto)) {
+      expect(estilo(t).height).toBeUndefined();
+    }
   });
 });
 

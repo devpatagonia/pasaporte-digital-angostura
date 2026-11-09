@@ -1,17 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
-  Keyboard,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
-  TextInput,
-  useWindowDimensions,
   View,
   type LayoutChangeEvent,
-  type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,21 +12,18 @@ import Svg, { Path, Polygon } from 'react-native-svg';
 import {
   altoBoton,
   anchoMaximoContenido,
-  anchoMaximoMarcoEscaner,
-  anchoMinimoMarcoEscaner,
-  fraccionAltoMarcoEscaner,
   colores,
   espaciado,
+  fraccionAnchoMarcoEscaner,
   grosorBorde,
+  hexagono,
   opacidad,
   proporcionHexagono,
   radio,
   tamanoIcono,
-  tipografia,
 } from '@/tema';
 import { Boton } from './Boton';
 import { Hexagono } from './Hexagono';
-import { Tarjeta } from './Tarjeta';
 import { Texto } from './Texto';
 import { Titulo } from './Titulo';
 
@@ -41,23 +31,24 @@ export type EstadoEscaner = 'buscando' | 'reconocido' | 'no_reconocido';
 export type PermisoEscaner = 'explicacion' | 'concedido' | 'denegado';
 
 export type PropsVistaEscaner = {
-  /** Estado del lector, siempre con punto/ícono Y texto: «Buscando código…», «Código reconocido», «Código no reconocido». */
+  /** Estado del lector, siempre con ícono Y texto: «Buscando código…», «Código reconocido», «Código no reconocido». */
   estado: EstadoEscaner;
-  /** 'explicacion': breve texto previo al permiso del sistema + botón «Permitir cámara» (onPedirPermiso). 'concedido': muestra `camara` dentro del marco hexagonal. 'denegado': sin cámara, texto que explica que solo se puede ingresar el código a mano + botón «Abrir ajustes» (onAbrirAjustes). */
+  /**
+   * 'concedido': la cámara ocupa todo el alto libre, con la ventana hexagonal y los avisos superpuestos.
+   * 'explicacion' / 'denegado': sin cámara; explicación, «Ingresar código» como acción principal y
+   * «Permitir cámara» (onPedirPermiso) o «Abrir ajustes» (onAbrirAjustes) como secundaria.
+   */
   permiso: PermisoEscaner;
-  /** Slot donde la pantalla monta CameraView (o null). El marco hexagonal y el indicador se dibujan encima/alrededor. */
+  /** Slot donde la pantalla monta CameraView (o null). Llena la zona de cámara; el velo y el marco van encima. */
   camara: ReactNode;
   onPedirPermiso: () => void;
   onAbrirAjustes: () => void;
-  /** Si se entrega, muestra el botón de linterna (ícono + etiqueta accesible, estado activa/apagada en el accessibilityState y en el texto de la etiqueta). */
+  /** Si se entrega, muestra el interruptor de la linterna (ícono + texto del estado). */
   linterna?: { activa: boolean; onAlternar: () => void };
-  valor: string;
-  onCambiarValor: (texto: string) => void;
-  onAbrir: () => void;
-  /** Mensaje de error bajo el campo (rol alert), p. ej. «Ese código no corresponde a una estación del recorrido». null = sin error. */
+  /** Abre la pantalla para escribir el código del panel (el ingreso manual ya no vive en esta vista). */
+  onIngresarCodigo: () => void;
+  /** Mensaje del último QR no reconocido (superpuesto en el visor) o null. */
   error: string | null;
-  /** Deshabilita «Abrir» mientras se registra. */
-  ocupado: boolean;
   testID?: string;
 };
 
@@ -96,73 +87,84 @@ export const ESTADO_ESCANER = {
   },
 } as const satisfies Record<EstadoEscaner, DefinicionEstado>;
 
-/** Puntos de un hexágono de punta arriba centrado en un cuadrado de lado `lado`, con margen `margen`. */
-function puntosMarco(lado: number, margen: number) {
-  const alto = lado - margen * 2;
-  const ancho = alto / proporcionHexagono;
-  const cx = lado / 2;
-  const arriba = margen;
+const TEXTO_INGRESAR = 'Ingresar código';
+const PISTA_INGRESAR = 'Abre una pantalla para escribir el código del panel';
+
+/**
+ * Puntos de la ventana hexagonal (punta arriba) dentro de la zona de cámara de `ancho` × `alto`.
+ * La ventana se centra en el alto libre sobre los avisos superpuestos (`altoLibre`) y mide
+ * `fraccionAnchoMarcoEscaner` del ancho, salvo que el alto no alcance: entonces se achica. Si ni así cabe
+ * una ventana razonable (letra muy grande), se centra en toda la zona, por detrás de los avisos.
+ */
+function puntosVentanaEscaner(ancho: number, alto: number, altoLibre: number) {
+  const margen = espaciado.md;
+  const anchoPara = (altoUtil: number) =>
+    Math.min(ancho * fraccionAnchoMarcoEscaner, (altoUtil - margen * 2) / proporcionHexagono);
+  let anchoHex = anchoPara(altoLibre);
+  let centroY = altoLibre / 2;
+  if (anchoHex < hexagono.mediano) {
+    anchoHex = anchoPara(alto);
+    centroY = alto / 2;
+  }
+  if (anchoHex <= 0) return [];
+  const altoHex = anchoHex * proporcionHexagono;
+  const cx = ancho / 2;
+  const arriba = centroY - altoHex / 2;
   return [
     [cx, arriba],
-    [cx + ancho / 2, arriba + alto / 4],
-    [cx + ancho / 2, arriba + (alto * 3) / 4],
-    [cx, arriba + alto],
-    [cx - ancho / 2, arriba + (alto * 3) / 4],
-    [cx - ancho / 2, arriba + alto / 4],
+    [cx + anchoHex / 2, arriba + altoHex / 4],
+    [cx + anchoHex / 2, arriba + (altoHex * 3) / 4],
+    [cx, arriba + altoHex],
+    [cx - anchoHex / 2, arriba + (altoHex * 3) / 4],
+    [cx - anchoHex / 2, arriba + altoHex / 4],
   ];
 }
 
-/** Visor cuadrado: la cámara llena el cuadro; encima, un velo oscuro con una ventana hexagonal y su borde. */
-function MarcoEscaner({ estado, camara }: { estado: EstadoEscaner; camara: ReactNode }) {
-  const [lado, setLado] = useState(0);
-  const { height: altoPantalla } = useWindowDimensions();
-  const ladoMaximo = Math.min(
-    anchoMaximoMarcoEscaner,
-    Math.max(anchoMinimoMarcoEscaner, altoPantalla * fraccionAltoMarcoEscaner),
-  );
-  const alMedir = (e: LayoutChangeEvent) => setLado(e.nativeEvent.layout.width);
+/** Velo oscuro sobre toda la cámara con una ventana hexagonal, y el borde de la ventana según el estado. */
+function MarcoEscaner({
+  estado,
+  ancho,
+  alto,
+  altoLibre,
+}: {
+  estado: EstadoEscaner;
+  ancho: number;
+  alto: number;
+  altoLibre: number;
+}) {
   const definicion: DefinicionEstado = ESTADO_ESCANER[estado];
   const trazo = grosorBorde.destacado;
-  const puntos = lado > 0 ? puntosMarco(lado, espaciado.md) : [];
+  const puntos = puntosVentanaEscaner(ancho, alto, altoLibre);
+  if (puntos.length === 0) return null;
   const poligono = puntos.map(([x, y]) => `${x},${y}`).join(' ');
   const ventana = puntos.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
-
   return (
-    <View
-      testID="escaner-marco"
-      onLayout={alMedir}
-      style={[estilos.marco, { maxWidth: ladoMaximo }]}
+    <Svg
+      width={ancho}
+      height={alto}
+      style={StyleSheet.absoluteFill}
+      pointerEvents="none"
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
     >
-      <View style={StyleSheet.absoluteFill}>{camara}</View>
-      {lado > 0 ? (
-        <Svg
-          width={lado}
-          height={lado}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-          accessible={false}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          <Path
-            testID="escaner-velo"
-            d={`M0 0 H${lado} V${lado} H0 Z ${ventana} Z`}
-            fillRule="evenodd"
-            fill={colores.oscuroEscaner}
-            fillOpacity={opacidad.velo}
-          />
-          <Polygon
-            testID="escaner-hexagono"
-            points={poligono}
-            fill="none"
-            stroke={definicion.colorMarco}
-            strokeWidth={trazo}
-            strokeLinejoin="round"
-            strokeDasharray={definicion.punteado ? [trazo * 4, trazo * 3] : undefined}
-          />
-        </Svg>
-      ) : null}
-    </View>
+      <Path
+        testID="escaner-velo"
+        d={`M0 0 H${ancho} V${alto} H0 Z ${ventana} Z`}
+        fillRule="evenodd"
+        fill={colores.oscuroEscaner}
+        fillOpacity={opacidad.velo}
+      />
+      <Polygon
+        testID="escaner-hexagono"
+        points={poligono}
+        fill="none"
+        stroke={definicion.colorMarco}
+        strokeWidth={trazo}
+        strokeLinejoin="round"
+        strokeDasharray={definicion.punteado ? [trazo * 4, trazo * 3] : undefined}
+      />
+    </Svg>
   );
 }
 
@@ -221,27 +223,126 @@ function BotonLinterna({ activa, onAlternar }: { activa: boolean; onAlternar: ()
   );
 }
 
-/** Sin cámara: explicación previa al permiso del sistema, o aviso de que solo queda el ingreso manual. */
+/** Aviso de QR no reconocido sobre la cámara: rol alert, ícono + texto, anunciado una vez por mensaje. */
+function ErrorSuperpuesto({ mensaje }: { mensaje: string }) {
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility(mensaje);
+  }, [mensaje]);
+
+  return (
+    <View
+      testID="escaner-error"
+      accessible
+      accessibilityRole="alert"
+      style={[estilos.chip, estilos.chipError]}
+    >
+      <Ionicons
+        name="alert-circle"
+        size={tamanoIcono.normal}
+        color={colores.error}
+        accessible={false}
+      />
+      <Texto tono="error" style={estilos.textoFlexible}>
+        {mensaje}
+      </Texto>
+    </View>
+  );
+}
+
+/**
+ * Zona de cámara: ocupa todo el alto libre de la pantalla. Encima, el velo con la ventana hexagonal y, abajo,
+ * los avisos (estado, linterna, error). Con letra grande la zona cede alto y la ventana se achica; nunca hay
+ * desplazamiento.
+ */
+function VisorCamara({
+  estado,
+  camara,
+  linterna,
+  error,
+}: Pick<PropsVistaEscaner, 'estado' | 'camara' | 'linterna' | 'error'>) {
+  const [zona, setZona] = useState({ ancho: 0, alto: 0 });
+  const [arribaAvisos, setArribaAvisos] = useState<number | null>(null);
+  const alMedirZona = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setZona({ ancho: width, alto: height });
+  };
+  const alMedirAvisos = (e: LayoutChangeEvent) => setArribaAvisos(e.nativeEvent.layout.y);
+
+  return (
+    <View testID="escaner-marco" onLayout={alMedirZona} style={estilos.zonaCamara}>
+      <View style={StyleSheet.absoluteFill}>{camara}</View>
+      {zona.ancho > 0 && zona.alto > 0 ? (
+        <MarcoEscaner
+          estado={estado}
+          ancho={zona.ancho}
+          alto={zona.alto}
+          altoLibre={arribaAvisos ?? zona.alto}
+        />
+      ) : null}
+      <View
+        testID="escaner-avisos"
+        onLayout={alMedirAvisos}
+        pointerEvents="box-none"
+        style={estilos.avisos}
+      >
+        <View style={estilos.filaAvisos}>
+          <IndicadorEstado estado={estado} />
+          {linterna ? <BotonLinterna {...linterna} /> : null}
+        </View>
+        {error !== null ? <ErrorSuperpuesto mensaje={error} /> : null}
+      </View>
+    </View>
+  );
+}
+
+/** Hexágono decorativo que se achica u oculta según el alto libre: es lo único que cede sin permiso de cámara. */
+function HexagonoElastico({ icono }: { icono: keyof typeof Ionicons.glyphMap }) {
+  const [alto, setAlto] = useState(0);
+  const tamano =
+    alto >= hexagono.grande * proporcionHexagono
+      ? 'grande'
+      : alto >= hexagono.mediano * proporcionHexagono
+        ? 'mediano'
+        : null;
+  return (
+    <View
+      testID="escaner-hexagono-decorativo"
+      accessible={false}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      onLayout={(e: LayoutChangeEvent) => setAlto(e.nativeEvent.layout.height)}
+      style={estilos.hexagonoElastico}
+    >
+      {tamano !== null ? (
+        <Hexagono tamano={tamano} relleno="gris" testID="escaner-hexagono-icono">
+          <Ionicons
+            name={icono}
+            size={tamano === 'grande' ? tamanoIcono.grande : tamanoIcono.normal}
+            color={colores.primarioTexto}
+            accessible={false}
+          />
+        </Hexagono>
+      ) : null}
+    </View>
+  );
+}
+
+/** Sin cámara: explicación previa al permiso del sistema, o aviso de que se puede escribir el código. */
 function SinCamara({
   permiso,
   onPedirPermiso,
   onAbrirAjustes,
+  onIngresarCodigo,
 }: {
   permiso: 'explicacion' | 'denegado';
   onPedirPermiso: () => void;
   onAbrirAjustes: () => void;
+  onIngresarCodigo: () => void;
 }) {
   const explicacion = permiso === 'explicacion';
   return (
     <View testID={`escaner-${permiso}`} style={estilos.sinCamara}>
-      <Hexagono tamano="grande" relleno="gris">
-        <Ionicons
-          name={explicacion ? 'camera-outline' : 'keypad-outline'}
-          size={tamanoIcono.grande}
-          color={colores.primarioTexto}
-          accessible={false}
-        />
-      </Hexagono>
+      <HexagonoElastico icono={explicacion ? 'camera-outline' : 'keypad-outline'} />
       <View accessible style={estilos.textosSinCamara}>
         <Texto variante="subtitulo" tono="sobreOscuro" centrado>
           {explicacion ? 'Usa la cámara para leer el código' : 'La cámara no tiene permiso'}
@@ -249,14 +350,23 @@ function SinCamara({
         <Texto tono="sobreOscuro" centrado>
           {explicacion
             ? 'La app usa la cámara solo para leer el código QR del panel. No toma ni guarda fotos.'
-            : 'Puedes ingresar el código del panel aquí abajo. Para escanear, activa la cámara en los ajustes del teléfono.'}
+            : 'Puedes escribir el código del panel con «Ingresar código». Para escanear, activa la cámara en los ajustes del teléfono.'}
         </Texto>
       </View>
-      <View style={estilos.botonAncho}>
+      <View style={estilos.acciones}>
+        <Boton
+          testID="escaner-ingresar"
+          titulo={TEXTO_INGRESAR}
+          variante="acento"
+          icono="keypad-outline"
+          accessibilityHint={PISTA_INGRESAR}
+          onPress={onIngresarCodigo}
+        />
         {explicacion ? (
           <Boton
             titulo="Permitir cámara"
-            icono="camera"
+            variante="secundario"
+            icono="camera-outline"
             accessibilityHint="Abre la pregunta del sistema para usar la cámara"
             onPress={onPedirPermiso}
           />
@@ -275,9 +385,10 @@ function SinCamara({
 }
 
 /**
- * Escanear (04): fondo oscuro, visor con marco hexagonal y estado en texto, linterna opcional y, siempre
- * visible, la tarjeta para ingresar el código a mano (CP-04). Presentacional: la pantalla entrega la
- * cámara, el permiso y las acciones.
+ * Escanear (04): fondo oscuro y diseño FIJO, sin desplazamiento (en Android la vista de cámara se corta al
+ * desplazar). Con permiso, la cámara llena el alto libre con la ventana hexagonal y los avisos superpuestos;
+ * al pie, «Ingresar código» abre la pantalla de ingreso manual (CP-04). Presentacional: la pantalla entrega
+ * la cámara, el permiso y las acciones.
  */
 export function VistaEscaner({
   estado,
@@ -286,170 +397,69 @@ export function VistaEscaner({
   onPedirPermiso,
   onAbrirAjustes,
   linterna,
-  valor,
-  onCambiarValor,
-  onAbrir,
+  onIngresarCodigo,
   error,
-  ocupado,
   testID,
 }: PropsVistaEscaner) {
-  const desplazador = useRef<ScrollViewInstance>(null);
-  const campoEnfocado = useRef(false);
-  const [enfocado, setEnfocado] = useState(false);
-
-  // Con el campo enfocado, al abrirse el teclado (o al aparecer un error) se lleva la tarjeta a la vista.
-  // Salto directo, sin desplazamiento animado (respeta «reducir movimiento» sin depender de Reanimated).
-  useEffect(() => {
-    const suscripcion = Keyboard.addListener('keyboardDidShow', () => {
-      if (campoEnfocado.current) desplazador.current?.scrollToEnd({ animated: false });
-    });
-    return () => suscripcion.remove();
-  }, []);
-
-  useEffect(() => {
-    if (error !== null) {
-      desplazador.current?.scrollToEnd({ animated: false });
-      AccessibilityInfo.announceForAccessibility(error);
-    }
-  }, [error]);
-
-  const abrir = () => {
-    if (!ocupado) onAbrir();
-  };
-
   return (
     <SafeAreaView testID={testID} edges={['top', 'left', 'right']} style={estilos.raiz}>
-      <KeyboardAvoidingView
-        style={estilos.raiz}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        <ScrollView
-          ref={desplazador}
-          testID="escaner-desplazable"
-          contentContainerStyle={estilos.scroll}
-          keyboardShouldPersistTaps="handled"
-        >
-          <View style={estilos.columna}>
-            <Titulo display="mediano" centrado style={estilos.titulo}>
-              ESCANEAR
-            </Titulo>
+      <View style={estilos.columna}>
+        <Titulo display="mediano" centrado style={estilos.titulo}>
+          ESCANEAR
+        </Titulo>
 
-            {permiso === 'concedido' ? (
-              <View style={estilos.zonaCamara}>
-                <MarcoEscaner estado={estado} camara={camara} />
-                <View style={estilos.filaEstado}>
-                  <IndicadorEstado estado={estado} />
-                  {linterna ? <BotonLinterna {...linterna} /> : null}
-                </View>
-                <Texto tono="sobreOscuro" centrado>
-                  Apunta al código QR del panel de la estación
-                </Texto>
-              </View>
-            ) : (
-              <SinCamara
-                permiso={permiso}
-                onPedirPermiso={onPedirPermiso}
-                onAbrirAjustes={onAbrirAjustes}
-              />
-            )}
-
-            <Tarjeta testID="escaner-manual" style={estilos.tarjeta}>
-              <Titulo style={tipografia.subtitulo}>
-                ¿No funciona la cámara? Ingresa el código
-              </Titulo>
-              <Texto tono="suave">Escribe el código del panel, por ejemplo EST-04 o 4.</Texto>
-              <View style={estilos.filaCampo}>
-                <TextInput
-                  testID="escaner-campo"
-                  value={valor}
-                  onChangeText={onCambiarValor}
-                  onSubmitEditing={abrir}
-                  onFocus={() => {
-                    campoEnfocado.current = true;
-                    setEnfocado(true);
-                  }}
-                  onBlur={() => {
-                    campoEnfocado.current = false;
-                    setEnfocado(false);
-                  }}
-                  placeholder="EST-04 o 4"
-                  placeholderTextColor={colores.textoSuave}
-                  accessibilityLabel="Código de la estación"
-                  accessibilityHint="Escribe, por ejemplo, EST-04 o 4"
-                  autoCapitalize="characters"
-                  autoCorrect={false}
-                  autoComplete="off"
-                  spellCheck={false}
-                  importantForAutofill="no"
-                  returnKeyType="go"
-                  style={[
-                    estilos.campo,
-                    {
-                      borderColor:
-                        error !== null
-                          ? colores.error
-                          : enfocado
-                            ? colores.primario
-                            : colores.textoSuave,
-                    },
-                  ]}
-                />
-                <Boton
-                  testID="escaner-abrir"
-                  titulo="Abrir"
-                  variante="acento"
-                  cargando={ocupado}
-                  accessibilityHint="Abre la estación del código ingresado"
-                  onPress={abrir}
-                />
-              </View>
-              {error !== null ? (
-                <View
-                  testID="escaner-error"
-                  accessible
-                  accessibilityRole="alert"
-                  accessibilityLiveRegion="assertive"
-                  style={estilos.filaError}
-                >
-                  <Ionicons
-                    name="alert-circle"
-                    size={tamanoIcono.normal}
-                    color={colores.error}
-                    accessible={false}
-                  />
-                  <Texto tono="error" style={estilos.textoFlexible}>
-                    {error}
-                  </Texto>
-                </View>
-              ) : null}
-            </Tarjeta>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        {permiso === 'concedido' ? (
+          <>
+            <Texto tono="sobreOscuro" centrado>
+              Apunta al código QR del panel
+            </Texto>
+            <VisorCamara estado={estado} camara={camara} linterna={linterna} error={error} />
+            <Boton
+              testID="escaner-ingresar"
+              titulo={TEXTO_INGRESAR}
+              variante="secundario"
+              icono="keypad-outline"
+              accessibilityHint={PISTA_INGRESAR}
+              onPress={onIngresarCodigo}
+            />
+          </>
+        ) : (
+          <SinCamara
+            permiso={permiso}
+            onPedirPermiso={onPedirPermiso}
+            onAbrirAjustes={onAbrirAjustes}
+            onIngresarCodigo={onIngresarCodigo}
+          />
+        )}
+      </View>
     </SafeAreaView>
   );
 }
 
 const estilos = StyleSheet.create({
   raiz: { flex: 1, backgroundColor: colores.oscuroEscaner },
-  scroll: { flexGrow: 1, alignItems: 'center' },
   columna: {
+    flex: 1,
     width: '100%',
     maxWidth: anchoMaximoContenido,
+    alignSelf: 'center',
     padding: espaciado.md,
-    gap: espaciado.lg,
+    gap: espaciado.md,
   },
   titulo: { color: colores.primarioTexto },
-  zonaCamara: { alignItems: 'center', gap: espaciado.md },
-  // Cuadrado: el alto sale del ancho (acotado por la altura de la pantalla), no del texto.
-  marco: {
-    width: '100%',
-    aspectRatio: 1,
+  // Toma todo el alto que dejan título, ayuda y botón; su alto base es el de los avisos (en el flujo, abajo).
+  // Si falta espacio cede alto (los avisos se recortan por arriba, el pie nunca).
+  zonaCamara: {
+    flexGrow: 1,
+    flexShrink: 1,
+    minHeight: 0,
+    justifyContent: 'flex-end',
     borderRadius: radio.lg,
     overflow: 'hidden',
     backgroundColor: colores.oscuroEscaner,
   },
-  filaEstado: {
+  avisos: { padding: espaciado.sm, gap: espaciado.sm, alignItems: 'center' },
+  filaAvisos: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
@@ -459,29 +469,28 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: espaciado.sm,
+    maxWidth: '100%',
     minHeight: altoBoton,
     paddingVertical: espaciado.xs,
     paddingHorizontal: espaciado.md,
     borderRadius: radio.completo,
     backgroundColor: colores.fondo,
   },
+  // El mensaje puede ocupar varias líneas: esquinas de tarjeta en vez de píldora.
+  chipError: { borderRadius: radio.md, paddingVertical: espaciado.sm },
   linternaActiva: { backgroundColor: colores.acento },
   textoFlexible: { flexShrink: 1 },
-  sinCamara: { alignItems: 'center', gap: espaciado.md },
-  textosSinCamara: { gap: espaciado.sm },
-  botonAncho: { alignSelf: 'stretch' },
-  tarjeta: { gap: espaciado.md },
-  filaCampo: { flexDirection: 'row', alignItems: 'stretch', gap: espaciado.sm },
-  campo: {
-    flex: 1,
-    ...tipografia.subtitulo,
-    color: colores.texto,
-    minHeight: altoBoton,
-    paddingHorizontal: espaciado.md,
-    paddingVertical: espaciado.sm,
-    borderWidth: grosorBorde.grueso,
-    borderRadius: radio.md,
-    backgroundColor: colores.fondo,
+  sinCamara: { flex: 1, gap: espaciado.md },
+  // Base 0: solo toma el alto que sobra; con letra grande queda en 0 y el hexágono desaparece.
+  hexagonoElastico: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    minHeight: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
-  filaError: { flexDirection: 'row', alignItems: 'flex-start', gap: espaciado.sm },
+  textosSinCamara: { gap: espaciado.sm },
+  acciones: { gap: espaciado.sm },
 });
