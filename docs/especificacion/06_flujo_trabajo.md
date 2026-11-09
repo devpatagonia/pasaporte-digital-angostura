@@ -56,6 +56,11 @@ React ni de SQLite.
 - Al final de cada una: «Usa el revisor para revisar la etapa N.»
 
 ## Pendientes registrados
+- **Auditoría final (antes de la versión candidata):** (a) en Ingresar código, con el teclado abierto el botón atrás
+  queda cortado arriba; revisar en Android y iPad; (b) capturas en **iPad** (no hay ninguna de la etapa 2; verifica
+  `anchoMaximoContenido` y el plano); (c) estados sin captura de la versión actual: «Código reconocido», «Código no
+  reconocido» sobre la cámara, permiso denegado con «Abrir ajustes», Estación ya visitada, Estación con especies
+  desplazada hasta el final, mapa con sellos en letra normal, y Aviso, Estación y panel pendiente con letra máxima.
 - **Antes de cargar el contenido real:** la pantalla Estación (`VistaEstacion`) no muestra la **imagen** de la estación ni su
   **licencia** (`imagen`, `licencia_imagen`), que 01_pantallas.md pide «si hay». Hoy todas son `null`; hay que dibujarlas
   (con la licencia visible y texto alternativo) antes de publicar contenido con imágenes.
