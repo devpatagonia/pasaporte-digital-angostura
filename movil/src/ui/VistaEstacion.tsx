@@ -174,7 +174,7 @@ export function VistaEstacion({
             {etiquetaNumeroEstacion(numero)}
           </Texto>
           <Titulo display="mediano">{nombre}</Titulo>
-          <Texto variante="subtitulo">{tema}</Texto>
+          <Texto tono="suave">{tema}</Texto>
           <ChipEstado testID="estacion-estado" estado={estado} />
         </View>
       </EncabezadoIlustrado>
