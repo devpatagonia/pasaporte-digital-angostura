@@ -118,6 +118,16 @@ describe('VistaEscaner', () => {
     expect(screen.queryByTestId('escaner-linterna')).toBeNull();
   });
 
+  it('el visor se acota por la altura de la pantalla (~800 dp → 240 dp) para no desplazar', async () => {
+    const { Dimensions } = jest.requireActual('react-native');
+    const espiar = jest
+      .spyOn(Dimensions, 'get')
+      .mockReturnValue({ width: 400, height: 800, scale: 1, fontScale: 1 });
+    await render(<VistaEscaner {...propsEscaner()} />);
+    expect(estilo(screen.getByTestId('escaner-marco')).maxWidth).toBe(240);
+    espiar.mockRestore();
+  });
+
   it('explicación previa: texto + «Permitir cámara»; sin cámara ni estado; tarjeta manual visible', async () => {
     const props = propsEscaner({ permiso: 'explicacion' });
     await render(<VistaEscaner {...props} />);
@@ -299,12 +309,11 @@ describe('VistaEstacion', () => {
     expect(nombres).toEqual(['Volver', 'Responder desafío, disponible próximamente']);
   });
 
-  it('sin especies: se oculta la sección y la ficha muestra 0', async () => {
+  it('sin especies: se ocultan la sección y la ficha «Especies»; queda la de sello', async () => {
     await montarEstacion({ especies: [] }).vista;
     expect(screen.queryByTestId('estacion-especies')).toBeNull();
-    expect(screen.getByTestId('estacion-ficha-especies').props.accessibilityLabel).toBe(
-      'Especies: 0',
-    );
+    expect(screen.queryByTestId('estacion-ficha-especies')).toBeNull();
+    expect(screen.getByTestId('estacion-ficha-sello')).toBeTruthy();
   });
 
   it('desafío: botón deshabilitado con «Disponible próximamente» visible', async () => {

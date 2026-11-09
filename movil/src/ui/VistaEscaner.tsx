@@ -8,6 +8,7 @@ import {
   ScrollView,
   StyleSheet,
   TextInput,
+  useWindowDimensions,
   View,
   type LayoutChangeEvent,
   type ScrollViewInstance,
@@ -19,6 +20,8 @@ import {
   altoBoton,
   anchoMaximoContenido,
   anchoMaximoMarcoEscaner,
+  anchoMinimoMarcoEscaner,
+  fraccionAltoMarcoEscaner,
   colores,
   espaciado,
   grosorBorde,
@@ -112,6 +115,11 @@ function puntosMarco(lado: number, margen: number) {
 /** Visor cuadrado: la cámara llena el cuadro; encima, un velo oscuro con una ventana hexagonal y su borde. */
 function MarcoEscaner({ estado, camara }: { estado: EstadoEscaner; camara: ReactNode }) {
   const [lado, setLado] = useState(0);
+  const { height: altoPantalla } = useWindowDimensions();
+  const ladoMaximo = Math.min(
+    anchoMaximoMarcoEscaner,
+    Math.max(anchoMinimoMarcoEscaner, altoPantalla * fraccionAltoMarcoEscaner),
+  );
   const alMedir = (e: LayoutChangeEvent) => setLado(e.nativeEvent.layout.width);
   const definicion: DefinicionEstado = ESTADO_ESCANER[estado];
   const trazo = grosorBorde.destacado;
@@ -120,7 +128,11 @@ function MarcoEscaner({ estado, camara }: { estado: EstadoEscaner; camara: React
   const ventana = puntos.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
 
   return (
-    <View testID="escaner-marco" onLayout={alMedir} style={estilos.marco}>
+    <View
+      testID="escaner-marco"
+      onLayout={alMedir}
+      style={[estilos.marco, { maxWidth: ladoMaximo }]}
+    >
       <View style={StyleSheet.absoluteFill}>{camara}</View>
       {lado > 0 ? (
         <Svg
@@ -429,10 +441,9 @@ const estilos = StyleSheet.create({
   },
   titulo: { color: colores.primarioTexto },
   zonaCamara: { alignItems: 'center', gap: espaciado.md },
-  // Cuadrado: el alto sale del ancho, no del texto (el visor no contiene texto).
+  // Cuadrado: el alto sale del ancho (acotado por la altura de la pantalla), no del texto.
   marco: {
     width: '100%',
-    maxWidth: anchoMaximoMarcoEscaner,
     aspectRatio: 1,
     borderRadius: radio.lg,
     overflow: 'hidden',

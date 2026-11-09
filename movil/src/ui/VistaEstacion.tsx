@@ -183,7 +183,13 @@ export function VistaEstacion({
         {aviso !== null ? <AvisoLogros aviso={aviso} /> : null}
 
         <View style={estilos.fichas}>
-          <FichaDato testID="estacion-ficha-especies" etiqueta="Especies" valor={especies.length} />
+          {especies.length > 0 ? (
+            <FichaDato
+              testID="estacion-ficha-especies"
+              etiqueta="Especies"
+              valor={especies.length}
+            />
+          ) : null}
           <FichaDato testID="estacion-ficha-sello" etiqueta="Sello" valor="Obtenido" />
         </View>
 

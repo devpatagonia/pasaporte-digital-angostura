@@ -27,7 +27,12 @@ export default function LayoutPestanas() {
   return (
     <Tabs
       tabBar={(props) => <BarraPestanas {...adaptar(props)} />}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colores.fondo } }}
+      screenOptions={{
+        headerShown: false,
+        // Con el teclado abierto la barra se oculta (la honra BarraPestanas) para no tapar el campo de Escanear.
+        tabBarHideOnKeyboard: true,
+        sceneStyle: { backgroundColor: colores.fondo },
+      }}
     >
       <Tabs.Screen name="mapa" options={{ title: 'Mapa' }} />
       <Tabs.Screen name="coleccion" options={{ title: 'Colección' }} />

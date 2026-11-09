@@ -23,6 +23,8 @@ export {
   anchoPlanoSellosMedianos,
   sendero,
   anchoMaximoMarcoEscaner,
+  anchoMinimoMarcoEscaner,
+  fraccionAltoMarcoEscaner,
 } from './espaciado';
 export { elevacion, sombraForma } from './elevacion';
 export { duracion } from './duracion';

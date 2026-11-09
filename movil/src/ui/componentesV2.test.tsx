@@ -1,5 +1,5 @@
 import { Dimensions, StyleSheet, Text } from 'react-native';
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import {
   altoBotonHex,
   altoMinimoIlustracion,
@@ -173,6 +173,27 @@ describe('BarraPestanas', () => {
       },
     };
   }
+
+  it('con tabBarHideOnKeyboard se oculta mientras el teclado está abierto', async () => {
+    const { Keyboard } = jest.requireActual('react-native');
+    const oyentes: Record<string, () => void> = {};
+    const espiar = jest.spyOn(Keyboard, 'addListener').mockImplementation(((
+      evento: string,
+      cb: () => void,
+    ) => {
+      oyentes[evento] = cb;
+      return { remove: jest.fn() };
+    }) as never);
+    const { props } = armar(0);
+    const descriptors = { 'mapa-k': { options: { tabBarHideOnKeyboard: true } } };
+    await render(<BarraPestanas {...props} descriptors={descriptors} />);
+    expect(screen.getAllByRole('tab')).toHaveLength(5);
+    await act(async () => oyentes.keyboardDidShow());
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    await act(async () => oyentes.keyboardDidHide());
+    expect(screen.getAllByRole('tab')).toHaveLength(5);
+    espiar.mockRestore();
+  });
 
   it('muestra las 5 pestañas con texto y no las rutas ocultas', async () => {
     await render(<BarraPestanas {...armar(0).props} />);

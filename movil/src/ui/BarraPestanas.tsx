@@ -1,4 +1,5 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { colores, espaciado, grosorBorde, opacidad, tactilMinimo, tamanoIcono } from '@/tema';
@@ -53,7 +54,16 @@ export type PropsBarraPestanas = {
     index: number;
     routes: readonly { key: string; name: string; params?: object }[];
   };
-  descriptors?: Record<string, { options?: { title?: string; tabBarAccessibilityLabel?: string } }>;
+  descriptors?: Record<
+    string,
+    {
+      options?: {
+        title?: string;
+        tabBarAccessibilityLabel?: string;
+        tabBarHideOnKeyboard?: boolean;
+      };
+    }
+  >;
   navigation: {
     emit: (evento: { type: 'tabPress'; target: string; canPreventDefault: true }) => {
       defaultPrevented: boolean;
@@ -67,9 +77,29 @@ export type PropsBarraPestanas = {
 // quepan en teléfono; el resto de la app sí escala al 200 %.
 const ESCALA_MAXIMA_ETIQUETA = 1.3;
 
+/** true mientras el teclado del sistema está abierto. */
+function useTecladoAbierto(): boolean {
+  const [abierto, setAbierto] = useState(false);
+  useEffect(() => {
+    const mostrar = Keyboard.addListener('keyboardDidShow', () => setAbierto(true));
+    const ocultar = Keyboard.addListener('keyboardDidHide', () => setAbierto(false));
+    return () => {
+      mostrar.remove();
+      ocultar.remove();
+    };
+  }, []);
+  return abierto;
+}
+
 /** Barra inferior de 5 pestañas, compatible con la prop `tabBar` de `Tabs` de expo-router. */
 export function BarraPestanas({ state, descriptors, navigation, testID }: PropsBarraPestanas) {
   const activa = state.routes[state.index]?.name;
+  const rutaActiva = state.routes[state.index];
+  const ocultarConTeclado =
+    rutaActiva !== undefined &&
+    descriptors?.[rutaActiva.key]?.options?.tabBarHideOnKeyboard === true;
+  const tecladoAbierto = useTecladoAbierto();
+  if (ocultarConTeclado && tecladoAbierto) return null;
 
   return (
     <SafeAreaView edges={['bottom']} style={estilos.raiz} testID={testID}>
