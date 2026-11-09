@@ -28,3 +28,7 @@ Thumbs.db
 *secret*
 # Permisos locales de Claude Code (personales)
 .claude/settings.local.json
+
+# Archivos de otras herramientas de IA (no van al repositorio)
+.codex/
+AGENTS.md
