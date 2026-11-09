@@ -66,12 +66,16 @@ jest.mock('expo-camera', () => {
   };
 });
 
-const denegadoPreguntable = { granted: false, status: 'denied', canAskAgain: true };
 const concedido = { granted: true, status: 'granted', canAskAgain: true };
 const denegado = { granted: false, status: 'denied', canAskAgain: false };
+const denegadoPreguntable = { granted: false, status: 'denied', canAskAgain: true };
 const sinPreguntar = { granted: false, status: 'undetermined', canAskAgain: true };
 
-describe('Escanear (CP-02, CP-03, CP-04)', () => {
+const MENSAJE = 'Ese código no corresponde a una estación del recorrido';
+const QR_EST01 = 'https://pasaporte.ejemplo.cl/e/EST-01';
+const QR_AJENO = 'https://otro.sitio/e/EST-01';
+
+describe('Escanear (CP-02, CP-03)', () => {
   let base: BaseDePrueba;
   let db: BaseDatos;
   let deps: Dependencias;
@@ -106,12 +110,16 @@ describe('Escanear (CP-02, CP-03, CP-04)', () => {
   const contar = async (tabla: string) =>
     (await db.primero<{ n: number }>(`SELECT COUNT(*) AS n FROM ${tabla}`))?.n;
 
+  const escanear = async (data: string) => {
+    await act(async () => {
+      mockPropsCamara?.onBarcodeScanned({ data });
+    });
+  };
+
   it('CP-02: un QR de EST-01 registra visita y evento, deja el aviso y abre la estación', async () => {
     await render(<Escanear />);
     expect(screen.getByText('Buscando código…')).toBeTruthy();
-    await act(async () => {
-      mockPropsCamara?.onBarcodeScanned({ data: 'https://pasaporte.ejemplo.cl/e/EST-01' });
-    });
+    await escanear(QR_EST01);
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/estacion/EST-01'));
 
     expect(await contar('visita_estacion')).toBe(1);
@@ -125,75 +133,55 @@ describe('Escanear (CP-02, CP-03, CP-04)', () => {
   it('el seguro evita procesar el mismo QR dos veces', async () => {
     await render(<Escanear />);
     await act(async () => {
-      const lectura = { data: 'https://pasaporte.ejemplo.cl/e/EST-01' };
-      mockPropsCamara?.onBarcodeScanned(lectura);
-      mockPropsCamara?.onBarcodeScanned(lectura);
-      mockPropsCamara?.onBarcodeScanned(lectura);
+      for (let i = 0; i < 3; i += 1) mockPropsCamara?.onBarcodeScanned({ data: QR_EST01 });
     });
     await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
     expect(await contar('visita_estacion')).toBe(1);
     expect(await contar('evento')).toBe(1);
   });
 
-  it('una estación ya visitada abre igual, sin nuevo sello ni nuevo aviso', async () => {
+  it('CP-03: un QR de otro sitio muestra el mensaje en el visor y no registra nada', async () => {
     await render(<Escanear />);
-    await fireEvent.changeText(screen.getByLabelText('Código de la estación'), '1');
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir' }));
-    await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
-    consumirAviso('EST-01');
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir' }));
-    await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(2));
-    expect(await contar('visita_estacion')).toBe(1);
-    expect(consumirAviso('EST-01')).toBeNull();
-  });
-
-  it.each(['EST-99', 'abc'])('CP-03: «%s» muestra el mensaje y no registra nada', async (texto) => {
-    await render(<Escanear />);
-    await fireEvent.changeText(screen.getByLabelText('Código de la estación'), texto);
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir' }));
-    expect(
-      await screen.findByText('Ese código no corresponde a una estación del recorrido'),
-    ).toBeTruthy();
-    // Lo escrito a mano no cambia el estado del visor de la cámara.
-    expect(screen.getByText('Buscando código…')).toBeTruthy();
-    expect(screen.queryByText('Código no reconocido')).toBeNull();
+    await escanear(QR_AJENO);
+    expect(await screen.findByText(MENSAJE)).toBeTruthy();
+    expect(screen.getByText('Código no reconocido')).toBeTruthy();
     expect(mockPush).not.toHaveBeenCalled();
     expect(await contar('visita_estacion')).toBe(0);
     expect(await contar('evento')).toBe(0);
   });
 
-  it('CP-03: un QR de otro sitio se rechaza sin registrar', async () => {
+  it('«Ingresar código» abre la pantalla dedicada y Escanear ya no tiene campo de texto', async () => {
     await render(<Escanear />);
-    await act(async () => {
-      mockPropsCamara?.onBarcodeScanned({ data: 'https://otro.sitio/e/EST-01' });
-    });
-    expect(
-      await screen.findByText('Ese código no corresponde a una estación del recorrido'),
-    ).toBeTruthy();
-    expect(await contar('visita_estacion')).toBe(0);
+    expect(screen.queryByLabelText('Código de la estación')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: /ingresar código/i }));
+    expect(mockPush).toHaveBeenCalledWith('/ingresar-codigo');
   });
 
-  it('CP-04: con la cámara denegada no hay cámara y el ingreso manual de 2 funciona', async () => {
+  it('con la cámara denegada no hay cámara: se ofrece «Ingresar código» y «Abrir ajustes»', async () => {
     mockPermiso = denegado;
     await render(<Escanear />);
     expect(screen.queryByTestId('camara')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: /ajustes/i }));
     expect(mockAbrirAjustes).toHaveBeenCalled();
-
-    await fireEvent.changeText(screen.getByLabelText('Código de la estación'), '2');
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir' }));
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/estacion/EST-02'));
-    const visitas = await db.consultar<{ metodo: string; codigo: string }>(
-      `SELECT v.metodo, e.codigo FROM visita_estacion v JOIN estacion e ON e.id_estacion = v.id_estacion`,
-    );
-    expect(visitas).toEqual([{ metodo: 'manual', codigo: 'EST-02' }]);
+    await fireEvent.press(screen.getByRole('button', { name: /ingresar código/i }));
+    expect(mockPush).toHaveBeenCalledWith('/ingresar-codigo');
   });
 
-  it('antes del permiso muestra la explicación y lo pide solo al tocar el botón', async () => {
+  it('antes del permiso: explicación, «Ingresar código» disponible y el permiso se pide solo al tocar', async () => {
     mockPermiso = sinPreguntar;
     await render(<Escanear />);
     expect(screen.queryByTestId('camara')).toBeNull();
     expect(mockPedirPermiso).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /ingresar código/i })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: /permitir cámara/i }));
+    expect(mockPedirPermiso).toHaveBeenCalledTimes(1);
+  });
+
+  it('si el sistema aún deja pedir el permiso se ofrece antes que «Abrir ajustes»', async () => {
+    mockPermiso = denegadoPreguntable;
+    await render(<Escanear />);
+    expect(screen.queryByTestId('camara')).toBeNull();
+    expect(screen.queryByRole('button', { name: /ajustes/i })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: /permitir cámara/i }));
     expect(mockPedirPermiso).toHaveBeenCalledTimes(1);
   });
@@ -214,9 +202,7 @@ describe('Escanear (CP-02, CP-03, CP-04)', () => {
     expect(mockMontajes).toBe(2);
   });
 
-  describe('seguros y enfriamiento (revisión de la etapa 2)', () => {
-    const QR_INVALIDO = 'https://otro.sitio/e/EST-01';
-    const QR_EST01 = 'https://pasaporte.ejemplo.cl/e/EST-01';
+  describe('seguros y enfriamiento por código', () => {
     let ahora: number;
     let reloj: jest.SpyInstance;
 
@@ -226,51 +212,37 @@ describe('Escanear (CP-02, CP-03, CP-04)', () => {
     });
     afterEach(() => reloj.mockRestore());
 
-    const escanear = async (data: string) => {
-      await act(async () => {
-        mockPropsCamara?.onBarcodeScanned({ data });
-      });
-    };
-
-    it('1: un QR inválido que sigue en cuadro no se reprocesa y el ingreso manual sigue funcionando', async () => {
+    it('un QR inválido que sigue en cuadro no se reprocesa ni se vuelve a anunciar', async () => {
       const registrar = jest.spyOn(repoVisitas, 'registrarVisita');
       await render(<Escanear />);
-      await escanear(QR_INVALIDO);
+      await escanear(QR_AJENO);
       expect(await screen.findByText('Código no reconocido')).toBeTruthy();
       for (let i = 0; i < 5; i += 1) {
         ahora += 300;
-        await escanear(QR_INVALIDO);
+        await escanear(QR_AJENO);
       }
       expect(registrar).toHaveBeenCalledTimes(1);
-
-      // El visitante escribe «2» sin esperar a que el QR salga del cuadro.
-      await fireEvent.changeText(screen.getByLabelText('Código de la estación'), '2');
-      await fireEvent.press(screen.getByRole('button', { name: 'Abrir' }));
-      await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/estacion/EST-02'));
+      expect(screen.getByText(MENSAJE)).toBeTruthy();
       registrar.mockRestore();
     });
 
-    it('1: al salir del cuadro el visor vuelve a «Buscando código…» y el error se limpia', async () => {
+    it('al salir del cuadro el visor vuelve a «Buscando código…» y el mensaje se limpia', async () => {
       await render(<Escanear />);
-      await escanear(QR_INVALIDO);
+      await escanear(QR_AJENO);
       expect(await screen.findByText('Código no reconocido')).toBeTruthy();
-      // Sin lecturas durante 2 s: el temporizador de salida del cuadro dispara (tiempo real, breve).
+      // Sin lecturas durante 2 s dispara el temporizador de salida del cuadro (tiempo real, breve).
       expect(await screen.findByText('Buscando código…', {}, { timeout: 3500 })).toBeTruthy();
-      expect(
-        screen.queryByText('Ese código no corresponde a una estación del recorrido'),
-      ).toBeNull();
+      expect(screen.queryByText(MENSAJE)).toBeNull();
     });
 
-    it('3: un QR válido tras un código manual inválido se procesa una sola vez', async () => {
+    it('un QR válido tras uno inválido se procesa una sola vez y el temporizador no lo libera', async () => {
       const registrar = jest.spyOn(repoVisitas, 'registrarVisita');
       await render(<Escanear />);
-      await escanear(QR_INVALIDO); // arma el temporizador de salida del cuadro
+      await escanear(QR_AJENO); // arma el temporizador de salida del cuadro
       await act(async () => {
-        const lecturas = [QR_EST01, QR_EST01, QR_EST01];
-        for (const data of lecturas) mockPropsCamara?.onBarcodeScanned({ data });
+        for (let i = 0; i < 3; i += 1) mockPropsCamara?.onBarcodeScanned({ data: QR_EST01 });
       });
       await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
-      // Pasa el plazo del temporizador de salida: no debe liberar nada ni abrir otra vez.
       await act(async () => {
         await new Promise((resolver) => setTimeout(resolver, 2300));
       });
@@ -280,7 +252,7 @@ describe('Escanear (CP-02, CP-03, CP-04)', () => {
       registrar.mockRestore();
     });
 
-    it('2: al volver a Escanear el último código se ignora mientras siga en cuadro y se acepta tras salir', async () => {
+    it('al volver a Escanear el último código se ignora mientras siga en cuadro y se acepta tras salir', async () => {
       const { rerender } = await render(<Escanear />);
       await escanear(QR_EST01);
       await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(1));
@@ -297,20 +269,11 @@ describe('Escanear (CP-02, CP-03, CP-04)', () => {
       }
       expect(mockPush).toHaveBeenCalledTimes(1);
 
-      // Sale del cuadro (pasan más de 2 s sin verlo) y lo apunta de nuevo: se acepta (ya visitada).
+      // Sale del cuadro (más de 2 s sin verlo) y lo apunta de nuevo: se acepta (ya visitada).
       ahora += 2500;
       await escanear(QR_EST01);
       await waitFor(() => expect(mockPush).toHaveBeenCalledTimes(2));
       expect(await contar('visita_estacion')).toBe(1);
-    });
-
-    it('5: si el sistema aún deja pedir el permiso se ofrece antes que «Abrir ajustes»', async () => {
-      mockPermiso = denegadoPreguntable;
-      await render(<Escanear />);
-      expect(screen.queryByTestId('camara')).toBeNull();
-      expect(screen.queryByRole('button', { name: /ajustes/i })).toBeNull();
-      await fireEvent.press(screen.getByRole('button', { name: /permitir cámara/i }));
-      expect(mockPedirPermiso).toHaveBeenCalledTimes(1);
     });
   });
 });

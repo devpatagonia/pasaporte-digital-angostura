@@ -3,20 +3,24 @@ import { Linking, Platform, StyleSheet } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Redirect, useIsFocused, useRouter } from 'expo-router';
 
-import { registrarVisita } from '@/datos/repoVisitas';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
-import { guardarAviso, marcarLectura } from '@/estado/avisosEstacion';
+import {
+  abrirEstacionPorCodigo,
+  MENSAJE_CODIGO_INVALIDO,
+  MENSAJE_FALLO_VISITA,
+} from '@/estado/abrirEstacion';
 import { VistaEscaner } from '@/ui';
 
-const MENSAJE_INVALIDO = 'Ese código no corresponde a una estación del recorrido';
-const MENSAJE_FALLO = 'No pudimos registrar la visita. Intenta de nuevo.';
 // Un QR se considera «todavía en cuadro» mientras llegue de nuevo antes de este plazo; pasado, salió del cuadro
 // (la cámara entrega el mismo código varias veces por segundo) y el visor vuelve a «Buscando código…».
 const SALIDA_CUADRO_MS = 2000;
 
 type EstadoLector = 'buscando' | 'reconocido' | 'no_reconocido';
 
-/** Escanear (HU04, CU-04, CP-02 a CP-04): QR y código manual siguen el mismo camino hasta registrarVisita. */
+/**
+ * Escanear (HU04, CU-04): cámara a pantalla completa sin desplazamiento. El código a mano vive en su propia
+ * pantalla (/ingresar-codigo); ambos siguen el mismo camino hasta registrarVisita (abrirEstacionPorCodigo).
+ */
 export default function Escanear() {
   const { db, dependencias, sesion } = useDatos();
   const router = useRouter();
@@ -24,16 +28,14 @@ export default function Escanear() {
   const [permiso, pedirPermiso] = useCameraPermissions();
 
   const [estado, setEstado] = useState<EstadoLector>('buscando');
-  const [valor, setValor] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [ocupado, setOcupado] = useState(false);
   const [linterna, setLinterna] = useState(false);
-  // Seguro de «operación en curso»: una sola visita a la vez, para el QR y para el código manual.
+  // Seguro de «operación en curso»: una sola visita a la vez.
   const enCurso = useRef(false);
   // Último QR visto y cuándo: el mismo código no se vuelve a procesar mientras siga en cuadro (ni al volver
-  // a la pestaña con el panel todavía enfrente). Es el enfriamiento por código, solo de la cámara.
+  // a la pestaña con el panel todavía enfrente). Es el enfriamiento por código.
   const ultimoQr = useRef<{ data: string; visto: number } | null>(null);
-  // true mientras el visor muestra «Código no reconocido» por un QR (no por el campo manual).
+  // true mientras el visor muestra «Código no reconocido».
   const visorInvalido = useRef(false);
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -58,9 +60,7 @@ export default function Escanear() {
     setEnfocadaPrevia(enfocada);
     setEstado('buscando');
     setError(null);
-    setOcupado(false);
     setLinterna(false);
-    setValor('');
   }
   useEffect(() => {
     limpiarTemporizador();
@@ -72,50 +72,28 @@ export default function Escanear() {
   }, [enfocada, limpiarTemporizador]);
 
   const procesar = useCallback(
-    async (entrada: string, metodo: 'qr' | 'manual') => {
+    async (data: string) => {
       if (enCurso.current) return;
       enCurso.current = true;
       limpiarTemporizador();
-      // Escribir a mano toma el mando: si el visor mostraba un QR inválido, vuelve a «Buscando código…».
-      if (metodo === 'manual' && visorInvalido.current) {
-        visorInvalido.current = false;
-        setEstado('buscando');
-      }
-      const inicio = Date.now();
-      setOcupado(true);
-      setError(null);
       try {
-        const resultado = await registrarVisita(db, { entrada, metodo }, dependencias);
-        if (resultado.estado === 'codigo_invalido') {
-          setError(MENSAJE_INVALIDO);
-          setOcupado(false);
+        const resultado = await abrirEstacionPorCodigo(db, dependencias, data, 'qr');
+        if (resultado.tipo === 'invalido') {
           enCurso.current = false;
-          // El visor solo cambia por lo que lee la cámara, no por lo que se escribe.
-          if (metodo === 'qr') {
-            setEstado('no_reconocido');
-            visorInvalido.current = true;
-            armarSalidaDelCuadro();
-          }
+          setEstado('no_reconocido');
+          setError(MENSAJE_CODIGO_INVALIDO);
+          visorInvalido.current = true;
+          armarSalidaDelCuadro();
           return;
         }
-        const codigo = resultado.estacion.codigo;
-        if (resultado.estado === 'registrada') {
-          guardarAviso(codigo, {
-            sello: true,
-            insignias: resultado.insigniasNuevas.map((insignia) => insignia.nombre),
-          });
-        }
-        marcarLectura(codigo, inicio);
-        if (metodo === 'qr') setEstado('reconocido');
-        setOcupado(false);
-        // QR: el seguro sigue puesto hasta que la pestaña pierde el foco. Manual: se libera (acción deliberada).
-        if (metodo === 'manual') enCurso.current = false;
-        router.push(`/estacion/${codigo}`);
+        // El seguro sigue puesto hasta que la pestaña pierde el foco (la estación se abre encima).
+        setEstado('reconocido');
+        setError(null);
+        router.push(`/estacion/${resultado.codigo}`);
       } catch {
         enCurso.current = false;
-        if (metodo === 'qr') setEstado('buscando');
-        setError(MENSAJE_FALLO);
-        setOcupado(false);
+        setEstado('buscando');
+        setError(MENSAJE_FALLO_VISITA);
       }
     },
     [db, dependencias, router, limpiarTemporizador, armarSalidaDelCuadro],
@@ -131,7 +109,7 @@ export default function Escanear() {
       return;
     }
     ultimoQr.current = { data, visto: ahora };
-    void procesar(data, 'qr');
+    void procesar(data);
   };
 
   if (sesion === null) return <Redirect href="/bienvenida" />;
@@ -175,16 +153,8 @@ export default function Escanear() {
           ? { activa: linterna, onAlternar: () => setLinterna((activa) => !activa) }
           : undefined
       }
-      valor={valor}
-      onCambiarValor={(texto) => {
-        setValor(texto);
-        if (error !== null) setError(null);
-      }}
-      onAbrir={() => {
-        void procesar(valor, 'manual');
-      }}
+      onIngresarCodigo={() => router.push('/ingresar-codigo')}
       error={error}
-      ocupado={ocupado}
     />
   );
 }
