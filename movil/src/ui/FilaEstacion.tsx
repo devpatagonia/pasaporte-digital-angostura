@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colores, espaciado, tamanoIcono } from '@/tema';
@@ -13,6 +14,11 @@ export type PropsFilaEstacion = {
   estado: EstadoMapa;
   /** Estación con sello y desafío respondido (o sin desafío): agrega «★ Completada» junto al sello. */
   completada?: boolean;
+  /**
+   * Hexágono decorativo de la fila (no tocable: la fila es el botón). Por defecto, el sello del mapa;
+   * el Pasaporte entrega el suyo (color de la paleta).
+   */
+  sello?: ReactNode;
   onPress: () => void;
   testID?: string;
 };
@@ -27,6 +33,7 @@ export function FilaEstacion({
   nombre,
   estado,
   completada = false,
+  sello,
   onPress,
   testID,
 }: PropsFilaEstacion) {
@@ -40,7 +47,7 @@ export function FilaEstacion({
       style={estilos.tarjeta}
     >
       <View style={estilos.fila}>
-        <SelloMapa estado={estado} numero={numero} tamano="pequeno" />
+        {sello ?? <SelloMapa estado={estado} numero={numero} tamano="pequeno" />}
         <View style={estilos.textos}>
           <Texto variante="pequeno" tono="suave">
             {`Estación ${numero}`}

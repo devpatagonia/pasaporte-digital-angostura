@@ -1,0 +1,176 @@
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { anchoMaximoContenido, escalaTextoUnaColumna, espaciado, hexagono } from '@/tema';
+import { AvisoEstacionPendiente } from './AvisoEstacionPendiente';
+import { BarraProgreso } from './BarraProgreso';
+import { EncabezadoIlustrado } from './EncabezadoIlustrado';
+import { FilaEstacion } from './FilaEstacion';
+import { anchoHexagonoPanal, PanalSellos } from './PanalSellos';
+import { Pantalla } from './Pantalla';
+import { estadoMapaDeSello, SelloPasaporte, type SelloVista } from './SelloPasaporte';
+import { Tarjeta } from './Tarjeta';
+import { Texto } from './Texto';
+import { Titulo } from './Titulo';
+
+export type AvanceVista = { sellos: number; total: number; porcentaje: number };
+
+export type PropsVistaPasaporte = {
+  /** Un sello por estación de la versión, en orden del recorrido. */
+  sellos: SelloVista[];
+  avance: AvanceVista;
+  /** Sello sin obtener que se tocó: muestra el aviso «Escanea el código de esta estación». */
+  pendiente: SelloVista | null;
+  /** Tocar un sello: la pantalla abre la estación (con sello) o el aviso (sin sello). */
+  onTocarSello: (sello: SelloVista) => void;
+  onEscanear: () => void;
+  onCerrarAviso: () => void;
+  testID?: string;
+};
+
+/** «38 %»: espacio sin corte para que el signo no quede solo en otra línea. */
+export function textoPorcentaje(porcentaje: number): string {
+  return `${porcentaje} %`;
+}
+
+/** «3 de 8 sellos». */
+export function textoSellos({ sellos, total }: AvanceVista): string {
+  return `${sellos} de ${total} sellos`;
+}
+
+/** Cuánto falta, con datos del avance (nunca un número fijo). */
+export function textoFaltan({ sellos, total }: AvanceVista): string {
+  const faltan = Math.max(0, total - sellos);
+  if (faltan === 0) return '¡Completaste tu pasaporte!';
+  return faltan === 1
+    ? 'Te falta 1 sello para completarlo.'
+    : `Te faltan ${faltan} sellos para completarlo.`;
+}
+
+/**
+ * Cómo se muestran los sellos: el ancho de cada hexágono del panal, o null para la lista de una
+ * columna. Lista con letra grande (≥ `escalaTextoUnaColumna`, que también capta el 1,2999999 de
+ * Android) o si la pantalla es tan angosta que el hexágono no alcanza el tamaño mediano.
+ */
+export function useAnchoPanal(): number | null {
+  const { width, fontScale } = useWindowDimensions();
+  if ((fontScale || 1) >= escalaTextoUnaColumna) return null;
+  const anchoContenido = Math.min(width, anchoMaximoContenido) - 2 * espaciado.md;
+  return anchoHexagonoPanal(anchoContenido);
+}
+
+/**
+ * Pasaporte (06): encabezado ilustrado «MI PASAPORTE»; tarjeta con el porcentaje en texto, «N de M
+ * sellos» y la barra segmentada; panal de sellos (lista de una columna con letra grande); y el espacio
+ * de las insignias. El ancho lo acota `Pantalla` (iPad). Todo se desplaza y crece con el texto.
+ */
+export function VistaPasaporte({
+  sellos,
+  avance,
+  pendiente,
+  onTocarSello,
+  onEscanear,
+  onCerrarAviso,
+  testID,
+}: PropsVistaPasaporte) {
+  const anchoPanal = useAnchoPanal();
+  const { fontScale } = useWindowDimensions();
+  const letraGrande = (fontScale || 1) >= escalaTextoUnaColumna;
+
+  return (
+    <Pantalla
+      testID={testID}
+      fondoSuave
+      contenidoStyle={estilos.raiz}
+      velo={pendiente !== null}
+      pie={
+        pendiente ? (
+          <AvisoEstacionPendiente
+            testID="aviso-pendiente"
+            numero={pendiente.numero}
+            nombre={pendiente.nombre}
+            onEscanear={onEscanear}
+            onCerrar={onCerrarAviso}
+          />
+        ) : undefined
+      }
+    >
+      <EncabezadoIlustrado variante="pasaporte">
+        <Titulo display="mediano">MI PASAPORTE</Titulo>
+      </EncabezadoIlustrado>
+
+      <View style={estilos.cuerpo}>
+        <Tarjeta testID="pasaporte-avance" style={estilos.avance}>
+          {/* Un solo elemento para el lector: «3 de 8 sellos, 38 %. Te faltan…». */}
+          <View
+            testID="pasaporte-avance-texto"
+            accessible
+            accessibilityLabel={`${textoSellos(avance)}, ${textoPorcentaje(avance.porcentaje)}. ${textoFaltan(avance)}`}
+            style={letraGrande ? estilos.avanceColumna : estilos.avanceFila}
+          >
+            <Titulo display="grande" encabezado={false}>
+              {textoPorcentaje(avance.porcentaje)}
+            </Titulo>
+            <View style={estilos.avanceTextos}>
+              <Texto variante="subtitulo">{textoSellos(avance)}</Texto>
+              <Texto tono="suave">{textoFaltan(avance)}</Texto>
+            </View>
+          </View>
+          <BarraProgreso
+            testID="pasaporte-barra"
+            valor={avance.sellos}
+            total={avance.total}
+            accessibilityLabel="Avance del pasaporte"
+            textoValor={textoSellos(avance)}
+          />
+        </Tarjeta>
+
+        <Titulo>Sellos de estaciones</Titulo>
+        {anchoPanal !== null ? (
+          <PanalSellos
+            testID="pasaporte-panal"
+            sellos={sellos}
+            anchoHexagono={anchoPanal}
+            onTocar={onTocarSello}
+          />
+        ) : (
+          <View testID="pasaporte-lista" style={estilos.lista}>
+            {sellos.map((sello) => (
+              <FilaEstacion
+                key={sello.codigo}
+                testID={`fila-${sello.codigo}`}
+                numero={sello.numero}
+                nombre={sello.nombre}
+                estado={estadoMapaDeSello(sello.estado)}
+                completada={sello.estado === 'completada'}
+                sello={
+                  <SelloPasaporte
+                    numero={sello.numero}
+                    estado={sello.estado}
+                    ancho={hexagono.pequeno}
+                  />
+                }
+                onPress={() => onTocarSello(sello)}
+              />
+            ))}
+          </View>
+        )}
+
+        {/* Las insignias (HU10) y su animación llegan en el paso siguiente. */}
+        <View testID="pasaporte-insignias" style={estilos.insignias}>
+          <Titulo>Insignias</Titulo>
+          <Texto tono="suave">Disponible en el siguiente paso</Texto>
+        </View>
+      </View>
+    </Pantalla>
+  );
+}
+
+const estilos = StyleSheet.create({
+  raiz: { paddingHorizontal: 0, paddingVertical: 0 },
+  cuerpo: { padding: espaciado.md, gap: espaciado.lg },
+  avance: { gap: espaciado.md },
+  avanceFila: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
+  avanceColumna: { gap: espaciado.xs },
+  avanceTextos: { flexShrink: 1, gap: espaciado.xs },
+  lista: { gap: espaciado.sm },
+  insignias: { gap: espaciado.xs },
+});

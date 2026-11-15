@@ -95,3 +95,31 @@ export {
   TITULO_NO_DESCUBIERTA,
 } from './VistaFichaEspecie';
 export type { PropsVistaFichaEspecie, FichaVista, EstacionFichaVista } from './VistaFichaEspecie';
+export { BarraProgreso } from './BarraProgreso';
+export type { PropsBarraProgreso } from './BarraProgreso';
+export {
+  SelloPasaporte,
+  TEXTO_SELLO,
+  colorSello,
+  estadoMapaDeSello,
+  etiquetaSello,
+  pistaSello,
+  tieneSello,
+} from './SelloPasaporte';
+export type { PropsSelloPasaporte, SelloVista, EstadoSelloVista } from './SelloPasaporte';
+export {
+  PanalSellos,
+  anchoHexagonoPanal,
+  disposicionPanal,
+  COLUMNAS_PANAL,
+  SEPARACION_PANAL,
+} from './PanalSellos';
+export type { PropsPanalSellos, DisposicionPanal } from './PanalSellos';
+export {
+  VistaPasaporte,
+  textoPorcentaje,
+  textoSellos,
+  textoFaltan,
+  useAnchoPanal,
+} from './VistaPasaporte';
+export type { PropsVistaPasaporte, AvanceVista } from './VistaPasaporte';

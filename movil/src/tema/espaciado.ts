@@ -88,6 +88,10 @@ export const proporcionHexagono = 2 / Math.sqrt(3);
 // Alto mínimo del botón principal hexagonal (BotonHex).
 export const altoBotonHex = 56;
 
+// Barra de progreso segmentada (Pasaporte): alto de cada segmento. No lleva texto dentro (el avance va
+// escrito al lado), así que su alto puede ser fijo.
+export const altoBarraProgreso = 12;
+
 // Plano del mapa (03 Mapa). Conserva la proporción de su ilustración y no se estira: en tablet se centra
 // con este ancho máximo. Con un plano de al menos `anchoPlanoSellosMedianos` los sellos son `mediano`;
 // por debajo (teléfono) son `pequeno` para que no se toquen entre sí (siguen siendo ≥ 44 × 44).

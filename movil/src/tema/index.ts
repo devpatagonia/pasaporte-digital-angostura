@@ -20,6 +20,7 @@ export {
   hexagono,
   proporcionHexagono,
   altoBotonHex,
+  altoBarraProgreso,
   anchoMaximoPlano,
   anchoPlanoSellosMedianos,
   sendero,

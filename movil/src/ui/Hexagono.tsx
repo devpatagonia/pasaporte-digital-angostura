@@ -23,6 +23,11 @@ export type TamanoHexagono = keyof typeof hexagono;
 
 export type PropsHexagono = {
   tamano?: TamanoHexagono;
+  /**
+   * Ancho calculado (p. ej. el panal del Pasaporte, que reparte el ancho de la pantalla entre sus
+   * columnas). Reemplaza a `tamano`; quien lo calcula lo acota entre tokens de `hexagono`.
+   */
+  ancho?: number;
   /** Color de relleno (nombre del tema). */
   relleno?: NombreColor;
   /**
@@ -69,6 +74,7 @@ function puntosHexagono(ancho: number, alto: number, margen: number, desplazamie
 /** Hexágono de punta arriba: base de sellos, íconos de especie, insignias y letras de opciones. */
 export function Hexagono({
   tamano = 'mediano',
+  ancho: anchoCalculado,
   relleno = 'fondo',
   borde,
   grosor = 'fino',
@@ -84,7 +90,7 @@ export function Hexagono({
 }: PropsHexagono) {
   // Identificador del recorte, único por instancia y válido dentro de `url(#…)`.
   const idRecorte = `hex-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  const ancho = hexagono[tamano];
+  const ancho = anchoCalculado ?? hexagono[tamano];
   const alto = ancho * proporcionHexagono;
   const trazo = borde ? grosorBorde[grosor] : 0;
   const puntos = puntosHexagono(ancho, alto, trazo / 2); // el borde se dibuja hacia adentro
