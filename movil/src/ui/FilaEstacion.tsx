@@ -20,7 +20,7 @@ export type PropsFilaEstacion = {
 /**
  * Fila de la lista accesible del mapa: número, nombre y estado en texto. Toda la fila es un botón con la
  * misma acción que el sello del plano. Crece en alto con el texto al 200 % (sin alturas fijas). Una
- * estación completada dice «Sello obtenido · Completada» (dos chips con ícono + texto).
+ * estación completada muestra solo el chip «★ Completada» (ícono + texto); su etiqueta dice «Sello obtenido y completada».
  */
 export function FilaEstacion({
   numero,
@@ -47,8 +47,7 @@ export function FilaEstacion({
           </Texto>
           <Texto>{nombre}</Texto>
           <View style={estilos.chips}>
-            <ChipEstado estado={CHIP_ESTADO_MAPA[estado]} />
-            {mostrarCompletada ? <ChipEstado estado="completada" /> : null}
+            <ChipEstado estado={mostrarCompletada ? 'completada' : CHIP_ESTADO_MAPA[estado]} />
           </View>
         </View>
         <Ionicons

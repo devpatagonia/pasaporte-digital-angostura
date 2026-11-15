@@ -131,13 +131,19 @@ describe('Mapa (HU03)', () => {
 
     // Lista accesible: lo mismo, con el estado como texto visible (chip ícono + texto).
     const lista = within(screen.getByTestId('mapa-lista'));
-    expect(lista.getAllByText('Sello obtenido')).toHaveLength(2);
+    // EST-03 completada muestra solo «Completada», no «Sello obtenido».
+    expect(lista.getAllByText('Sello obtenido')).toHaveLength(1);
+    expect(lista.getAllByText('Completada')).toHaveLength(1);
     expect(lista.getAllByText('Siguiente')).toHaveLength(1);
     expect(lista.getAllByText('Pendiente')).toHaveLength(5);
     // Misma información y mismo orden; la lista agrega «Completada» a la estación con desafío respondido
     // (el plano sigue con tres estados).
     expect(etiquetas('mapa-lista')).toEqual(
-      plano.map((l) => (l.startsWith('Estación 3,') ? `${l}, Completada` : l)),
+      plano.map((l) =>
+        l.startsWith('Estación 3,')
+          ? `${l.replace(/Sello obtenido$/, 'Sello obtenido y completada')}`
+          : l,
+      ),
     );
     for (const e of contenido.estaciones) {
       expect(lista.getByText(e.nombre)).toBeTruthy();
@@ -145,14 +151,14 @@ describe('Mapa (HU03)', () => {
     }
   });
 
-  it('lista: la estación completada dice «Sello obtenido · Completada»; el plano mantiene tres estados', async () => {
+  it('lista: la estación completada muestra solo «★ Completada» (etiqueta «Sello obtenido y completada»); el plano mantiene tres estados', async () => {
     await montar(recorrido({ 'EST-01': 'visitada', 'EST-03': 'completada' }));
     const fila3 = screen.getByTestId('fila-EST-03');
     expect(fila3.props.accessibilityLabel).toBe(
-      'Estación 3, Fauna local, Sello obtenido, Completada',
+      'Estación 3, Fauna local, Sello obtenido y completada',
     );
-    // Dos chips con ícono + texto: «Sello obtenido» y «Completada».
-    expect(within(fila3).getByText('Sello obtenido')).toBeTruthy();
+    // Un solo chip con ícono + texto: «Completada» (sin el de «Sello obtenido»).
+    expect(within(fila3).queryByText('Sello obtenido')).toBeNull();
     expect(within(fila3).getByText('Completada')).toBeTruthy();
     // La visitada sin desafío respondido no dice «Completada».
     const fila1 = screen.getByTestId('fila-EST-01');

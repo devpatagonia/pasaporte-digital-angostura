@@ -59,7 +59,8 @@ src/app/
   «Pendiente», «Siguiente» (la pendiente de menor `orden`; es una sugerencia, el orden es libre) y
   «Sello obtenido» (estación visitada o completada).
 - «★ Completada» **no** es un cuarto estado del plano: se muestra en **Estación**, en **Pasaporte** y como
-  **texto en la lista accesible** del mapa (junto a «Sello obtenido»). Se implementa en la **etapa 4**,
+  **la lista accesible** del mapa, donde una estación completada muestra solo el chip «★ Completada»
+  (sin el de «Sello obtenido») y su etiqueta accesible dice «Sello obtenido y completada». Se implementa en la **etapa 4**,
   cuando existen los desafíos; hasta entonces el mapa y su lista muestran solo los tres estados.
 - Tarjeta «N de 8 sellos» (N = estaciones con sello; 8 = total del contenido).
 - Tocar una estación con sello abre su contenido; tocar una pendiente muestra «Escanea el código de esta
@@ -96,7 +97,9 @@ src/app/
 - Si tiene desafío: botón «Responder desafío» o, si ya se respondió, «Desafío respondido · Ver de nuevo».
 - Estado de la estación arriba («Sello obtenido» / «★ Completada»; «Completada» se implementa en la etapa 4).
 - Una estación **sin desafío** (la 8, guiada) queda completada al verla (RN03: contenido mostrado y, si tiene desafío, respondido), así que su estado ya es «★ Completada» desde la etapa 2; en el Mapa sigue contando como «Sello obtenido».
-- Tras visitar, si se cumple una insignia, aviso breve en pantalla (HU10).
+- Tras visitar, si se cumple una insignia, aviso breve en pantalla (HU10). Los avisos («¡Sello obtenido!» e
+  insignias) tienen un botón ✕ para cerrarlos y desaparecen al salir de la pantalla: al volver desde el Desafío
+  ya no se muestran.
 
 ### Desafío (HU08, CU-07)
 - Enunciado + 3–4 opciones como botones grandes (≥ 44×44 pt).
