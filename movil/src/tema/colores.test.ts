@@ -37,6 +37,8 @@ describe('tema: contraste de colores (RNF06)', () => {
     ['primarioTexto sobre gris (sello gris)', colores.primarioTexto, colores.gris],
     ['blanco sobre oscuroEscaner', colores.primarioTexto, colores.oscuroEscaner],
     ['cieloClaro sobre oscuroEscaner', colores.cieloClaro, colores.oscuroEscaner],
+    // Etapa 4: letra blanca de la opción incorrecta del desafío (hexágono rojo de error).
+    ['primarioTexto sobre error (opción incorrecta)', colores.primarioTexto, colores.error],
   ])('%s cumple 4,5:1', (_nombre, primero, segundo) => {
     expect(contraste(primero, segundo)).toBeGreaterThanOrEqual(4.5);
   });

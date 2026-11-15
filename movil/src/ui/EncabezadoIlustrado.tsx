@@ -1,27 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import {
-  altoMinimoIlustracion,
-  colores,
-  elevacion,
-  espaciado,
-  opacidad,
-  radio,
-  tamanoIcono,
-  tactilMinimo,
-} from '@/tema';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { altoMinimoIlustracion, colores, espaciado } from '@/tema';
+import { BotonCircular, type PropsBotonCircular } from './BotonCircular';
 import { Ilustracion, proporcionIlustracion, type VarianteIlustracion } from './Ilustracion';
 
-// Botones circulares del encabezado: 48 × 48 (≥ tactilMinimo).
-const LADO_BOTON = tactilMinimo + espaciado.xs;
-
-export type AccionEncabezado = {
-  icono: keyof typeof Ionicons.glyphMap;
-  /** Etiqueta accesible (obligatoria: el botón no tiene texto visible). */
-  etiqueta: string;
-  onPress: () => void;
-};
+/** Botón circular del encabezado (48 × 48) con ícono y etiqueta accesible obligatoria. */
+export type AccionEncabezado = Omit<PropsBotonCircular, 'testID'>;
 
 export type PropsEncabezadoIlustrado = {
   variante: VarianteIlustracion;
@@ -72,19 +56,6 @@ function BandaElastica({ variante }: { variante: VarianteIlustracion }) {
     >
       {visible ? <Ilustracion variante={variante} relleno testID="encabezado-ilustracion" /> : null}
     </View>
-  );
-}
-
-function BotonCircular({ icono, etiqueta, onPress }: AccionEncabezado) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={etiqueta}
-      onPress={onPress}
-      style={({ pressed }) => [estilos.boton, pressed && { opacity: opacidad.presionado }]}
-    >
-      <Ionicons name={icono} size={tamanoIcono.normal} color={colores.texto} accessible={false} />
-    </Pressable>
   );
 }
 
@@ -161,13 +132,4 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
   },
   fila: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  boton: {
-    width: LADO_BOTON,
-    height: LADO_BOTON,
-    borderRadius: radio.completo,
-    backgroundColor: colores.fondo,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...elevacion.tarjeta,
-  },
 });

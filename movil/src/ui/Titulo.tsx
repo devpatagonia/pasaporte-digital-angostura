@@ -14,6 +14,8 @@ export type PropsTitulo = {
    * título compuesto cuyo contenedor ya es el encabezado (p. ej. Bienvenida).
    */
   encabezado?: boolean;
+  /** Lectura para el lector de pantalla cuando el texto visible se lee mal (p. ej. «ESTACIÓN 03»). */
+  accessibilityLabel?: string;
   style?: StyleProp<TextStyle>;
 };
 
@@ -37,12 +39,14 @@ export function Titulo({
   centrado = false,
   display,
   encabezado = true,
+  accessibilityLabel,
   style,
 }: PropsTitulo) {
   const holgura = useHolguraDisplay(display);
   return (
     <Text
       accessibilityRole={encabezado ? 'header' : undefined}
+      accessibilityLabel={accessibilityLabel}
       maxFontSizeMultiplier={display ? escalaMaximaDisplay : undefined}
       style={[
         display ? tipografia.display[display] : tipografia.titulo,

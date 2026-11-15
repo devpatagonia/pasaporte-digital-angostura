@@ -38,6 +38,7 @@ export { AvisoEstacionPendiente, TITULO_AVISO_PENDIENTE } from './AvisoEstacionP
 export type { PropsAvisoEstacionPendiente } from './AvisoEstacionPendiente';
 export {
   TEXTO_ESTADO_MAPA,
+  TEXTO_COMPLETADA,
   CHIP_ESTADO_MAPA,
   estadoEnMapa,
   etiquetaEstacion,
@@ -49,10 +50,24 @@ export { VistaEscaner, ESTADO_ESCANER } from './VistaEscaner';
 export type { PropsVistaEscaner, EstadoEscaner, PermisoEscaner } from './VistaEscaner';
 export { VistaIngresarCodigo } from './VistaIngresarCodigo';
 export type { PropsVistaIngresarCodigo } from './VistaIngresarCodigo';
-export {
-  VistaEstacion,
-  etiquetaNumeroEstacion,
-  TEXTO_SELLO_OBTENIDO,
-  TEXTO_PROXIMAMENTE,
+export { VistaEstacion, etiquetaNumeroEstacion, TEXTO_DESAFIO_RESPONDIDO } from './VistaEstacion';
+export type {
+  PropsVistaEstacion,
+  EspecieEstacion,
+  AvisoEstacion,
+  DesafioEnEstacion,
 } from './VistaEstacion';
-export type { PropsVistaEstacion, EspecieEstacion, AvisoEstacion } from './VistaEstacion';
+export { BotonCircular } from './BotonCircular';
+export type { PropsBotonCircular } from './BotonCircular';
+export { AvisoLogros, TEXTO_SELLO_OBTENIDO, textoNuevaInsignia } from './AvisoLogros';
+export type { PropsAvisoLogros, AvisoLogrosDatos } from './AvisoLogros';
+export { OpcionDesafio, NOTA_OPCION, letraOpcion, etiquetaOpcion } from './OpcionDesafio';
+export type { PropsOpcionDesafio, EstadoOpcion } from './OpcionDesafio';
+export {
+  VistaDesafio,
+  tituloDesafio,
+  TEXTO_PRACTICA,
+  TEXTO_CORRECTO,
+  TEXTO_INCORRECTO,
+} from './VistaDesafio';
+export type { PropsVistaDesafio, OpcionVista, ResultadoVista } from './VistaDesafio';
