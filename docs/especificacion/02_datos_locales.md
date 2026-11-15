@@ -8,7 +8,8 @@ Migraciones versionadas con `PRAGMA user_version`.
 ## Esquema propuesto
 
 ```sql
--- CONTENIDO (copia local de la versión publicada; se reemplaza completo al instalar otra versión)
+-- CONTENIDO (copia local de las versiones publicadas, separadas por id_version; ver
+-- «Recarga del contenido por versión»: una versión anterior se conserva mientras una sesión la use)
 CREATE TABLE version_recorrido (
   id_version   INTEGER PRIMARY KEY,
   numero       INTEGER NOT NULL UNIQUE,
@@ -41,8 +42,12 @@ CREATE TABLE especie (
   descripcion         TEXT NOT NULL,
   lugar_observacion   TEXT,
   imagen              TEXT,
-  licencia_imagen     TEXT
+  licencia_imagen     TEXT,
+  grupo               TEXT CHECK (grupo IN ('flora','fauna'))   -- migración 002; ver nota abajo
 );
+CREATE TRIGGER tr_especie_grupo_obligatorio BEFORE INSERT ON especie   -- migración 002
+  WHEN NEW.grupo IS NULL BEGIN SELECT RAISE(ABORT, 'especie.grupo es obligatorio (flora o fauna)'); END;
+CREATE INDEX ix_especie_version ON especie (id_version);               -- migración 002
 CREATE TABLE estacion_especie (
   id_estacion INTEGER NOT NULL REFERENCES estacion(id_estacion),
   id_especie  INTEGER NOT NULL REFERENCES especie(id_especie),
@@ -133,9 +138,51 @@ CREATE TABLE ajuste (
 
 Nota: el `evento` se inserta **antes** que la fila de dominio que lo referencia, dentro de la misma transacción.
 
+Nota sobre `especie.grupo` (migración `002_grupo_especie.sql`, etapa 4): SQLite no permite `ADD COLUMN ... NOT NULL`
+sin valor por omisión y no corresponde inventar el grupo de especies ya instaladas. Por eso la columna admite NULL
+**solo** en filas que existían antes de la migración; el trigger exige `grupo` en toda fila nueva y el CHECK limita
+los valores. Las consultas tipan `grupo` como `'flora' | 'fauna' | null`; null solo aparece en una sesión que empezó
+con contenido instalado antes de la migración (ver recarga por versión).
+
+## Recarga del contenido por versión (Informe 2, SP2.4; RN01)
+
+`cargarContenido` (`src/datos/cargaContenido.ts`) se ejecuta en cada arranque, en **una sola transacción**:
+
+| Paquete (JSON) frente a la versión vigente | Resultado | Qué se escribe |
+|---|---|---|
+| No hay nada instalado y el paquete es válido | `instalada` | la versión completa |
+| Número **mayor** | `instalada` (`conservadas`: números anteriores que siguen en uso) | versión nueva completa + purga de versiones sin uso |
+| Mismo número (aunque el JSON haya cambiado) | `ya_instalada` | nada |
+| Número **menor** | `descartada` / `version_anterior` | nada; sigue la vigente |
+| Inválido, con algo instalado | `descartada` / `contenido_invalido` (con errores) | nada; la app abre con lo instalado |
+| Inválido, sin nada instalado | `invalido` → error de arranque | nada |
+
+- **Vigente** = la versión de mayor `numero`. Las sesiones nuevas se asocian a ella (`iniciarSesion`).
+- La versión nueva se inserta con un `id_version` nuevo y filas nuevas. Las de la versión anterior **no se modifican**.
+- **RN01:** una versión anterior se **conserva** mientras alguna sesión (activa o cerrada) la tenga asociada, o mientras
+  algún registro del visitante apunte a sus filas. Sus visitas, respuestas e insignias obtenidas siguen apuntando a
+  esas filas por clave foránea, y la sesión activa sigue viendo su contenido (estaciones, especies, desafíos, conteos,
+  insignias) hasta cerrarse. Lo que la versión nueva ya no tenga sigue visible y registrable para esa sesión, porque
+  existe en su versión. Una sesión cerrada conserva su versión porque sus eventos pueden estar pendientes de envío.
+- `purgarVersionesSinUso(tx, idVigente)` elimina, de hijos a padres, el contenido de las versiones que nadie usa.
+  Corre en la misma transacción de la instalación. Queda exportada para llamarla tras borrar sesiones (HU14, etapa 6).
+  Al borrar una sesión, su versión se elimina en la siguiente instalación o purga.
+- Nunca se tocan `sesion`, `visita_estacion`, `respuesta_desafio`, `insignia_obtenida` ni `evento`.
+- Un fallo a mitad (insertar o purgar) revierte todo: queda la versión anterior completa.
+- Para recargar el contenido de prueba hay que **subir `version.numero`** en el JSON.
+- `abrirYCargar` avisa un paquete descartado por `alDescartar` (en desarrollo, `console.warn`).
+
 ## Datos derivados (no se guardan, se calculan)
-- **Colección (RN06):** especies de `estacion_especie` cuyas estaciones tienen visita en la sesión activa
-  (`SELECT DISTINCT`), así cada especie aparece una sola vez (CP-06).
+- **Colección (RN06, `src/datos/coleccion.ts`):** una especie está descubierta si alguna estación de la versión de
+  la sesión donde aparece tiene visita en esa sesión. Cada especie se devuelve una vez (por `id_especie`) aunque esté
+  en varias estaciones (CP-06). El conteo coincide con `AvanceSesion.especiesDescubiertas` y con la regla
+  `especies_descubiertas`.
+  - `coleccionSesion(db, sesion, filtro?)`: todas las especies de la versión, con descubierta sí/no, grupo,
+    estaciones (con `visitada`), `conteo` y `porGrupo`. Los conteos son siempre de toda la versión. El filtro
+    `{ grupo }` solo filtra la lista.
+  - `fichaEspecie(db, sesion, idEspecie)`: ficha completa si está descubierta. Si no, devuelve solo `id_especie`,
+    `grupo` y `estaciones`, sin nombres, descripción, lugar, estado ni imagen. Devuelve `null` si la especie no es
+    de la versión de la sesión.
 - **Estación completada (RN03):** tiene visita y (no tiene desafío o tiene al menos una respuesta).
 - **Porcentaje del pasaporte:** visitas de la sesión / estaciones de la versión × 100, redondeado.
 - **Progreso de insignias:** conteos por `tipo_regla` comparados con `umbral`.
@@ -161,7 +208,8 @@ Reglas adicionales (decididas en la etapa 1):
 - Toda UUID de evento o sesión se valida como v4 antes de insertarla; las cargas se arman campo por campo.
 - Todo acceso a la base pasa por una sola conexión con cola de exclusividad y `BEGIN IMMEDIATE`; no usar
   `withExclusiveTransactionAsync` (abre otra conexión sin `foreign_keys`).
-- El esquema vive solo en `src/datos/migraciones/001_inicial.sql`; tras editarlo, `npm run migraciones:generar`.
+- El esquema vive solo en `src/datos/migraciones/NNN_*.sql` (`001_inicial.sql`, `002_grupo_especie.sql`). Un cambio
+  de esquema es una migración nueva (nunca se edita una ya publicada); tras agregarla, `npm run migraciones:generar`.
 
 ## Carga del evento (`carga`, JSON)
 
@@ -179,4 +227,10 @@ Reglas adicionales (decididas en la etapa 1):
 - Tercera estación visitada → insignia «estaciones_visitadas ≥ 3» otorgada una vez (CP-08).
 - Fallo simulado a mitad de transacción → no queda ni la acción ni el evento.
 - Reabrir la base (simular cierre forzado) → avance idéntico (CP-09, RNF01).
+- Recarga por versión (`recargaVersion.test.ts`): una versión mayor recarga y conserva visitas, respuestas, insignias
+  y eventos (la sesión sigue en su versión). La misma versión no escribe nada. Un fallo simulado al insertar o al
+  purgar deja la versión anterior completa.
+- Colección (`coleccion.test.ts`, CP-06): visitar descubre las especies de la estación; una especie repetida en dos
+  estaciones cuenta una vez; filtro por grupo; una especie no descubierta no expone su ficha.
+- Migración 002 sobre una base existente: filas previas con `grupo` NULL; toda fila nueva exige grupo válido.
 - La lógica de dominio (validar código, porcentaje, insignias) se prueba como funciones puras, sin SQLite.

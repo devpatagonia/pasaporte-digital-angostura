@@ -111,10 +111,19 @@ src/app/
 - Grilla/lista de especies descubiertas (nombre común, nombre científico, miniatura) y contador
   «4 de 14 especies descubiertas». Las no descubiertas se muestran como «Por descubrir» sin detalle.
 - Tocar abre la ficha.
+- Datos: `coleccionSesion(db, sesion, { grupo? })` en `src/datos/coleccion.ts`. El total sale del contenido (no
+  es un 14 fijo) y una especie en dos estaciones cuenta una vez. Filtro Flora / Fauna por `grupo`; `porGrupo` da
+  los contadores de cada filtro. Una especie no descubierta solo trae `id_especie`, `grupo` y `estaciones`
+  («Por descubrir · Visita la estación 03» sale de `estaciones[0]`). `grupo` puede ser `null` solo en una sesión
+  que empezó con contenido anterior a la migración 002: se muestra sin grupo.
 
 ### Ficha de especie (HU07)
 - Imagen con su licencia, nombre común y científico, estado de conservación, descripción,
   dónde observarla, estación donde se descubrió.
+- Datos: `fichaEspecie(db, sesion, id)`. `estado_conservacion` y `lugar_observacion` pueden ser `null`: si son
+  `null`, ocultar la fila. «Estación donde se descubrió» son las `estaciones` con `visitada: true`. Si la especie
+  no está descubierta, la consulta no entrega su detalle: la ficha muestra «Por descubrir» con la estación que
+  hay que visitar. Si devuelve `null` (id de otra versión o inexistente), mostrar «No encontramos esa especie».
 
 ### Pasaporte (HU09, HU10, CU-09)
 - Porcentaje de avance grande (visitadas / estaciones habilitadas) con texto, no solo barra.
