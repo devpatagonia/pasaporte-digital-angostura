@@ -27,6 +27,8 @@ de la visita son **anónimos** y se sincronizan con un servicio central solo si 
 - Nunca usar `git add -A` ni `git add .`; agregar archivos por nombre y revisar `git status` antes de cada commit.
 - Antes de cada commit ejecutar `npm run format:check`; los subagentes también.
 - No inventes contenido real del centro. Todo texto provisional va marcado `[PRUEBA]`.
+- Las capturas que el usuario deje en `docs/capturas/` van siempre en un commit propio («Capturas de …»), sin que
+  te lo pida y separado de los cambios de código.
 - Nunca guardes datos personales (nombre, RUT, correo, ubicación precisa, fotos) (RNF09).
 
 ## Estructura del repositorio (monorepo)
