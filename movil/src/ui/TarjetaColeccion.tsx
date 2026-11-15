@@ -37,9 +37,9 @@ const ICONO_GRUPO = {
 
 export const TEXTO_POR_DESCUBRIR = 'Por descubrir';
 
-/** «Visita la estación 04»: número con dos cifras, como en los paneles del recorrido. */
+/** «Visita la estación 04»: número con dos cifras y espacio sin corte (el número no queda solo en otra línea). */
 export function textoVisitaEstacion(orden: number): string {
-  return `Visita la estación ${String(orden).padStart(2, '0')}`;
+  return `Visita la estación\u00A0${String(orden).padStart(2, '0')}`;
 }
 
 /**

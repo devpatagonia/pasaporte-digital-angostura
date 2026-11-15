@@ -153,7 +153,7 @@ describe('TarjetaColeccion', () => {
     expect(etiquetaEspecie({ ...porDescubrir, estacion: null })).toBe(
       'Especie por descubrir, flora',
     );
-    expect(textoVisitaEstacion(4)).toBe('Visita la estación 04');
+    expect(textoVisitaEstacion(4)).toBe('Visita la estación\u00A004');
   });
 
   it('descubierta: hexágono con hoja (ícono oscuro sobre verde), nombre y científico en cursiva', async () => {
@@ -180,7 +180,7 @@ describe('TarjetaColeccion', () => {
     const oculto = { includeHiddenElements: true };
     expect(screen.getByText('?', oculto)).toBeTruthy();
     expect(screen.getByText('Por descubrir', oculto)).toBeTruthy();
-    expect(screen.getByText('Visita la estación 02', oculto)).toBeTruthy();
+    expect(screen.getByText('Visita la estación\u00A002', oculto)).toBeTruthy();
     expect(screen.getByTestId('coleccion-hex-por-descubrir', oculto)).toBeTruthy();
     expect(screen.queryByText(/Especie|Genus/, oculto)).toBeNull();
   });
