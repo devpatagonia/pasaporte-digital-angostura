@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { estadoRecorrido } from '@/datos/consultas';
 import { cerrarSesion } from '@/datos/repoSesion';
 import { registrarVisita } from '@/datos/repoVisitas';
-import { espaciado, tipografia } from '@/tema';
+import { escalaTextoUnaColumna, espaciado, tipografia } from '@/tema';
 import { Boton, MensajeError, Pantalla, Texto, Titulo } from '@/ui';
 
 // [PRUEBA] Ajustes provisional: privacidad, sincronización y borrado llegan en las etapas 5 y 6.
@@ -17,6 +17,8 @@ export default function Ajustes() {
   const [hayError, setHayError] = useState(false);
   const [mensajeSimulacion, setMensajeSimulacion] = useState<string | null>(null);
   const enCurso = useRef(false);
+  // SOLO DESARROLLO: escala de letra actual del sistema; se actualiza en vivo al cambiarla.
+  const { fontScale } = useWindowDimensions();
 
   // Sin sesión (tras cerrarla o reiniciar la base) no hay nada que ajustar: vuelve al inicio.
   if (sesion === null) return <Redirect href="/bienvenida" />;
@@ -102,6 +104,15 @@ export default function Ajustes() {
           <Texto variante="pequeno" tono="suave">
             [PRUEBA] Solo se ve en modo desarrollo.
           </Texto>
+          <View
+            testID="escala-letra"
+            accessible
+            accessibilityLabel={`Escala de letra: ${fontScale.toFixed(2)}`}
+          >
+            <Texto variante="pequeno">
+              {`[PRUEBA] Escala de letra: ${fontScale.toFixed(2)} (Colección usa 1 columna desde ${escalaTextoUnaColumna.toFixed(2)})`}
+            </Texto>
+          </View>
           {hayError ? (
             <MensajeError mensaje="No pudimos cerrar la sesión. Intenta de nuevo." />
           ) : null}
