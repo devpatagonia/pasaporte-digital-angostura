@@ -424,8 +424,10 @@ const ESPECIES = [
 
 function montarEstacion(cambios: Partial<Parameters<typeof VistaEstacion>[0]> = {}) {
   const onAtras = jest.fn();
+  const onAbrirDesafio = jest.fn();
   return {
     onAtras,
+    onAbrirDesafio,
     vista: render(
       <VistaEstacion
         testID="estacion"
@@ -436,7 +438,8 @@ function montarEstacion(cambios: Partial<Parameters<typeof VistaEstacion>[0]> = 
         texto="[PRUEBA] Texto de la estación."
         fuente="[PRUEBA] Centro de Visitantes"
         especies={ESPECIES}
-        mostrarDesafio
+        desafio="por_responder"
+        onAbrirDesafio={onAbrirDesafio}
         aviso={null}
         onAtras={onAtras}
         {...cambios}
@@ -498,9 +501,9 @@ describe('VistaEstacion', () => {
       '[PRUEBA] Pudú, Pudu puda',
     ]);
     expect(estilo(screen.getByText('Pudu puda')).fontStyle).toBe('italic');
-    // Los únicos botones son «Volver» y el desafío (deshabilitado): las especies no se tocan aún.
+    // Los únicos botones son «Volver» y el desafío: las especies no se tocan aún.
     const nombres = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
-    expect(nombres).toEqual(['Volver', 'Responder desafío, disponible próximamente']);
+    expect(nombres).toEqual(['Volver', 'Responder desafío']);
   });
 
   it('sin especies: se ocultan la sección y la ficha «Especies»; queda la de sello', async () => {
@@ -510,20 +513,40 @@ describe('VistaEstacion', () => {
     expect(screen.getByTestId('estacion-ficha-sello')).toBeTruthy();
   });
 
-  it('desafío: botón deshabilitado con «Disponible próximamente» visible', async () => {
-    await montarEstacion().vista;
+  it('desafío por responder: «Responder desafío» activo que abre el desafío', async () => {
+    const { onAbrirDesafio, vista } = montarEstacion();
+    await vista;
     const boton = screen.getByTestId('estacion-desafio');
     expect(boton.props.accessibilityRole).toBe('button');
-    expect(boton.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(boton.props.accessibilityState).toMatchObject({ disabled: false });
     expect(screen.getByText('Responder desafío')).toBeTruthy();
-    expect(screen.getByText('Disponible próximamente')).toBeTruthy();
+    expect(screen.queryByText(/próximamente/i)).toBeNull();
+    await fireEvent.press(boton);
+    expect(onAbrirDesafio).toHaveBeenCalledTimes(1);
+  });
+
+  it('desafío respondido: «Desafío respondido · Ver de nuevo» (secundario, ≥ 44 pt) que lo reabre', async () => {
+    const { onAbrirDesafio, vista } = montarEstacion({
+      estado: 'completada',
+      desafio: 'respondido',
+    });
+    await vista;
+    const boton = screen.getByRole('button', { name: 'Desafío respondido. Ver de nuevo' });
+    expect(screen.getByText('Desafío respondido · Ver de nuevo')).toBeTruthy();
+    expect(screen.queryByText('Responder desafío')).toBeNull();
+    expect(estilo(boton).backgroundColor).toBe(colores.fondo);
+    expect(estilo(boton).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
+    // Estado arriba: «★ Completada» con ícono + texto.
+    expect(within(screen.getByTestId('estacion-estado')).getByText('Completada')).toBeTruthy();
+    await fireEvent.press(boton);
+    expect(onAbrirDesafio).toHaveBeenCalledTimes(1);
   });
 
   it('estación 8 (guiada): sin botón de desafío', async () => {
-    await montarEstacion({ numero: 8, mostrarDesafio: false }).vista;
+    await montarEstacion({ numero: 8, desafio: 'sin_desafio' }).vista;
     expect(screen.getByText('ESTACIÓN 08')).toBeTruthy();
     expect(screen.queryByTestId('estacion-desafio')).toBeNull();
-    expect(screen.queryByText('Disponible próximamente')).toBeNull();
+    expect(screen.queryByText(/desafío/i)).toBeNull();
   });
 
   it('aviso: «¡Sello obtenido!» y una línea por insignia, rol alert + región viva, anunciado', async () => {

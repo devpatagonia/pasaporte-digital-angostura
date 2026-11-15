@@ -1,7 +1,8 @@
-import { render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import Estacion from '@/app/estacion/[codigo]';
 import { cargarContenido } from '@/datos/cargaContenido';
+import { desafioDeEstacion } from '@/datos/consultas';
 import {
   crearBaseDePrueba,
   dependenciasDePrueba,
@@ -10,10 +11,14 @@ import {
 } from '@/datos/pruebas/utilidades';
 import { iniciarSesion } from '@/datos/repoSesion';
 import { registrarVisita } from '@/datos/repoVisitas';
+import { responderDesafio } from '@/datos/repoDesafios';
 import { guardarAviso, marcarLectura, vaciarAvisos } from '@/estado/avisosEstacion';
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
+// Último callback entregado a useFocusEffect: permite simular que la pantalla vuelve a ganar foco.
+let mockEnfocar: (() => void) | null = null;
 const mockDatos: { db: unknown; dependencias: unknown; sesion: unknown } = {
   db: null,
   dependencias: null,
@@ -36,10 +41,23 @@ jest.mock('react-native-svg', () => {
 });
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
+  const { useEffect } = jest.requireActual('react');
   return {
     useLocalSearchParams: () => ({ codigo: mockCodigo }),
-    useRouter: () => ({ back: mockBack, replace: mockReplace, canGoBack: () => false }),
+    useRouter: () => ({
+      back: mockBack,
+      replace: mockReplace,
+      push: mockPush,
+      canGoBack: () => false,
+    }),
     Redirect: ({ href }: { href: string }) => <Text testID="redireccion">{href}</Text>,
+    // Como en Expo Router: corre al enfocar (aquí, al montar) y su limpieza al perder el foco.
+    useFocusEffect: (efecto: () => void | (() => void)) => {
+      mockEnfocar = () => {
+        efecto();
+      };
+      useEffect(() => efecto(), [efecto]);
+    },
   };
 });
 jest.mock('@/datos/expo/ProveedorDatos', () => ({ useDatos: () => mockDatos }));
@@ -49,6 +67,7 @@ describe('Estación (HU05)', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockEnfocar = null;
     vaciarAvisos();
     base = await crearBaseDePrueba();
     const deps = dependenciasDePrueba();
@@ -93,20 +112,48 @@ describe('Estación (HU05)', () => {
     expect((await screen.findByTestId('redireccion')).props.children).toBe('/mapa');
   });
 
-  it('la estación 8 (guiada) no ofrece «Responder desafío»; la 3 sí, deshabilitado', async () => {
+  it('la estación 8 (guiada) no ofrece desafío; la 3 sí, activo, y abre /desafio/EST-03', async () => {
     await visitar('EST-08');
     await visitar('EST-03');
     mockCodigo = 'EST-08';
     const primera = await render(<Estacion />);
     await screen.findByText(/ESTACIÓN 08/);
-    expect(screen.queryByText(/Responder desafío/i)).toBeNull();
+    expect(screen.queryByText(/desafío/i)).toBeNull();
     await primera.unmount();
 
     mockCodigo = 'EST-03';
     await render(<Estacion />);
     await screen.findByText(/ESTACIÓN 03/);
-    expect(screen.getByText(/Responder desafío/i)).toBeTruthy();
-    expect(screen.getByText('Disponible próximamente')).toBeTruthy();
+    const boton = screen.getByRole('button', { name: 'Responder desafío' });
+    expect(boton.props.accessibilityState).toMatchObject({ disabled: false });
+    await fireEvent.press(boton);
+    expect(mockPush).toHaveBeenCalledWith('/desafio/EST-03');
+  });
+
+  it('al volver del desafío respondido se refresca: «★ Completada» y «Desafío respondido · Ver de nuevo»', async () => {
+    await visitar('EST-03');
+    mockCodigo = 'EST-03';
+    await render(<Estacion />);
+    await screen.findByText(/ESTACIÓN 03/);
+    expect(screen.getByTestId('estacion-estado').props.accessibilityLabel).toBe('Sello obtenido');
+
+    // Se responde el desafío (como en la pantalla Desafío) y la estación vuelve a ganar el foco.
+    const desafio = await desafioDeEstacion(base.db, mockDatos.sesion as never, 'EST-03');
+    await responderDesafio(
+      base.db,
+      { id_desafio: desafio!.id_desafio, id_opcion: desafio!.opciones[1].id_opcion },
+      mockDatos.dependencias as never,
+    );
+    await act(async () => {
+      mockEnfocar?.();
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('estacion-estado').props.accessibilityLabel).toBe('Completada'),
+    );
+    expect(screen.getByText('Desafío respondido · Ver de nuevo')).toBeTruthy();
+    expect(screen.queryByText('Responder desafío')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Desafío respondido. Ver de nuevo' }));
+    expect(mockPush).toHaveBeenCalledWith('/desafio/EST-03');
   });
 
   it('RNF02: en desarrollo registra los ms entre la lectura y la estación visible', async () => {
