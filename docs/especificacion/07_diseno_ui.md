@@ -69,6 +69,8 @@ Tokens nuevos de la versión 2:
 | `altoMinimoIlustracion` | 64 | Alto mínimo de una banda de ilustración elástica; por debajo se oculta (decorativa, se anuncia como oculta al lector) |
 | `escalaMaximaDisplay` | 1,5 | Tope de ampliación del texto del sistema en `Titulo` con `display` (Oswald), que aplica `maxFontSizeMultiplier` y escala la holgura hasta ese tope. El texto de lectura (`Texto`, `Titulo` sin `display`) **no** se limita (RNF06) |
 | `altoBarraProgreso` | 12 | Alto de los segmentos de `BarraProgreso` (sin texto dentro) |
+| `anchoTarjetaInsignia` | 148 | Ancho de cada tarjeta del carrusel de insignias del Pasaporte (en 360 dp caben dos y asoma la tercera); el alto crece con el texto |
+| `duracion.estampado` / `escalaEstampado` | 400 ms / 1,3 (`src/tema/duracion.ts`) | «Estampado» de un sello nuevo del Pasaporte: escala 1,3 → 1 y opacidad 0 → 1 |
 | `holguraDisplay` | 0,1 × tamaño (`src/tema/tipografia.ts`) | Margen arriba y abajo de `Titulo display`, para que Oswald no recorte tildes ni letras que bajan; crece con el texto del sistema |
 
 Reglas de color (resumen de `04_marca.md`, ajustadas a la versión 2):
@@ -116,7 +118,8 @@ correctos, prueba con React Native Testing Library. Se exportan desde `src/ui/in
 | `ChipEstado` | Estado de estación: `pendiente` ○, `visitada` ✓, `completada` ★ | **Ícono + texto siempre**, nunca solo color (RNF06) |
 | `BarraProgreso` | Barra **segmentada** (un segmento por unidad, p. ej. por sello); el texto «3 de 8» va al lado | `accessibilityRole="progressbar"` con `accessibilityValue`; llenos macizos y vacíos con contorno (forma, no solo color) |
 | `Sello` | Sello circular de una estación en el pasaporte: obtenido (naranja con borde, número e ícono) o vacío (borde punteado gris) | Animación de «estampado» al obtenerlo (ver §6) |
-| `InsigniaVista` | Insignia obtenida o bloqueada con nombre y condición | Bloqueada: ícono de candado + texto «Bloqueada», no solo gris |
+| `TarjetaInsignia` (antes `InsigniaVista`) | Insignia obtenida o por obtener con nombre, estado y condición (`disposicion` `carrusel` o `lista`); `HexagonoInsignia` y `EstadoInsignia` se reutilizan en el detalle | Por obtener: ícono de candado + «Por obtener · 2 de 3» y contorno discontinuo `pendiente`, no solo gris; botón con etiqueta «nombre, estado, progreso, condición» |
+| `ModalInsignia` / `SeccionInsignias` | Detalle de una insignia (Modal de React Native) y la sección del Pasaporte que arma el carrusel o la lista y abre el detalle | Foco del lector al título al abrir y de vuelta a la tarjeta al cerrar; «Cerrar» visible y `onRequestClose` |
 | `ImagenContenido` | `expo-image` con relación de aspecto fija, `radio.lg`, marcador mientras carga | `accessibilityLabel` = texto alternativo del contenido |
 | `EstadoVacio` | Ícono grande, título y una acción | Para colección vacía, pasaporte sin sellos, etc. |
 | `MensajeError` | Ícono + texto en color `error` + acción para reintentar | Nunca solo un color rojo |
@@ -192,12 +195,22 @@ Componentes nuevos de la versión 2:
   obtenidos con color de la paleta (azul, verde complementario, celeste, verde, naranja, en ese orden por número,
   sin vecinos repetidos), borde blanco, número («03») + marca ✓ + «OBTENIDO»; completadas con marca ★ +
   «COMPLETADA»; el siguiente blanco con borde naranja `destacado`, marca de huellas y «SIGUIENTE»; pendientes en
-  blanco con borde punteado y «PENDIENTE». Número y texto blancos solo sobre azul; oscuros sobre el resto. La
-  marca de estado va en la esquina de la caja (fuera del centro donde va el texto). Con letra ≥
+  blanco con borde punteado y «PENDIENTE». Número y texto blancos solo sobre azul; oscuros sobre el resto. En el
+  panal la marca de estado va **en una fila con el número, a su derecha y dentro del hexágono** (en la esquina de
+  la caja caía sobre la punta del sello de arriba: ver §9); en la lista, sin vecinos, sigue en la esquina. Con letra ≥
   `escalaTextoUnaColumna` (o si el hexágono no llega a mediano) el panal pasa a una **lista de una columna**
-  (`FilaEstacion` con el `SelloPasaporte` pequeño y el chip de estado, que crece sin tope). Debajo, las
-  insignias (en carrusel con su total real, 4 en el contenido de prueba; hasta HU10, solo el título y
-  «Disponible en el siguiente paso»).
+  (`FilaEstacion` con el `SelloPasaporte` pequeño y el chip de estado, que crece sin tope).
+  **Estampado:** un sello obtenido que el visitante aún no veía hace una vez escala `escalaEstampado` → 1 y
+  opacidad 0 → 1 en `duracion.estampado` (`useEstampado`, `Animated` con driver nativo). Al abrir la app no se anima
+  nada: la primera vista de la ejecución da por vistos los sellos que ya existían, salvo los obtenidos en esa
+  ejecución antes de abrir el Pasaporte (los avisa `abrirEstacionPorCodigo`); la marca vive en memoria
+  (`src/estado/sellosVistos.ts`). Con «reducir movimiento» (o mientras se consulta) no se anima.
+  **Insignias:** `SeccionInsignias` con el título «Insignias · N de M» (texto oscuro) y `TarjetaInsignia` en un
+  carrusel horizontal (`anchoTarjetaInsignia`; con letra ≥ `escalaTextoUnaColumna`, lista vertical a todo el
+  ancho). Obtenida: hexágono macizo con los colores de los sellos (mismo orden; ícono blanco solo sobre azul) y
+  «✓ Obtenida»; por obtener: hexágono blanco con contorno discontinuo `pendiente`, candado + «Por obtener · 2 de 3»
+  y la condición. Al tocarla, `ModalInsignia` (detalle con hexágono grande, fecha «Obtenida el …», condición y
+  `BarraProgreso`). Sin rankings (RN07).
 - **07 Colección:** «MI COLECCIÓN» + «N/14 especies descubiertas» (total del contenido); filtros `Chip` Todas ·
   Flora · Fauna; cuadrícula 2 columnas; no descubiertas con «?» y «Por descubrir · Visita la estación 0N».
   **Requiere el campo `grupo` ('flora' | 'fauna') en cada especie** (contenido, esquema y validación; lo
@@ -229,8 +242,11 @@ Componentes nuevos de la versión 2:
 - Al obtener un sello: escala 1.3 → 1.0 con leve rotación (`duracion.celebracion`) y vibración ligera
   solo si `expo-haptics` está disponible en Expo Go y se autorizó instalarlo.
 - Al obtener una insignia: tarjeta modal con la insignia, título «¡Nueva insignia!» y botón «Continuar».
-- **Respetar «reducir movimiento»** del sistema (`useReducedMotion` de Reanimated): sin animación, solo
-  aparece el estado final.
+- **Respetar «reducir movimiento»** del sistema: sin animación, solo aparece el estado final. Mientras Reanimated
+  no tenga configuración en Jest (cualquier import suyo en `src/ui` rompe las pruebas), las animaciones de `src/ui`
+  usan `Animated` de React Native con `useNativeDriver: true` y el hook `useReducirMovimiento`
+  (`AccessibilityInfo.isReduceMotionEnabled` + evento `reduceMotionChanged`; null = aún no se sabe = no animar).
+  Es el caso del «estampado» del Pasaporte (escala 1,3 → 1 sin rotación) y de la apertura del modal de insignia.
 - Las animaciones nunca bloquean: el dato ya se guardó antes de animar (regla de oro de `02_datos_locales.md`).
 
 ## 7. Accesibilidad (RNF06), lista obligatoria por pantalla
@@ -271,3 +287,6 @@ Componentes nuevos de la versión 2:
 | Botón de audio en Estación | Fuera de alcance | Solo si sobra tiempo al final (opcional) |
 | Textos superpuestos en tarjetas | Rompe con texto grande | Contenedores que crecen |
 | Barra segmentada del Pasaporte: naranja `#E09B2D` sobre blanco da 2,36:1 | Incumple WCAG 1.4.11 (3:1 en componentes gráficos) | Se mantiene el naranja en los segmentos llenos, con borde `grosorBorde.fino` en `colores.texto` (`#1A1A1A`, 17,4:1 contra el fondo). Los vacíos llevan borde `colores.pendiente` (`#505259`, 7,8:1); el token `borde` (`#C9D1D8`, 1,5:1) no llega a 3:1 y no se usa. Cubierto en `colores.test.ts`; el avance además va siempre escrito |
+| Marca de estado del panal en la esquina de la caja del hexágono | En un panal esa esquina la ocupa el vecino de arriba a la derecha: el ✓ del sello 04 quedaba sobre la punta del 02 | En el panal la marca va en una fila con el número, dentro de la forma; en la lista (sin vecinos) sigue en la esquina. Prueba geométrica en `componentesPasaporte.test.tsx` (peor caso con letra 1,25 y anchos 88, 106 y 120) |
+| Insignia «por obtener» con contorno gris claro | El token `borde` (1,5:1) no llega al 3:1 de WCAG 1.4.11 | Contorno discontinuo `pendiente` (`#505259`, 7,8:1), como los segmentos vacíos de la barra; el estado además va en texto con ícono |
+| Foco con `setAccessibilityFocus(findNodeHandle(…))` | Obsoleto en RN 0.88 (solo nueva arquitectura): va por el camino de las vistas antiguas | `AccessibilityInfo.sendAccessibilityEvent(instancia, 'focus')`, su reemplazo documentado, tras `duracion.media` para que el modal ya esté (o ya no esté) en pantalla |

@@ -158,6 +158,13 @@ src/app/
 - **Panal de sellos** (filas de 3 y 2, M hexágonos en orden del recorrido), estado por forma **y** texto:
   obtenido = color de la paleta, número y ✓, «OBTENIDO»; completada = además ★ y «COMPLETADA»; siguiente =
   blanco con borde naranja grueso, huellas y «SIGUIENTE»; pendiente = blanco con borde punteado y «PENDIENTE».
+  La marca (✓, ★, huellas) va **junto al número, dentro del hexágono**: en la esquina de la caja quedaba encima de
+  la punta del sello de la fila de arriba.
+- **Estampado:** al mostrarse el Pasaporte, cada sello obtenido que el visitante aún no había visto hace una vez un
+  «estampado» (escala 1,3 → 1 y opacidad 0 → 1, 400 ms). Al abrir la app no se anima nada: la primera vez que el
+  Pasaporte se muestra en esa ejecución, los sellos que ya tenía la sesión se dan por vistos, salvo los obtenidos
+  en esa misma ejecución antes de abrirlo (los avisa el lector), que sí se estampan. La marca vive solo en memoria
+  (`src/estado/sellosVistos.ts`); con «reducir movimiento» el sello aparece directo. Nunca bloquea los toques.
 - Tocar un sello **con sello** abre su estación (`/estacion/<codigo>`). Tocar uno **pendiente o siguiente no la
   abre**: muestra el mismo aviso del Mapa («Escanea el código de esta estación» + «Ir a Escanear»), que se cierra
   con ✕ o al salir de la pestaña.
@@ -172,8 +179,18 @@ src/app/
 - Datos: `pasaporteSesion(db, sesion)` en `src/datos/consultas.ts`; insignias con `insigniasSesion(db, sesion)` en
   `src/datos/insignias.ts` (`obtenidas` de `total`; cada una con `condicion`, `progreso`/`umbral`, `obtenida` y
   `obtenida_en`).
-- Insignias: obtenidas (con fecha) y por obtener (con su condición: «Visita 3 estaciones»). Sin rankings (RN07).
-  Hasta el paso de insignias (HU10), la sección muestra el título «Insignias» y «Disponible en el siguiente paso».
+- **Insignias (HU10, RN07, CP-08):** título «Insignias · N de M» (obtenidas de las de la versión). Tarjetas en un
+  carrusel horizontal (en un teléfono de 360 dp caben dos y asoma la tercera); con letra ≥ 1,25, lista vertical.
+  Cada tarjeta lleva un hexágono: **obtenida** = color de la paleta, ícono de cinta y «✓ Obtenida»; **por obtener**
+  = blanco con contorno discontinuo gris oscuro, ícono de candado + «Por obtener · 2 de 3» y la condición («Visita 3 estaciones»).
+  El progreso nunca pasa de la meta. Cada tarjeta es un botón con la etiqueta «Primeros pasos, Por obtener, 2 de 3,
+  Visita 3 estaciones» y la indicación «Abre el detalle de la insignia». Sin rankings ni comparación con otros
+  visitantes.
+- **Detalle de una insignia** (modal): hexágono grande, nombre (recibe el foco del lector al abrir), estado,
+  «Obtenida el 15 de noviembre de 2026» si está obtenida (fecha armada a mano en español, en la zona del teléfono),
+  descripción (se omite si repite la condición), «Cómo se obtiene» y «Tu avance» en texto y en barra segmentada
+  (`progressbar` con `accessibilityValue`). El contenido se desplaza con letra grande; «Cerrar» queda fijo al pie;
+  también se cierra con el botón atrás de Android. Al cerrar, el foco vuelve a la tarjeta.
 
 ### Ajustes
 - Decisión de envío de datos (ver/cambiar) — HU12.
