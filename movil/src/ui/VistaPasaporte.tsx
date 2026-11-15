@@ -6,7 +6,9 @@ import { EncabezadoIlustrado } from './EncabezadoIlustrado';
 import { FilaEstacion } from './FilaEstacion';
 import { anchoHexagonoPanal, PanalSellos } from './PanalSellos';
 import { Pantalla } from './Pantalla';
+import { SeccionInsignias } from './SeccionInsignias';
 import { estadoMapaDeSello, SelloPasaporte, type SelloVista } from './SelloPasaporte';
+import type { InsigniaTarjetaVista } from './TarjetaInsignia';
 import { Tarjeta } from './Tarjeta';
 import { Texto } from './Texto';
 import { Titulo } from './Titulo';
@@ -17,6 +19,13 @@ export type PropsVistaPasaporte = {
   /** Un sello por estación de la versión, en orden del recorrido. */
   sellos: SelloVista[];
   avance: AvanceVista;
+  /** Insignias de la versión, obtenidas y por obtener (HU10). */
+  insignias: InsigniaTarjetaVista[];
+  /**
+   * Códigos de los sellos que hacen el «estampado» una vez (obtenidos y aún no vistos). La pantalla lo
+   * deja vacío si el visitante pidió reducir movimiento.
+   */
+  estampar?: readonly string[];
   /** Sello sin obtener que se tocó: muestra el aviso «Escanea el código de esta estación». */
   pendiente: SelloVista | null;
   /** Tocar un sello: la pantalla abre la estación (con sello) o el aviso (sin sello). */
@@ -59,12 +68,15 @@ export function useAnchoPanal(): number | null {
 
 /**
  * Pasaporte (06): encabezado ilustrado «MI PASAPORTE»; tarjeta con el porcentaje en texto, «N de M
- * sellos» y la barra segmentada; panal de sellos (lista de una columna con letra grande); y el espacio
- * de las insignias. El ancho lo acota `Pantalla` (iPad). Todo se desplaza y crece con el texto.
+ * sellos» y la barra segmentada; panal de sellos (lista de una columna con letra grande), donde los
+ * sellos nuevos hacen su «estampado»; y las insignias (carrusel o lista, con su detalle en un modal). El
+ * ancho lo acota `Pantalla` (iPad). Todo se desplaza y crece con el texto.
  */
 export function VistaPasaporte({
   sellos,
   avance,
+  insignias,
+  estampar = [],
   pendiente,
   onTocarSello,
   onEscanear,
@@ -129,6 +141,7 @@ export function VistaPasaporte({
             testID="pasaporte-panal"
             sellos={sellos}
             anchoHexagono={anchoPanal}
+            estampar={estampar}
             onTocar={onTocarSello}
           />
         ) : (
@@ -146,6 +159,7 @@ export function VistaPasaporte({
                     numero={sello.numero}
                     estado={sello.estado}
                     ancho={hexagono.pequeno}
+                    estampar={estampar.includes(sello.codigo)}
                   />
                 }
                 onPress={() => onTocarSello(sello)}
@@ -154,11 +168,7 @@ export function VistaPasaporte({
           </View>
         )}
 
-        {/* Las insignias (HU10) y su animación llegan en el paso siguiente. */}
-        <View testID="pasaporte-insignias" style={estilos.insignias}>
-          <Titulo>Insignias</Titulo>
-          <Texto tono="suave">Disponible en el siguiente paso</Texto>
-        </View>
+        <SeccionInsignias testID="pasaporte-insignias" insignias={insignias} />
       </View>
     </Pantalla>
   );
@@ -172,5 +182,4 @@ const estilos = StyleSheet.create({
   avanceColumna: { gap: espaciado.xs },
   avanceTextos: { flexShrink: 1, gap: espaciado.xs },
   lista: { gap: espaciado.sm },
-  insignias: { gap: espaciado.xs },
 });

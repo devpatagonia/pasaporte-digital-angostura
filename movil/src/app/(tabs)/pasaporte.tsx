@@ -4,17 +4,29 @@ import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 
 import { pasaporteSesion, type PasaporteSesion } from '@/datos/consultas';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
+import { insigniasSesion, type InsigniasSesion } from '@/datos/insignias';
+import { sellosPorEstampar } from '@/estado/sellosVistos';
 import {
   Cargando,
   MensajeError,
   Pantalla,
   tieneSello,
+  useReducirMovimiento,
   VistaPasaporte,
+  type InsigniaTarjetaVista,
   type SelloVista,
 } from '@/ui';
 
 type Carga =
-  { tipo: 'cargando' } | { tipo: 'error' } | { tipo: 'listo'; pasaporte: PasaporteSesion };
+  | { tipo: 'cargando' }
+  | { tipo: 'error' }
+  | {
+      tipo: 'listo';
+      pasaporte: PasaporteSesion;
+      insignias: InsigniaTarjetaVista[];
+      /** Sellos obtenidos que el visitante aún no veía: hacen el «estampado» una vez. */
+      estampar: string[];
+    };
 
 /** Pasa los sellos de la capa de datos a lo que muestra la vista. */
 function aSellosVista(pasaporte: PasaporteSesion): SelloVista[] {
@@ -26,11 +38,26 @@ function aSellosVista(pasaporte: PasaporteSesion): SelloVista[] {
   }));
 }
 
-/** Pasaporte (HU09, CU-09): avance y sellos de la sesión. */
+/** Pasa las insignias de la capa de datos a lo que muestra la vista. */
+function aInsigniasVista({ insignias }: InsigniasSesion): InsigniaTarjetaVista[] {
+  return insignias.map((i) => ({
+    id: i.id_insignia,
+    nombre: i.nombre,
+    descripcion: i.descripcion,
+    condicion: i.condicion,
+    progreso: i.progreso,
+    umbral: i.umbral,
+    obtenida: i.obtenida,
+    obtenidaEn: i.obtenida_en,
+  }));
+}
+
+/** Pasaporte (HU09, HU10, CU-09): avance, sellos e insignias de la sesión. */
 export default function Pasaporte() {
   const { db, sesion } = useDatos();
   const router = useRouter();
   const [carga, setCarga] = useState<Carga>({ tipo: 'cargando' });
+  const reducirMovimiento = useReducirMovimiento();
   // Sello sin obtener que se tocó: muestra el aviso «Escanea el código de esta estación».
   const [pendiente, setPendiente] = useState<SelloVista | null>(null);
 
@@ -39,9 +66,17 @@ export default function Pasaporte() {
   const cargar = useCallback(() => {
     if (sesion === null) return undefined;
     let activo = true;
-    pasaporteSesion(db, sesion).then(
-      (pasaporte) => {
-        if (activo) setCarga({ tipo: 'listo', pasaporte });
+    Promise.all([pasaporteSesion(db, sesion), insigniasSesion(db, sesion)]).then(
+      ([pasaporte, insignias]) => {
+        if (!activo) return;
+        // Solo una lectura que se va a mostrar marca sus sellos como vistos.
+        const conSello = pasaporte.sellos.filter((s) => tieneSello(s.estado)).map((s) => s.codigo);
+        setCarga({
+          tipo: 'listo',
+          pasaporte,
+          insignias: aInsigniasVista(insignias),
+          estampar: sellosPorEstampar(sesion.uuid_sesion, conSello),
+        });
       },
       () => {
         if (activo) setCarga({ tipo: 'error' });
@@ -95,6 +130,9 @@ export default function Pasaporte() {
       testID="pantalla-pasaporte"
       sellos={aSellosVista(carga.pasaporte)}
       avance={carga.pasaporte.avance}
+      insignias={carga.insignias}
+      // Con «reducir movimiento» (o mientras se consulta) el sello aparece directo, sin animación.
+      estampar={reducirMovimiento === false ? carga.estampar : []}
       pendiente={pendiente}
       onTocarSello={alTocar}
       onEscanear={() => {

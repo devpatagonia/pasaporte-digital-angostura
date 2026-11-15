@@ -1,6 +1,6 @@
 // Pasaporte (HU09, CU-09) contra SQLite real: pantalla + pasaporteSesion + contenido de prueba.
-import { StyleSheet } from 'react-native';
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import Pasaporte from '@/app/(tabs)/pasaporte';
 import * as consultas from '@/datos/consultas';
@@ -14,6 +14,9 @@ import {
 import { responderDesafio } from '@/datos/repoDesafios';
 import { iniciarSesion } from '@/datos/repoSesion';
 import { registrarVisita } from '@/datos/repoVisitas';
+import { abrirEstacionPorCodigo } from '@/estado/abrirEstacion';
+import { vaciarAvisos } from '@/estado/avisosEstacion';
+import { reiniciarSellosVistos } from '@/estado/sellosVistos';
 import { hexagono } from '@/tema';
 
 const mockPush = jest.fn();
@@ -118,14 +121,13 @@ describe('Pasaporte (HU09, CU-09)', () => {
     expect(screen.getByTestId('redireccion').props.children).toBe('/bienvenida');
   });
 
-  it('ya no es provisional: «MI PASAPORTE» y sin marca [PRUEBA]; deja el espacio de Insignias', async () => {
+  it('ya no es provisional: «MI PASAPORTE», sin marca [PRUEBA] y con las insignias reales', async () => {
     await montar();
     expect(screen.getByRole('header', { name: 'MI PASAPORTE' })).toBeTruthy();
     expect(screen.queryByText('[PRUEBA]')).toBeNull();
-    expect(screen.queryByText('Disponible en una próxima etapa')).toBeNull();
+    expect(screen.queryByText('Disponible en el siguiente paso')).toBeNull();
     const insignias = screen.getByTestId('pasaporte-insignias');
-    expect(within(insignias).getByRole('header', { name: 'Insignias' })).toBeTruthy();
-    expect(within(insignias).getByText('Disponible en el siguiente paso')).toBeTruthy();
+    expect(within(insignias).getByRole('header', { name: 'Insignias · 0 de 4' })).toBeTruthy();
   });
 
   it('avance: «3 de 8 sellos», «38 %» en texto y barra de 8 segmentos con su accessibilityValue', async () => {
@@ -400,5 +402,183 @@ describe('Pasaporte: recarga y errores', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('0 de 8 sellos')).toBeTruthy();
+  });
+});
+
+describe('Pasaporte: insignias (HU10, RN07, CP-08)', () => {
+  let base: BaseDePrueba;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    mockEnfocar = null;
+    mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1 };
+    reiniciarSellosVistos();
+    base = await crearBaseDePrueba();
+    const deps = dependenciasDePrueba();
+    await cargarContenido(base.db, leerContenidoPrueba(), deps);
+    const { sesion } = await iniciarSesion(base.db, deps);
+    Object.assign(mockDatos, { db: base.db, dependencias: deps, sesion });
+  });
+  afterEach(() => base.limpiar());
+
+  const visitar = (codigo: string) =>
+    registrarVisita(base.db, { entrada: codigo, metodo: 'qr' }, mockDatos.dependencias as never);
+
+  async function montar() {
+    await render(<Pasaporte />);
+    await screen.findByTestId('pasaporte-insignias-carrusel');
+  }
+
+  const tarjetas = () =>
+    within(screen.getByTestId('pasaporte-insignias'))
+      .getAllByRole('button')
+      .map((b) => String(b.props.accessibilityLabel));
+
+  it('por obtener: «2 de 3» y su condición; el total sale del contenido', async () => {
+    await visitar('EST-01');
+    await visitar('EST-05');
+    await montar();
+    expect(screen.getByRole('header', { name: 'Insignias · 0 de 4' })).toBeTruthy();
+    expect(tarjetas()[0]).toBe('Primeros pasos, Por obtener, 2 de 3, Visita 3 estaciones');
+    expect(tarjetas()).toHaveLength(4);
+    const primera = within(screen.getByTestId('insignia-1'));
+    expect(primera.getByText('Por obtener · 2 de 3')).toBeTruthy();
+    expect(primera.getByText('Visita 3 estaciones')).toBeTruthy();
+  });
+
+  it('CP-08: con tres estaciones «Primeros pasos» queda obtenida; el progreso no pasa de la meta', async () => {
+    for (const codigo of ['EST-01', 'EST-02', 'EST-03', 'EST-04']) await visitar(codigo);
+    await montar();
+    // Con esas estaciones también se descubren 6 especies: «Naturalista» queda obtenida.
+    expect(screen.getByRole('header', { name: 'Insignias · 2 de 4' })).toBeTruthy();
+    // 4 visitas con meta 3: «3 de 3», nunca «4 de 3».
+    expect(tarjetas()[0]).toBe('Primeros pasos, Obtenida, 3 de 3, Visita 3 estaciones');
+    expect(within(screen.getByTestId('insignia-1')).getByText('Obtenida')).toBeTruthy();
+    expect(tarjetas()[3]).toBe(
+      'Pasaporte completo, Por obtener, 4 de 8, Completa el recorrido: visita las 8 estaciones',
+    );
+  });
+
+  it('el detalle abre con la fecha y la barra, y se cierra con «Cerrar» y con atrás', async () => {
+    for (const codigo of ['EST-01', 'EST-02', 'EST-03']) await visitar(codigo);
+    await montar();
+
+    await fireEvent.press(screen.getByTestId('insignia-1'));
+    const modal = within(screen.getByTestId('modal-insignia-tarjeta'));
+    expect(modal.getByRole('header', { name: 'Primeros pasos' })).toBeTruthy();
+    // dependenciasDePrueba parte el 2026-11-02 a las 10:00 UTC: 2 de noviembre en la zona de Chile.
+    expect(modal.getByText('Obtenida el 2 de noviembre de 2026')).toBeTruthy();
+    expect(modal.getByRole('progressbar').props.accessibilityValue).toEqual({
+      min: 0,
+      max: 3,
+      now: 3,
+      text: '3 de 3',
+    });
+    await fireEvent.press(modal.getByRole('button', { name: 'Cerrar' }));
+    expect(screen.queryByTestId('modal-insignia-tarjeta')).toBeNull();
+
+    // «Mente curiosa» (sin desafíos respondidos): sin fecha y con su avance.
+    await fireEvent.press(screen.getByTestId('insignia-3'));
+    expect(screen.getByRole('header', { name: 'Mente curiosa' })).toBeTruthy();
+    expect(screen.queryByText(/Obtenida el/)).toBeNull();
+    expect(
+      screen.getByRole('progressbar', { name: /Mente curiosa/ }).props.accessibilityValue.now,
+    ).toBe(0);
+    await fireEvent(screen.getByTestId('modal-insignia'), 'requestClose');
+    expect(screen.queryByTestId('modal-insignia-tarjeta')).toBeNull();
+  });
+
+  it('con letra grande (fontScale 1,3) las insignias pasan a una lista vertical', async () => {
+    mockDimensiones = { ...mockDimensiones, fontScale: 1.3 };
+    await render(<Pasaporte />);
+    const lista = await screen.findByTestId('pasaporte-insignias-lista');
+    expect(screen.queryByTestId('pasaporte-insignias-carrusel')).toBeNull();
+    expect(within(lista).getAllByRole('button')).toHaveLength(4);
+  });
+});
+
+describe('Pasaporte: estampado de sellos nuevos', () => {
+  let base: BaseDePrueba;
+  let timing: jest.SpyInstance;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+    mockEnfocar = null;
+    mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1 };
+    reiniciarSellosVistos();
+    vaciarAvisos();
+    timing = jest.spyOn(Animated, 'timing');
+    base = await crearBaseDePrueba();
+    const deps = dependenciasDePrueba();
+    await cargarContenido(base.db, leerContenidoPrueba(), deps);
+    const { sesion } = await iniciarSesion(base.db, deps);
+    Object.assign(mockDatos, { db: base.db, dependencias: deps, sesion });
+  });
+  afterEach(() => {
+    timing.mockRestore();
+    base.limpiar();
+  });
+
+  const visitar = (codigo: string) =>
+    registrarVisita(base.db, { entrada: codigo, metodo: 'qr' }, mockDatos.dependencias as never);
+  // Camino real del lector (QR o código escrito): avisa el sello nuevo al Pasaporte.
+  const abrir = (codigo: string) =>
+    abrirEstacionPorCodigo(base.db, mockDatos.dependencias as never, codigo, 'qr');
+  /** Sellos animados (cada uno llama 2 veces a Animated.timing: escala y opacidad). */
+  const animaciones = () => timing.mock.calls.length / 2;
+
+  async function montar() {
+    await render(<Pasaporte />);
+    await screen.findByTestId('pasaporte-panal');
+    // Deja resolver la consulta de «reducir movimiento».
+    await act(async () => {});
+  }
+
+  async function volverALaPestana() {
+    await act(async () => {
+      mockLimpiar?.();
+      mockEnfocar?.();
+    });
+    await act(async () => {});
+  }
+
+  it('al abrir la app no se anima nada (los sellos que ya existían aparecen quietos)', async () => {
+    await visitar('EST-01');
+    await visitar('EST-02');
+    await montar();
+    expect(screen.getByText('2 de 8 sellos')).toBeTruthy();
+    expect(timing).not.toHaveBeenCalled();
+  });
+
+  it('un sello obtenido después de la última vista se estampa una sola vez', async () => {
+    await montar();
+    await abrir('EST-04');
+    await volverALaPestana();
+    expect(await screen.findByText('1 de 8 sellos')).toBeTruthy();
+    await waitFor(() => expect(animaciones()).toBe(1));
+    for (const [, config] of timing.mock.calls) {
+      expect(config).toMatchObject({ toValue: 1, useNativeDriver: true });
+    }
+
+    // Volver otra vez a la pestaña no lo repite.
+    await volverALaPestana();
+    expect(screen.getByText('1 de 8 sellos')).toBeTruthy();
+    expect(animaciones()).toBe(1);
+  });
+
+  it('un sello obtenido antes de ver el Pasaporte por primera vez también se estampa', async () => {
+    await abrir('EST-03');
+    await montar();
+    await waitFor(() => expect(animaciones()).toBe(1));
+  });
+
+  it('con «reducir movimiento» no hay animación: el sello aparece directo', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    await montar();
+    await abrir('EST-04');
+    await volverALaPestana();
+    expect(await screen.findByText('1 de 8 sellos')).toBeTruthy();
+    expect(timing).not.toHaveBeenCalled();
+    expect(estilo(screen.getByTestId('sello-EST-04-estampado')).opacity).toBe(1);
   });
 });
