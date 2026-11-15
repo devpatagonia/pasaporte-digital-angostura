@@ -169,7 +169,9 @@ src/app/
   chip de estado), igual que la lista del Mapa. Todo se desplaza; en iPad el ancho lo acota `anchoMaximoContenido`.
 - Se relee al enfocar la pestaña, sin parpadeo de «Cargando» al volver; estados de carga («Cargando tu
   pasaporte…») y error («No pudimos mostrar tu pasaporte. Intenta de nuevo.» + «Reintentar»).
-- Datos: `pasaporteSesion(db, sesion)` en `src/datos/consultas.ts`.
+- Datos: `pasaporteSesion(db, sesion)` en `src/datos/consultas.ts`; insignias con `insigniasSesion(db, sesion)` en
+  `src/datos/insignias.ts` (`obtenidas` de `total`; cada una con `condicion`, `progreso`/`umbral`, `obtenida` y
+  `obtenida_en`).
 - Insignias: obtenidas (con fecha) y por obtener (con su condición: «Visita 3 estaciones»). Sin rankings (RN07).
   Hasta el paso de insignias (HU10), la sección muestra el título «Insignias» y «Disponible en el siguiente paso».
 

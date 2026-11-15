@@ -198,6 +198,15 @@ con contenido instalado antes de la migración (ver recarga por versión).
   - `recorrido_completo`: nº de visitas = nº de estaciones (umbral = total de estaciones).
   - `especies_descubiertas`: nº de especies en la colección.
   - `desafios_respondidos`: nº de desafíos distintos con respuesta.
+- **Insignias de la sesión (HU10, RN07, CP-08, `src/datos/insignias.ts`):** `insigniasSesion(db, sesion)` lee todo
+  en una transacción y no escribe ni otorga nada. Devuelve `{ insignias, obtenidas, total }`: todas las insignias de
+  la versión de la sesión (RN01), ordenadas por `id_insignia` (el orden del contenido), y `total` sale del contenido.
+  Cada `InsigniaVista` trae `id_insignia`, `nombre`, `descripcion`, `tipo_regla`, `condicion` (texto de
+  `condicionInsignia`, dominio: «Visita 3 estaciones» / «Visita 1 estación», «Descubre 6 especies», «Responde 4
+  desafíos», «Completa el recorrido: visita las 8 estaciones»), `progreso` (acotado a `umbral`), `umbral` (en
+  `recorrido_completo`, el total de estaciones), `obtenida` y `obtenida_en` (`ocurrido_en` de `insignia_obtenida`;
+  `null` si no está obtenida). Que una insignia esté obtenida lo decide la fila de `insignia_obtenida`, no el
+  cálculo. El progreso usa `conteosProgreso` y `progresoRegla`, los mismos del otorgamiento, así que no se contradicen.
 
 ## Transacciones obligatorias (regla de oro)
 
@@ -244,5 +253,11 @@ Reglas adicionales (decididas en la etapa 1):
   «siguiente» se mueve; una estación con desafío queda «visitada» hasta responder y la 8 queda «completada» al
   visitarla (RN03); total desde el contenido (caso de 5 estaciones); coincide con `estadoRecorrido` y `avanceSesion`;
   solo datos de la sesión consultada; igual tras reabrir la base (CP-09).
+- Insignias (`insignias.test.ts`, HU10, CP-08): sin visitas todas por obtener con progreso 0 y en el orden del
+  contenido; progreso parcial (un reintento no suma); progreso acotado al umbral; obtenida con la hora de la acción
+  que la otorgó; «tres estaciones» se otorga una sola vez (1 fila y 1 evento aunque se visiten 4 o 5 estaciones o
+  se repitan visitas) y la consulta cuenta 1 obtenida; total desde el contenido (caso de 3 insignias y 5
+  estaciones); coincide con `avanceSesion.insignias`; solo datos de la sesión y de su versión; igual tras reabrir
+  la base (CP-09).
 - Migración 002 sobre una base existente: filas previas con `grupo` NULL; toda fila nueva exige grupo válido.
 - La lógica de dominio (validar código, porcentaje, insignias) se prueba como funciones puras, sin SQLite.
