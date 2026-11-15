@@ -77,7 +77,7 @@ describe('Colección (HU06, CP-06)', () => {
   /** Etiquetas de las tarjetas visibles, en orden de lectura. */
   const tarjetas = () =>
     within(screen.getByTestId('coleccion-cuadricula'))
-      .getAllByLabelText(/^Especie /)
+      .getAllByLabelText(/^(\[PRUEBA\] )?Especie /)
       .map((t) => String(t.props.accessibilityLabel));
 
   const filtro = (nombre: RegExp) => screen.getByRole('button', { name: nombre });
@@ -122,8 +122,8 @@ describe('Colección (HU06, CP-06)', () => {
     const etiquetas = tarjetas();
     expect(etiquetas).toHaveLength(14);
     expect(etiquetas.filter((t) => t.endsWith(', descubierta'))).toEqual([
-      'Especie 3, Genus species3, flora, descubierta',
-      'Especie 4, Genus species4, flora, descubierta',
+      '[PRUEBA] Especie 3, Genus species3, flora, descubierta',
+      '[PRUEBA] Especie 4, Genus species4, flora, descubierta',
     ]);
     expect(screen.getByText('[PRUEBA] Especie 3')).toBeTruthy();
     expect(screen.getByText('Genus species4')).toBeTruthy();
@@ -163,7 +163,7 @@ describe('Colección (HU06, CP-06)', () => {
     expect(filtro(/^Todas, /).props.accessibilityState.selected).toBe(false);
     expect(tarjetas()).toHaveLength(7);
     expect(tarjetas().every((t) => t.includes(', flora'))).toBe(true);
-    expect(tarjetas()).toContain('Especie 3, Genus species3, flora, descubierta');
+    expect(tarjetas()).toContain('[PRUEBA] Especie 3, Genus species3, flora, descubierta');
 
     await fireEvent.press(filtro(/^Fauna, /));
     expect(tarjetas()).toHaveLength(7);
@@ -178,14 +178,16 @@ describe('Colección (HU06, CP-06)', () => {
     const normal = await montar();
     let filas = screen.getAllByTestId('coleccion-fila');
     expect(filas).toHaveLength(7);
-    for (const fila of filas) expect(within(fila).getAllByLabelText(/^Especie /)).toHaveLength(2);
+    for (const fila of filas)
+      expect(within(fila).getAllByLabelText(/^(\[PRUEBA\] )?Especie /)).toHaveLength(2);
     await normal.unmount();
 
     mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1.3 };
     await montar();
     filas = screen.getAllByTestId('coleccion-fila');
     expect(filas).toHaveLength(14);
-    for (const fila of filas) expect(within(fila).getAllByLabelText(/^Especie /)).toHaveLength(1);
+    for (const fila of filas)
+      expect(within(fila).getAllByLabelText(/^(\[PRUEBA\] )?Especie /)).toHaveLength(1);
   });
 
   it('al volver a la pestaña relee: aparece la especie recién descubierta, sin parpadeo de «Cargando»', async () => {
@@ -200,7 +202,9 @@ describe('Colección (HU06, CP-06)', () => {
     });
     expect(await screen.findByText('2 de 14 especies descubiertas')).toBeTruthy();
     expect(screen.getByText('[PRUEBA] Especie 5')).toBeTruthy();
-    expect(screen.getByLabelText('Especie 5, Genus species5, fauna, descubierta')).toBeTruthy();
+    expect(
+      screen.getByLabelText('[PRUEBA] Especie 5, Genus species5, fauna, descubierta'),
+    ).toBeTruthy();
     expect(screen.queryByTestId('coleccion-vacia')).toBeNull();
   });
 
@@ -212,7 +216,7 @@ describe('Colección (HU06, CP-06)', () => {
     await visitar('EST-01');
     await montar();
 
-    const etiqueta = 'Especie 1, Genus species1, descubierta';
+    const etiqueta = '[PRUEBA] Especie 1, Genus species1, descubierta';
     expect(screen.getByLabelText(etiqueta)).toBeTruthy();
     expect(screen.getByText('Todas 2/14')).toBeTruthy();
     expect(screen.getByText('Flora 0/6')).toBeTruthy();

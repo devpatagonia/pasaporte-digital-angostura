@@ -45,16 +45,14 @@ const estiloPressable = (el: { props: Record<string, unknown> }) => {
 
 const flora: EspecieVista = {
   id: 3,
-  numero: 3,
   grupo: 'flora',
   descubierta: true,
   nombre: '[PRUEBA] Especie 3',
   cientifico: 'Genus species3',
 };
-const fauna: EspecieVista = { ...flora, id: 6, numero: 6, grupo: 'fauna', cientifico: 'G s6' };
+const fauna: EspecieVista = { ...flora, id: 6, grupo: 'fauna', cientifico: 'G s6' };
 const porDescubrir: EspecieVista = {
   id: 1,
-  numero: 1,
   grupo: 'flora',
   descubierta: false,
   estacion: 2,
@@ -142,9 +140,9 @@ describe('EstadoVacio', () => {
 
 describe('TarjetaColeccion', () => {
   it('etiquetas accesibles: con y sin grupo, descubierta y por descubrir', () => {
-    expect(etiquetaEspecie(flora)).toBe('Especie 3, Genus species3, flora, descubierta');
+    expect(etiquetaEspecie(flora)).toBe('[PRUEBA] Especie 3, Genus species3, flora, descubierta');
     expect(etiquetaEspecie({ ...flora, grupo: null })).toBe(
-      'Especie 3, Genus species3, descubierta',
+      '[PRUEBA] Especie 3, Genus species3, descubierta',
     );
     expect(etiquetaEspecie(porDescubrir)).toBe(
       'Especie por descubrir, flora, visita la estación 2',
@@ -165,7 +163,9 @@ describe('TarjetaColeccion', () => {
     const cientifico = screen.getByText('Genus species3', { includeHiddenElements: true });
     expect(estilo(cientifico).fontStyle).toBe('italic');
     expect(screen.getByText('[PRUEBA] Especie 3', { includeHiddenElements: true })).toBeTruthy();
-    expect(screen.getByLabelText('Especie 3, Genus species3, flora, descubierta')).toBeTruthy();
+    expect(
+      screen.getByLabelText('[PRUEBA] Especie 3, Genus species3, flora, descubierta'),
+    ).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull(); // aún no navega a la Ficha
   });
 

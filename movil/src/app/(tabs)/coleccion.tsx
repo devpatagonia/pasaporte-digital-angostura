@@ -10,17 +10,14 @@ type Carga =
   { tipo: 'cargando' } | { tipo: 'error' } | { tipo: 'listo'; coleccion: ColeccionSesion };
 
 /**
- * Pasa la colección de la capa de datos a lo que muestra la vista. `numero` (el «Especie N» del lector
- * de pantalla) es la posición desde 1 en la colección completa, en el orden de `coleccionSesion` (primera
- * estación donde aparece y luego id): no depende del id interno de SQLite, que cambia al recargar otra
- * versión, ni del filtro elegido. Una especie por descubrir solo lleva grupo y su primera estación.
+ * Pasa la colección de la capa de datos a lo que muestra la vista. Una especie por descubrir solo lleva
+ * grupo y su primera estación.
  */
 function aEspeciesVista(especies: EspecieColeccion[]): EspecieVista[] {
-  return especies.map((e, i) =>
+  return especies.map((e) =>
     e.descubierta
       ? {
           id: e.id_especie,
-          numero: i + 1,
           grupo: e.grupo,
           descubierta: true,
           nombre: e.nombre_comun,
@@ -28,7 +25,6 @@ function aEspeciesVista(especies: EspecieColeccion[]): EspecieVista[] {
         }
       : {
           id: e.id_especie,
-          numero: i + 1,
           grupo: e.grupo,
           descubierta: false,
           estacion: e.estaciones[0]?.orden ?? null,

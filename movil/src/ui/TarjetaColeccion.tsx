@@ -10,14 +10,11 @@ export type GrupoVista = 'flora' | 'fauna';
 
 /**
  * Especie tal como la muestra la Colección. La pantalla la arma desde `coleccionSesion`:
- * - `numero`: posición (desde 1) de la especie en la colección COMPLETA de la versión, en el orden de la
- *   consulta (primera estación donde aparece y luego id). No cambia al filtrar ni al descubrir especies.
  * - Por descubrir: solo grupo y `estacion` (orden de la primera estación donde aparece); nunca su nombre.
  */
 export type EspecieVista =
   | {
       id: number;
-      numero: number;
       grupo: GrupoVista | null;
       descubierta: true;
       nombre: string;
@@ -25,7 +22,6 @@ export type EspecieVista =
     }
   | {
       id: number;
-      numero: number;
       grupo: GrupoVista | null;
       descubierta: false;
       /** Orden de la estación que hay que visitar; null si la especie no está en ninguna (no debería). */
@@ -54,7 +50,7 @@ export function textoVisitaEstacion(orden: number): string {
 export function etiquetaEspecie(especie: EspecieVista): string {
   const grupo = especie.grupo ? [especie.grupo] : [];
   if (especie.descubierta) {
-    return [`Especie ${especie.numero}`, especie.cientifico, ...grupo, 'descubierta'].join(', ');
+    return [especie.nombre, especie.cientifico, ...grupo, 'descubierta'].join(', ');
   }
   const visita = especie.estacion !== null ? [`visita la estación ${especie.estacion}`] : [];
   return ['Especie por descubrir', ...grupo, ...visita].join(', ');
