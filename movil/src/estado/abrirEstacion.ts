@@ -7,6 +7,7 @@ import { registrarVisita } from '@/datos/repoVisitas';
 import type { MetodoVisita } from '@/dominio/eventos';
 
 import { guardarAviso, marcarLectura } from './avisosEstacion';
+import { registrarSelloNuevo } from './sellosVistos';
 
 export const MENSAJE_CODIGO_INVALIDO = 'Ese código no corresponde a una estación del recorrido';
 export const MENSAJE_FALLO_VISITA = 'No pudimos registrar la visita. Intenta de nuevo.';
@@ -33,6 +34,8 @@ export async function abrirEstacionPorCodigo(
       sello: true,
       insignias: resultado.insigniasNuevas.map((insignia) => insignia.nombre),
     });
+    // El Pasaporte estampa este sello la proxima vez que se muestre (solo memoria, no datos).
+    registrarSelloNuevo(codigo);
   }
   marcarLectura(codigo, inicio);
   return { tipo: 'abierta', codigo };

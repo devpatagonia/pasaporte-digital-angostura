@@ -61,6 +61,8 @@ export type PropsPanalSellos = {
   sellos: SelloVista[];
   /** Ancho de cada hexágono (de `anchoHexagonoPanal`). */
   anchoHexagono: number;
+  /** Códigos de los sellos que hacen el «estampado» (recién obtenidos y aún no vistos). */
+  estampar?: readonly string[];
   onTocar: (sello: SelloVista) => void;
   testID?: string;
 };
@@ -71,7 +73,13 @@ export type PropsPanalSellos = {
  * salen de la geometría del hexágono (sin texto que crezca fuera de él: con letra ≥ 1,25 la pantalla
  * usa la lista).
  */
-export function PanalSellos({ sellos, anchoHexagono, onTocar, testID }: PropsPanalSellos) {
+export function PanalSellos({
+  sellos,
+  anchoHexagono,
+  estampar = [],
+  onTocar,
+  testID,
+}: PropsPanalSellos) {
   const { posiciones, ancho, alto } = disposicionPanal(sellos.length, anchoHexagono);
   return (
     <View testID={testID} style={{ width: ancho, height: alto, alignSelf: 'center' }}>
@@ -83,6 +91,7 @@ export function PanalSellos({ sellos, anchoHexagono, onTocar, testID }: PropsPan
             estado={sello.estado}
             ancho={anchoHexagono}
             conTexto
+            estampar={estampar.includes(sello.codigo)}
             onPress={() => onTocar(sello)}
             accessibilityLabel={etiquetaSello(sello)}
             accessibilityHint={pistaSello(sello.estado)}

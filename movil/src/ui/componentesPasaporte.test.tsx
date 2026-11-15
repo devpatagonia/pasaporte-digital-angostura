@@ -1,7 +1,9 @@
-import { StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import {
   colores,
+  duracion,
+  escalaEstampado,
   escalaTextoUnaColumna,
   espaciado,
   grosorBorde,
@@ -338,4 +340,54 @@ describe('marca de estado del panal (no se monta sobre otro sello)', () => {
       });
     },
   );
+});
+
+describe('estampado de un sello nuevo', () => {
+  let timing: jest.SpyInstance;
+  beforeEach(() => {
+    timing = jest.spyOn(Animated, 'timing');
+  });
+  afterEach(() => timing.mockRestore());
+
+  it('escala 1,3 → 1 y opacidad 0 → 1 en ~400 ms con el driver nativo, una sola vez', async () => {
+    const vista = await render(
+      <SelloPasaporte testID="s" numero={4} estado="visitada" ancho={100} conTexto estampar />,
+    );
+    expect(escalaEstampado).toBe(1.3);
+    expect(duracion.estampado).toBe(400);
+    expect(timing).toHaveBeenCalledTimes(2);
+    for (const [, config] of timing.mock.calls) {
+      expect(config).toMatchObject({
+        toValue: 1,
+        duration: duracion.estampado,
+        useNativeDriver: true,
+      });
+    }
+    // Volver a dibujar el mismo sello no repite la animación.
+    await vista.rerender(
+      <SelloPasaporte testID="s" numero={4} estado="visitada" ancho={100} conTexto estampar />,
+    );
+    expect(timing).toHaveBeenCalledTimes(2);
+  });
+
+  it('sin estampar no anima y el sello se ve entero; los toques siguen llegando', async () => {
+    const tocar = jest.fn();
+    await render(
+      <SelloPasaporte
+        testID="s"
+        numero={4}
+        estado="visitada"
+        ancho={100}
+        conTexto
+        onPress={tocar}
+        accessibilityLabel="Estación 4"
+      />,
+    );
+    expect(timing).not.toHaveBeenCalled();
+    const envoltorio = screen.getByTestId('s-estampado');
+    expect(envoltorio.props.pointerEvents).toBe('box-none');
+    expect(estilo(envoltorio).opacity).toBe(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Estación 4' }));
+    expect(tocar).toHaveBeenCalled();
+  });
 });

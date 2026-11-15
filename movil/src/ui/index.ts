@@ -99,6 +99,7 @@ export { BarraProgreso } from './BarraProgreso';
 export type { PropsBarraProgreso } from './BarraProgreso';
 export {
   SelloPasaporte,
+  useEstampado,
   TEXTO_SELLO,
   colorSello,
   estadoMapaDeSello,
@@ -123,3 +124,4 @@ export {
   useAnchoPanal,
 } from './VistaPasaporte';
 export type { PropsVistaPasaporte, AvanceVista } from './VistaPasaporte';
+export { useReducirMovimiento } from './useReducirMovimiento';

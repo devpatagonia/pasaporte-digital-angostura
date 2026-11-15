@@ -1,7 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useLayoutEffect, useState } from 'react';
+import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   colores,
+  duracion,
+  escalaEstampado,
   escalaMaximaDisplay,
   espaciado,
   grosorBorde,
@@ -87,6 +90,40 @@ const MARCA: Record<EstadoSelloVista, Marca | null> = {
   pendiente: null,
 };
 
+/**
+ * «Estampado» de un sello nuevo (07 §5, punto 06): escala `escalaEstampado` → 1 y opacidad 0 → 1 en
+ * `duracion.estampado`, con el driver nativo. Corre cada vez que `activo` pasa a true (quien lo activa
+ * decide que sea una sola vez por sello y que no haya animación con «reducir movimiento»). Solo cambia
+ * transform y opacidad: los toques siguen llegando al sello durante la animación.
+ */
+export function useEstampado(activo: boolean) {
+  const [escala] = useState(() => new Animated.Value(1));
+  const [visibilidad] = useState(() => new Animated.Value(1));
+  // Antes de pintar: el sello aparece ya en su estado inicial, sin un cuadro visible antes de animar.
+  useLayoutEffect(() => {
+    if (!activo) return undefined;
+    escala.setValue(escalaEstampado);
+    visibilidad.setValue(0);
+    const configuracion = { duration: duracion.estampado, useNativeDriver: true } as const;
+    const animacion = Animated.parallel([
+      Animated.timing(escala, { ...configuracion, toValue: 1, easing: Easing.out(Easing.cubic) }),
+      Animated.timing(visibilidad, {
+        ...configuracion,
+        toValue: 1,
+        easing: Easing.out(Easing.quad),
+      }),
+    ]);
+    animacion.start();
+    return () => {
+      // Si se interrumpe (sale de la pantalla, se relee), el sello queda en su estado final.
+      animacion.stop();
+      escala.setValue(1);
+      visibilidad.setValue(1);
+    };
+  }, [activo, escala, visibilidad]);
+  return { opacity: visibilidad, transform: [{ scale: escala }] };
+}
+
 export type PropsSelloPasaporte = {
   numero: number;
   estado: EstadoSelloVista;
@@ -94,6 +131,8 @@ export type PropsSelloPasaporte = {
   ancho: number;
   /** Con true (panal) muestra el estado en texto dentro del hexágono; en la lista lo dice la fila. */
   conTexto?: boolean;
+  /** Con true hace el «estampado» (sello recién obtenido que el visitante aún no veía). */
+  estampar?: boolean;
   /** Si se entrega, el sello es tocable (rol botón). */
   onPress?: () => void;
   accessibilityLabel?: string;
@@ -111,6 +150,7 @@ export function SelloPasaporte({
   estado,
   ancho,
   conTexto = false,
+  estampar = false,
   onPress,
   accessibilityLabel,
   accessibilityHint,
@@ -130,6 +170,7 @@ export function SelloPasaporte({
       ? 'suave'
       : 'normal';
   const cifra = ancho >= hexagono.grande ? tipografia.display.mediano : tipografia.display.pequeno;
+  const estampado = useEstampado(estampar);
 
   const numeroVisible = (
     // Cifra en Oswald hasta el tope de los títulos display (cabe en el hexágono).
@@ -164,49 +205,56 @@ export function SelloPasaporte({
   ) : null;
 
   return (
-    <Hexagono
-      testID={testID}
-      ancho={ancho}
-      relleno={obtenido ? color.relleno : 'fondo'}
-      borde={obtenido ? 'fondo' : estado === 'siguiente' ? 'acento' : 'pendiente'}
-      grosor={estado === 'siguiente' && conTexto ? 'destacado' : 'grueso'}
-      punteado={estado === 'pendiente'}
-      elevado={obtenido}
-      onPress={onPress}
-      accessibilityLabel={onPress ? accessibilityLabel : undefined}
-      accessibilityHint={onPress ? accessibilityHint : undefined}
+    <Animated.View
+      testID={testID ? `${testID}-estampado` : undefined}
+      style={estampado}
+      // Solo transform y opacidad: el envoltorio no capta toques propios (los recibe el sello).
+      pointerEvents="box-none"
     >
-      {conTexto ? (
-        <>
-          {/* Panal: la marca va junto al número, DENTRO del hexágono. En la esquina de la caja caía
+      <Hexagono
+        testID={testID}
+        ancho={ancho}
+        relleno={obtenido ? color.relleno : 'fondo'}
+        borde={obtenido ? 'fondo' : estado === 'siguiente' ? 'acento' : 'pendiente'}
+        grosor={estado === 'siguiente' && conTexto ? 'destacado' : 'grueso'}
+        punteado={estado === 'pendiente'}
+        elevado={obtenido}
+        onPress={onPress}
+        accessibilityLabel={onPress ? accessibilityLabel : undefined}
+        accessibilityHint={onPress ? accessibilityHint : undefined}
+      >
+        {conTexto ? (
+          <>
+            {/* Panal: la marca va junto al número, DENTRO del hexágono. En la esquina de la caja caía
               sobre la punta del sello de la fila de arriba (el ✓ del 04 sobre el 02), porque en un
               panal esa esquina la ocupa el vecino de arriba a la derecha. */}
-          <View testID={testID ? `${testID}-fila-numero` : undefined} style={estilos.filaNumero}>
+            <View testID={testID ? `${testID}-fila-numero` : undefined} style={estilos.filaNumero}>
+              {numeroVisible}
+              {marcaVisible}
+            </View>
+            {/* Una línea que se encoge si no cabe (el panal solo se usa con letra < 1,25; con letra
+              grande la pantalla pasa a una lista donde el estado crece sin tope). */}
+            <View accessible={false} style={{ maxWidth: ancho - 2 * espaciado.sm }}>
+              <Texto
+                variante="etiqueta"
+                tono={tonoEtiqueta}
+                centrado
+                numberOfLines={1}
+                ajustarAlAncho
+              >
+                {TEXTO_SELLO[estado].toUpperCase()}
+              </Texto>
+            </View>
+          </>
+        ) : (
+          // Lista: el sello va solo en su fila (sin vecinos), así que la marca puede ir en la esquina.
+          <>
             {numeroVisible}
             {marcaVisible}
-          </View>
-          {/* Una línea que se encoge si no cabe (el panal solo se usa con letra < 1,25; con letra
-              grande la pantalla pasa a una lista donde el estado crece sin tope). */}
-          <View accessible={false} style={{ maxWidth: ancho - 2 * espaciado.sm }}>
-            <Texto
-              variante="etiqueta"
-              tono={tonoEtiqueta}
-              centrado
-              numberOfLines={1}
-              ajustarAlAncho
-            >
-              {TEXTO_SELLO[estado].toUpperCase()}
-            </Texto>
-          </View>
-        </>
-      ) : (
-        // Lista: el sello va solo en su fila (sin vecinos), así que la marca puede ir en la esquina.
-        <>
-          {numeroVisible}
-          {marcaVisible}
-        </>
-      )}
-    </Hexagono>
+          </>
+        )}
+      </Hexagono>
+    </Animated.View>
   );
 }
 

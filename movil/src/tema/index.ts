@@ -27,4 +27,4 @@ export {
   fraccionAnchoMarcoEscaner,
 } from './espaciado';
 export { elevacion, sombraForma } from './elevacion';
-export { duracion } from './duracion';
+export { duracion, escalaEstampado } from './duracion';
