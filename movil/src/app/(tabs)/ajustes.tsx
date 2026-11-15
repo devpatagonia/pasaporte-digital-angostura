@@ -107,10 +107,10 @@ export default function Ajustes() {
           <View
             testID="escala-letra"
             accessible
-            accessibilityLabel={`Escala de letra: ${fontScale.toFixed(2)}`}
+            accessibilityLabel={`Escala de letra: ${fontScale.toFixed(4)}`}
           >
             <Texto variante="pequeno">
-              {`[PRUEBA] Escala de letra: ${fontScale.toFixed(2)} (Colección usa 1 columna desde ${escalaTextoUnaColumna.toFixed(2)})`}
+              {`[PRUEBA] Escala de letra: ${fontScale.toFixed(4)} (Colección usa 1 columna desde ${escalaTextoUnaColumna.toFixed(2)})`}
             </Texto>
           </View>
           {hayError ? (

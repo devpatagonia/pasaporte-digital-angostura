@@ -185,7 +185,7 @@ describe('Colección (HU06, CP-06)', () => {
     expect(consulta).toHaveBeenCalledTimes(1);
   });
 
-  it('cuadrícula de 2 columnas; con letra grande (≥ 1,3) pasa a 1 columna', async () => {
+  it('cuadrícula de 2 columnas; con letra grande (≥ 1,25) pasa a 1 columna', async () => {
     const normal = await montar();
     let filas = screen.getAllByTestId('coleccion-fila');
     expect(filas).toHaveLength(7);
@@ -199,6 +199,18 @@ describe('Colección (HU06, CP-06)', () => {
     expect(filas).toHaveLength(14);
     for (const fila of filas)
       expect(within(fila).getAllByLabelText(/^(\[PRUEBA\] )?Especie /)).toHaveLength(1);
+  });
+
+  it('Android entrega 1,3f como 1,2999999: también pasa a 1 columna', async () => {
+    mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1.2999999 };
+    await montar();
+    expect(screen.getAllByTestId('coleccion-fila')).toHaveLength(14);
+  });
+
+  it('con 1,15 (nivel anterior de Android) sigue en 2 columnas', async () => {
+    mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1.15 };
+    await montar();
+    expect(screen.getAllByTestId('coleccion-fila')).toHaveLength(7);
   });
 
   it('al volver a la pestaña relee: aparece la especie recién descubierta, sin parpadeo de «Cargando»', async () => {

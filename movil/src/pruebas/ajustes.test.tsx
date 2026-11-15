@@ -41,17 +41,17 @@ describe('Ajustes · Desarrollo', () => {
     globalDev.__DEV__ = devOriginal;
   });
 
-  it('muestra la escala de letra con 2 decimales y la actualiza en vivo', async () => {
+  it('muestra la escala de letra con 4 decimales y la actualiza en vivo', async () => {
     const vista = await render(<Ajustes />);
     expect(screen.getByTestId('escala-letra').props.accessibilityLabel).toBe(
-      'Escala de letra: 1.00',
+      'Escala de letra: 1.0000',
     );
-    expect(screen.getByText(/Escala de letra: 1\.00/)).toBeTruthy();
+    expect(screen.getByText(/Escala de letra: 1\.0000/)).toBeTruthy();
 
     mockDimensiones = { ...mockDimensiones, fontScale: 1.3456 };
     await vista.rerender(<Ajustes />);
     expect(screen.getByTestId('escala-letra').props.accessibilityLabel).toBe(
-      'Escala de letra: 1.35',
+      'Escala de letra: 1.3456',
     );
   });
 

@@ -44,7 +44,9 @@ export const escalaMaximaDisplay = 1.5;
 
 // Escala de texto del sistema desde la que las cuadrículas de tarjetas (Colección) pasan a 1 columna,
 // para que nombres largos no se corten ni se partan a mitad de palabra con letra grande (RNF06).
-export const escalaTextoUnaColumna = 1.3;
+// 1,25 (y no 1,3): Android entrega la escala como float (1,3f llega como 1,2999999) y `>= 1.3` fallaría;
+// 1,25 queda entre los niveles 1,15 y 1,3 de Android.
+export const escalaTextoUnaColumna = 1.25;
 
 // Alto mínimo de botones (≥ tactilMinimo).
 export const altoBoton = 48;
