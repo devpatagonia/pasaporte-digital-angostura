@@ -92,6 +92,10 @@ export const altoBotonHex = 56;
 // escrito al lado), así que su alto puede ser fijo.
 export const altoBarraProgreso = 12;
 
+// Ancho de cada tarjeta del carrusel de insignias (Pasaporte): en un teléfono de 360 dp caben dos y asoma
+// la tercera, para que se note que hay más. El alto crece con el texto; con letra grande es una lista.
+export const anchoTarjetaInsignia = 148;
+
 // Plano del mapa (03 Mapa). Conserva la proporción de su ilustración y no se estira: en tablet se centra
 // con este ancho máximo. Con un plano de al menos `anchoPlanoSellosMedianos` los sellos son `mediano`;
 // por debajo (teléfono) son `pequeno` para que no se toquen entre sí (siguen siendo ≥ 44 × 44).

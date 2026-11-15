@@ -21,6 +21,7 @@ export {
   proporcionHexagono,
   altoBotonHex,
   altoBarraProgreso,
+  anchoTarjetaInsignia,
   anchoMaximoPlano,
   anchoPlanoSellosMedianos,
   sendero,

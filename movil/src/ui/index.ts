@@ -124,4 +124,26 @@ export {
   useAnchoPanal,
 } from './VistaPasaporte';
 export type { PropsVistaPasaporte, AvanceVista } from './VistaPasaporte';
+export {
+  TarjetaInsignia,
+  HexagonoInsignia,
+  EstadoInsignia,
+  aparienciaInsignia,
+  etiquetaInsignia,
+  progresoAcotado,
+  textoProgresoInsignia,
+  TEXTO_OBTENIDA,
+  TEXTO_POR_OBTENER,
+  PISTA_INSIGNIA,
+} from './TarjetaInsignia';
+export type {
+  PropsTarjetaInsignia,
+  PropsHexagonoInsignia,
+  PropsEstadoInsignia,
+  InsigniaTarjetaVista,
+} from './TarjetaInsignia';
+export { ModalInsignia, fechaLarga, textoObtenidaEl } from './ModalInsignia';
+export type { PropsModalInsignia } from './ModalInsignia';
+export { SeccionInsignias, tituloInsignias } from './SeccionInsignias';
+export type { PropsSeccionInsignias } from './SeccionInsignias';
 export { useReducirMovimiento } from './useReducirMovimiento';

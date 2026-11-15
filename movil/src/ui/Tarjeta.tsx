@@ -1,5 +1,12 @@
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { ReactNode, Ref } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  View,
+  type HostInstance,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { colores, elevacion, espaciado, grosorBorde, opacidad, radio, tactilMinimo } from '@/tema';
 
 export type PropsTarjeta = {
@@ -11,6 +18,8 @@ export type PropsTarjeta = {
   accessibilityHint?: string;
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  /** Para devolver el foco del lector a la tarjeta (p. ej. al cerrar el modal que abrió). */
+  ref?: Ref<HostInstance>;
 };
 
 export function Tarjeta({
@@ -20,10 +29,12 @@ export function Tarjeta({
   accessibilityHint,
   style,
   testID,
+  ref,
 }: PropsTarjeta) {
   if (onPress) {
     return (
       <Pressable
+        ref={ref}
         testID={testID}
         accessibilityRole="button"
         accessibilityLabel={accessibilityLabel}
@@ -40,7 +51,7 @@ export function Tarjeta({
     );
   }
   return (
-    <View testID={testID} style={[estilos.tarjeta, style]}>
+    <View ref={ref} testID={testID} style={[estilos.tarjeta, style]}>
       {children}
     </View>
   );
