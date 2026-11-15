@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colores, espaciado, grosorBorde, radio, tamanoIcono } from '@/tema';
 import { Hexagono } from './Hexagono';
@@ -10,6 +10,8 @@ export type AvisoLogrosDatos = { sello: boolean; insignias: string[] };
 
 export type PropsAvisoLogros = {
   aviso: AvisoLogrosDatos;
+  /** Si se pasa, muestra un botón ✕ «Cerrar aviso» que lo descarta. */
+  onCerrar?: () => void;
   testID?: string;
 };
 
@@ -36,7 +38,7 @@ function MarcaLogro({ icono }: { icono: keyof typeof Ionicons.glyphMap }) {
  * Aviso de logros (sello nuevo, insignias nuevas): una línea con ícono + texto por logro, rol alert y
  * región viva; en iOS se anuncia explícitamente. Sin logros no muestra nada. Lo usan Estación y Desafío.
  */
-export function AvisoLogros({ aviso, testID = 'aviso-logros' }: PropsAvisoLogros) {
+export function AvisoLogros({ aviso, onCerrar, testID = 'aviso-logros' }: PropsAvisoLogros) {
   const lineas = [
     ...(aviso.sello ? [TEXTO_SELLO_OBTENIDO] : []),
     ...aviso.insignias.map(textoNuevaInsignia),
@@ -50,36 +52,57 @@ export function AvisoLogros({ aviso, testID = 'aviso-logros' }: PropsAvisoLogros
 
   if (lineas.length === 0) return null;
   return (
-    <View
-      testID={testID}
-      accessible
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      accessibilityLabel={anuncio}
-      style={estilos.aviso}
-    >
-      {aviso.sello ? (
-        <View style={estilos.fila}>
-          <MarcaLogro icono="checkmark" />
-          <Texto variante="subtitulo" style={estilos.flexible}>
-            {TEXTO_SELLO_OBTENIDO}
-          </Texto>
-        </View>
+    <View style={estilos.aviso}>
+      <View
+        testID={testID}
+        accessible
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={anuncio}
+        style={estilos.lineas}
+      >
+        {aviso.sello ? (
+          <View style={estilos.fila}>
+            <MarcaLogro icono="checkmark" />
+            <Texto variante="subtitulo" style={estilos.flexible}>
+              {TEXTO_SELLO_OBTENIDO}
+            </Texto>
+          </View>
+        ) : null}
+        {aviso.insignias.map((nombre) => (
+          <View key={nombre} style={estilos.fila}>
+            <MarcaLogro icono="ribbon" />
+            <Texto variante="subtitulo" style={estilos.flexible}>
+              {textoNuevaInsignia(nombre)}
+            </Texto>
+          </View>
+        ))}
+      </View>
+      {onCerrar ? (
+        <Pressable
+          testID={`${testID}-cerrar`}
+          accessibilityRole="button"
+          accessibilityLabel="Cerrar aviso"
+          onPress={onCerrar}
+          hitSlop={espaciado.xs}
+          style={estilos.cerrar}
+        >
+          <Ionicons
+            name="close"
+            size={tamanoIcono.normal}
+            color={colores.texto}
+            accessible={false}
+          />
+        </Pressable>
       ) : null}
-      {aviso.insignias.map((nombre) => (
-        <View key={nombre} style={estilos.fila}>
-          <MarcaLogro icono="ribbon" />
-          <Texto variante="subtitulo" style={estilos.flexible}>
-            {textoNuevaInsignia(nombre)}
-          </Texto>
-        </View>
-      ))}
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
   aviso: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     gap: espaciado.sm,
     padding: espaciado.md,
     borderRadius: radio.lg,
@@ -87,6 +110,8 @@ const estilos = StyleSheet.create({
     borderColor: colores.acento,
     backgroundColor: colores.fondo,
   },
+  lineas: { flex: 1, gap: espaciado.sm },
+  cerrar: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   fila: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
   flexible: { flex: 1 },
 });

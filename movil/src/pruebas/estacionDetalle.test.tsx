@@ -19,6 +19,9 @@ const mockReplace = jest.fn();
 const mockPush = jest.fn();
 // Último callback entregado a useFocusEffect: permite simular que la pantalla vuelve a ganar foco.
 let mockEnfocar: (() => void) | null = null;
+// Limpiezas de los efectos de foco: ejecutarlas simula que la pantalla pierde el foco (p. ej. al ir al Desafío).
+let mockLimpiezas: (() => void)[] = [];
+const mockEfectos = new Set<() => void | (() => void)>();
 const mockDatos: { db: unknown; dependencias: unknown; sesion: unknown } = {
   db: null,
   dependencias: null,
@@ -53,10 +56,15 @@ jest.mock('expo-router', () => {
     Redirect: ({ href }: { href: string }) => <Text testID="redireccion">{href}</Text>,
     // Como en Expo Router: corre al enfocar (aquí, al montar) y su limpieza al perder el foco.
     useFocusEffect: (efecto: () => void | (() => void)) => {
+      mockEfectos.add(efecto);
       mockEnfocar = () => {
-        efecto();
+        mockEfectos.forEach((e) => e());
       };
-      useEffect(() => efecto(), [efecto]);
+      useEffect(() => {
+        const limpieza = efecto();
+        if (typeof limpieza === 'function') mockLimpiezas.push(limpieza);
+        return limpieza;
+      }, [efecto]);
     },
   };
 });
@@ -68,6 +76,8 @@ describe('Estación (HU05)', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     mockEnfocar = null;
+    mockLimpiezas = [];
+    mockEfectos.clear();
     vaciarAvisos();
     base = await crearBaseDePrueba();
     const deps = dependenciasDePrueba();
@@ -104,6 +114,40 @@ describe('Estación (HU05)', () => {
     await render(<Estacion />);
     await screen.findByText(/ESTACIÓN 01/);
     expect(screen.queryByText('¡Sello obtenido!')).toBeNull();
+  });
+
+  it('el aviso se descarta al salir de la pantalla: al volver del Desafío ya no se muestra', async () => {
+    await visitar('EST-03');
+    guardarAviso('EST-03', { sello: true, insignias: ['Explorador'] });
+    mockCodigo = 'EST-03';
+    await render(<Estacion />);
+    expect(await screen.findByText('¡Sello obtenido!')).toBeTruthy();
+
+    // Se va al Desafío (la estación pierde el foco) y se vuelve (lo recupera).
+    await fireEvent.press(screen.getByRole('button', { name: 'Responder desafío' }));
+    expect(mockPush).toHaveBeenCalledWith('/desafio/EST-03');
+    await act(async () => {
+      mockLimpiezas.forEach((limpiar) => limpiar());
+    });
+    await act(async () => {
+      mockEnfocar?.();
+    });
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Responder desafío' })).toBeTruthy(),
+    );
+    expect(screen.queryByText('¡Sello obtenido!')).toBeNull();
+    expect(screen.queryByText(/Explorador/)).toBeNull();
+  });
+
+  it('el botón ✕ cierra el aviso', async () => {
+    await visitar('EST-01');
+    guardarAviso('EST-01', { sello: true, insignias: ['Explorador'] });
+    mockCodigo = 'EST-01';
+    await render(<Estacion />);
+    expect(await screen.findByText('¡Sello obtenido!')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar aviso' }));
+    expect(screen.queryByText('¡Sello obtenido!')).toBeNull();
+    expect(screen.queryByText(/Explorador/)).toBeNull();
   });
 
   it('una estación pendiente abierta por enlace redirige al Mapa', async () => {

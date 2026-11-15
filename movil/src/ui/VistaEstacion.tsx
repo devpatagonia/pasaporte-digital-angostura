@@ -35,6 +35,8 @@ export type PropsVistaEstacion = {
   onAbrirDesafio: () => void;
   /** Avisos de esta apertura (null = ninguno). `sello` true → «¡Sello obtenido!»; `insignias` → una línea de texto por insignia, p. ej. «Nueva insignia: Explorador». Deben ser visibles con ícono + texto, rol alert/liveRegion polite. */
   aviso: AvisoEstacion | null;
+  /** Descarta el aviso (botón ✕). */
+  onCerrarAviso?: () => void;
   onAtras: () => void;
   testID?: string;
 };
@@ -91,6 +93,7 @@ export function VistaEstacion({
   desafio,
   onAbrirDesafio,
   aviso,
+  onCerrarAviso,
   onAtras,
   testID,
 }: PropsVistaEstacion) {
@@ -128,7 +131,9 @@ export function VistaEstacion({
       </EncabezadoIlustrado>
 
       <View style={estilos.cuerpo}>
-        {aviso !== null ? <AvisoLogros testID="estacion-aviso" aviso={aviso} /> : null}
+        {aviso !== null ? (
+          <AvisoLogros testID="estacion-aviso" aviso={aviso} onCerrar={onCerrarAviso} />
+        ) : null}
 
         <View style={estilos.fichas}>
           {especies.length > 0 ? (

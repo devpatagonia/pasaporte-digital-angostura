@@ -52,6 +52,14 @@ export default function Estacion() {
   }, [db, sesion, codigo]);
   useFocusEffect(cargar);
 
+  // El aviso («¡Sello obtenido!», insignias) vale solo mientras la pantalla está a la vista: al salir (p. ej.
+  // al Desafío) se descarta, y al volver ya no se muestra.
+  const descartarAviso = useCallback(() => {
+    if (aviso.current !== null) aviso.current = { ...aviso.current, valor: null };
+    setCarga((actual) => (actual.tipo === 'listo' ? { ...actual, aviso: null } : actual));
+  }, []);
+  useFocusEffect(useCallback(() => descartarAviso, [descartarAviso]));
+
   // RNF02: ms entre la lectura del código y la estación ya visible (solo desarrollo).
   const visible = carga.tipo === 'listo';
   useEffect(() => {
@@ -114,6 +122,7 @@ export default function Estacion() {
       desafio={desafio}
       onAbrirDesafio={() => router.push(`/desafio/${detalle.codigo}`)}
       aviso={carga.aviso}
+      onCerrarAviso={descartarAviso}
       onAtras={volver}
     />
   );
