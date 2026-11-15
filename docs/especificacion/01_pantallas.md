@@ -116,6 +116,11 @@ src/app/
   los contadores de cada filtro. Una especie no descubierta solo trae `id_especie`, `grupo` y `estaciones`
   («Por descubrir · Visita la estación 03» sale de `estaciones[0]`). `grupo` puede ser `null` solo en una sesión
   que empezó con contenido anterior a la migración 002: se muestra sin grupo.
+- Orden de la lista: primero las descubiertas y luego las por descubrir; en cada bloque, por la primera estación
+  (`orden`) donde aparece la especie y luego por `id_especie`. «Visita la estación 0N» usa un espacio sin corte
+  (U+00A0) para que el número no quede solo en otra línea.
+- Ajustes → Desarrollo (solo `__DEV__`) muestra la escala de letra actual (`fontScale`, 2 decimales, en vivo):
+  la Colección pasa a 1 columna desde 1,30.
 
 ### Ficha de especie (HU07)
 - Imagen con su licencia, nombre común y científico, estado de conservación, descripción,

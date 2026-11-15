@@ -130,6 +130,28 @@ describe('coleccion de especies (HU06, HU07, CP-06)', () => {
       expect((await avanceSesion(db, sesion)).especiesDescubiertas).toBe(2);
     });
 
+    it('orden: primero las descubiertas y luego las por descubrir; en cada bloque, por primera estacion e id', async () => {
+      await visitar('EST-03'); // se visita antes que la 1: el orden no depende del momento
+      await visitar('EST-01');
+      const { especies } = await coleccionSesion(db, sesion);
+      expect(especies.map((e) => e.descubierta)).toEqual([
+        ...Array<boolean>(4).fill(true),
+        ...Array<boolean>(10).fill(false),
+      ]);
+      expect(descubiertas(especies)).toEqual([
+        '[PRUEBA] Especie 1',
+        '[PRUEBA] Especie 2',
+        '[PRUEBA] Especie 5',
+        '[PRUEBA] Especie 6',
+      ]);
+      // Por descubrir: EST-02, EST-04, EST-05, EST-06 y EST-07, dos de cada una, por id.
+      expect(especies.slice(4).map((e) => e.estaciones[0].orden)).toEqual([
+        2, 2, 4, 4, 5, 5, 6, 6, 7, 7,
+      ]);
+      const ids = especies.slice(4).map((e) => e.id_especie);
+      expect(ids).toEqual([...ids].sort((a, b) => a - b));
+    });
+
     it('filtro por grupo: solo las del grupo; los totales siguen siendo de toda la version', async () => {
       await visitar('EST-01'); // ESP-01 flora, ESP-02 fauna
       await visitar('EST-02'); // ESP-03 y ESP-04 flora

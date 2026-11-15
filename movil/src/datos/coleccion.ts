@@ -143,7 +143,7 @@ const ordenDe = (especie: EspecieColeccion): number =>
 /**
  * Coleccion de la sesion (HU06, CP-06): todas las especies de la version de la sesion (RN01),
  * cada una una vez, con descubierta si/no, grupo y estaciones. Orden: primera estacion donde
- * aparece y luego id_especie. `conteo` y `porGrupo` siempre cubren toda la version.
+ * aparece y luego id_especie. Primero las descubiertas y luego las por descubrir. `conteo` y `porGrupo` siempre cubren toda la version.
  * Lectura consistente en una transaccion.
  */
 export function coleccionSesion(
@@ -159,7 +159,12 @@ export function coleccionSesion(
     const estaciones = await estacionesPorEspecie(tx, sesion, null);
     const especies = filas
       .map((fila) => aEspecieColeccion(fila, estaciones.get(fila.id_especie) ?? []))
-      .sort((a, b) => ordenDe(a) - ordenDe(b) || a.id_especie - b.id_especie);
+      .sort(
+        (a, b) =>
+          Number(b.descubierta) - Number(a.descubierta) ||
+          ordenDe(a) - ordenDe(b) ||
+          a.id_especie - b.id_especie,
+      );
     const { conteo, porGrupo } = conteosColeccion(especies);
     return {
       especies:

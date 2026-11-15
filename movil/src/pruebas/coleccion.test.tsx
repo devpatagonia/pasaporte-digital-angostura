@@ -133,10 +133,21 @@ describe('Colección (HU06, CP-06)', () => {
     await visitar('EST-02');
     await montar();
     const etiqueta = 'Especie por descubrir, flora, visita la estación 1';
-    expect(tarjetas()[0]).toBe(etiqueta);
+    // Primero las 2 descubiertas (EST-02) y luego las por descubrir, desde la estación 1.
+    expect(
+      tarjetas()
+        .slice(0, 2)
+        .every((t) => t.endsWith(', descubierta')),
+    ).toBe(true);
+    expect(tarjetas()[2]).toBe(etiqueta);
+    expect(
+      tarjetas()
+        .slice(2)
+        .every((t) => t.startsWith('Especie por descubrir')),
+    ).toBe(true);
     const tarjeta = screen.getByLabelText(etiqueta);
     expect(within(tarjeta).getByText('Por descubrir')).toBeTruthy();
-    expect(within(tarjeta).getByText('Visita la estación 01')).toBeTruthy();
+    expect(within(tarjeta).getByText('Visita la estación\u00A001')).toBeTruthy();
     // Ningún nombre de las 12 especies no descubiertas aparece en la pantalla.
     for (const n of [1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]) {
       expect(screen.queryByText(`[PRUEBA] Especie ${n}`)).toBeNull();
