@@ -148,9 +148,30 @@ src/app/
   `contenido/imagenes/`; mientras tanto la pantalla pasa `imagen: null` (la vista ya admite imagen + licencia).
 
 ### Pasaporte (HU09, HU10, CU-09)
-- Porcentaje de avance grande (visitadas / estaciones habilitadas) con texto, no solo barra.
-- 8 sellos: visitado = sello con ícono y nombre; pendiente = contorno con «Pendiente».
+- Encabezado ilustrado con «MI PASAPORTE» en texto oscuro.
+- **Avance** en una tarjeta: el porcentaje en texto grande («38 %», espacio sin corte U+00A0 antes de «%»),
+  «N de M sellos» y cuánto falta («Te faltan 5 sellos para completarlo.» / «Te falta 1 sello…» /
+  «¡Completaste tu pasaporte!»); debajo, una **barra segmentada de M segmentos** (uno por sello; llenos en
+  naranja macizo, vacíos con contorno gris) con rol `progressbar` y `accessibilityValue {min: 0, max: M, now: N}`.
+  N = estaciones con sello (visitadas o completadas); M = estaciones de la versión (no es un 8 fijo). Con letra
+  grande el porcentaje y los textos se apilan.
+- **Panal de sellos** (filas de 3 y 2, M hexágonos en orden del recorrido), estado por forma **y** texto:
+  obtenido = color de la paleta, número y ✓, «OBTENIDO»; completada = además ★ y «COMPLETADA»; siguiente =
+  blanco con borde naranja grueso, huellas y «SIGUIENTE»; pendiente = blanco con borde punteado y «PENDIENTE».
+- Tocar un sello **con sello** abre su estación (`/estacion/<codigo>`). Tocar uno **pendiente o siguiente no la
+  abre**: muestra el mismo aviso del Mapa («Escanea el código de esta estación» + «Ir a Escanear»), que se cierra
+  con ✕ o al salir de la pestaña.
+- Etiqueta accesible de cada sello (rol `button`), con los textos del Mapa: «Estación 3, Fauna local, Sello
+  obtenido» / «…, Sello obtenido y completada» / «…, Siguiente» / «…, Pendiente»; indicación «Abre la estación»
+  o «Explica cómo obtener su sello».
+- **Letra grande** (`fontScale` ≥ 1,25, que incluye el 1,2999999 de Android) o pantalla muy angosta (el hexágono
+  no alcanza el tamaño mediano): el panal pasa a una **lista de una columna** (hexágono + «Estación N», nombre y
+  chip de estado), igual que la lista del Mapa. Todo se desplaza; en iPad el ancho lo acota `anchoMaximoContenido`.
+- Se relee al enfocar la pestaña, sin parpadeo de «Cargando» al volver; estados de carga («Cargando tu
+  pasaporte…») y error («No pudimos mostrar tu pasaporte. Intenta de nuevo.» + «Reintentar»).
+- Datos: `pasaporteSesion(db, sesion)` en `src/datos/consultas.ts`.
 - Insignias: obtenidas (con fecha) y por obtener (con su condición: «Visita 3 estaciones»). Sin rankings (RN07).
+  Hasta el paso de insignias (HU10), la sección muestra el título «Insignias» y «Disponible en el siguiente paso».
 
 ### Ajustes
 - Decisión de envío de datos (ver/cambiar) — HU12.

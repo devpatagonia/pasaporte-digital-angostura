@@ -68,6 +68,7 @@ Tokens nuevos de la versión 2:
 | `anchoLogoCompacto` / `altoLogoCompacto` | 160 / `round(160 × 448 ÷ 1552)` ≈ 46 (`src/tema/espaciado.ts`) | Logo de Colbún de Bienvenida, para que la pantalla quepa sin desplazar |
 | `altoMinimoIlustracion` | 64 | Alto mínimo de una banda de ilustración elástica; por debajo se oculta (decorativa, se anuncia como oculta al lector) |
 | `escalaMaximaDisplay` | 1,5 | Tope de ampliación del texto del sistema en `Titulo` con `display` (Oswald), que aplica `maxFontSizeMultiplier` y escala la holgura hasta ese tope. El texto de lectura (`Texto`, `Titulo` sin `display`) **no** se limita (RNF06) |
+| `altoBarraProgreso` | 12 | Alto de los segmentos de `BarraProgreso` (sin texto dentro) |
 | `holguraDisplay` | 0,1 × tamaño (`src/tema/tipografia.ts`) | Margen arriba y abajo de `Titulo display`, para que Oswald no recorte tildes ni letras que bajan; crece con el texto del sistema |
 
 Reglas de color (resumen de `04_marca.md`, ajustadas a la versión 2):
@@ -113,7 +114,7 @@ correctos, prueba con React Native Testing Library. Se exportan desde `src/ui/in
 | `Titulo` / `Texto` | Envuelven `Text` con las variantes de `tipografia` | `Titulo` usa `accessibilityRole="header"` |
 | `Tarjeta` | Superficie blanca, `radio.lg`, `elevacion.tarjeta`, padding `espaciado.md` | Si es tocable: `Pressable` con rol `button` |
 | `ChipEstado` | Estado de estación: `pendiente` ○, `visitada` ✓, `completada` ★ | **Ícono + texto siempre**, nunca solo color (RNF06) |
-| `BarraProgreso` | Progreso «3 de 8» con barra y texto | `accessibilityRole="progressbar"` con `accessibilityValue` |
+| `BarraProgreso` | Barra **segmentada** (un segmento por unidad, p. ej. por sello); el texto «3 de 8» va al lado | `accessibilityRole="progressbar"` con `accessibilityValue`; llenos macizos y vacíos con contorno (forma, no solo color) |
 | `Sello` | Sello circular de una estación en el pasaporte: obtenido (naranja con borde, número e ícono) o vacío (borde punteado gris) | Animación de «estampado» al obtenerlo (ver §6) |
 | `InsigniaVista` | Insignia obtenida o bloqueada con nombre y condición | Bloqueada: ícono de candado + texto «Bloqueada», no solo gris |
 | `ImagenContenido` | `expo-image` con relación de aspecto fija, `radio.lg`, marcador mientras carga | `accessibilityLabel` = texto alternativo del contenido |
@@ -132,6 +133,7 @@ Componentes nuevos de la versión 2:
 | `EncabezadoIlustrado` | Ilustración arriba + botón atrás circular blanco + (opcional) acción a la derecha | Botones de 48 × 48 con etiqueta accesible. `etiquetaIlustracion="pie"` pone «Ilustración provisional» debajo del dibujo (sobre blanco) para que un `flotante` grande no la tape con letra al 200 % (Ficha de especie) |
 | `FichaDato` | Par «etiqueta / valor» (Especies · 3, Sello · Obtenido); el valor puede ser una lista (una línea por elemento) | Valor en Oswald; con `largo` (nombres de estación, hábitat) va en fuente del sistema sin tope de escala (§3: Oswald solo para valores cortos); solo datos que existen en el contenido |
 | `OpcionDesafio` | Opción con letra en hexágono (A, B, C…) | Estados: normal, elegida, correcta (✓ + «Correcta»), incorrecta (✕ + «Tu respuesta») |
+| `SelloPasaporte` / `PanalSellos` | Sello hexagonal del Pasaporte (número, marca y estado en texto) y su disposición en panal (filas de 3 y 2) | Estado por forma y texto; tocable con etiqueta «Estación N, nombre, estado»; `Hexagono` admite un `ancho` calculado |
 | `Chip` | Filtro o etiqueta (Todas · Flora · Fauna; «✓ Descubierta») | Seleccionado con color **y** borde/peso; alto ≥ 44 si es tocable; la etiqueta admite un ícono decorativo (`icono`, por defecto en `primario`) siempre junto al texto |
 
 Íconos: `@expo/vector-icons` (familia **Ionicons**). Se permite un set propio de íconos SVG simples (ave,
@@ -181,11 +183,21 @@ Componentes nuevos de la versión 2:
   especies en tarjetas con `Hexagono`; `BotonHex` «Responder desafío» (deshabilitado con «Disponible
   próximamente» hasta la etapa 4; no aparece en la estación 8). Una estación pendiente **no** se abre: el mapa
   muestra «Escanea el código de esta estación» + botón a Escanear (01_pantallas.md).
-- **06 Pasaporte:** encabezado ilustrado con «MI PASAPORTE» en **texto oscuro**; tarjeta «N / 8 sellos» con
-  barra segmentada (8 segmentos, `accessibilityValue`); panal de 8 `Hexagono` (obtenidos con color de paleta,
-  número e ícono; pendientes en blanco con «PENDIENTE»; el siguiente con borde naranja y «SIGUIENTE»);
-  en la etapa 4 los sellos de estaciones completadas añaden «★ Completada» (texto + ícono);
-  insignias en carrusel con su total real (4 en el contenido de prueba).
+- **06 Pasaporte:** encabezado ilustrado con «MI PASAPORTE» en **texto oscuro**; fondo `superficie`.
+  **Tarjeta de avance:** el porcentaje en texto (Oswald, «38 %» con U+00A0) + «N de M sellos» + cuánto falta, y
+  la **`BarraProgreso` segmentada** de M segmentos (uno por sello; llenos en `acento` macizo, vacíos en `fondo`
+  con contorno `pendiente`: se distinguen por forma), rol `progressbar` y `accessibilityValue {min, max: M, now: N}`.
+  La barra nunca va sola: el avance siempre está escrito. **Panal** de M `SelloPasaporte` (filas de 3 y 2; el
+  ancho de cada hexágono reparte el ancho de la pantalla entre 3, entre `hexagono.mediano` y `.grande`):
+  obtenidos con color de la paleta (azul, verde complementario, celeste, verde, naranja, en ese orden por número,
+  sin vecinos repetidos), borde blanco, número («03») + marca ✓ + «OBTENIDO»; completadas con marca ★ +
+  «COMPLETADA»; el siguiente blanco con borde naranja `destacado`, marca de huellas y «SIGUIENTE»; pendientes en
+  blanco con borde punteado y «PENDIENTE». Número y texto blancos solo sobre azul; oscuros sobre el resto. La
+  marca de estado va en la esquina de la caja (fuera del centro donde va el texto). Con letra ≥
+  `escalaTextoUnaColumna` (o si el hexágono no llega a mediano) el panal pasa a una **lista de una columna**
+  (`FilaEstacion` con el `SelloPasaporte` pequeño y el chip de estado, que crece sin tope). Debajo, las
+  insignias (en carrusel con su total real, 4 en el contenido de prueba; hasta HU10, solo el título y
+  «Disponible en el siguiente paso»).
 - **07 Colección:** «MI COLECCIÓN» + «N/14 especies descubiertas» (total del contenido); filtros `Chip` Todas ·
   Flora · Fauna; cuadrícula 2 columnas; no descubiertas con «?» y «Por descubrir · Visita la estación 0N».
   **Requiere el campo `grupo` ('flora' | 'fauna') en cada especie** (contenido, esquema y validación; lo

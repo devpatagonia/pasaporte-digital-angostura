@@ -3,7 +3,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 
 import Ajustes from '@/app/(tabs)/ajustes';
 import LayoutPestanas from '@/app/(tabs)/_layout';
-import Pasaporte from '@/app/(tabs)/pasaporte';
 
 const mockReplace = jest.fn();
 const mockUseDatos = jest.fn();
@@ -123,18 +122,8 @@ describe('(tabs)/_layout', () => {
   });
 });
 
-// Colección ya no es provisional (HU06): se prueba en coleccion.test.tsx.
-describe('Pantallas provisionales [PRUEBA]', () => {
-  it.each([['Pasaporte', Pasaporte, 'PASAPORTE']])(
-    '%s: título Oswald y «Disponible en una próxima etapa»',
-    async (_n, Pantalla, titulo) => {
-      await render(<Pantalla />);
-      expect(screen.getByRole('header', { name: titulo })).toBeTruthy();
-      expect(screen.getByText('Disponible en una próxima etapa')).toBeTruthy();
-      expect(screen.getByText('[PRUEBA]')).toBeTruthy();
-    },
-  );
-});
+// Colección (HU06) y Pasaporte (HU09) ya no son provisionales: se prueban en coleccion.test.tsx y
+// pasaporte.test.tsx.
 
 describe('Ajustes', () => {
   it('con __DEV__ muestra la sección Desarrollo con sus tres acciones', async () => {
