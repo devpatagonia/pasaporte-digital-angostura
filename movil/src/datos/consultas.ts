@@ -7,7 +7,7 @@ import {
   type EstadoVisita,
 } from '@/dominio/progreso';
 
-import type { BaseDatos, Ejecutor } from './baseDatos';
+import { ErrorDatos, type BaseDatos, type Ejecutor } from './baseDatos';
 import { conteosProgreso, insigniasObtenidas, type InsigniaOtorgada } from './repoInsignias';
 
 export interface EstacionResumen {
@@ -66,6 +66,31 @@ export interface DetalleEstacion {
   estado: Exclude<EstadoVisita, 'pendiente'>;
   desafioRespondido: boolean;
   especies: EspecieDeEstacion[];
+}
+
+export interface OpcionDesafio {
+  id_opcion: number;
+  texto: string;
+  /**
+   * Posicion 1..n en que se muestra. La tabla `opcion` no tiene columna `orden`: se deriva de
+   * `id_opcion`, que conserva el orden del JSON porque la carga inserta las opciones en secuencia.
+   */
+  orden: number;
+}
+
+export interface DesafioEstacion {
+  id_desafio: number;
+  id_estacion: number;
+  /** Codigo normalizado ('EST-03'), para volver a la estacion. */
+  codigo_estacion: string;
+  enunciado: string;
+  /** Explicacion que se muestra siempre tras responder, acierte o no. */
+  retroalimentacion: string;
+  /** Ordenadas por `orden`. No incluyen `es_correcta`: se usa `id_opcion_correcta`. */
+  opciones: OpcionDesafio[];
+  id_opcion_correcta: number;
+  /** Hay al menos una respuesta en la sesion (RN03: la estacion ya esta completada). */
+  respondido: boolean;
 }
 
 export interface VisitaSesion {
@@ -259,6 +284,77 @@ export function detalleEstacion(
       estado: estado === 'completada' ? 'completada' : 'visitada',
       desafioRespondido: situacion.desafioRespondido,
       especies,
+    };
+  });
+}
+
+/**
+ * Desafio de una estacion (HU08, CU-07). Devuelve null si el codigo no corresponde a una estacion
+ * de la version de la sesion (RN01), si la estacion aun no esta visitada (no se puede responder,
+ * igual que en responderDesafio) o si no tiene desafio (EST-08).
+ * `codigo` acepta lo mismo que el lector: 'EST-03', '3' o la URL del QR (se normaliza).
+ * Lectura consistente en una transaccion; no escribe nada.
+ */
+export function desafioDeEstacion(
+  db: BaseDatos,
+  sesion: SesionConsulta,
+  codigo: string,
+): Promise<DesafioEstacion | null> {
+  const normalizado = normalizarCodigo(codigo);
+  if (normalizado === null) {
+    return Promise.resolve(null);
+  }
+  return db.transaccion(async (tx) => {
+    const fila = await tx.primero<{
+      id_desafio: number;
+      id_estacion: number;
+      codigo_estacion: string;
+      enunciado: string;
+      retroalimentacion: string;
+      respondido: number;
+    }>(
+      `SELECT d.id_desafio, e.id_estacion, e.codigo AS codigo_estacion, d.enunciado,
+              d.retroalimentacion,
+              EXISTS (SELECT 1 FROM respuesta_desafio r
+                       WHERE r.id_desafio = d.id_desafio AND r.uuid_sesion = ?) AS respondido
+         FROM estacion e
+         JOIN desafio d ON d.id_estacion = e.id_estacion
+        WHERE e.id_version = ? AND e.codigo = ?
+          AND EXISTS (SELECT 1 FROM visita_estacion v
+                       WHERE v.id_estacion = e.id_estacion AND v.uuid_sesion = ?)`,
+      [sesion.uuid_sesion, sesion.id_version, normalizado, sesion.uuid_sesion],
+    );
+    if (fila === null) {
+      return null;
+    }
+    const filasOpcion = await tx.consultar<{
+      id_opcion: number;
+      texto: string;
+      es_correcta: number;
+    }>('SELECT id_opcion, texto, es_correcta FROM opcion WHERE id_desafio = ? ORDER BY id_opcion', [
+      fila.id_desafio,
+    ]);
+    const correctas = filasOpcion.filter((opcion) => opcion.es_correcta === 1);
+    if (correctas.length !== 1) {
+      // La carga valida exactamente una correcta; si no, el contenido local esta danado.
+      throw new ErrorDatos(
+        'contenido_invalido',
+        `El desafio ${fila.id_desafio} no tiene exactamente una opcion correcta`,
+      );
+    }
+    return {
+      id_desafio: fila.id_desafio,
+      id_estacion: fila.id_estacion,
+      codigo_estacion: fila.codigo_estacion,
+      enunciado: fila.enunciado,
+      retroalimentacion: fila.retroalimentacion,
+      opciones: filasOpcion.map((opcion, indice) => ({
+        id_opcion: opcion.id_opcion,
+        texto: opcion.texto,
+        orden: indice + 1,
+      })),
+      id_opcion_correcta: correctas[0].id_opcion,
+      respondido: fila.respondido === 1,
     };
   });
 }
