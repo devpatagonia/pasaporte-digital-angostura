@@ -185,6 +185,14 @@ con contenido instalado antes de la migración (ver recarga por versión).
     de la versión de la sesión.
 - **Estación completada (RN03):** tiene visita y (no tiene desafío o tiene al menos una respuesta).
 - **Porcentaje del pasaporte:** visitas de la sesión / estaciones de la versión × 100, redondeado.
+- **Pasaporte (HU09, CU-09, `src/datos/consultas.ts`):** `pasaporteSesion(db, sesion)` lee todo en una transacción y no
+  escribe nada. Devuelve un sello por estación de la versión de la sesión (RN01), ordenados por `orden`. Cada sello trae
+  `id_estacion`, `orden`, `codigo`, `nombre`, `estado` (`pendiente` | `siguiente` | `visitada` | `completada`) y
+  `visitada_en` (`ocurrido_en` de la visita; `null` si no tiene visita). También devuelve
+  `avance = { sellos, total, porcentaje }`, donde sellos son las estaciones visitadas o completadas, el total sale del
+  contenido y `porcentaje = porcentajeAvance(sellos, total)`. Estados, «siguiente» (la pendiente de menor `orden`, a lo
+  sumo una) y conteo usan el mismo cálculo interno que `estadoRecorrido` (mapa), así que siempre coinciden con el mapa
+  y con `avanceSesion`.
 - **Progreso de insignias:** conteos por `tipo_regla` comparados con `umbral`.
   - `estaciones_visitadas`: nº de visitas.
   - `recorrido_completo`: nº de visitas = nº de estaciones (umbral = total de estaciones).
@@ -232,5 +240,9 @@ Reglas adicionales (decididas en la etapa 1):
   purgar deja la versión anterior completa.
 - Colección (`coleccion.test.ts`, CP-06): visitar descubre las especies de la estación; una especie repetida en dos
   estaciones cuenta una vez; filtro por grupo; una especie no descubierta no expone su ficha.
+- Pasaporte (`pasaporte.test.ts`, HU09): sin visitas todo pendiente y una «siguiente»; hora de cada visita;
+  «siguiente» se mueve; una estación con desafío queda «visitada» hasta responder y la 8 queda «completada» al
+  visitarla (RN03); total desde el contenido (caso de 5 estaciones); coincide con `estadoRecorrido` y `avanceSesion`;
+  solo datos de la sesión consultada; igual tras reabrir la base (CP-09).
 - Migración 002 sobre una base existente: filas previas con `grupo` NULL; toda fila nueva exige grupo válido.
 - La lógica de dominio (validar código, porcentaje, insignias) se prueba como funciones puras, sin SQLite.

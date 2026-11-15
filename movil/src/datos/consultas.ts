@@ -2,8 +2,10 @@
 import { normalizarCodigo } from '@/dominio/codigos';
 import {
   estacionCompletada,
+  estadoSello,
   estadoVisita,
   porcentajeAvance,
+  type EstadoSello,
   type EstadoVisita,
 } from '@/dominio/progreso';
 
@@ -42,6 +44,40 @@ export interface EstadoRecorrido {
   siguiente: EstadoEstacion | null;
   /** Una estacion completada cuenta como visitada. */
   conteo: { visitadas: number; total: number };
+}
+
+/** Un sello del pasaporte (HU09, CU-09): una estacion de la version de la sesion. */
+export interface SelloPasaporte {
+  id_estacion: number;
+  /** Posicion en el recorrido (1..n); los sellos vienen ordenados por este campo. */
+  orden: number;
+  /** Codigo normalizado ('EST-03'). */
+  codigo: string;
+  nombre: string;
+  /**
+   * 'pendiente' | 'siguiente' | 'visitada' | 'completada'. 'siguiente' es la misma que
+   * `EstadoRecorrido.siguiente` del mapa (la pendiente de menor `orden`); hay a lo sumo una.
+   */
+  estado: EstadoSello;
+  /** `ocurrido_en` de la visita (hora del dispositivo, ISO 8601); null si no tiene visita. */
+  visitada_en: string | null;
+}
+
+/** Avance del pasaporte. Coincide con `EstadoRecorrido.conteo` y con `AvanceSesion`. */
+export interface AvancePasaporte {
+  /** Estaciones con sello: visitadas o completadas (una completada cuenta como visitada). */
+  sellos: number;
+  /** Estaciones de la version de la sesion (sale del contenido, no es un 8 fijo). */
+  total: number;
+  /** `porcentajeAvance(sellos, total)`: 0..100, redondeado. */
+  porcentaje: number;
+}
+
+/** Pasaporte de la sesion (HU09, CU-09). */
+export interface PasaporteSesion {
+  /** Todas las estaciones de la version de la sesion (RN01), ordenadas por `orden`. */
+  sellos: SelloPasaporte[];
+  avance: AvancePasaporte;
 }
 
 export interface EspecieDeEstacion {
@@ -206,17 +242,56 @@ async function estadoEstacionesCon(
  * Lectura consistente en una transaccion.
  */
 export function estadoRecorrido(db: BaseDatos, sesion: SesionConsulta): Promise<EstadoRecorrido> {
+  return db.transaccion((tx) => estadoRecorridoCon(tx, sesion));
+}
+
+/** Calculo de `estadoRecorrido` dentro de una transaccion ya abierta (lo comparte el pasaporte). */
+async function estadoRecorridoCon(
+  ejecutor: Ejecutor,
+  sesion: SesionConsulta,
+): Promise<EstadoRecorrido> {
+  const estaciones = await estadoEstacionesCon(ejecutor, sesion.uuid_sesion, sesion.id_version);
+  // estadoEstacionesCon ya viene ordenado por `orden`.
+  const siguiente = estaciones.find((estacion) => estacion.estado === 'pendiente') ?? null;
+  return {
+    estaciones,
+    siguiente,
+    conteo: {
+      visitadas: estaciones.filter((estacion) => estacion.estado !== 'pendiente').length,
+      total: estaciones.length,
+    },
+  };
+}
+
+/**
+ * Pasaporte de la sesion (HU09, CU-09): un sello por estacion de la version de la sesion (RN01),
+ * ordenados por `orden`, con su estado y la hora de su visita, mas el avance (sellos, total y
+ * porcentaje). Estados, «siguiente» y conteo salen del mismo calculo que el mapa
+ * (`estadoRecorrido`). Lectura consistente en una transaccion; no escribe nada.
+ */
+export function pasaporteSesion(db: BaseDatos, sesion: SesionConsulta): Promise<PasaporteSesion> {
   return db.transaccion(async (tx) => {
-    const estaciones = await estadoEstacionesCon(tx, sesion.uuid_sesion, sesion.id_version);
-    // estadoEstacionesCon ya viene ordenado por `orden`.
-    const siguiente = estaciones.find((estacion) => estacion.estado === 'pendiente') ?? null;
+    const recorrido = await estadoRecorridoCon(tx, sesion);
+    const visitas = await tx.consultar<{ id_estacion: number; ocurrido_en: string }>(
+      'SELECT id_estacion, ocurrido_en FROM visita_estacion WHERE uuid_sesion = ?',
+      [sesion.uuid_sesion],
+    );
+    // UNIQUE (uuid_sesion, id_estacion): a lo sumo una visita por estacion (RN02).
+    const visitadaEn = new Map(visitas.map((visita) => [visita.id_estacion, visita.ocurrido_en]));
+    const idSiguiente = recorrido.siguiente?.id_estacion ?? null;
+    const sellos = recorrido.estaciones.map((estacion): SelloPasaporte => ({
+      id_estacion: estacion.id_estacion,
+      orden: estacion.orden,
+      codigo: estacion.codigo,
+      nombre: estacion.nombre,
+      estado: estadoSello(estacion.estado, estacion.id_estacion === idSiguiente),
+      visitada_en:
+        estacion.estado === 'pendiente' ? null : (visitadaEn.get(estacion.id_estacion) ?? null),
+    }));
+    const { visitadas, total } = recorrido.conteo;
     return {
-      estaciones,
-      siguiente,
-      conteo: {
-        visitadas: estaciones.filter((estacion) => estacion.estado !== 'pendiente').length,
-        total: estaciones.length,
-      },
+      sellos,
+      avance: { sellos: visitadas, total, porcentaje: porcentajeAvance(visitadas, total) },
     };
   });
 }
