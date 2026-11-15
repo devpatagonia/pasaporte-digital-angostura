@@ -23,6 +23,13 @@ export type PropsChip = {
   /** Si se omite, se usa el texto visible. Debe empezar con ese texto (lo que se ve es lo que se dice). */
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  /**
+   * Solo etiquetas (sin `onPress`): ícono decorativo antes del texto (p. ej. ✓ de «Descubierta»). El
+   * texto siempre acompaña al ícono (RNF06).
+   */
+  icono?: keyof typeof Ionicons.glyphMap;
+  /** Color del ícono de la etiqueta (por defecto `primario`, ≥ 3:1 sobre blanco). */
+  colorIcono?: string;
   testID?: string;
 };
 
@@ -33,6 +40,8 @@ export function Chip({
   seleccionado = false,
   accessibilityLabel,
   accessibilityHint,
+  icono,
+  colorIcono = colores.primario,
   testID,
 }: PropsChip) {
   if (!onPress) {
@@ -41,9 +50,20 @@ export function Chip({
         testID={testID}
         accessible
         accessibilityLabel={accessibilityLabel ?? texto}
-        style={estilos.etiqueta}
+        style={[estilos.etiqueta, icono !== undefined && estilos.etiquetaConIcono]}
       >
-        <Texto variante="etiqueta">{texto}</Texto>
+        {icono !== undefined ? (
+          <Ionicons
+            testID="chip-icono"
+            name={icono}
+            size={tamanoIcono.pequeno}
+            color={colorIcono}
+            accessible={false}
+          />
+        ) : null}
+        <Texto variante="etiqueta" style={estilos.texto}>
+          {texto}
+        </Texto>
       </View>
     );
   }
@@ -115,4 +135,5 @@ const estilos = StyleSheet.create({
     borderColor: colores.borde,
     borderRadius: radio.completo,
   },
+  etiquetaConIcono: { flexDirection: 'row', alignItems: 'center', gap: espaciado.xs },
 });

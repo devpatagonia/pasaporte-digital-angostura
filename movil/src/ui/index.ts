@@ -79,8 +79,19 @@ export {
   TarjetaColeccion,
   etiquetaEspecie,
   textoVisitaEstacion,
+  iconoGrupo,
+  NOMBRE_GRUPO,
   TEXTO_POR_DESCUBRIR,
+  PISTA_ABRE_FICHA,
 } from './TarjetaColeccion';
 export type { PropsTarjetaColeccion, EspecieVista, GrupoVista } from './TarjetaColeccion';
 export { VistaColeccion, filtrarEspecies, useColumnasColeccion } from './VistaColeccion';
 export type { PropsVistaColeccion, FiltroVista, ConteoVista } from './VistaColeccion';
+export {
+  VistaFichaEspecie,
+  textoEstacionFicha,
+  textoParaDescubrir,
+  TEXTO_POR_VALIDAR,
+  TITULO_NO_DESCUBIERTA,
+} from './VistaFichaEspecie';
+export type { PropsVistaFichaEspecie, FichaVista, EstacionFichaVista } from './VistaFichaEspecie';

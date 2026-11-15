@@ -4,24 +4,46 @@ import { Texto } from './Texto';
 
 export type PropsFichaDato = {
   etiqueta: string;
-  /** Solo datos que existen en el contenido (p. ej. cantidad de especies). */
-  valor: string | number;
+  /**
+   * Solo datos que existen en el contenido (p. ej. cantidad de especies). Una lista se muestra con una
+   * línea por elemento (p. ej. las estaciones donde se ve una especie).
+   */
+  valor: string | number | readonly string[];
+  /**
+   * Valor de lectura (fuente del sistema, sin tope de escala) en lugar de Oswald: para datos que pueden
+   * ser largos, como nombres de estación o un hábitat. Oswald queda para valores cortos y cifras (§3).
+   */
+  largo?: boolean;
   testID?: string;
 };
 
-/** Par «etiqueta / valor» (Especies · 3, Sello · Obtenido). El valor va en Oswald. */
-export function FichaDato({ etiqueta, valor, testID }: PropsFichaDato) {
+/** Par «etiqueta / valor» (Especies · 3, Sello · Obtenido). El valor va en Oswald salvo si es largo. */
+export function FichaDato({ etiqueta, valor, largo = false, testID }: PropsFichaDato) {
+  const lineas = typeof valor === 'object' ? valor : [String(valor)];
   return (
     <View
       testID={testID}
       accessible
-      accessibilityLabel={`${etiqueta}: ${valor}`}
+      accessibilityLabel={`${etiqueta}: ${lineas.join(', ')}`}
       style={estilos.ficha}
     >
       <Texto variante="pequeno" tono="suave">
         {etiqueta}
       </Texto>
-      <Text style={[tipografia.display.pequeno, { color: colores.texto }]}>{valor}</Text>
+      {lineas.map((linea, i) =>
+        largo ? (
+          <Texto key={`${i}-${linea}`} variante="subtitulo">
+            {linea}
+          </Texto>
+        ) : (
+          <Text
+            key={`${i}-${linea}`}
+            style={[tipografia.display.pequeno, { color: colores.texto }]}
+          >
+            {linea}
+          </Text>
+        ),
+      )}
     </View>
   );
 }

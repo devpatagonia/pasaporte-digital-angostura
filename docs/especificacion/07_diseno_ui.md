@@ -125,14 +125,14 @@ Componentes nuevos de la versión 2:
 
 | Componente | Descripción | Reglas clave |
 |---|---|---|
-| `Hexagono` | Polígono SVG de 6 lados con relleno, borde y contenido centrado | Base de sellos, íconos e insignias; si es tocable, área ≥ 44 × 44 |
+| `Hexagono` | Polígono SVG de 6 lados con relleno, borde y contenido centrado; opcional `imagen` recortada a la forma (borde encima) | Base de sellos, íconos e insignias; si es tocable, área ≥ 44 × 44; con imagen, etiqueta accesible que la describe |
 | `BotonHex` | Botón principal con forma de hexágono alargado, ícono en hexágono a la izquierda y «›››» | Fondo `acento` con **texto oscuro**; alto ≥ 56; estados deshabilitado y cargando; rol `button` |
 | `BarraPestanas` | 5 pestañas (Mapa, Colección, **Escanear** central destacado en hexágono, Pasaporte, Ajustes) | Ícono + texto en todas; la activa con color **y** peso de texto distinto. **Excepción a RNF06 (texto al 200 %):** la etiqueta visible de cada pestaña crece hasta **1,3×** (`escalaMaxima`, antes se encoge al ancho) y va en una sola línea, para que las 5 quepan en teléfono; compensa que cada pestaña lleva `accessibilityLabel` completo (el título entero, p. ej. «Colección»), que el lector de pantalla lee sin recortes. Se oculta con el teclado abierto (`tabBarHideOnKeyboard`) |
 | `Ilustracion` | Paisaje SVG (cielo, cerros, embalse, sol, nubes) con variantes por pantalla | Decorativa: `accessible={false}`; etiqueta «ilustración provisional» visible |
-| `EncabezadoIlustrado` | Ilustración arriba + botón atrás circular blanco + (opcional) acción a la derecha | Botones de 48 × 48 con etiqueta accesible |
-| `FichaDato` | Par «etiqueta / valor» (Especies · 3, Sello · Obtenido) | Valor en Oswald; solo datos que existen en el contenido |
+| `EncabezadoIlustrado` | Ilustración arriba + botón atrás circular blanco + (opcional) acción a la derecha | Botones de 48 × 48 con etiqueta accesible. `etiquetaIlustracion="pie"` pone «Ilustración provisional» debajo del dibujo (sobre blanco) para que un `flotante` grande no la tape con letra al 200 % (Ficha de especie) |
+| `FichaDato` | Par «etiqueta / valor» (Especies · 3, Sello · Obtenido); el valor puede ser una lista (una línea por elemento) | Valor en Oswald; con `largo` (nombres de estación, hábitat) va en fuente del sistema sin tope de escala (§3: Oswald solo para valores cortos); solo datos que existen en el contenido |
 | `OpcionDesafio` | Opción con letra en hexágono (A, B, C…) | Estados: normal, elegida, correcta (✓ + «Correcta»), incorrecta (✕ + «Tu respuesta») |
-| `Chip` | Filtro o etiqueta (Todas · Flora · Fauna; «Descubierta») | Seleccionado con color **y** borde/peso; alto ≥ 44 si es tocable |
+| `Chip` | Filtro o etiqueta (Todas · Flora · Fauna; «✓ Descubierta») | Seleccionado con color **y** borde/peso; alto ≥ 44 si es tocable; la etiqueta admite un ícono decorativo (`icono`, por defecto en `primario`) siempre junto al texto |
 
 Íconos: `@expo/vector-icons` (familia **Ionicons**). Se permite un set propio de íconos SVG simples (ave,
 árbol, gota) dentro de `Hexagono`, siempre con etiqueta accesible.
@@ -194,6 +194,15 @@ Componentes nuevos de la versión 2:
   nombre común (Oswald) y científico (cursiva); `FichaDato` «Dónde verla» (estación) y «Hábitat»
   (`lugar_observacion`); descripción; estado de conservación del contenido (si es null: «Por validar con
   fuente oficial»).
+  Implementado así: el hexágono muestra la imagen recortada o, sin imagen, la hoja/huella del grupo (mismos
+  colores que la Colección: ícono oscuro sobre verde, blanco sobre azul) y lleva **borde blanco grueso** (`fondo`,
+  `grosorBorde.grueso`), por la misma razón que la excepción (a) del punto 03: el verde de flora tiene la misma
+  luminancia que los cerros y sin borde se funde con el dibujo. La licencia va **debajo** del encabezado en texto
+  `pequeno`/`textoSuave` («Imagen: …»), nunca sobre el dibujo; «Ilustración provisional» va al pie del dibujo
+  (`etiquetaIlustracion="pie"`). «Dónde verla» y «Hábitat» usan `FichaDato largo` (fuente del sistema), una línea
+  por estación. El estado de conservación va en un recuadro con ícono (`information-circle-outline` o, si falta,
+  `help-circle-outline`) + texto. Especie por descubrir: hexágono punteado con «?», sin ningún dato de la especie,
+  y `BotonHex` «Ir a Escanear» fijo al pie.
 - **09 Desafío:** encabezado naranja con «DESAFÍO · ESTACIÓN 0N» en **texto oscuro**; pregunta en tarjeta
   hexagonal; `OpcionDesafio` por cada opción del contenido (3 o 4); `BotonHex` «Confirmar». Tras confirmar:
   correcta con ✓ + «Correcta»; si falló, ✕ + «Tu respuesta» **y además** se marca la correcta y se muestra la
