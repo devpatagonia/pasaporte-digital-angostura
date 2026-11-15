@@ -13,6 +13,17 @@ const preparador = crearPreparador({
   abrirConexion: () => abrirConexionExpo(),
   contenido: contenidoPrueba,
   dependencias: dependenciasExpo,
+  // Si el JSON empaquetado es invalido o mas antiguo que lo instalado, la app abre con lo
+  // instalado; en desarrollo se avisa para no ocultar un error del contenido.
+  alDescartar: (carga) => {
+    if (__DEV__) {
+      console.warn(
+        carga.motivo === 'contenido_invalido'
+          ? `Contenido descartado (se conserva la version ${carga.numero}): ${carga.errores.join('; ')}`
+          : `Contenido v${carga.numero_paquete} descartado: ya esta instalada la v${carga.numero}`,
+      );
+    }
+  },
 });
 
 /**

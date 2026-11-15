@@ -49,6 +49,7 @@ Table especie {
   id_version integer [not null]
   nombre_comun varchar(80) [not null]
   nombre_cientifico varchar(120) [not null]
+  grupo varchar(5) [not null, note: 'CHECK: flora o fauna. Filtro de la colección (HU06). Agregado en la etapa 4; no figura en la Tabla 26 del Informe 2 v4']
   estado_conservacion varchar(40)
   descripcion text [not null]
   lugar_observacion varchar(200)

@@ -38,7 +38,7 @@ describe('cargarContenido (HU02)', () => {
 
   it('instala el contenido de prueba completo', async () => {
     const resultado = await cargarContenido(base.db, leerContenidoPrueba(), dependenciasDePrueba());
-    expect(resultado).toEqual({ estado: 'instalada', id_version: 1, numero: 1 });
+    expect(resultado).toEqual({ estado: 'instalada', id_version: 1, numero: 2, conservadas: [] });
     expect(await conteos(base.db)).toEqual({
       version_recorrido: 1,
       estacion: 8,
@@ -66,17 +66,25 @@ describe('cargarContenido (HU02)', () => {
         'SELECT COUNT(*) AS correctas FROM opcion WHERE es_correcta = 1 GROUP BY id_desafio',
       ),
     ).toEqual(Array(7).fill({ correctas: 1 }));
+    // grupo guardado tal como viene en el JSON (7 flora, 7 fauna).
+    expect(
+      await base.db.consultar(
+        'SELECT grupo, COUNT(*) AS n FROM especie GROUP BY grupo ORDER BY grupo',
+      ),
+    ).toEqual([
+      { grupo: 'fauna', n: 7 },
+      { grupo: 'flora', n: 7 },
+    ]);
   });
 
-  it('si ya hay una version instalada no hace nada', async () => {
+  it('con la misma version ya instalada no hace nada', async () => {
     const deps = dependenciasDePrueba();
     await cargarContenido(base.db, leerContenidoPrueba(), deps);
     const antes = await conteos(base.db);
-    const otra = { ...leerContenidoPrueba(), version: { numero: 2, estado: 'PRUEBA' } };
-    expect(await cargarContenido(base.db, otra, deps)).toEqual({
+    expect(await cargarContenido(base.db, leerContenidoPrueba(), deps)).toEqual({
       estado: 'ya_instalada',
       id_version: 1,
-      numero: 1,
+      numero: 2,
     });
     expect(await conteos(base.db)).toEqual(antes);
   });

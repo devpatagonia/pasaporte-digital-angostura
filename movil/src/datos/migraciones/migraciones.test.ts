@@ -1,8 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { abrirConexionNode } from '../pruebas/conexionNode';
 import { crearBaseDePrueba, type BaseDePrueba } from '../pruebas/utilidades';
-import { aplicarMigraciones, versionEsquema } from './aplicarMigraciones';
+import { aplicarMigraciones, prepararBaseDatos, versionEsquema } from './aplicarMigraciones';
 import { MIGRACIONES } from './migraciones.generado';
 
 describe('migraciones: un solo esquema para la app y las pruebas', () => {
@@ -73,6 +75,48 @@ describe('prepararBaseDatos', () => {
     await expect(aplicarMigraciones(base.db, rota)).rejects.toThrow();
     expect(await versionEsquema(base.db)).toBe(MIGRACIONES.length);
     expect(await base.db.primero("SELECT name FROM sqlite_master WHERE name = 'nueva'")).toBeNull();
+  });
+
+  it('002 agrega especie.grupo a una base existente sin perder filas (las previas quedan en NULL)', async () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'pasaporte-mig-'));
+    const db = await prepararBaseDatos(
+      abrirConexionNode(join(carpeta, 'vieja.db')),
+      MIGRACIONES.slice(0, 1),
+    );
+    try {
+      expect(await versionEsquema(db)).toBe(1);
+      await db.ejecutar(
+        "INSERT INTO version_recorrido (numero, instalada_en) VALUES (1, '2026-11-01T10:00:00.000Z')",
+      );
+      await db.ejecutar(
+        `INSERT INTO especie (id_version, nombre_comun, nombre_cientifico, descripcion)
+         VALUES (1, 'Vieja', 'Genus vetus', 'Descripcion')`,
+      );
+
+      expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
+      expect(
+        await db.primero('SELECT id_especie, nombre_comun, nombre_cientifico, grupo FROM especie'),
+      ).toEqual({
+        id_especie: 1,
+        nombre_comun: 'Vieja',
+        nombre_cientifico: 'Genus vetus',
+        grupo: null,
+      });
+
+      const insertar = (grupo: string | null) =>
+        db.ejecutar(
+          `INSERT INTO especie (id_version, nombre_comun, nombre_cientifico, descripcion, grupo)
+           VALUES (1, 'Nueva', 'Genus novus', 'Descripcion', ?)`,
+          [grupo],
+        );
+      // Toda fila nueva exige grupo valido.
+      await expect(insertar(null)).rejects.toThrow(/grupo es obligatorio/);
+      await expect(insertar('hongo')).rejects.toThrow(/CHECK/);
+      await expect(insertar('flora')).resolves.toMatchObject({ cambios: 1 });
+    } finally {
+      await db.cerrar();
+      rmSync(carpeta, { recursive: true, force: true });
+    }
   });
 
   it('exige migraciones correlativas', async () => {

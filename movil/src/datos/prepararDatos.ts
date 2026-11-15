@@ -3,7 +3,9 @@
 // asi esta logica se prueba en Node con node:sqlite.
 //
 // Reglas:
-//   - Contenido invalido = error de arranque (ErrorDatos 'contenido_invalido' con el detalle).
+//   - Contenido invalido SIN nada instalado = error de arranque (ErrorDatos 'contenido_invalido'
+//     con el detalle). Con una version ya instalada, un paquete invalido o mas antiguo se descarta
+//     y la app abre con lo instalado (Informe 2, SP2.4); se avisa por `alDescartar`.
 //   - Si algo falla despues de abrir, se CIERRA la conexion antes de propagar: el reintento abre
 //     una nueva y nunca quedan dos abiertas (una sola conexion, 02_datos_locales.md).
 //   - La promesa se memoiza; si falla se descarta para permitir reintentar.
@@ -19,10 +21,14 @@ export interface FuentesArranque {
   dependencias: Pick<Dependencias, 'ahora'>;
   /** Solo para pruebas; por omision, las migraciones generadas. */
   migraciones?: readonly Migracion[];
+  /** Se llama si el paquete se descarto y se conserva lo instalado (p. ej. aviso en desarrollo). */
+  alDescartar?: (carga: CargaDescartada) => void;
 }
 
 /** Resultado de carga sin el caso invalido (ese se convierte en error). */
 export type CargaValida = Exclude<ResultadoCarga, { estado: 'invalido' }>;
+
+export type CargaDescartada = Extract<ResultadoCarga, { estado: 'descartada' }>;
 
 export interface DatosPreparados {
   db: BaseDatos;
@@ -44,6 +50,13 @@ export async function abrirYCargar(fuentes: FuentesArranque): Promise<DatosPrepa
         'contenido_invalido',
         `El contenido del recorrido no es valido: ${carga.errores.join('; ')}`,
       );
+    }
+    if (carga.estado === 'descartada') {
+      try {
+        fuentes.alDescartar?.(carga);
+      } catch {
+        // Un aviso que falla no debe impedir abrir la app con el contenido instalado.
+      }
     }
     return { db, carga };
   } catch (error) {

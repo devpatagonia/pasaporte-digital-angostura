@@ -1,8 +1,14 @@
 # 03 · Contenido del recorrido
 
-Archivo de desarrollo: `contenido/contenido_prueba.json` (todo marcado `[PRUEBA]`).
-Al iniciar, la app lo carga en SQLite si no hay una versión instalada (HU02). En la etapa 5 el mismo
-formato se descarga desde la API como paquete versionado con huella SHA-256.
+Archivo de desarrollo: `contenido/contenido_prueba.json` (todo marcado `[PRUEBA]`); la app empaqueta la copia
+`movil/assets/contenido/contenido_prueba.json` (`npm run contenido:copiar`; una prueba exige que sean idénticas).
+Al iniciar, la app lo carga en SQLite si no hay versión instalada (HU02) o si su `version.numero` es **mayor** que el
+instalado. Con el mismo número no recarga nada, aunque el JSON haya cambiado. Un número menor o un JSON inválido
+(con algo ya instalado) se descarta. El detalle y el trato de RN01 están en `02_datos_locales.md`, «Recarga del
+contenido por versión». En la etapa 5 el mismo formato se descarga desde la API como paquete versionado con huella
+SHA-256.
+
+Versión actual del contenido de prueba: **2** (etapa 4: se agregó `grupo` a las especies).
 
 ## Alcance acordado para la demostración
 - 8 estaciones. Las 7 autoguiadas tienen **1 desafío** (3–4 opciones, exactamente una correcta)
@@ -17,7 +23,7 @@ formato se descarga desde la API como paquete versionado con huella SHA-256.
 
 ```json
 {
-  "version": { "numero": 1, "estado": "PRUEBA" },
+  "version": { "numero": 2, "estado": "PRUEBA" },
   "aviso": "Contenido provisional…",
   "estaciones": [
     {
@@ -37,7 +43,7 @@ formato se descarga desde la API como paquete versionado con huella SHA-256.
     }
   ],
   "especies": [
-    { "clave": "ESP-01", "nombre_comun": "…", "nombre_cientifico": "…",
+    { "clave": "ESP-01", "nombre_comun": "…", "nombre_cientifico": "…", "grupo": "flora",
       "estado_conservacion": "…", "descripcion": "…", "lugar_observacion": "…",
       "imagen": null, "licencia_imagen": null }
   ],
@@ -52,9 +58,28 @@ formato se descarga desde la API como paquete versionado con huella SHA-256.
 - Cada desafío con 3–4 opciones y exactamente una correcta.
 - Toda especie referenciada existe; toda imagen (de estación o de especie) tiene `licencia_imagen`. Sin imagen,
   la licencia puede ser `null`.
-- Una especie no se repite dentro de la misma estación.
+- Una especie no se repite dentro de la misma estación (sí puede estar en dos estaciones: en la colección cuenta una vez).
+- Toda especie aparece en al menos una estación (si no, nunca podría descubrirse).
+- Cada especie tiene `grupo` obligatorio: `"flora"` o `"fauna"`, en minúsculas. Si falta: «Especie N: falta "grupo"
+  (debe ser "flora" o "fauna")». Con otro valor: «Especie N: "grupo" debe ser "flora" o "fauna" (se recibio …)».
+- `estado_conservacion` y `lugar_observacion` pueden ser `null`.
 - El umbral de la insignia `recorrido_completo` es igual al total de estaciones.
 - `pos_x` y `pos_y` entre 0 y 100.
+
+## Grupo de las especies de prueba
+
+Se asigna por el tema de la estación donde aparece cada especie. En las estaciones sin tema biológico se asigna una
+especie de cada grupo, para dejar 7 de flora y 7 de fauna. Es provisional, como todo el contenido `[PRUEBA]`.
+
+| Estación | Especies | Grupo |
+|---|---|---|
+| EST-01 Ciclo de la vida | ESP-01 · ESP-02 | flora · fauna |
+| EST-02 Flora local | ESP-03 · ESP-04 | flora · flora |
+| EST-03 Fauna local | ESP-05 · ESP-06 | fauna · fauna |
+| EST-04 Proyecto hidroeléctrico | ESP-07 · ESP-08 | flora · fauna |
+| EST-05 Comuna de Quilaco | ESP-09 · ESP-10 | flora · fauna |
+| EST-06 Comuna de Santa Bárbara | ESP-11 · ESP-12 | flora · fauna |
+| EST-07 Destino turístico | ESP-13 · ESP-14 | flora · fauna |
 
 ## Insignias de la demostración
 
