@@ -148,13 +148,15 @@ export default function Mapa() {
 
       <Titulo>Estaciones</Titulo>
       <View testID="mapa-lista" style={estilos.lista}>
-        {enMapa.map((e) => (
+        {/* enMapa conserva el orden de `estaciones`: el índice da su estado «Completada». */}
+        {enMapa.map((e, i) => (
           <FilaEstacion
             key={e.codigo}
             testID={`fila-${e.codigo}`}
             numero={e.numero}
             nombre={e.nombre}
             estado={e.estado}
+            completada={estaciones[i].completada}
             onPress={() => alTocar(e.codigo)}
           />
         ))}

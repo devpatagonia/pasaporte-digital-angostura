@@ -27,9 +27,21 @@ export function estadoEnMapa(estado: EstadoEstacion, esSiguiente: boolean): Esta
   return esSiguiente ? 'siguiente' : 'pendiente';
 }
 
-/** Etiqueta accesible de una estación: «Estación 3, Fauna local, Sello obtenido». */
-export function etiquetaEstacion(numero: number, nombre: string, estado: EstadoMapa): string {
-  return `Estación ${numero}, ${nombre}, ${TEXTO_ESTADO_MAPA[estado]}`;
+/** Texto que la lista accesible agrega a una estación con sello cuyo desafío ya se respondió (RN03). */
+export const TEXTO_COMPLETADA = 'Completada';
+
+/**
+ * Etiqueta accesible de una estación: «Estación 3, Fauna local, Sello obtenido». Con `completada` (solo la
+ * lista; el plano tiene tres estados) agrega «, Completada».
+ */
+export function etiquetaEstacion(
+  numero: number,
+  nombre: string,
+  estado: EstadoMapa,
+  completada = false,
+): string {
+  const base = `Estación ${numero}, ${nombre}, ${TEXTO_ESTADO_MAPA[estado]}`;
+  return completada && estado === 'sellada' ? `${base}, ${TEXTO_COMPLETADA}` : base;
 }
 
 /** Qué pasa al tocarla: una estación con sello se abre; una sin sello no (se explica cómo abrirla). */

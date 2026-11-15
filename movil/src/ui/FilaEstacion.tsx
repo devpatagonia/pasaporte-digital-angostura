@@ -11,20 +11,31 @@ export type PropsFilaEstacion = {
   numero: number;
   nombre: string;
   estado: EstadoMapa;
+  /** Estación con sello y desafío respondido (o sin desafío): agrega «★ Completada» junto al sello. */
+  completada?: boolean;
   onPress: () => void;
   testID?: string;
 };
 
 /**
  * Fila de la lista accesible del mapa: número, nombre y estado en texto. Toda la fila es un botón con la
- * misma acción que el sello del plano. Crece en alto con el texto al 200 % (sin alturas fijas).
+ * misma acción que el sello del plano. Crece en alto con el texto al 200 % (sin alturas fijas). Una
+ * estación completada dice «Sello obtenido · Completada» (dos chips con ícono + texto).
  */
-export function FilaEstacion({ numero, nombre, estado, onPress, testID }: PropsFilaEstacion) {
+export function FilaEstacion({
+  numero,
+  nombre,
+  estado,
+  completada = false,
+  onPress,
+  testID,
+}: PropsFilaEstacion) {
+  const mostrarCompletada = completada && estado === 'sellada';
   return (
     <Tarjeta
       testID={testID}
       onPress={onPress}
-      accessibilityLabel={etiquetaEstacion(numero, nombre, estado)}
+      accessibilityLabel={etiquetaEstacion(numero, nombre, estado, mostrarCompletada)}
       accessibilityHint={pistaEstacion(estado)}
       style={estilos.tarjeta}
     >
@@ -35,7 +46,10 @@ export function FilaEstacion({ numero, nombre, estado, onPress, testID }: PropsF
             {`Estación ${numero}`}
           </Texto>
           <Texto>{nombre}</Texto>
-          <ChipEstado estado={CHIP_ESTADO_MAPA[estado]} />
+          <View style={estilos.chips}>
+            <ChipEstado estado={CHIP_ESTADO_MAPA[estado]} />
+            {mostrarCompletada ? <ChipEstado estado="completada" /> : null}
+          </View>
         </View>
         <Ionicons
           name="chevron-forward"
@@ -56,4 +70,5 @@ const estilos = StyleSheet.create({
     gap: espaciado.md,
   },
   textos: { flex: 1, gap: espaciado.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espaciado.xs },
 });
