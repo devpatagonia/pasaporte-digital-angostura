@@ -76,3 +76,9 @@ React ni de SQLite.
   purgar eventos confirmados de la cola borraría el avance; no purgar, o cambiar la regla antes de implementarlo.
 - **Etapa 5:** agregar `imagen` y `licencia_imagen` a `estacion` en `Modelo_datos_Pasaporte_Digital.dbml` si las
   imágenes de estación se publican desde el panel.
+
+## Casos de prueba verificados en el teléfono
+| Caso | Qué se verificó | Dispositivo | Fecha |
+|---|---|---|---|
+| CP-09 | Avance en cuatro estaciones → cierre forzado → avance recuperado | Android, Expo Go | 2026-11-15 |
+| CP-07 (parte) | El primer intento de un desafío no muestra «Práctica»; los siguientes sí | Android, Expo Go | 2026-11-15 |
