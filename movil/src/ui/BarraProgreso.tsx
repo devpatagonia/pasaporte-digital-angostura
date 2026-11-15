@@ -15,7 +15,7 @@ export type PropsBarraProgreso = {
 
 /**
  * Barra de progreso segmentada: un segmento por unidad (un sello = un segmento). Rol `progressbar` con
- * `accessibilityValue`. Los segmentos llenos van en naranja macizo y los vacíos con contorno gris: se
+ * `accessibilityValue`. Los segmentos llenos van en naranja macizo con borde oscuro y los vacíos con contorno gris oscuro: se
  * distinguen por forma (lleno / contorno), no solo por color. Nunca va sola: el avance también se
  * escribe en texto al lado (RNF06).
  */
@@ -58,6 +58,8 @@ const estilos = StyleSheet.create({
     borderRadius: radio.completo,
     borderWidth: grosorBorde.fino,
   },
-  lleno: { backgroundColor: colores.acento, borderColor: colores.acento },
+  // WCAG 1.4.11 (3:1 para gráficos): el naranja solo da 2,36:1 contra blanco, así que el borde oscuro
+  // (17,4:1) es el que delimita el segmento; el vacío usa `pendiente` (#505259, 7,8:1), no `borde` (1,5:1).
+  lleno: { backgroundColor: colores.acento, borderColor: colores.texto },
   vacio: { backgroundColor: colores.fondo, borderColor: colores.pendiente },
 });

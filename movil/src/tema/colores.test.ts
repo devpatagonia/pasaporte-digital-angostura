@@ -55,6 +55,15 @@ describe('tema: contraste de colores (RNF06)', () => {
     expect(colores.oscuroEscaner).toBe(colores.texto);
   });
 
+  it('barra segmentada (WCAG 1.4.11): el borde de los segmentos cumple 3:1 contra el fondo', () => {
+    // El naranja relleno solo da ~2,36:1 contra blanco: lo que delimita el segmento lleno es su borde oscuro.
+    expect(contraste(colores.acento, colores.fondo)).toBeLessThan(3);
+    expect(contraste(colores.texto, colores.fondo)).toBeGreaterThanOrEqual(3);
+    // Segmento vacío: `pendiente` cumple; el token `borde` (gris claro) no llega y no debe usarse aquí.
+    expect(contraste(colores.pendiente, colores.fondo)).toBeGreaterThanOrEqual(3);
+    expect(contraste(colores.borde, colores.fondo)).toBeLessThan(3);
+  });
+
   it('los íconos de estado cumplen 3:1 sobre el fondo', () => {
     for (const color of [
       colores.primario,

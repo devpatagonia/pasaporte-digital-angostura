@@ -185,8 +185,8 @@ Componentes nuevos de la versión 2:
   muestra «Escanea el código de esta estación» + botón a Escanear (01_pantallas.md).
 - **06 Pasaporte:** encabezado ilustrado con «MI PASAPORTE» en **texto oscuro**; fondo `superficie`.
   **Tarjeta de avance:** el porcentaje en texto (Oswald, «38 %» con U+00A0) + «N de M sellos» + cuánto falta, y
-  la **`BarraProgreso` segmentada** de M segmentos (uno por sello; llenos en `acento` macizo, vacíos en `fondo`
-  con contorno `pendiente`: se distinguen por forma), rol `progressbar` y `accessibilityValue {min, max: M, now: N}`.
+  la **`BarraProgreso` segmentada** de M segmentos (uno por sello; llenos en `acento` macizo con borde fino `texto`, vacíos en `fondo`
+  con contorno `pendiente`: se distinguen por forma; ver §9, contraste 1.4.11), rol `progressbar` y `accessibilityValue {min, max: M, now: N}`.
   La barra nunca va sola: el avance siempre está escrito. **Panal** de M `SelloPasaporte` (filas de 3 y 2; el
   ancho de cada hexágono reparte el ancho de la pantalla entre 3, entre `hexagono.mediano` y `.grande`):
   obtenidos con color de la paleta (azul, verde complementario, celeste, verde, naranja, en ese orden por número,
@@ -270,3 +270,4 @@ Componentes nuevos de la versión 2:
 | ID de sesión visible en Ajustes | No aporta al visitante | Quitarlo |
 | Botón de audio en Estación | Fuera de alcance | Solo si sobra tiempo al final (opcional) |
 | Textos superpuestos en tarjetas | Rompe con texto grande | Contenedores que crecen |
+| Barra segmentada del Pasaporte: naranja `#E09B2D` sobre blanco da 2,36:1 | Incumple WCAG 1.4.11 (3:1 en componentes gráficos) | Se mantiene el naranja en los segmentos llenos, con borde `grosorBorde.fino` en `colores.texto` (`#1A1A1A`, 17,4:1 contra el fondo). Los vacíos llevan borde `colores.pendiente` (`#505259`, 7,8:1); el token `borde` (`#C9D1D8`, 1,5:1) no llega a 3:1 y no se usa. Cubierto en `colores.test.ts`; el avance además va siempre escrito |

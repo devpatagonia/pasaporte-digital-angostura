@@ -48,6 +48,11 @@ describe('BarraProgreso', () => {
     // Llenos macizos en naranja; vacíos con contorno gris (forma distinta, no solo color).
     const llenos = segmentos.filter((s) => estilo(s).backgroundColor === colores.acento);
     expect(llenos).toHaveLength(3);
+    // WCAG 1.4.11: los llenos llevan borde fino oscuro (el naranja solo da 2,36:1 contra blanco).
+    for (const s of llenos) {
+      expect(estilo(s).borderColor).toBe(colores.texto);
+      expect(estilo(s).borderWidth).toBe(grosorBorde.fino);
+    }
     for (const s of segmentos.slice(3)) {
       expect(estilo(s).backgroundColor).toBe(colores.fondo);
       expect(estilo(s).borderColor).toBe(colores.pendiente);
