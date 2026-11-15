@@ -1,6 +1,16 @@
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { colores, grosorBorde, hexagono, proporcionHexagono, tactilMinimo } from '@/tema';
+import {
+  colores,
+  escalaTextoUnaColumna,
+  espaciado,
+  grosorBorde,
+  hexagono,
+  proporcionHexagono,
+  tactilMinimo,
+  tamanoIcono,
+  tipografia,
+} from '@/tema';
 import {
   BarraProgreso,
   COLUMNAS_PANAL,
@@ -237,4 +247,95 @@ describe('disposición del panal', () => {
       }
     expect(disposicionPanal(0, 100).alto).toBe(0);
   });
+});
+
+/** Punto dentro de un hexágono de punta arriba con caja (left, top, ancho, alto ancho × 2/√3). */
+function dentroDelHexagono(
+  x: number,
+  y: number,
+  caja: { left: number; top: number },
+  ancho: number,
+) {
+  const alto = ancho * proporcionHexagono;
+  const dx = Math.abs(x - (caja.left + ancho / 2));
+  const dy = Math.abs(y - (caja.top + alto / 2));
+  return dx <= ancho / 2 && dy <= alto / 2 - (dx * alto) / (2 * ancho);
+}
+
+const esquinas = (r: { x: number; y: number; ancho: number; alto: number }) => [
+  [r.x, r.y],
+  [r.x + r.ancho, r.y],
+  [r.x, r.y + r.alto],
+  [r.x + r.ancho, r.y + r.alto],
+];
+
+describe('marca de estado del panal (no se monta sobre otro sello)', () => {
+  const marca = tamanoIcono.normal;
+
+  it('la esquina de la caja la ocupa el vecino de arriba: ahí el ✓ del 04 caía sobre el 02', () => {
+    const anchoHex = 106; // teléfono de 360 dp
+    const { posiciones } = disposicionPanal(8, anchoHex);
+    const p04 = posiciones[3];
+    // Posición anterior: esquina superior derecha de la caja del 04.
+    const centroMarca = { x: p04.left + anchoHex - marca / 2, y: p04.top + marca / 2 };
+    expect(dentroDelHexagono(centroMarca.x, centroMarca.y, posiciones[1], anchoHex)).toBe(true);
+  });
+
+  it('en el panal la marca va en una fila con el número, dentro del hexágono (no en la esquina)', async () => {
+    await render(
+      <SelloPasaporte testID="s" numero={4} estado="visitada" ancho={hexagono.mediano} conTexto />,
+    );
+    const fila = screen.getByTestId('s-fila-numero', oculto);
+    expect(estilo(fila).flexDirection).toBe('row');
+    expect(within(fila).getByTestId('s-numero', oculto)).toBeTruthy();
+    const m = within(fila).getByTestId('s-marca', oculto);
+    expect(estilo(m).position).toBeUndefined();
+  });
+
+  it('en la lista (sin vecinos) la marca sigue en la esquina', async () => {
+    await render(
+      <SelloPasaporte testID="s" numero={4} estado="visitada" ancho={hexagono.pequeno} />,
+    );
+    expect(estilo(screen.getByTestId('s-marca', oculto)).position).toBe('absolute');
+  });
+
+  it.each([hexagono.mediano, 106, hexagono.grande])(
+    'peor caso con ancho %s y letra 1,25: la marca cae dentro de su hexágono, lejos de los vecinos',
+    (anchoHex) => {
+      const escala = escalaTextoUnaColumna; // el panal solo se usa por debajo de esta escala
+      const cifra =
+        anchoHex >= hexagono.grande ? tipografia.display.mediano : tipografia.display.pequeno;
+      // Estimación holgada de «08» en Oswald: 0,6 em por dígito (Oswald es condensada, ~0,5 em).
+      const anchoNumero = 2 * 0.6 * cifra.fontSize * escala;
+      const altoNumero = cifra.lineHeight * escala;
+      const altoEtiqueta = tipografia.etiqueta.fontSize * 1.4 * escala;
+      const altoHex = anchoHex * proporcionHexagono;
+      const anchoFila = anchoNumero + espaciado.xs + marca;
+      const topeBloque = altoHex / 2 - (altoNumero + altoEtiqueta) / 2;
+      const rect = {
+        x: anchoHex / 2 + anchoFila / 2 - marca,
+        y: topeBloque + (altoNumero - marca) / 2,
+        ancho: marca,
+        alto: marca,
+      };
+      const { posiciones } = disposicionPanal(8, anchoHex);
+      posiciones.forEach((propia, i) => {
+        const r = { ...rect, x: rect.x + propia.left, y: rect.y + propia.top };
+        for (const [x, y] of esquinas(r)) {
+          // Dentro de su propio hexágono, sin tocar el borde más grueso (el de «Siguiente»)…
+          const interior = {
+            left: propia.left + grosorBorde.destacado,
+            top: propia.top + grosorBorde.destacado * proporcionHexagono,
+          };
+          expect(dentroDelHexagono(x, y, interior, anchoHex - 2 * grosorBorde.destacado)).toBe(
+            true,
+          );
+          // …y fuera de todos los demás.
+          posiciones.forEach((otra, j) => {
+            if (j !== i) expect(dentroDelHexagono(x, y, otra, anchoHex)).toBe(false);
+          });
+        }
+      });
+    },
+  );
 });

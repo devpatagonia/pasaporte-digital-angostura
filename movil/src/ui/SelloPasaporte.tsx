@@ -131,6 +131,38 @@ export function SelloPasaporte({
       : 'normal';
   const cifra = ancho >= hexagono.grande ? tipografia.display.mediano : tipografia.display.pequeno;
 
+  const numeroVisible = (
+    // Cifra en Oswald hasta el tope de los títulos display (cabe en el hexágono).
+    <Text
+      testID={testID ? `${testID}-numero` : undefined}
+      accessible={false}
+      maxFontSizeMultiplier={escalaMaximaDisplay}
+      style={[cifra, estilos.numero, { color: colores[colorNumero] }]}
+    >
+      {/* «03» en el panal, como un pasaporte; en la lista, «3» como la lista del mapa (cabe en 48). */}
+      {conTexto ? String(numero).padStart(2, '0') : String(numero)}
+    </Text>
+  );
+  const marcaVisible = marca ? (
+    <View
+      testID={testID ? `${testID}-marca` : undefined}
+      pointerEvents="none"
+      accessible={false}
+      style={[
+        estilos.marca,
+        conTexto ? null : estilos.marcaEsquina,
+        { backgroundColor: colores[marca.fondo] },
+      ]}
+    >
+      <Ionicons
+        name={marca.icono}
+        size={tamanoIcono.pequeno}
+        color={colores[marca.color]}
+        accessible={false}
+      />
+    </View>
+  ) : null;
+
   return (
     <Hexagono
       testID={testID}
@@ -144,51 +176,46 @@ export function SelloPasaporte({
       accessibilityLabel={onPress ? accessibilityLabel : undefined}
       accessibilityHint={onPress ? accessibilityHint : undefined}
     >
-      {/* Cifra en Oswald hasta el tope de los títulos display (cabe en el hexágono). */}
-      <Text
-        testID={testID ? `${testID}-numero` : undefined}
-        accessible={false}
-        maxFontSizeMultiplier={escalaMaximaDisplay}
-        style={[cifra, estilos.numero, { color: colores[colorNumero] }]}
-      >
-        {/* «03» en el panal, como un pasaporte; en la lista, «3» como la lista del mapa (cabe en 48). */}
-        {conTexto ? String(numero).padStart(2, '0') : String(numero)}
-      </Text>
       {conTexto ? (
-        // Una línea que se encoge si no cabe (el panal solo se usa con letra < 1,25; con letra
-        // grande la pantalla pasa a una lista donde el estado crece sin tope).
-        <View accessible={false} style={{ maxWidth: ancho - 2 * espaciado.sm }}>
-          <Texto variante="etiqueta" tono={tonoEtiqueta} centrado numberOfLines={1} ajustarAlAncho>
-            {TEXTO_SELLO[estado].toUpperCase()}
-          </Texto>
-        </View>
-      ) : null}
-      {marca ? (
-        <View
-          testID={testID ? `${testID}-marca` : undefined}
-          pointerEvents="none"
-          accessible={false}
-          style={[estilos.marca, { backgroundColor: colores[marca.fondo] }]}
-        >
-          <Ionicons
-            name={marca.icono}
-            size={tamanoIcono.pequeno}
-            color={colores[marca.color]}
-            accessible={false}
-          />
-        </View>
-      ) : null}
+        <>
+          {/* Panal: la marca va junto al número, DENTRO del hexágono. En la esquina de la caja caía
+              sobre la punta del sello de la fila de arriba (el ✓ del 04 sobre el 02), porque en un
+              panal esa esquina la ocupa el vecino de arriba a la derecha. */}
+          <View testID={testID ? `${testID}-fila-numero` : undefined} style={estilos.filaNumero}>
+            {numeroVisible}
+            {marcaVisible}
+          </View>
+          {/* Una línea que se encoge si no cabe (el panal solo se usa con letra < 1,25; con letra
+              grande la pantalla pasa a una lista donde el estado crece sin tope). */}
+          <View accessible={false} style={{ maxWidth: ancho - 2 * espaciado.sm }}>
+            <Texto
+              variante="etiqueta"
+              tono={tonoEtiqueta}
+              centrado
+              numberOfLines={1}
+              ajustarAlAncho
+            >
+              {TEXTO_SELLO[estado].toUpperCase()}
+            </Texto>
+          </View>
+        </>
+      ) : (
+        // Lista: el sello va solo en su fila (sin vecinos), así que la marca puede ir en la esquina.
+        <>
+          {numeroVisible}
+          {marcaVisible}
+        </>
+      )}
     </Hexagono>
   );
 }
 
 const estilos = StyleSheet.create({
   numero: { textAlign: 'center' },
-  // Marca de estado en la esquina superior derecha de la caja del hexágono (fuera de la forma).
+  // Número y marca en una fila centrada: la marca queda a la derecha del número, dentro de la forma.
+  filaNumero: { flexDirection: 'row', alignItems: 'center', gap: espaciado.xs },
+  // Marca de estado: círculo con ícono (refuerzo de forma, además del texto).
   marca: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
     width: tamanoIcono.normal,
     height: tamanoIcono.normal,
     borderRadius: radio.completo,
@@ -197,4 +224,6 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Lista: esquina superior derecha de la caja (fuera de la forma; la fila no tiene vecinos).
+  marcaEsquina: { position: 'absolute', top: 0, right: 0 },
 });
