@@ -39,6 +39,10 @@ describe('tema: contraste de colores (RNF06)', () => {
     ['cieloClaro sobre oscuroEscaner', colores.cieloClaro, colores.oscuroEscaner],
     // Etapa 4: letra blanca de la opción incorrecta del desafío (hexágono rojo de error).
     ['primarioTexto sobre error (opción incorrecta)', colores.primarioTexto, colores.error],
+    // Etapa 4: Colección (ícono del hexágono de flora/fauna, chip de filtro seleccionado, «?»).
+    ['texto sobre flora (ícono de flora)', colores.texto, colores.flora],
+    ['primarioTexto sobre fauna (ícono de fauna)', colores.primarioTexto, colores.fauna],
+    ['textoSuave sobre superficie («?» por descubrir)', colores.textoSuave, colores.superficie],
   ])('%s cumple 4,5:1', (_nombre, primero, segundo) => {
     expect(contraste(primero, segundo)).toBeGreaterThanOrEqual(4.5);
   });
@@ -66,6 +70,11 @@ describe('tema: contraste de colores (RNF06)', () => {
     for (const color of [colores.cielo, colores.cieloClaro]) {
       expect(contraste('#FFFFFF', color)).toBeLessThan(4.5);
     }
+  });
+
+  it('flora y fauna son colores de la paleta de Colbún (alias, no colores nuevos)', () => {
+    expect(colores.flora).toBe(colores.verdeComp);
+    expect(colores.fauna).toBe(colores.azul);
   });
 
   it('el texto blanco sobre verde, naranja y celeste NO cumple (regla de la marca)', () => {

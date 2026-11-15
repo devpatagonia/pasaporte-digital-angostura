@@ -16,6 +16,7 @@ export {
   altoLogoCompacto,
   altoMinimoIlustracion,
   escalaMaximaDisplay,
+  escalaTextoUnaColumna,
   hexagono,
   proporcionHexagono,
   altoBotonHex,

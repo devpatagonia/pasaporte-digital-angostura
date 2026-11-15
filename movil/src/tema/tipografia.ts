@@ -32,6 +32,10 @@ export const tipografia = {
   boton: { fontSize: 17, fontWeight: '600' },
   etiqueta: { fontSize: 13, fontWeight: '600', letterSpacing: 0.3 },
   cifra: { fontSize: 34, fontWeight: '700' },
+  // Chip de filtro (Colección): mismo tamaño en ambos estados; el seleccionado cambia de peso (además
+  // del color y del ícono ✓), para que el estado no dependa solo del color (RNF06).
+  chip: { fontSize: 16, fontWeight: '500' },
+  chipSeleccionado: { fontSize: 16, fontWeight: '700' },
   // Solo títulos cortos y cifras (07_diseno_ui.md §3). Sin fontWeight: el peso lo da la familia.
   display: {
     pequeno: display(familiaOswald.semibold, 28),

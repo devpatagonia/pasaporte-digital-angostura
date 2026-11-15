@@ -71,3 +71,16 @@ export {
   TEXTO_INCORRECTO,
 } from './VistaDesafio';
 export type { PropsVistaDesafio, OpcionVista, ResultadoVista } from './VistaDesafio';
+export { Chip } from './Chip';
+export type { PropsChip } from './Chip';
+export { EstadoVacio } from './EstadoVacio';
+export type { PropsEstadoVacio, AccionEstadoVacio } from './EstadoVacio';
+export {
+  TarjetaColeccion,
+  etiquetaEspecie,
+  textoVisitaEstacion,
+  TEXTO_POR_DESCUBRIR,
+} from './TarjetaColeccion';
+export type { PropsTarjetaColeccion, EspecieVista, GrupoVista } from './TarjetaColeccion';
+export { VistaColeccion, filtrarEspecies, useColumnasColeccion } from './VistaColeccion';
+export type { PropsVistaColeccion, FiltroVista, ConteoVista } from './VistaColeccion';

@@ -1,0 +1,118 @@
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import {
+  colores,
+  espaciado,
+  grosorBorde,
+  opacidad,
+  radio,
+  tactilMinimo,
+  tamanoIcono,
+} from '@/tema';
+import { Texto } from './Texto';
+
+export type PropsChip = {
+  texto: string;
+  /**
+   * Si se entrega, el chip es un filtro tocable (rol botón, alto ≥ 44). Sin `onPress` es una etiqueta
+   * informativa pequeña (p. ej. «Flora» sobre una tarjeta).
+   */
+  onPress?: () => void;
+  /** Solo filtros: el seleccionado lleva fondo azul, letra más gruesa y ✓ (no solo color, RNF06). */
+  seleccionado?: boolean;
+  /** Si se omite, se usa el texto visible. Debe empezar con ese texto (lo que se ve es lo que se dice). */
+  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  testID?: string;
+};
+
+/** Filtro (Todas · Flora · Fauna) o etiqueta corta. */
+export function Chip({
+  texto,
+  onPress,
+  seleccionado = false,
+  accessibilityLabel,
+  accessibilityHint,
+  testID,
+}: PropsChip) {
+  if (!onPress) {
+    return (
+      <View
+        testID={testID}
+        accessible
+        accessibilityLabel={accessibilityLabel ?? texto}
+        style={estilos.etiqueta}
+      >
+        <Texto variante="etiqueta">{texto}</Texto>
+      </View>
+    );
+  }
+
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? texto}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ selected: seleccionado }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        estilos.filtro,
+        seleccionado ? estilos.seleccionado : estilos.normal,
+        pressed && { opacity: opacidad.presionado },
+      ]}
+    >
+      {seleccionado ? (
+        <Ionicons
+          testID="chip-marca"
+          name="checkmark"
+          size={tamanoIcono.normal}
+          color={colores.primarioTexto}
+          accessible={false}
+        />
+      ) : null}
+      <Texto
+        variante={seleccionado ? 'chipSeleccionado' : 'chip'}
+        tono={seleccionado ? 'sobrePrimario' : 'normal'}
+        style={estilos.texto}
+      >
+        {texto}
+      </Texto>
+    </Pressable>
+  );
+}
+
+const estilos = StyleSheet.create({
+  filtro: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: espaciado.xs,
+    minHeight: tactilMinimo,
+    minWidth: tactilMinimo,
+    paddingHorizontal: espaciado.md,
+    paddingVertical: espaciado.xs,
+    borderRadius: radio.completo,
+  },
+  // Borde gris oscuro (no el `borde` claro): el contorno del filtro se ve al sol.
+  normal: {
+    backgroundColor: colores.fondo,
+    borderWidth: grosorBorde.fino,
+    borderColor: colores.textoSuave,
+  },
+  seleccionado: {
+    backgroundColor: colores.primario,
+    borderWidth: grosorBorde.grueso,
+    borderColor: colores.primario,
+  },
+  texto: { flexShrink: 1 },
+  etiqueta: {
+    alignSelf: 'flex-start',
+    paddingVertical: espaciado.xs,
+    paddingHorizontal: espaciado.sm,
+    backgroundColor: colores.fondo,
+    borderWidth: grosorBorde.fino,
+    borderColor: colores.borde,
+    borderRadius: radio.completo,
+  },
+});

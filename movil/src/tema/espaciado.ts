@@ -42,6 +42,10 @@ export const altoMinimoIlustracion = 64;
 // no se limita (RNF06); los títulos en mayúsculas condensadas ya son grandes y se parten a mitad de palabra.
 export const escalaMaximaDisplay = 1.5;
 
+// Escala de texto del sistema desde la que las cuadrículas de tarjetas (Colección) pasan a 1 columna,
+// para que nombres largos no se corten ni se partan a mitad de palabra con letra grande (RNF06).
+export const escalaTextoUnaColumna = 1.3;
+
 // Alto mínimo de botones (≥ tactilMinimo).
 export const altoBoton = 48;
 
