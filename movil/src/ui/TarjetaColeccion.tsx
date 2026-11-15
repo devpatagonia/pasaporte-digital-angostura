@@ -28,14 +28,29 @@ export type EspecieVista =
       estacion: number | null;
     };
 
-const NOMBRE_GRUPO: Record<GrupoVista, string> = { flora: 'Flora', fauna: 'Fauna' };
+export const NOMBRE_GRUPO: Record<GrupoVista, string> = { flora: 'Flora', fauna: 'Fauna' };
 
 const ICONO_GRUPO = {
   flora: { icono: 'leaf', relleno: 'flora', color: colores.texto }, // oscuro sobre verde
   fauna: { icono: 'paw', relleno: 'fauna', color: colores.primarioTexto }, // blanco sobre azul
 } as const;
+// Sin grupo (contenido anterior a la migración 002): ojo blanco sobre azul.
+const ICONO_SIN_GRUPO = {
+  icono: 'eye-outline',
+  relleno: 'primario',
+  color: colores.primarioTexto,
+} as const;
+
+/**
+ * Hexágono de una especie descubierta sin imagen: hoja (flora) u huella (fauna), con el ícono oscuro sobre
+ * verde y blanco sobre azul (nunca blanco sobre verde). Lo comparten la Colección y la Ficha.
+ */
+export function iconoGrupo(grupo: GrupoVista | null) {
+  return grupo ? ICONO_GRUPO[grupo] : ICONO_SIN_GRUPO;
+}
 
 export const TEXTO_POR_DESCUBRIR = 'Por descubrir';
+export const PISTA_ABRE_FICHA = 'Abre la ficha';
 
 /** «Visita la estación 04»: número con dos cifras y espacio sin corte (el número no queda solo en otra línea). */
 export function textoVisitaEstacion(orden: number): string {
@@ -58,18 +73,37 @@ export function etiquetaEspecie(especie: EspecieVista): string {
 
 export type PropsTarjetaColeccion = {
   especie: EspecieVista;
+  /**
+   * Abre la ficha. Solo se usa si la especie está descubierta: una por descubrir nunca es tocable (no
+   * tiene ficha que mostrar).
+   */
+  onAbrir?: () => void;
   testID?: string;
 };
 
 /**
  * Tarjeta de la cuadrícula de la Colección (07). Descubierta: hexágono con ícono de hoja (flora) o huella
- * (fauna) mientras no haya imágenes, nombre común y científico en cursiva. Por descubrir: hexágono punteado
- * con «?», «Por descubrir» y la estación que hay que visitar. Todavía NO es tocable (la Ficha llega después).
+ * (fauna) mientras no haya imágenes, nombre común y científico en cursiva, y es tocable (abre la Ficha).
+ * Por descubrir: hexágono punteado con «?», «Por descubrir» y la estación que hay que visitar; no se toca.
  */
-export function TarjetaColeccion({ especie, testID }: PropsTarjetaColeccion) {
+export function TarjetaColeccion({ especie, onAbrir, testID }: PropsTarjetaColeccion) {
+  const etiqueta = etiquetaEspecie(especie);
+  const tocable = especie.descubierta && onAbrir !== undefined;
+  const icono = iconoGrupo(especie.grupo);
   return (
-    <Tarjeta testID={testID} style={estilos.tarjeta}>
-      <View accessible accessibilityLabel={etiquetaEspecie(especie)} style={estilos.relleno}>
+    <Tarjeta
+      testID={testID}
+      style={estilos.tarjeta}
+      onPress={tocable ? onAbrir : undefined}
+      accessibilityLabel={tocable ? etiqueta : undefined}
+      accessibilityHint={tocable ? PISTA_ABRE_FICHA : undefined}
+    >
+      {/* Si la tarjeta es botón, ella lleva la etiqueta; si no, este bloque se lee como uno solo. */}
+      <View
+        accessible={!tocable}
+        accessibilityLabel={tocable ? undefined : etiqueta}
+        style={estilos.relleno}
+      >
         <View style={estilos.banda}>
           {especie.grupo ? <Chip texto={NOMBRE_GRUPO[especie.grupo]} /> : null}
           <View style={estilos.centro}>
@@ -77,13 +111,13 @@ export function TarjetaColeccion({ especie, testID }: PropsTarjetaColeccion) {
               <Hexagono
                 testID="coleccion-hex-descubierta"
                 tamano="mediano"
-                relleno={especie.grupo ? ICONO_GRUPO[especie.grupo].relleno : 'primario'}
+                relleno={icono.relleno}
                 elevado
               >
                 <Ionicons
-                  name={especie.grupo ? ICONO_GRUPO[especie.grupo].icono : 'eye-outline'}
+                  name={icono.icono}
                   size={tamanoIcono.grande}
-                  color={especie.grupo ? ICONO_GRUPO[especie.grupo].color : colores.primarioTexto}
+                  color={icono.color}
                   accessible={false}
                 />
               </Hexagono>

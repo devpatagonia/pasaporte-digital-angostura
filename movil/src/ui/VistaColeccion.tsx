@@ -19,6 +19,8 @@ export type PropsVistaColeccion = {
   porGrupo: Record<GrupoVista, ConteoVista>;
   /** Lleva a Escanear (estado vacío). */
   onEscanear: () => void;
+  /** Abre la ficha de una especie descubierta (las por descubrir no son tocables). */
+  onAbrirEspecie?: (idEspecie: number) => void;
   testID?: string;
 };
 
@@ -55,6 +57,7 @@ export function VistaColeccion({
   conteo,
   porGrupo,
   onEscanear,
+  onAbrirEspecie,
   testID,
 }: PropsVistaColeccion) {
   const [filtro, setFiltro] = useState<FiltroVista>('todas');
@@ -114,6 +117,7 @@ export function VistaColeccion({
                   key={especie.id}
                   testID={`especie-${especie.id}`}
                   especie={especie}
+                  onAbrir={onAbrirEspecie ? () => onAbrirEspecie(especie.id) : undefined}
                 />
               ))}
               {/* Hueco de la última fila impar: la tarjeta conserva el ancho de media columna. */}

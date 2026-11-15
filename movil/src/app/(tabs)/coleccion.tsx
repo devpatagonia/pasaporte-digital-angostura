@@ -91,6 +91,7 @@ export default function Coleccion() {
       conteo={conteo}
       porGrupo={porGrupo}
       onEscanear={() => router.push('/escanear')}
+      onAbrirEspecie={(id) => router.push(`/especie/${id}`)}
     />
   );
 }

@@ -166,7 +166,32 @@ describe('TarjetaColeccion', () => {
     expect(
       screen.getByLabelText('[PRUEBA] Especie 3, Genus species3, flora, descubierta'),
     ).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull(); // aún no navega a la Ficha
+    expect(screen.queryByRole('button')).toBeNull(); // sin onAbrir no es tocable
+  });
+
+  it('descubierta con onAbrir: botón ≥ 44 pt con la misma etiqueta y «Abre la ficha»', async () => {
+    const onAbrir = jest.fn();
+    await render(<TarjetaColeccion testID="t" especie={flora} onAbrir={onAbrir} />);
+    const boton = screen.getByRole('button', {
+      name: '[PRUEBA] Especie 3, Genus species3, flora, descubierta',
+    });
+    expect(boton.props.accessibilityHint).toBe('Abre la ficha');
+    expect(estiloPressable(boton).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
+    // La etiqueta se lee una sola vez (la lleva el botón, no un bloque interior).
+    expect(
+      screen.getAllByLabelText('[PRUEBA] Especie 3, Genus species3, flora, descubierta'),
+    ).toHaveLength(1);
+    await fireEvent.press(boton);
+    expect(onAbrir).toHaveBeenCalledTimes(1);
+  });
+
+  it('por descubrir nunca es tocable, aunque reciba onAbrir', async () => {
+    const onAbrir = jest.fn();
+    await render(<TarjetaColeccion especie={porDescubrir} onAbrir={onAbrir} />);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(
+      screen.getByLabelText('Especie por descubrir, flora, visita la estación 2'),
+    ).toBeTruthy();
   });
 
   it('fauna: huella blanca sobre azul', async () => {

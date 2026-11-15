@@ -9,6 +9,7 @@ import { EncabezadoIlustrado } from './EncabezadoIlustrado';
 import { FichaDato } from './FichaDato';
 import { Hexagono } from './Hexagono';
 import { Pantalla } from './Pantalla';
+import { PISTA_ABRE_FICHA } from './TarjetaColeccion';
 import { Tarjeta } from './Tarjeta';
 import { Texto } from './Texto';
 import { Titulo } from './Titulo';
@@ -29,7 +30,9 @@ export type PropsVistaEstacion = {
   estado: 'visitada' | 'completada'; // ChipEstado
   texto: string;
   fuente: string; // se muestra «Fuente: …» al pie
-  especies: EspecieEstacion[]; // tarjetas con Hexagono, NO tocables
+  especies: EspecieEstacion[]; // tarjetas con Hexagono; tocarlas abre la ficha
+  /** Abre la ficha de una especie de la estación (al visitar ya quedó descubierta, RN06). */
+  onAbrirEspecie: (idEspecie: number) => void;
   desafio: DesafioEnEstacion;
   /** Abre el desafío de la estación (por responder o para verlo de nuevo). */
   onAbrirDesafio: () => void;
@@ -48,16 +51,23 @@ export function etiquetaNumeroEstacion(numero: number): string {
   return `ESTACIÓN ${String(numero).padStart(2, '0')}`;
 }
 
-/** Especie de la estación: hexágono con ícono, nombre común y científico en cursiva. No es tocable aún. */
-function TarjetaEspecie({ nombre, cientifico }: EspecieEstacion) {
+/**
+ * Especie de la estación: hexágono con ícono, nombre común y científico en cursiva y «›» al final. Es un
+ * botón (≥ 44 pt por `Tarjeta`) que abre la ficha.
+ */
+function TarjetaEspecie({
+  nombre,
+  cientifico,
+  onAbrir,
+}: EspecieEstacion & { onAbrir: () => void }) {
   return (
-    <Tarjeta>
-      <View
-        testID="estacion-especie"
-        accessible
-        accessibilityLabel={`${nombre}, ${cientifico}`}
-        style={estilos.filaEspecie}
-      >
+    <Tarjeta
+      testID="estacion-especie"
+      onPress={onAbrir}
+      accessibilityLabel={`${nombre}, ${cientifico}`}
+      accessibilityHint={PISTA_ABRE_FICHA}
+    >
+      <View style={estilos.filaEspecie}>
         <Hexagono tamano="pequeno" relleno="primario">
           <Ionicons
             name="eye-outline"
@@ -72,6 +82,12 @@ function TarjetaEspecie({ nombre, cientifico }: EspecieEstacion) {
             {cientifico}
           </Texto>
         </View>
+        <Ionicons
+          name="chevron-forward"
+          size={tamanoIcono.normal}
+          color={colores.primario}
+          accessible={false}
+        />
       </View>
     </Tarjeta>
   );
@@ -90,6 +106,7 @@ export function VistaEstacion({
   texto,
   fuente,
   especies,
+  onAbrirEspecie,
   desafio,
   onAbrirDesafio,
   aviso,
@@ -152,7 +169,11 @@ export function VistaEstacion({
           <View testID="estacion-especies" style={estilos.especies}>
             <Titulo display="pequeno">Especies de esta estación</Titulo>
             {especies.map((especie) => (
-              <TarjetaEspecie key={especie.id} {...especie} />
+              <TarjetaEspecie
+                key={especie.id}
+                {...especie}
+                onAbrir={() => onAbrirEspecie(especie.id)}
+              />
             ))}
           </View>
         ) : null}

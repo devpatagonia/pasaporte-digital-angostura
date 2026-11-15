@@ -156,12 +156,46 @@ describe('Colección (HU06, CP-06)', () => {
     expect(screen.getAllByText('Por descubrir')).toHaveLength(12);
   });
 
-  it('las tarjetas todavía no son tocables', async () => {
+  it('HU07: las tarjetas descubiertas abren la ficha (/especie/<id>); las por descubrir no son tocables', async () => {
     await visitar('EST-02');
     await montar();
-    expect(
-      within(screen.getByTestId('coleccion-cuadricula')).queryAllByRole('button'),
-    ).toHaveLength(0);
+    const botones = within(screen.getByTestId('coleccion-cuadricula')).getAllByRole('button');
+    expect(botones.map((b) => b.props.accessibilityLabel)).toEqual([
+      '[PRUEBA] Especie 3, Genus species3, flora, descubierta',
+      '[PRUEBA] Especie 4, Genus species4, flora, descubierta',
+    ]);
+    expect(botones.every((b) => b.props.accessibilityHint === 'Abre la ficha')).toBe(true);
+
+    const fila = await base.db.primero<{ id_especie: number }>(
+      "SELECT id_especie FROM especie WHERE nombre_comun = '[PRUEBA] Especie 4'",
+    );
+    await fireEvent.press(botones[1]);
+    expect(mockPush).toHaveBeenCalledWith(`/especie/${fila!.id_especie}`);
+
+    // Tocar una por descubrir no hace nada.
+    mockPush.mockClear();
+    await fireEvent.press(
+      screen.getByLabelText('Especie por descubrir, flora, visita la estación 1'),
+    );
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('al volver de la ficha la Colección conserva el filtro elegido', async () => {
+    await visitar('EST-03');
+    await montar();
+    await fireEvent.press(filtro(/^Fauna, /));
+    await fireEvent.press(
+      screen.getByRole('button', {
+        name: '[PRUEBA] Especie 5, Genus species5, fauna, descubierta',
+      }),
+    );
+    expect(mockPush).toHaveBeenCalledWith(expect.stringMatching(/^\/especie\/\d+$/));
+    // La pestaña sigue montada: al volver gana el foco y relee, sin perder el filtro.
+    await act(async () => {
+      mockEnfocar?.();
+    });
+    expect(filtro(/^Fauna, /).props.accessibilityState.selected).toBe(true);
+    expect(tarjetas()).toHaveLength(7);
   });
 
   it('filtros: Flora y Fauna recortan la lista sin volver a leer; el seleccionado se marca', async () => {

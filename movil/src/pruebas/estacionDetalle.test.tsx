@@ -150,6 +150,31 @@ describe('Estación (HU05)', () => {
     expect(screen.queryByText(/Explorador/)).toBeNull();
   });
 
+  it('HU07: tocar una especie abre su ficha (/especie/<id>) y al volver la estación sigue igual', async () => {
+    await visitar('EST-02');
+    mockCodigo = 'EST-02';
+    await render(<Estacion />);
+    await screen.findByText(/ESTACIÓN 02/);
+    const fila = await base.db.primero<{ id_especie: number }>(
+      "SELECT id_especie FROM especie WHERE nombre_comun = '[PRUEBA] Especie 3'",
+    );
+    const tarjeta = screen.getByRole('button', { name: '[PRUEBA] Especie 3, Genus species3' });
+    expect(tarjeta.props.accessibilityHint).toBe('Abre la ficha');
+    await fireEvent.press(tarjeta);
+    expect(mockPush).toHaveBeenCalledWith(`/especie/${fila!.id_especie}`);
+
+    // Pierde el foco (va a la ficha) y lo recupera (vuelve): mismo contenido, sin «Cargando».
+    await act(async () => {
+      mockLimpiezas.forEach((limpiar) => limpiar());
+    });
+    await act(async () => {
+      mockEnfocar?.();
+      expect(screen.queryByText('Abriendo la estación…')).toBeNull();
+    });
+    expect(screen.getByText(/ESTACIÓN 02/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: '[PRUEBA] Especie 4, Genus species4' })).toBeTruthy();
+  });
+
   it('una estación pendiente abierta por enlace redirige al Mapa', async () => {
     mockCodigo = 'EST-05';
     await render(<Estacion />);

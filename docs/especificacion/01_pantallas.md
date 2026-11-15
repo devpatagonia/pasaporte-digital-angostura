@@ -93,7 +93,9 @@ src/app/
 
 ### Estación (HU05, CU-06)
 - Número y nombre, tema, imagen (si hay), texto, fuente al pie («Fuente: …»).
-- Especies de la estación (tarjetas) → se agregan a la colección al visitar (RN06); tocar abre la ficha.
+- Especies de la estación (tarjetas) → se agregan a la colección al visitar (RN06); tocar abre la ficha
+  (`/especie/<id_especie>`; botón con la etiqueta «nombre, científico» y la indicación «Abre la ficha»). Al volver,
+  la estación se relee y se ve igual (los avisos ya cerrados no vuelven).
 - Si tiene desafío: botón «Responder desafío» o, si ya se respondió, «Desafío respondido · Ver de nuevo».
 - Estado de la estación arriba («Sello obtenido» / «★ Completada»; «Completada» se implementa en la etapa 4).
 - Una estación **sin desafío** (la 8, guiada) queda completada al verla (RN03: contenido mostrado y, si tiene desafío, respondido), así que su estado ya es «★ Completada» desde la etapa 2; en el Mapa sigue contando como «Sello obtenido».
@@ -110,7 +112,9 @@ src/app/
 ### Colección (HU06, CU-08)
 - Grilla/lista de especies descubiertas (nombre común, nombre científico, miniatura) y contador
   «4 de 14 especies descubiertas». Las no descubiertas se muestran como «Por descubrir» sin detalle.
-- Tocar abre la ficha.
+- Tocar una **descubierta** abre la ficha (`/especie/<id_especie>`; botón con su etiqueta y la indicación «Abre la
+  ficha»). Las **por descubrir no son tocables**. Al volver, el filtro elegido se mantiene (la pestaña sigue montada)
+  y la lista se relee al enfocar.
 - Datos: `coleccionSesion(db, sesion, { grupo? })` en `src/datos/coleccion.ts`. El total sale del contenido (no
   es un 14 fijo) y una especie en dos estaciones cuenta una vez. Filtro Flora / Fauna por `grupo`; `porGrupo` da
   los contadores de cada filtro. Una especie no descubierta solo trae `id_especie`, `grupo` y `estaciones`
@@ -122,13 +126,26 @@ src/app/
 - Ajustes → Desarrollo (solo `__DEV__`) muestra la escala de letra actual (`fontScale`, 4 decimales, en vivo):
   la Colección pasa a 1 columna desde 1,25 (Android entrega 1,3 como 1,2999999).
 
-### Ficha de especie (HU07)
-- Imagen con su licencia, nombre común y científico, estado de conservación, descripción,
-  dónde observarla, estación donde se descubrió.
-- Datos: `fichaEspecie(db, sesion, id)`. `estado_conservacion` y `lugar_observacion` pueden ser `null`: si son
-  `null`, ocultar la fila. «Estación donde se descubrió» son las `estaciones` con `visitada: true`. Si la especie
-  no está descubierta, la consulta no entrega su detalle: la ficha muestra «Por descubrir» con la estación que
-  hay que visitar. Si devuelve `null` (id de otra versión o inexistente), mostrar «No encontramos esa especie».
+### Ficha de especie (HU07) — `/especie/[id]`
+- Se abre desde la Colección (tarjetas descubiertas) o desde una Estación (tarjetas de especies). `id` es el
+  `id_especie`; si no es un entero (`abc`, `3.5`, vacío) se trata como inexistente sin consultar.
+- Botón «Volver» visible: vuelve a la pantalla de origen (`router.back()`); si se entró directo, a la Colección.
+- **Descubierta:** encabezado ilustrado con `Hexagono` grande: la imagen (recortada a la forma) con su licencia
+  visible debajo («Imagen: …»), o, sin imagen, la hoja (flora) / la huella (fauna) como en la Colección; chips
+  «FLORA»/«FAUNA» (se omite si `grupo` es `null`) y «✓ Descubierta»; nombre común (Oswald) y científico (cursiva);
+  «Dónde verla» con **todas** las `estaciones` donde aparece, una línea por estación: «Estación 02 · Flora local»
+  (espacio sin corte U+00A0 entre «Estación» y el número); «Hábitat» = `lugar_observacion` (**se oculta** si es
+  `null`); descripción; estado de conservación en un recuadro con ícono + texto (si es `null`: **«Por validar con
+  fuente oficial»**, no se oculta).
+- **No descubierta** (enlace directo): ningún dato de la especie (ni nombre, ni grupo, ni descripción); hexágono
+  punteado con «?», «Aún no descubres esta especie», «Visita la estación 0N para descubrirla.» (primera estación por
+  `orden`, U+00A0 antes del número) y `BotonHex` «Ir a Escanear» al pie. Al volver se relee: si ya se visitó la
+  estación, aparece la ficha completa.
+- **`null`** (id de otra versión o inexistente): «No encontramos esa especie» con botón «Volver».
+- Estados de carga («Abriendo la ficha…») y error («No pudimos abrir la ficha. Intenta de nuevo.» + «Reintentar»).
+- Datos: `fichaEspecie(db, sesion, id)` en `src/datos/coleccion.ts`.
+- Imágenes: el contenido de prueba no trae imágenes y aún no existe el mapa archivo → recurso empaquetado de
+  `contenido/imagenes/`; mientras tanto la pantalla pasa `imagen: null` (la vista ya admite imagen + licencia).
 
 ### Pasaporte (HU09, HU10, CU-09)
 - Porcentaje de avance grande (visitadas / estaciones habilitadas) con texto, no solo barra.

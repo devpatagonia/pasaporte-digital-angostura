@@ -425,9 +425,11 @@ const ESPECIES = [
 function montarEstacion(cambios: Partial<Parameters<typeof VistaEstacion>[0]> = {}) {
   const onAtras = jest.fn();
   const onAbrirDesafio = jest.fn();
+  const onAbrirEspecie = jest.fn();
   return {
     onAtras,
     onAbrirDesafio,
+    onAbrirEspecie,
     vista: render(
       <VistaEstacion
         testID="estacion"
@@ -438,6 +440,7 @@ function montarEstacion(cambios: Partial<Parameters<typeof VistaEstacion>[0]> = 
         texto="[PRUEBA] Texto de la estación."
         fuente="[PRUEBA] Centro de Visitantes"
         especies={ESPECIES}
+        onAbrirEspecie={onAbrirEspecie}
         desafio="por_responder"
         onAbrirDesafio={onAbrirDesafio}
         aviso={null}
@@ -492,18 +495,31 @@ describe('VistaEstacion', () => {
     expect(screen.getByText('Fuente: [PRUEBA] Centro de Visitantes')).toBeTruthy();
   });
 
-  it('especies: tarjetas no tocables con nombre común y científico en cursiva', async () => {
-    await montarEstacion().vista;
+  it('especies: tarjetas tocables (botón ≥ 44 pt, «Abre la ficha») con nombre común y científico en cursiva', async () => {
+    const { onAbrirEspecie, vista } = montarEstacion();
+    await vista;
     expect(screen.getByRole('header', { name: 'Especies de esta estación' })).toBeTruthy();
     const tarjetas = screen.getAllByTestId('estacion-especie');
     expect(tarjetas.map((t) => t.props.accessibilityLabel)).toEqual([
       '[PRUEBA] Coigüe, Nothofagus dombeyi',
       '[PRUEBA] Pudú, Pudu puda',
     ]);
+    for (const tarjeta of tarjetas) {
+      expect(tarjeta.props.accessibilityRole).toBe('button');
+      expect(tarjeta.props.accessibilityHint).toBe('Abre la ficha');
+      expect(estilo(tarjeta).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
+    }
     expect(estilo(screen.getByText('Pudu puda')).fontStyle).toBe('italic');
-    // Los únicos botones son «Volver» y el desafío: las especies no se tocan aún.
+    // Orden de lectura: «Volver», las especies y al pie el desafío.
     const nombres = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
-    expect(nombres).toEqual(['Volver', 'Responder desafío']);
+    expect(nombres).toEqual([
+      'Volver',
+      '[PRUEBA] Coigüe, Nothofagus dombeyi',
+      '[PRUEBA] Pudú, Pudu puda',
+      'Responder desafío',
+    ]);
+    await fireEvent.press(screen.getByRole('button', { name: '[PRUEBA] Pudú, Pudu puda' }));
+    expect(onAbrirEspecie).toHaveBeenCalledWith(2);
   });
 
   it('sin especies: se ocultan la sección y la ficha «Especies»; queda la de sello', async () => {

@@ -119,6 +119,7 @@ export default function Estacion() {
         nombre: e.nombre_comun,
         cientifico: e.nombre_cientifico,
       }))}
+      onAbrirEspecie={(id) => router.push(`/especie/${id}`)}
       desafio={desafio}
       onAbrirDesafio={() => router.push(`/desafio/${detalle.codigo}`)}
       aviso={carga.aviso}
