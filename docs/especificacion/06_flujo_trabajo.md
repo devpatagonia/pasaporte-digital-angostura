@@ -27,6 +27,7 @@ React ni de SQLite.
 - Commits pequeños en español con la historia: `HU04: ingreso manual de código`.
 - Al cerrar la etapa: subagente `revisor` → correcciones → merge a `main` → etiqueta `v0.N`.
 - Etiquetas anotadas: cada etapa cerrada → `v0.N` (`v0.1` = etapa 1); la versión candidata del 19/11/2026 → `v1.0`.
+  **`v0.4` cubre las etapas 3 y 4** (una sola rama, `etapa-3-4-pasaporte-coleccion`, y un solo merge); **no existe `v0.3`**.
 - Repositorio remoto: GitHub `devpatagonia/pasaporte-digital-angostura` (privado). Nunca subir `.env`.
 
 ## Definición de terminado (cada historia)
@@ -68,12 +69,13 @@ React ni de SQLite.
   una (devuelve `ya_instalada` aunque cambie `version.numero`), y para ver cambios hay que borrar los datos de Expo Go.
   Hay que cargar una versión nueva cuando cambie la versión del JSON, **sin afectar la sesión activa**: RN01 mantiene
   la sesión asociada a la versión con la que empezó hasta su cierre (convivencia de versiones en SQLite).
-- **Etapa 5:** los eventos y/o la sesión deben llevar la **plataforma** (Android o iOS) y la **versión de la app**,
-  como promete el aviso de datos (`aviso-datos.tsx`). Hoy ninguna carga de evento los incluye. Decidir si viajan en el
-  registro de sesión (`POST /api/v1/sesiones` ya recibe `plataforma`) o en cada lote, y reflejarlo en `05_api.md` y en
-  el aviso si cambia lo que se envía.
-- **Etapa 5:** `ON DELETE CASCADE` desde `evento` hacia `visita_estacion`, `respuesta_desafio` e `insignia_obtenida`:
-  purgar eventos confirmados de la cola borraría el avance; no purgar, o cambiar la regla antes de implementarlo.
+- **Cerrado (decisión aprobada, etapa 5):** `plataforma` y `version_app` viajan **una sola vez**, en
+  `POST /api/v1/sesiones`; ningún lote de eventos los lleva. El aviso de datos sigue diciendo la verdad («La
+  plataforma (Android o iOS) y la versión de la app» se envían, una vez, al registrar la sesión). La app (`movil/`)
+  deberá enviarlos en la parte 5b. Ver `05_api.md`.
+- **Cerrado (decisión aprobada, etapa 5):** la app **nunca borra eventos confirmados**; solo cambia su estado
+  (`pendiente` → `confirmado`/`rechazado`). Así el `ON DELETE CASCADE` de `evento` hacia `visita_estacion`,
+  `respuesta_desafio` e `insignia_obtenida` nunca se dispara por purga y el avance no se pierde.
 - **Etapa 5:** agregar `imagen` y `licencia_imagen` a `estacion` en `Modelo_datos_Pasaporte_Digital.dbml` si las
   imágenes de estación se publican desde el panel.
 
