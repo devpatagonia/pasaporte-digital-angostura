@@ -1,0 +1,55 @@
+# Servicio central en el PC del equipo: PostgreSQL 18 + API FastAPI.
+# Uso (desde la raiz del repositorio):  docker compose -f infra/docker-compose.yml up -d --build
+# Las credenciales salen de infra/.env (no versionado; copiar desde infra/.env.ejemplo).
+name: pasaporte
+
+services:
+  bd:
+    image: postgres:18.7-trixie
+    env_file: .env
+    volumes:
+      # PostgreSQL 18 guarda los datos bajo /var/lib/postgresql/18/docker.
+      - datos_pg:/var/lib/postgresql
+    # Sin puertos publicados: solo la API (red interna de Compose) llega a la base.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../api
+      target: desarrollo
+    env_file: .env
+    environment:
+      POSTGRES_HOST: bd
+      POSTGRES_PORT: "5432"
+      RUTA_CONTENIDO: /contenido/contenido_prueba.json
+    depends_on:
+      bd:
+        condition: service_healthy
+    ports:
+      # Solo en la maquina local.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # Codigo montado para desarrollo (pruebas y openapi.json sin reconstruir la imagen).
+      - ../api:/srv/api
+      # El mismo contenido que usa la app, solo lectura (no se duplica en el repositorio).
+      - ../contenido:/contenido:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/salud', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    restart: unless-stopped
+
+volumes:
+  datos_pg:

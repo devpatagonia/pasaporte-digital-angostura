@@ -1,0 +1,6 @@
+# Dependencias de desarrollo: pruebas (pytest; httpx2 lo usa el TestClient de Starlette 1.x)
+# y lint/formato (ruff).
+-r requirements.txt
+pytest==9.1.1
+httpx2==2.16.0
+ruff==0.16.10
