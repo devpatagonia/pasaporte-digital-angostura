@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colores, espaciado, grosorBorde, radio, tamanoIcono } from '@/tema';
+import { colores, espaciado, grosorBorde, radio, tactilMinimo, tamanoIcono } from '@/tema';
 import { Hexagono } from './Hexagono';
 import { Texto } from './Texto';
 
@@ -69,8 +69,8 @@ export function AvisoLogros({ aviso, onCerrar, testID = 'aviso-logros' }: PropsA
             </Texto>
           </View>
         ) : null}
-        {aviso.insignias.map((nombre) => (
-          <View key={nombre} style={estilos.fila}>
+        {aviso.insignias.map((nombre, i) => (
+          <View key={`${i}-${nombre}`} style={estilos.fila}>
             <MarcaLogro icono="ribbon" />
             <Texto variante="subtitulo" style={estilos.flexible}>
               {textoNuevaInsignia(nombre)}
@@ -111,7 +111,12 @@ const estilos = StyleSheet.create({
     backgroundColor: colores.fondo,
   },
   lineas: { flex: 1, gap: espaciado.sm },
-  cerrar: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  cerrar: {
+    width: tactilMinimo,
+    height: tactilMinimo,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   fila: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
   flexible: { flex: 1 },
 });
