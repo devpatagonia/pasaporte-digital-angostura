@@ -15,7 +15,7 @@ de la app; se envían al registrar la sesión). **La app nunca borra eventos con
 | `GET /api/v1/salud` | Endpoint de salud (KPI-10) | Verifica conexión a PostgreSQL |
 | `GET /api/v1/version-vigente` | Número, huella y tamaño de la versión publicada | < 1 KB |
 | `GET /api/v1/versiones/{numero}/paquete` | Paquete de contenido | ≤ 80 MB (RNF12); la app verifica la huella |
-| `POST /api/v1/sesiones` | Registra una sesión anónima con la credencial que genera la app | Body: uuid_sesion, numero_version, plataforma, version_app, version_aviso, **token** (32 bytes aleatorios en base64url, 43 caracteres; lo genera la app). El servidor valida el formato y guarda solo su SHA-256; **la respuesta nunca devuelve el token**. Mismo uuid_sesion con el mismo token → 200 sin cambios (idempotente); con otro token → 409. Versión inexistente → 422 |
+| `POST /api/v1/sesiones` | Registra una sesión anónima con la credencial que genera la app | Body: uuid_sesion, numero_version, plataforma, version_app, version_aviso, **token** (32 bytes aleatorios en base64url, 43 caracteres; lo genera la app). El servidor valida el formato y guarda solo su SHA-256; **la respuesta nunca devuelve el token**. Sesión nueva → 201; mismo uuid_sesion con el mismo token → 200 sin cambios (idempotente); con otro token → 409. Versión inexistente → 422 |
 | `POST /api/v1/eventos` | Recibe un lote (≤ 200) | `Authorization: Bearer <token>` (401 si no coincide); 201 eventos → 413. `INSERT … ON CONFLICT (uuid_evento) DO NOTHING`; responde `{aceptados: [uuid], rechazados: [{uuid, motivo}]}`. Un UUID ya aceptado cuenta como aceptado. Los eventos identifican el contenido por claves estables (ver abajo) |
 | `DELETE /api/v1/sesiones/{uuid}` | Borrado a solicitud (HU14) | Cascada; ≤ 7 días (RNF09) |
 | `GET /e/{codigo}` | Página informativa estática (sin la app) | Servida por Caddy |
@@ -41,3 +41,67 @@ de la app; se envían al registrar la sesión). **La app nunca borra eventos con
   dos opcionales y cargadas desde el JSON); `opcion.orden`; `insignia.codigo`. Ver el DBML.
 - **Versiones de plataforma:** Python 3.13 y PostgreSQL 18 (imagen con versión fija 18.x), psycopg 3, como el
   Informe 2 y CLAUDE.md.
+
+## Contrato implementado (parte 5a)
+
+Implementado en `api/` (uso y comandos en `api/README.md`). El detalle de los esquemas está en `api/openapi.json`
+(se regenera con `python -m app.generar_openapi`; una prueba falla si queda desactualizado). Documentación
+interactiva en `/api/v1/docs`.
+
+**Errores.** Toda respuesta de error es `{"detalle": "<mensaje en español>", "errores": [{"campo", "mensaje"}] | null}`,
+sin trazas internas y sin repetir el valor recibido (un token mal formado nunca vuelve en la respuesta).
+Códigos: 401 credencial ausente o inválida (con `WWW-Authenticate: Bearer`), 404 ruta inexistente, 409 conflicto,
+413 lote de más de 200 eventos, 422 datos inválidos. Las respuestas JSON declaran `charset=utf-8`.
+
+**`GET /api/v1/salud`.** 200 `{"estado": "ok", "base_datos": "ok"}`; 503 `{"estado": "error", "base_datos": "sin_conexion"}`
+si PostgreSQL no responde.
+
+**`POST /api/v1/sesiones`.** Cuerpo estricto (un campo no declarado → 422): `uuid_sesion` (UUID v4),
+`numero_version` (entero > 0), `plataforma` (`android` | `ios`), `version_app` (1–20 caracteres), `version_aviso`
+(1–10), `token` (43 caracteres base64url, canónico de 32 bytes). Respuesta `{uuid_sesion, numero_version, plataforma,
+version_app, version_aviso, nueva}`, **sin token**:
+- 201 `nueva: true` al crearla.
+- 200 `nueva: false` si ya existía con el mismo token; devuelve lo registrado y no modifica nada aunque el reintento
+  traiga otros datos.
+- 409 si ya existía con otro token («La sesión ya está registrada con otra credencial.») o si el token ya lo usa otra
+  sesión («La credencial ya está en uso por otra sesión.»).
+- 422 si `numero_version` no existe o nunca se publicó (se admiten versiones `publicada` y `retirada`, porque una
+  app con contenido anterior sigue en su versión hasta cerrar la sesión, RN01).
+
+**`POST /api/v1/eventos`.** `Authorization: Bearer <token>`. Cuerpo `{"eventos": [ ... ]}` con 1 a 200 eventos
+(0 o cuerpo mal formado → 422; 201 o más → 413). Cada evento tiene el formato de la cola local
+(`02_datos_locales.md`):
+
+```json
+{ "uuid_evento": "<UUID v4>", "uuid_sesion": "<UUID v4>", "tipo": "visita_estacion",
+  "carga": { "tipo": "visita_estacion", "codigo_estacion": "EST-03", "metodo": "qr" },
+  "ocurrido_en": "2026-11-17T12:00:00.000Z" }
+```
+
+`carga.tipo` debe ser igual a `tipo`; `ocurrido_en` lleva zona horaria; ni el evento ni la carga admiten campos
+extra (RNF09). Respuesta 200 `{"aceptados": [uuid], "rechazados": [{"uuid", "motivo"}]}`, en el orden del lote.
+`uuid` es el `uuid_evento` tal como llegó, o `null` si no venía. Todo el lote va en una transacción y cada evento
+en su propio punto de guardado.
+
+| Caso | Resultado | ¿Se guarda? |
+|---|---|---|
+| Válido y nuevo | aceptado | sí, `aceptado`, más su fila de visita, respuesta o insignia |
+| `uuid_evento` ya aceptado en esta sesión (o repetido en el mismo lote) | aceptado | no se escribe nada nuevo |
+| `uuid_evento` ya rechazado en esta sesión | rechazado con el mismo motivo | no se escribe nada nuevo |
+| `uuid_evento` ya existente en otra sesión | «El uuid_evento ya está registrado en otra sesión.» | no |
+| Evento con `uuid_sesion` de otra sesión | «El evento pertenece a otra sesión.» | no |
+| Tipo desconocido | «Tipo de evento desconocido.» | no |
+| Forma o carga inválida | «Evento inválido: <campo>: <problema>.» | no |
+| Estación inexistente en la versión de la sesión | «La estación EST-99 no existe en la versión 3.» | sí, `rechazado` |
+| Respuesta a una estación sin desafío | «La estación EST-08 no tiene desafío.» | sí, `rechazado` |
+| Opción inexistente | «La opción 9 no existe en el desafío de la estación EST-01.» | sí, `rechazado` |
+| Insignia inexistente | «La insignia INS-99 no existe en la versión 3.» | sí, `rechazado` |
+| Segunda visita a la misma estación (otro uuid) | «La estación EST-02 ya fue visitada en esta sesión (RN02).» | sí, `rechazado` |
+| Segundo primer intento del mismo desafío | «Ya hay un primer intento para el desafío de la estación EST-03 en esta sesión (RN05).» | sí, `rechazado` |
+| Insignia ya obtenida | «La insignia INS-03 ya fue obtenida en esta sesión.» | sí, `rechazado` |
+
+RN02, RN05 y la insignia única los decide la base (índices únicos); el servidor solo traduce la violación a su motivo.
+`es_correcta` se recalcula desde la opción. Un reintento (`es_primer_intento: false`) se acepta siempre.
+
+**Carga de contenido.** `python -m app.cargar_contenido` (ver `api/README.md`). Además de lo acordado en C3, una
+versión con número menor que la publicada no se carga (igual que en la app, `03_contenido.md`).

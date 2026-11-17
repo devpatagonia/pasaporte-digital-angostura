@@ -1,0 +1,166 @@
+"""Esquemas Pydantic v2 del contrato /api/v1 (entrada estricta, sin campos extra: RNF09)."""
+
+import base64
+import re
+import uuid
+from typing import Annotated, Literal
+
+from pydantic import (
+    UUID4,
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictBool,
+    StrictInt,
+    field_validator,
+)
+
+MAXIMO_LOTE = 200
+
+PATRON_TOKEN = re.compile(r"^[A-Za-z0-9_-]{43}$")
+CodigoContenido = Annotated[str, Field(min_length=1, max_length=12)]
+
+
+class Estricto(BaseModel):
+    """Rechaza campos no declarados: ningun dato extra (ni personal) entra a la base."""
+
+    model_config = ConfigDict(extra="forbid")
+
+
+# ---------------------------------------------------------------------------
+# Errores y salud
+# ---------------------------------------------------------------------------
+class ErrorCampo(BaseModel):
+    campo: str = Field(description="Ruta del campo con problema, p. ej. «cuerpo.token»")
+    mensaje: str
+
+
+class RespuestaError(BaseModel):
+    detalle: str = Field(description="Mensaje en español para mostrar en el panel o registrar")
+    errores: list[ErrorCampo] | None = None
+
+
+class RespuestaSalud(BaseModel):
+    estado: Literal["ok", "error"]
+    base_datos: Literal["ok", "sin_conexion"]
+
+
+# ---------------------------------------------------------------------------
+# Sesiones
+# ---------------------------------------------------------------------------
+def token_valido(valor: str) -> bool:
+    """32 bytes en base64url sin relleno: 43 caracteres y forma canonica."""
+    if not PATRON_TOKEN.fullmatch(valor):
+        return False
+    crudo = base64.urlsafe_b64decode(valor + "=")
+    return len(crudo) == 32 and base64.urlsafe_b64encode(crudo).rstrip(b"=").decode() == valor
+
+
+class SesionEntrada(Estricto):
+    uuid_sesion: UUID4 = Field(description="UUID v4 de la sesión, generado en el dispositivo")
+    numero_version: StrictInt = Field(gt=0, description="Número de la versión de contenido (RN01)")
+    plataforma: Literal["android", "ios"]
+    version_app: str = Field(min_length=1, max_length=20)
+    version_aviso: str = Field(min_length=1, max_length=10, description="Aviso aceptado (RN09)")
+    token: str = Field(
+        description=(
+            "Credencial generada por la app: 32 bytes aleatorios en base64url sin relleno "
+            "(43 caracteres). El servidor guarda solo su SHA-256 y nunca la devuelve."
+        ),
+        json_schema_extra={"pattern": PATRON_TOKEN.pattern, "minLength": 43, "maxLength": 43},
+    )
+
+    @field_validator("token")
+    @classmethod
+    def _validar_token(cls, valor: str) -> str:
+        if not token_valido(valor):
+            raise ValueError("debe ser de 32 bytes en base64url sin relleno (43 caracteres)")
+        return valor
+
+
+class SesionRegistrada(BaseModel):
+    """Lo que el servidor confirma. Nunca incluye el token."""
+
+    uuid_sesion: uuid.UUID
+    numero_version: int
+    plataforma: str
+    version_app: str
+    version_aviso: str
+    nueva: bool = Field(description="true si se creó ahora; false si ya estaba registrada")
+
+
+# ---------------------------------------------------------------------------
+# Eventos (02_datos_locales.md, «Carga del evento»; claves estables, decision C1)
+# ---------------------------------------------------------------------------
+class CargaVisita(Estricto):
+    tipo: Literal["visita_estacion"]
+    codigo_estacion: CodigoContenido
+    metodo: Literal["qr", "manual"]
+
+
+class CargaRespuesta(Estricto):
+    tipo: Literal["respuesta_desafio"]
+    codigo_estacion: CodigoContenido
+    orden_opcion: StrictInt = Field(ge=1, le=32767)
+    es_primer_intento: StrictBool
+
+
+class CargaInsignia(Estricto):
+    tipo: Literal["insignia_obtenida"]
+    codigo_insignia: CodigoContenido
+
+
+class CargaCierre(Estricto):
+    tipo: Literal["cierre_sesion"]
+
+
+class _EventoBase(Estricto):
+    uuid_evento: UUID4 = Field(description="UUID v4 del dispositivo; clave de idempotencia")
+    uuid_sesion: UUID4
+    ocurrido_en: AwareDatetime = Field(description="Hora del dispositivo, ISO 8601 con zona")
+
+
+class EventoVisita(_EventoBase):
+    tipo: Literal["visita_estacion"]
+    carga: CargaVisita
+
+
+class EventoRespuesta(_EventoBase):
+    tipo: Literal["respuesta_desafio"]
+    carga: CargaRespuesta
+
+
+class EventoInsignia(_EventoBase):
+    tipo: Literal["insignia_obtenida"]
+    carga: CargaInsignia
+
+
+class EventoCierre(_EventoBase):
+    tipo: Literal["cierre_sesion"]
+    carga: CargaCierre
+
+
+Evento = Annotated[
+    EventoVisita | EventoRespuesta | EventoInsignia | EventoCierre,
+    Field(discriminator="tipo"),
+]
+
+
+class LoteEventos(Estricto):
+    """Esquema documentado del cuerpo de POST /eventos.
+
+    El servidor valida cada evento por separado: uno invalido se rechaza solo, sin tumbar el lote.
+    """
+
+    eventos: list[Evento] = Field(min_length=1, max_length=MAXIMO_LOTE)
+
+
+class Rechazo(BaseModel):
+    uuid: str | None = Field(description="uuid_evento tal como llegó (null si no venía)")
+    motivo: str
+
+
+class ResultadoLote(BaseModel):
+    aceptados: list[uuid.UUID]
+    rechazados: list[Rechazo]
