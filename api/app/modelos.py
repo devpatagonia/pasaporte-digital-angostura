@@ -1,0 +1,344 @@
+"""Modelos SQLAlchemy 2 (tipados) de la base central.
+
+Fuente de verdad: docs/Modelo_datos_Pasaporte_Digital.dbml. Las reglas de negocio que la base
+puede garantizar van como restricciones con nombre: RN01 (sesion ligada a su version), RN02 (una
+visita por sesion y estacion), RN05 (un primer intento por sesion y desafio) y una sola version
+publicada. La migracion alembic/versions/0001_esquema_inicial_segun_el_dbml.py crea este esquema.
+"""
+
+import uuid
+from datetime import datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import (
+    CHAR,
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Index,
+    Integer,
+    MetaData,
+    Numeric,
+    SmallInteger,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+CONVENCION_NOMBRES = {
+    "ix": "ix_%(table_name)s_%(column_0_N_name)s",
+    "uq": "uq_%(table_name)s_%(column_0_N_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=CONVENCION_NOMBRES)
+
+
+# ---------------------------------------------------------------------------
+# ADMINISTRACION (se usa desde la etapa 6; aqui solo para las claves foraneas)
+# ---------------------------------------------------------------------------
+class UsuarioAdmin(Base):
+    __tablename__ = "usuario_admin"
+
+    id_usuario: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    correo: Mapped[str] = mapped_column(String(120), unique=True)
+    hash_contrasena: Mapped[str] = mapped_column(String(200))
+    activo: Mapped[bool] = mapped_column(Boolean)
+    intentos_fallidos: Mapped[int | None] = mapped_column(SmallInteger)
+    bloqueado_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class UsuarioRol(Base):
+    __tablename__ = "usuario_rol"
+    __table_args__ = (
+        CheckConstraint(
+            "rol IN ('administrador', 'editor', 'publicador', 'encargado')", name="rol"
+        ),
+    )
+
+    id_usuario: Mapped[int] = mapped_column(
+        ForeignKey("usuario_admin.id_usuario"), primary_key=True
+    )
+    rol: Mapped[str] = mapped_column(String(15), primary_key=True)
+    asignado_por: Mapped[int] = mapped_column(ForeignKey("usuario_admin.id_usuario"))
+    asignado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class RegistroAuditoria(Base):
+    __tablename__ = "registro_auditoria"
+
+    id_registro: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
+    id_usuario: Mapped[int | None] = mapped_column(ForeignKey("usuario_admin.id_usuario"))
+    accion: Mapped[str] = mapped_column(String)
+    entidad: Mapped[str] = mapped_column(String)
+    id_entidad: Mapped[str] = mapped_column(String)
+    ocurrido_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ConfiguracionCentro(Base):
+    __tablename__ = "configuracion_centro"
+
+    id_config: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    pin_reinicio_hash: Mapped[str] = mapped_column(CHAR(64))
+    pin_sal: Mapped[str] = mapped_column(CHAR(32))
+    actualizado_por: Mapped[int] = mapped_column(ForeignKey("usuario_admin.id_usuario"))
+    actualizado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+# ---------------------------------------------------------------------------
+# CONTENIDO VERSIONADO
+# ---------------------------------------------------------------------------
+class VersionRecorrido(Base):
+    __tablename__ = "version_recorrido"
+    __table_args__ = (
+        CheckConstraint("estado IN ('borrador', 'publicada', 'retirada')", name="estado"),
+        CheckConstraint("origen IN ('panel', 'archivo')", name="origen"),
+        # Con origen = panel: hay creador; publicada o retirada exige publicador distinto.
+        CheckConstraint("origen = 'archivo' OR id_creador IS NOT NULL", name="creador_panel"),
+        CheckConstraint(
+            "origen = 'archivo' OR estado = 'borrador' OR id_publicador IS NOT NULL",
+            name="publicador_panel",
+        ),
+        CheckConstraint(
+            "origen = 'archivo' OR id_publicador IS NULL OR id_publicador <> id_creador",
+            name="separacion_funciones",
+        ),
+        Index(
+            "uq_version_recorrido_publicada",
+            "estado",
+            unique=True,
+            postgresql_where=text("estado = 'publicada'"),
+        ),
+    )
+
+    id_version: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    numero: Mapped[int] = mapped_column(Integer, unique=True)
+    estado: Mapped[str] = mapped_column(String(10))
+    huella_sha256: Mapped[str | None] = mapped_column(CHAR(64))
+    origen: Mapped[str] = mapped_column(String(7))
+    id_creador: Mapped[int | None] = mapped_column(ForeignKey("usuario_admin.id_usuario"))
+    id_publicador: Mapped[int | None] = mapped_column(ForeignKey("usuario_admin.id_usuario"))
+    publicada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Estacion(Base):
+    __tablename__ = "estacion"
+    __table_args__ = (
+        UniqueConstraint("id_version", "codigo"),
+        UniqueConstraint("id_version", "orden"),
+        CheckConstraint("orden > 0", name="orden"),
+        CheckConstraint("pos_x BETWEEN 0 AND 100 AND pos_y BETWEEN 0 AND 100", name="posicion"),
+        CheckConstraint("imagen_ruta IS NULL OR licencia_imagen IS NOT NULL", name="licencia"),
+    )
+
+    id_estacion: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    id_version: Mapped[int] = mapped_column(ForeignKey("version_recorrido.id_version"))
+    codigo: Mapped[str] = mapped_column(String(12))
+    nombre: Mapped[str] = mapped_column(String(80))
+    tema: Mapped[str] = mapped_column(String(80))
+    orden: Mapped[int] = mapped_column(SmallInteger)
+    pos_x: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    pos_y: Mapped[Decimal] = mapped_column(Numeric(5, 2))
+    autoguiada: Mapped[bool] = mapped_column(Boolean)
+    texto: Mapped[str] = mapped_column(Text)
+    fuente: Mapped[str] = mapped_column(String(300))
+    imagen_ruta: Mapped[str | None] = mapped_column(String(200))
+    licencia_imagen: Mapped[str | None] = mapped_column(String(200))
+
+
+class Especie(Base):
+    __tablename__ = "especie"
+    __table_args__ = (
+        CheckConstraint("grupo IN ('flora', 'fauna')", name="grupo"),
+        CheckConstraint("imagen_ruta IS NULL OR licencia_imagen IS NOT NULL", name="licencia"),
+        Index("ix_especie_id_version", "id_version"),
+    )
+
+    id_especie: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    id_version: Mapped[int] = mapped_column(ForeignKey("version_recorrido.id_version"))
+    nombre_comun: Mapped[str] = mapped_column(String(80))
+    nombre_cientifico: Mapped[str] = mapped_column(String(120))
+    grupo: Mapped[str] = mapped_column(String(5))
+    estado_conservacion: Mapped[str | None] = mapped_column(String(40))
+    descripcion: Mapped[str] = mapped_column(Text)
+    lugar_observacion: Mapped[str | None] = mapped_column(String(200))
+    imagen_ruta: Mapped[str | None] = mapped_column(String(200))
+    licencia_imagen: Mapped[str | None] = mapped_column(String(200))
+
+
+class EstacionEspecie(Base):
+    __tablename__ = "estacion_especie"
+
+    id_estacion: Mapped[int] = mapped_column(ForeignKey("estacion.id_estacion"), primary_key=True)
+    id_especie: Mapped[int] = mapped_column(ForeignKey("especie.id_especie"), primary_key=True)
+
+
+class Desafio(Base):
+    __tablename__ = "desafio"
+
+    id_desafio: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    # UNIQUE: un desafio por estacion; los eventos lo identifican por el codigo de su estacion.
+    id_estacion: Mapped[int] = mapped_column(ForeignKey("estacion.id_estacion"), unique=True)
+    enunciado: Mapped[str] = mapped_column(String(300))
+    retroalimentacion: Mapped[str] = mapped_column(Text)
+
+
+class Opcion(Base):
+    __tablename__ = "opcion"
+    __table_args__ = (
+        UniqueConstraint("id_desafio", "orden"),
+        CheckConstraint("orden > 0", name="orden"),
+        # A lo sumo una correcta por desafio (que haya exactamente una se valida al cargar).
+        Index(
+            "uq_opcion_correcta",
+            "id_desafio",
+            unique=True,
+            postgresql_where=text("es_correcta"),
+        ),
+    )
+
+    id_opcion: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    id_desafio: Mapped[int] = mapped_column(ForeignKey("desafio.id_desafio"))
+    orden: Mapped[int] = mapped_column(SmallInteger)
+    texto: Mapped[str] = mapped_column(String(200))
+    es_correcta: Mapped[bool] = mapped_column(Boolean)
+
+
+class Insignia(Base):
+    __tablename__ = "insignia"
+    __table_args__ = (
+        UniqueConstraint("id_version", "codigo"),
+        CheckConstraint(
+            "tipo_regla IN ('estaciones_visitadas', 'recorrido_completo', "
+            "'especies_descubiertas', 'desafios_respondidos')",
+            name="tipo_regla",
+        ),
+        CheckConstraint("umbral > 0", name="umbral"),
+    )
+
+    id_insignia: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    id_version: Mapped[int] = mapped_column(ForeignKey("version_recorrido.id_version"))
+    codigo: Mapped[str] = mapped_column(String(12))
+    nombre: Mapped[str] = mapped_column(String(80))
+    descripcion: Mapped[str] = mapped_column(String(200))
+    tipo_regla: Mapped[str] = mapped_column(String(30))
+    umbral: Mapped[int] = mapped_column(SmallInteger)
+
+
+# ---------------------------------------------------------------------------
+# DATOS DE LA VISITA (anonimos; sin IP, sin agente de usuario, sin token en claro)
+# ---------------------------------------------------------------------------
+class SesionVisita(Base):
+    __tablename__ = "sesion_visita"
+    __table_args__ = (CheckConstraint("plataforma IN ('android', 'ios')", name="plataforma"),)
+
+    uuid_sesion: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    # RN01: la sesion queda ligada a una version existente.
+    id_version: Mapped[int] = mapped_column(ForeignKey("version_recorrido.id_version"))
+    token_hash: Mapped[str] = mapped_column(CHAR(64), unique=True)
+    plataforma: Mapped[str] = mapped_column(String(10))
+    version_app: Mapped[str] = mapped_column(String(20))
+    version_aviso: Mapped[str] = mapped_column(String(10))
+    creada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+TIPOS_EVENTO = ("visita_estacion", "respuesta_desafio", "insignia_obtenida", "cierre_sesion")
+
+
+class EventoSincronizacion(Base):
+    __tablename__ = "evento_sincronizacion"
+    __table_args__ = (
+        CheckConstraint(
+            "tipo IN ('visita_estacion', 'respuesta_desafio', 'insignia_obtenida', "
+            "'cierre_sesion')",
+            name="tipo",
+        ),
+        CheckConstraint("estado IN ('aceptado', 'rechazado')", name="estado"),
+        CheckConstraint(
+            "(estado = 'aceptado' AND motivo_rechazo IS NULL) OR "
+            "(estado = 'rechazado' AND motivo_rechazo IS NOT NULL)",
+            name="motivo",
+        ),
+        Index("ix_evento_sincronizacion_uuid_sesion", "uuid_sesion"),
+    )
+
+    uuid_evento: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    uuid_sesion: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("sesion_visita.uuid_sesion", ondelete="CASCADE")
+    )
+    tipo: Mapped[str] = mapped_column(String(30))
+    carga: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    ocurrido_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    recibido_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+    estado: Mapped[str] = mapped_column(String(10))
+    motivo_rechazo: Mapped[str | None] = mapped_column(String(200))
+
+
+class VisitaEstacion(Base):
+    __tablename__ = "visita_estacion"
+    __table_args__ = (
+        # RN02: una visita por sesion y estacion.
+        UniqueConstraint("uuid_sesion", "id_estacion", name="uq_visita_sesion_estacion"),
+        CheckConstraint("metodo IN ('qr', 'manual')", name="metodo"),
+    )
+
+    uuid_evento: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("evento_sincronizacion.uuid_evento", ondelete="CASCADE"), primary_key=True
+    )
+    uuid_sesion: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("sesion_visita.uuid_sesion", ondelete="CASCADE")
+    )
+    id_estacion: Mapped[int] = mapped_column(ForeignKey("estacion.id_estacion"))
+    metodo: Mapped[str] = mapped_column(String(6))
+
+
+class RespuestaDesafio(Base):
+    __tablename__ = "respuesta_desafio"
+    __table_args__ = (
+        # RN05: solo un primer intento por sesion y desafio.
+        Index(
+            "uq_primer_intento",
+            "uuid_sesion",
+            "id_desafio",
+            unique=True,
+            postgresql_where=text("es_primer_intento"),
+        ),
+    )
+
+    uuid_evento: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("evento_sincronizacion.uuid_evento", ondelete="CASCADE"), primary_key=True
+    )
+    uuid_sesion: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("sesion_visita.uuid_sesion", ondelete="CASCADE")
+    )
+    id_desafio: Mapped[int] = mapped_column(ForeignKey("desafio.id_desafio"))
+    id_opcion: Mapped[int] = mapped_column(ForeignKey("opcion.id_opcion"))
+    es_correcta: Mapped[bool] = mapped_column(Boolean)
+    es_primer_intento: Mapped[bool] = mapped_column(Boolean)
+
+
+class InsigniaObtenida(Base):
+    __tablename__ = "insignia_obtenida"
+    __table_args__ = (UniqueConstraint("uuid_sesion", "id_insignia", name="uq_insignia_sesion"),)
+
+    uuid_evento: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("evento_sincronizacion.uuid_evento", ondelete="CASCADE"), primary_key=True
+    )
+    uuid_sesion: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("sesion_visita.uuid_sesion", ondelete="CASCADE")
+    )
+    id_insignia: Mapped[int] = mapped_column(ForeignKey("insignia.id_insignia"))
