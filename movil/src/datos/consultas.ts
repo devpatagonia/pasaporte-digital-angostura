@@ -1,5 +1,6 @@
 // Consultas derivadas (no se guardan, se calculan): estaciones de la version, visitas y avance.
 import { normalizarCodigo } from '@/dominio/codigos';
+import type { GrupoEspecie } from '@/dominio/contenido';
 import {
   estacionCompletada,
   estadoSello,
@@ -84,6 +85,8 @@ export interface EspecieDeEstacion {
   id_especie: number;
   nombre_comun: string;
   nombre_cientifico: string;
+  /** Igual que en coleccionSesion: null solo en contenido instalado antes de la migracion 002. */
+  grupo: GrupoEspecie | null;
 }
 
 export interface DetalleEstacion {
@@ -331,7 +334,7 @@ export function detalleEstacion(
       return null;
     }
     const especies = await tx.consultar<EspecieDeEstacion>(
-      `SELECT es.id_especie, es.nombre_comun, es.nombre_cientifico
+      `SELECT es.id_especie, es.nombre_comun, es.nombre_cientifico, es.grupo
          FROM estacion_especie ee JOIN especie es ON es.id_especie = ee.id_especie
         WHERE ee.id_estacion = ? ORDER BY es.id_especie`,
       [fila.id_estacion],

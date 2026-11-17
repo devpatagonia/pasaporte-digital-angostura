@@ -188,11 +188,13 @@ describe('consultas del recorrido (etapa 2)', () => {
             id_especie: expect.any(Number),
             nombre_comun: '[PRUEBA] Especie 5',
             nombre_cientifico: 'Genus species5',
+            grupo: 'fauna',
           },
           {
             id_especie: expect.any(Number),
             nombre_comun: '[PRUEBA] Especie 6',
             nombre_cientifico: 'Genus species6',
+            grupo: 'fauna',
           },
         ],
       });
@@ -202,6 +204,33 @@ describe('consultas del recorrido (etapa 2)', () => {
           WHERE e.codigo = 'EST-03' ORDER BY ee.id_especie`,
       );
       expect(detalle?.especies.map((e) => e.id_especie)).toEqual(ids.map((f) => f.id_especie));
+    });
+
+    it('grupo de cada especie igual al de la tabla especie (flora en EST-02)', async () => {
+      await visitar('EST-02');
+      const detalle = await detalleEstacion(db, sesion, 'EST-02');
+      const filas = await db.consultar<{ id_especie: number; grupo: string | null }>(
+        `SELECT es.id_especie, es.grupo FROM estacion_especie ee
+           JOIN estacion e ON e.id_estacion = ee.id_estacion
+           JOIN especie es ON es.id_especie = ee.id_especie
+          WHERE e.codigo = 'EST-02' ORDER BY es.id_especie`,
+      );
+      expect(filas.length).toBeGreaterThan(0);
+      expect(detalle?.especies.map((e) => ({ id_especie: e.id_especie, grupo: e.grupo }))).toEqual(
+        filas,
+      );
+      expect(detalle?.especies.every((e) => e.grupo === 'flora')).toBe(true);
+    });
+
+    it('grupo null en contenido instalado antes de la migracion 002', async () => {
+      // Simula filas previas a 002: el trigger que exige grupo solo actua en INSERT.
+      await db.ejecutar('UPDATE especie SET grupo = NULL WHERE id_version = ?', [
+        sesion.id_version,
+      ]);
+      await visitar('EST-03');
+      const detalle = await detalleEstacion(db, sesion, 'EST-03');
+      expect(detalle?.especies).toHaveLength(2);
+      expect(detalle?.especies.every((e) => e.grupo === null)).toBe(true);
     });
 
     it('normaliza el codigo: "3", "est-3" y la URL del QR abren la misma estacion', async () => {

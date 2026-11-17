@@ -143,6 +143,7 @@ sin valor por omisión y no corresponde inventar el grupo de especies ya instala
 **solo** en filas que existían antes de la migración; el trigger exige `grupo` en toda fila nueva y el CHECK limita
 los valores. Las consultas tipan `grupo` como `'flora' | 'fauna' | null`; null solo aparece en una sesión que empezó
 con contenido instalado antes de la migración (ver recarga por versión).
+Decisión aprobada por el usuario (17/11/2026): `especie.grupo` se agrega al modelo; el Informe 2 se actualizará aparte.
 
 ## Recarga del contenido por versión (Informe 2, SP2.4; RN01)
 
@@ -193,6 +194,10 @@ con contenido instalado antes de la migración (ver recarga por versión).
   contenido y `porcentaje = porcentajeAvance(sellos, total)`. Estados, «siguiente» (la pendiente de menor `orden`, a lo
   sumo una) y conteo usan el mismo cálculo interno que `estadoRecorrido` (mapa), así que siempre coinciden con el mapa
   y con `avanceSesion`.
+- **Detalle de estación (HU05, HU07, `src/datos/consultas.ts`):** `detalleEstacion(db, sesion, codigo)` devuelve
+  `null` si la estación no es de la versión de la sesión o aún no tiene visita. Sus `especies` (`EspecieDeEstacion`)
+  traen `id_especie`, `nombre_comun`, `nombre_cientifico` y `grupo` (`'flora' | 'fauna' | null`, como en
+  `coleccionSesion`; `null` solo con contenido anterior a la migración 002).
 - **Progreso de insignias:** conteos por `tipo_regla` comparados con `umbral`.
   - `estaciones_visitadas`: nº de visitas.
   - `recorrido_completo`: nº de visitas = nº de estaciones (umbral = total de estaciones).
