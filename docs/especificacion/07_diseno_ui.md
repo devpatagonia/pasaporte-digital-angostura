@@ -96,7 +96,12 @@ Reglas de color (resumen de `04_marca.md`, ajustadas a la versión 2):
   cargada con `expo-font` antes de ocultar el splash; si falla la carga, se usa la fuente del sistema. Se
   permite MAYÚSCULAS solo en títulos de hasta ~5 palabras («MI PASAPORTE», «CICLO DEL AGUA»).
 - **Texto de lectura, botones secundarios, listas y etiquetas:** fuente del sistema, en tipo oración.
-  Nunca párrafos en mayúsculas ni en Oswald.
+  Nunca párrafos en mayúsculas ni en Oswald. Esto incluye los nombres de grupo «Flora» y «Fauna» (mayúscula
+  inicial, nunca «FLORA»/«FAUNA») en chips, tarjetas y fichas.
+- **Títulos de pantalla vs. de sección:** el título de cada pantalla (y el nombre de la estación o de la especie)
+  va en Oswald (`Titulo display`). Los títulos de sección dentro de una pantalla («Sellos de estaciones»,
+  «Insignias · N de M», «Estaciones», «Especies de esta estación») van en la fuente del sistema, en negrita
+  (`Titulo` sin `display`), también en la Estación.
 - Mínimo **16** para lectura; **14** metadatos; **13** etiquetas.
 - **Nunca** desactivar `allowFontScaling`. Nada de alturas fijas en contenedores con texto: deben crecer.
   Probar con el texto del sistema al máximo (RNF06): no se corta ni se superpone. (Las referencias tienen
@@ -211,11 +216,11 @@ Componentes nuevos de la versión 2:
   «✓ Obtenida»; por obtener: hexágono blanco con contorno discontinuo `pendiente`, candado + «Por obtener · 2 de 3»
   y la condición. Al tocarla, `ModalInsignia` (detalle con hexágono grande, fecha «Obtenida el …», condición y
   `BarraProgreso`). Sin rankings (RN07).
-- **07 Colección:** «MI COLECCIÓN» + «N/14 especies descubiertas» (total del contenido); filtros `Chip` Todas ·
+- **07 Colección:** «MI COLECCIÓN» + «N de M especies descubiertas» (M = total del contenido de la versión); filtros `Chip` Todas ·
   Flora · Fauna; cuadrícula 2 columnas; no descubiertas con «?» y «Por descubrir · Visita la estación 0N».
   **Requiere el campo `grupo` ('flora' | 'fauna') en cada especie** (contenido, esquema y validación; lo
   agrega el especialista-datos en la etapa 4).
-- **08 Ficha de especie:** encabezado ilustrado con `Hexagono` grande; chips «FAUNA» y «✓ Descubierta»;
+- **08 Ficha de especie:** encabezado ilustrado con `Hexagono` grande; chips «Fauna» (o «Flora») y «✓ Descubierta»;
   nombre común (Oswald) y científico (cursiva); `FichaDato` «Dónde verla» (estación) y «Hábitat»
   (`lugar_observacion`); descripción; estado de conservación del contenido (si es null: «Por validar con
   fuente oficial»).
@@ -238,15 +243,19 @@ Componentes nuevos de la versión 2:
 
 ## 6. Movimiento y celebración
 
-- Animaciones con `react-native-reanimated` (ya instalado). Cortas y con propósito; nada de animaciones en bucle.
-- Al obtener un sello: escala 1.3 → 1.0 con leve rotación (`duracion.celebracion`) y vibración ligera
-  solo si `expo-haptics` está disponible en Expo Go y se autorizó instalarlo.
-- Al obtener una insignia: tarjeta modal con la insignia, título «¡Nueva insignia!» y botón «Continuar».
-- **Respetar «reducir movimiento»** del sistema: sin animación, solo aparece el estado final. Mientras Reanimated
-  no tenga configuración en Jest (cualquier import suyo en `src/ui` rompe las pruebas), las animaciones de `src/ui`
-  usan `Animated` de React Native con `useNativeDriver: true` y el hook `useReducirMovimiento`
-  (`AccessibilityInfo.isReduceMotionEnabled` + evento `reduceMotionChanged`; null = aún no se sabe = no animar).
-  Es el caso del «estampado» del Pasaporte (escala 1,3 → 1 sin rotación) y de la apertura del modal de insignia.
+- Animaciones con `Animated` de React Native y `useNativeDriver: true`. Cortas (400 ms) y con propósito; nada de
+  animaciones en bucle. **No se usa `react-native-reanimated`**: no tiene configuración en Jest y cualquier import
+  suyo en `src/ui` rompe las pruebas.
+- Al obtener un sello: «estampado» del Pasaporte, escala 1,3 → 1 en 400 ms (`duracion.celebracion`), sin rotación
+  y sin vibración (no se instala `expo-haptics`).
+- Al obtener una insignia: **aviso en pantalla** (`AvisoLogros`), no un modal. En la Estación aparece sobre el
+  contenido con ícono + texto («¡Sello obtenido!» y una línea «Nueva insignia: Primeros pasos» por cada
+  insignia), con rol `alert`/región `polite`, y se descarta con la ✕ (`tactilMinimo`). Decisión del usuario
+  (17/11/2026): sustituye a la tarjeta modal «¡Nueva insignia!» + «Continuar» que se había propuesto. El modal
+  `ModalInsignia` solo muestra el **detalle** de una insignia que el visitante toca en el Pasaporte.
+- **Respetar «reducir movimiento»** del sistema: sin animación, solo aparece el estado final. El hook
+  `useReducirMovimiento` (`AccessibilityInfo.isReduceMotionEnabled` + evento `reduceMotionChanged`; null = aún
+  no se sabe = no animar) lo aplica al estampado del Pasaporte y a la apertura del modal de detalle.
 - Las animaciones nunca bloquean: el dato ya se guardó antes de animar (regla de oro de `02_datos_locales.md`).
 
 ## 7. Accesibilidad (RNF06), lista obligatoria por pantalla
