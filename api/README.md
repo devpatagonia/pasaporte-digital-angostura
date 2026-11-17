@@ -1,0 +1,146 @@
+# Servicio central · Pasaporte Digital Visitante Angostura
+
+API FastAPI (etapa 5, parte 5a): registro de sesiones anónimas y recepción idempotente de eventos.
+Contrato: `docs/especificacion/05_api.md` y `api/openapi.json`. Modelo: `docs/Modelo_datos_Pasaporte_Digital.dbml`.
+
+| Pieza | Versión |
+|---|---|
+| Python | 3.13 (imagen `python:3.13.18-slim-trixie`) |
+| PostgreSQL | 18 (imagen `postgres:18.7-trixie`) |
+| FastAPI · Starlette · Uvicorn | 0.162.7 · 1.10.0 · 0.53.0 |
+| SQLAlchemy · psycopg · Alembic · Pydantic | 2.0.58 · 3.3.8 · 1.19.2 · 2.13.5 |
+| pytest · httpx2 · ruff (solo desarrollo) | 9.1.1 · 2.16.0 · 0.16.10 |
+
+Todo corre en Docker; no hace falta instalar Python en Windows. Los comandos son para **PowerShell**
+y se ejecutan desde la raíz del repositorio (`C:\proyecto_titulo`).
+
+## Primera vez: credenciales locales
+
+```powershell
+Copy-Item infra\.env.ejemplo infra\.env
+notepad infra\.env    # cambia POSTGRES_PASSWORD por una contraseña propia
+```
+
+`infra/.env` está en `.gitignore`: **nunca** se sube al repositorio. Solo `infra/.env.ejemplo` (valores ficticios)
+está versionado.
+
+> Si Docker responde `docker-credential-desktop: executable file not found`, agrega la carpeta de Docker Desktop
+> al PATH de la consola: `$env:PATH = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin;" + $env:PATH`
+> (o `C:\Program Files\Docker\Docker\resources\bin`, según dónde esté instalado).
+
+## Levantar
+
+```powershell
+docker compose -f infra/docker-compose.yml up -d --build --wait
+docker compose -f infra/docker-compose.yml ps
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/salud
+```
+
+- Al arrancar, la API aplica las migraciones (`alembic upgrade head`).
+- Puertos: la API solo en `127.0.0.1:8000`; PostgreSQL **no** se publica (solo la API llega a él).
+- Documentación interactiva: http://127.0.0.1:8000/api/v1/docs
+
+## Cargar el contenido
+
+Carga en PostgreSQL el mismo `contenido/contenido_prueba.json` que usa la app, con su mismo número de versión.
+El archivo se monta solo lectura en el contenedor (`/contenido`); no se copia al repositorio.
+
+```powershell
+docker compose -f infra/docker-compose.yml exec api python -m app.cargar_contenido
+```
+
+- Primera vez: `Versión 3 cargada y publicada.` Si había otra publicada, queda `retirada` en la misma transacción.
+- Repetir con la misma versión: `La versión 3 ya estaba cargada; no se hizo nada.`
+- Un JSON inválido o una versión menor que la publicada no escribe nada y sale con código 1.
+- La versión se guarda con `origen = 'archivo'` (sin creador ni publicador). El «PRUEBA» del JSON no es un estado
+  del servidor.
+
+## Probar a mano (PowerShell)
+
+```powershell
+# Token como lo generará la app: 32 bytes aleatorios en base64url sin relleno (43 caracteres)
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+$token = [Convert]::ToBase64String($b).TrimEnd('=').Replace('+','-').Replace('/','_')
+$sesion = [guid]::NewGuid().ToString()
+
+$cuerpo = @{ uuid_sesion=$sesion; numero_version=3; plataforma='android'; version_app='0.5.0';
+             version_aviso='v1'; token=$token } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/sesiones -ContentType 'application/json' -Body $cuerpo
+
+$lote = @{ eventos = @(@{ uuid_evento=[guid]::NewGuid().ToString(); uuid_sesion=$sesion; tipo='visita_estacion';
+           carga=@{ tipo='visita_estacion'; codigo_estacion='EST-03'; metodo='qr' };
+           ocurrido_en='2026-11-17T12:00:00.000Z' }) } | ConvertTo-Json -Depth 5
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/eventos -ContentType 'application/json' `
+  -Headers @{ Authorization = "Bearer $token" } -Body $lote | ConvertTo-Json -Depth 5
+```
+
+Enviar el mismo `$lote` otra vez devuelve exactamente lo mismo y no crea filas.
+
+## Correr las pruebas
+
+Corren **dentro de Docker contra PostgreSQL real**, en una base aparte (`<POSTGRES_DB>_pruebas`) que se recrea y
+migra en cada ejecución; los datos de desarrollo no se tocan.
+
+```powershell
+docker compose -f infra/docker-compose.yml run --rm api pytest
+docker compose -f infra/docker-compose.yml run --rm api pytest -v pruebas/test_eventos.py   # un archivo
+```
+
+## Lint y formato (ruff)
+
+```powershell
+docker compose -f infra/docker-compose.yml run --rm --no-deps api ruff check .
+docker compose -f infra/docker-compose.yml run --rm --no-deps api ruff format --check .
+```
+
+## Regenerar `openapi.json`
+
+Si cambia el contrato, regenera el archivo y actualiza `docs/especificacion/05_api.md` **en el mismo commit**.
+La prueba `pruebas/test_openapi.py` falla si el archivo quedó desactualizado.
+
+```powershell
+docker compose -f infra/docker-compose.yml run --rm --no-deps api python -m app.generar_openapi
+```
+
+## Migraciones (Alembic)
+
+```powershell
+# Tras cambiar app/modelos.py: generar una migración nueva (nunca editar una ya publicada) y revisarla a mano
+docker compose -f infra/docker-compose.yml run --rm api alembic revision --autogenerate -m "descripcion" --rev-id 0002
+docker compose -f infra/docker-compose.yml run --rm api alembic upgrade head
+```
+
+## Apagar
+
+```powershell
+docker compose -f infra/docker-compose.yml down       # conserva los datos (volumen pasaporte_datos_pg)
+docker compose -f infra/docker-compose.yml down -v    # BORRA el volumen: base de datos vacía al volver a levantar
+```
+
+## Privacidad (RNF09)
+
+- La sesión es un UUID anónimo. Del token solo se guarda su SHA-256; el token nunca se devuelve ni se registra.
+- No se guarda IP ni agente de usuario; Uvicorn corre sin registro de accesos (`--no-access-log`).
+- Los esquemas rechazan cualquier campo no declarado, así que ningún dato extra entra a la base.
+
+## Estructura
+
+```
+api/
+├── app/
+│   ├── principal.py         aplicación FastAPI, OpenAPI
+│   ├── rutas.py             /api/v1/salud, /sesiones, /eventos
+│   ├── servicio_sesiones.py registro idempotente de sesiones
+│   ├── servicio_eventos.py  lote en una transacción, SAVEPOINT por evento, ON CONFLICT DO NOTHING
+│   ├── seguridad.py         hash del token y autenticación Bearer
+│   ├── esquemas.py          Pydantic v2 (contrato)
+│   ├── errores.py           errores en español, sin trazas
+│   ├── modelos.py           SQLAlchemy 2 (DBML)
+│   ├── cargar_contenido.py  comando de carga del JSON de contenido
+│   └── generar_openapi.py   regenera openapi.json
+├── alembic/                 migraciones
+├── pruebas/                 pytest (PostgreSQL real)
+├── openapi.json             contrato generado
+├── Dockerfile               etapas base y desarrollo
+└── requirements*.txt        versiones fijas
+```
