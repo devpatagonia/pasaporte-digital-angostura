@@ -1,19 +1,33 @@
-import { useEffect } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colores, espaciado, grosorBorde, radio, tamanoIcono } from '@/tema';
+import { colores, espaciado, grosorBorde, tamanoIcono } from '@/tema';
+import { AvisoLogros, type AvisoLogrosDatos } from './AvisoLogros';
+import { Boton } from './Boton';
 import { BotonHex } from './BotonHex';
 import { ChipEstado } from './ChipEstado';
 import { EncabezadoIlustrado } from './EncabezadoIlustrado';
 import { FichaDato } from './FichaDato';
 import { Hexagono } from './Hexagono';
 import { Pantalla } from './Pantalla';
+import { iconoGrupo, PISTA_ABRE_FICHA, type GrupoVista } from './TarjetaColeccion';
 import { Tarjeta } from './Tarjeta';
 import { Texto } from './Texto';
 import { Titulo } from './Titulo';
 
-export type EspecieEstacion = { id: number; nombre: string; cientifico: string };
-export type AvisoEstacion = { sello: boolean; insignias: string[] };
+export type EspecieEstacion = {
+  id: number;
+  nombre: string;
+  cientifico: string;
+  /** Flora o fauna: elige hoja o huella, igual que en la Colección; null en contenido anterior a la migración 002. */
+  grupo: GrupoVista | null;
+};
+export type AvisoEstacion = AvisoLogrosDatos;
+
+/**
+ * sin_desafio: la estación 8 (guiada), sin botón · por_responder: «Responder desafío» (acción principal) ·
+ * respondido: «Desafío respondido · Ver de nuevo» (secundario: la estación ya está completada, RN03).
+ */
+export type DesafioEnEstacion = 'sin_desafio' | 'por_responder' | 'respondido';
 
 export type PropsVistaEstacion = {
   numero: number; // 1..8 → «ESTACIÓN 03»
@@ -22,95 +36,51 @@ export type PropsVistaEstacion = {
   estado: 'visitada' | 'completada'; // ChipEstado
   texto: string;
   fuente: string; // se muestra «Fuente: …» al pie
-  especies: EspecieEstacion[]; // tarjetas con Hexagono, NO tocables
-  /** false en la estación 8 (guiada): no se muestra el botón. */
-  mostrarDesafio: boolean;
+  especies: EspecieEstacion[]; // tarjetas con Hexagono; tocarlas abre la ficha
+  /** Abre la ficha de una especie de la estación (al visitar ya quedó descubierta, RN06). */
+  onAbrirEspecie: (idEspecie: number) => void;
+  desafio: DesafioEnEstacion;
+  /** Abre el desafío de la estación (por responder o para verlo de nuevo). */
+  onAbrirDesafio: () => void;
   /** Avisos de esta apertura (null = ninguno). `sello` true → «¡Sello obtenido!»; `insignias` → una línea de texto por insignia, p. ej. «Nueva insignia: Explorador». Deben ser visibles con ícono + texto, rol alert/liveRegion polite. */
   aviso: AvisoEstacion | null;
+  /** Descarta el aviso (botón ✕). */
+  onCerrarAviso?: () => void;
   onAtras: () => void;
   testID?: string;
 };
 
-export const TEXTO_SELLO_OBTENIDO = '¡Sello obtenido!';
-export const TEXTO_PROXIMAMENTE = 'Disponible próximamente';
+export const TEXTO_DESAFIO_RESPONDIDO = 'Desafío respondido · Ver de nuevo';
 
 /** «ESTACIÓN 03»: número con dos cifras, como en los paneles. */
 export function etiquetaNumeroEstacion(numero: number): string {
   return `ESTACIÓN ${String(numero).padStart(2, '0')}`;
 }
 
-const sinAccion = () => undefined;
-
 /**
- * Hexágono naranja con ícono oscuro. La celebración animada (§6) queda para el `Sello` del pasaporte:
- * Reanimated aún no tiene configuración en Jest y cualquier import suyo en `src/ui` rompe las pruebas.
+ * Especie de la estación: hexágono con ícono, nombre común y científico en cursiva y «›» al final. Es un
+ * botón (≥ 44 pt por `Tarjeta`) que abre la ficha.
  */
-function MarcaLogro({ icono }: { icono: keyof typeof Ionicons.glyphMap }) {
+function TarjetaEspecie({
+  nombre,
+  cientifico,
+  grupo,
+  onAbrir,
+}: EspecieEstacion & { onAbrir: () => void }) {
+  const icono = iconoGrupo(grupo);
   return (
-    <Hexagono tamano="pequeno" relleno="acento">
-      <Ionicons name={icono} size={tamanoIcono.normal} color={colores.texto} accessible={false} />
-    </Hexagono>
-  );
-}
-
-/** Aviso de lo obtenido al abrir la estación: una línea con ícono + texto por logro. */
-function AvisoLogros({ aviso }: { aviso: AvisoEstacion }) {
-  const lineas = [
-    ...(aviso.sello ? [TEXTO_SELLO_OBTENIDO] : []),
-    ...aviso.insignias.map((nombre) => `Nueva insignia: ${nombre}`),
-  ];
-  const anuncio = lineas.join('. ');
-
-  // iOS no tiene regiones vivas: se anuncia explícitamente.
-  useEffect(() => {
-    if (anuncio !== '') AccessibilityInfo.announceForAccessibility(anuncio);
-  }, [anuncio]);
-
-  if (lineas.length === 0) return null;
-  return (
-    <View
-      testID="estacion-aviso"
-      accessible
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      accessibilityLabel={anuncio}
-      style={estilos.aviso}
+    <Tarjeta
+      testID="estacion-especie"
+      onPress={onAbrir}
+      accessibilityLabel={`${nombre}, ${cientifico}`}
+      accessibilityHint={PISTA_ABRE_FICHA}
     >
-      {aviso.sello ? (
-        <View style={estilos.filaAviso}>
-          <MarcaLogro icono="checkmark" />
-          <Texto variante="subtitulo" style={estilos.flexible}>
-            {TEXTO_SELLO_OBTENIDO}
-          </Texto>
-        </View>
-      ) : null}
-      {aviso.insignias.map((nombre) => (
-        <View key={nombre} style={estilos.filaAviso}>
-          <MarcaLogro icono="ribbon" />
-          <Texto variante="subtitulo" style={estilos.flexible}>
-            {`Nueva insignia: ${nombre}`}
-          </Texto>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** Especie de la estación: hexágono con ícono, nombre común y científico en cursiva. No es tocable aún. */
-function TarjetaEspecie({ nombre, cientifico }: EspecieEstacion) {
-  return (
-    <Tarjeta>
-      <View
-        testID="estacion-especie"
-        accessible
-        accessibilityLabel={`${nombre}, ${cientifico}`}
-        style={estilos.filaEspecie}
-      >
-        <Hexagono tamano="pequeno" relleno="primario">
+      <View style={estilos.filaEspecie}>
+        <Hexagono tamano="pequeno" relleno={icono.relleno}>
           <Ionicons
-            name="eye-outline"
+            name={icono.icono}
             size={tamanoIcono.normal}
-            color={colores.primarioTexto}
+            color={icono.color}
             accessible={false}
           />
         </Hexagono>
@@ -120,6 +90,12 @@ function TarjetaEspecie({ nombre, cientifico }: EspecieEstacion) {
             {cientifico}
           </Texto>
         </View>
+        <Ionicons
+          name="chevron-forward"
+          size={tamanoIcono.normal}
+          color={colores.primario}
+          accessible={false}
+        />
       </View>
     </Tarjeta>
   );
@@ -127,7 +103,8 @@ function TarjetaEspecie({ nombre, cientifico }: EspecieEstacion) {
 
 /**
  * Estación (05): encabezado ilustrado con número, nombre y tema; estado; fichas reales (especies y sello);
- * texto; especies; fuente al pie y, si corresponde, «Responder desafío» (deshabilitado hasta la etapa 4).
+ * texto; especies; fuente al pie y, si tiene desafío, «Responder desafío» o «Desafío respondido · Ver de
+ * nuevo».
  */
 export function VistaEstacion({
   numero,
@@ -137,34 +114,33 @@ export function VistaEstacion({
   texto,
   fuente,
   especies,
-  mostrarDesafio,
+  onAbrirEspecie,
+  desafio,
+  onAbrirDesafio,
   aviso,
+  onCerrarAviso,
   onAtras,
   testID,
 }: PropsVistaEstacion) {
-  const pie = mostrarDesafio ? (
-    <View style={estilos.pie}>
+  const pie =
+    desafio === 'por_responder' ? (
       <BotonHex
         testID="estacion-desafio"
         titulo="Responder desafío"
         icono="help-circle-outline"
-        deshabilitado
-        accessibilityLabel={`Responder desafío, ${TEXTO_PROXIMAMENTE.toLowerCase()}`}
-        onPress={sinAccion}
+        onPress={onAbrirDesafio}
       />
-      <View style={estilos.filaProximamente}>
-        <Ionicons
-          name="time-outline"
-          size={tamanoIcono.normal}
-          color={colores.textoSuave}
-          accessible={false}
-        />
-        <Texto tono="suave" style={estilos.encogible}>
-          {TEXTO_PROXIMAMENTE}
-        </Texto>
-      </View>
-    </View>
-  ) : undefined;
+    ) : desafio === 'respondido' ? (
+      <Boton
+        testID="estacion-desafio"
+        titulo={TEXTO_DESAFIO_RESPONDIDO}
+        variante="secundario"
+        icono="checkmark-circle"
+        accessibilityLabel="Desafío respondido. Ver de nuevo"
+        accessibilityHint="Abre el desafío para practicar; solo contó tu primer intento"
+        onPress={onAbrirDesafio}
+      />
+    ) : undefined;
 
   return (
     <Pantalla testID={testID} contenidoStyle={estilos.raiz} pie={pie}>
@@ -180,7 +156,9 @@ export function VistaEstacion({
       </EncabezadoIlustrado>
 
       <View style={estilos.cuerpo}>
-        {aviso !== null ? <AvisoLogros aviso={aviso} /> : null}
+        {aviso !== null ? (
+          <AvisoLogros testID="estacion-aviso" aviso={aviso} onCerrar={onCerrarAviso} />
+        ) : null}
 
         <View style={estilos.fichas}>
           {especies.length > 0 ? (
@@ -197,9 +175,13 @@ export function VistaEstacion({
 
         {especies.length > 0 ? (
           <View testID="estacion-especies" style={estilos.especies}>
-            <Titulo display="pequeno">Especies de esta estación</Titulo>
+            <Titulo>Especies de esta estación</Titulo>
             {especies.map((especie) => (
-              <TarjetaEspecie key={especie.id} {...especie} />
+              <TarjetaEspecie
+                key={especie.id}
+                {...especie}
+                onAbrir={() => onAbrirEspecie(especie.id)}
+              />
             ))}
           </View>
         ) : null}
@@ -216,17 +198,6 @@ const estilos = StyleSheet.create({
   raiz: { paddingHorizontal: 0, paddingVertical: 0 },
   cabecera: { gap: espaciado.xs },
   cuerpo: { padding: espaciado.md, gap: espaciado.lg },
-  aviso: {
-    gap: espaciado.sm,
-    padding: espaciado.md,
-    borderRadius: radio.lg,
-    borderWidth: grosorBorde.grueso,
-    borderColor: colores.acento,
-    backgroundColor: colores.fondo,
-  },
-  filaAviso: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
-  flexible: { flex: 1 },
-  encogible: { flexShrink: 1 },
   fichas: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -241,11 +212,4 @@ const estilos = StyleSheet.create({
   filaEspecie: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
   nombresEspecie: { flex: 1, gap: espaciado.xs },
   cursiva: { fontStyle: 'italic' },
-  pie: { gap: espaciado.xs },
-  filaProximamente: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: espaciado.xs,
-  },
 });

@@ -32,10 +32,21 @@ export interface EstacionContenido {
   desafio: DesafioContenido | null;
 }
 
+/** Grupo de la especie en la colección (HU06, filtro Flora / Fauna). */
+export const GRUPOS_ESPECIE = ['flora', 'fauna'] as const;
+
+export type GrupoEspecie = (typeof GRUPOS_ESPECIE)[number];
+
+export function esGrupoEspecie(valor: unknown): valor is GrupoEspecie {
+  return typeof valor === 'string' && (GRUPOS_ESPECIE as readonly string[]).includes(valor);
+}
+
 export interface EspecieContenido {
   clave: string;
   nombre_comun: string;
   nombre_cientifico: string;
+  /** Obligatorio: 'flora' o 'fauna' (minusculas). */
+  grupo: GrupoEspecie;
   estado_conservacion: string | null;
   descripcion: string;
   lugar_observacion: string | null;
@@ -175,6 +186,13 @@ function validarEspecies(especies: unknown[], errores: string[]): Set<string> {
       errores,
     );
     rechazarImagenVacia(especie, lugar, errores);
+    if (especie.grupo === undefined || especie.grupo === null) {
+      errores.push(`${lugar}: falta "grupo" (debe ser "flora" o "fauna")`);
+    } else if (!esGrupoEspecie(especie.grupo)) {
+      errores.push(
+        `${lugar}: "grupo" debe ser "flora" o "fauna" (se recibio ${JSON.stringify(especie.grupo)})`,
+      );
+    }
     if (esTextoNoVacio(especie.clave)) {
       if (claves.has(especie.clave)) {
         errores.push(`${lugar}: clave "${especie.clave}" repetida`);
@@ -188,10 +206,16 @@ function validarEspecies(especies: unknown[], errores: string[]): Set<string> {
   return claves;
 }
 
-function validarEstaciones(estaciones: unknown[], clavesEspecies: Set<string>, errores: string[]) {
+/** Valida las estaciones y devuelve las claves de especie que aparecen en alguna. */
+function validarEstaciones(
+  estaciones: unknown[],
+  clavesEspecies: Set<string>,
+  errores: string[],
+): Set<string> {
   if (estaciones.length === 0) {
     errores.push('"estaciones" no puede estar vacia');
   }
+  const usadas = new Set<string>();
   const codigos = new Set<string>();
   const ordenes: number[] = [];
   estaciones.forEach((estacion: unknown, indice) => {
@@ -242,6 +266,8 @@ function validarEstaciones(estaciones: unknown[], clavesEspecies: Set<string>, e
           errores.push(`${lugar}: la especie "${String(clave)}" no existe en "especies"`);
         } else if (vistas.has(clave)) {
           errores.push(`${lugar}: la especie "${clave}" esta repetida en la estacion`);
+        } else {
+          usadas.add(clave);
         }
         vistas.add(clave);
       }
@@ -254,6 +280,21 @@ function validarEstaciones(estaciones: unknown[], clavesEspecies: Set<string>, e
   if (ordenes.length === estaciones.length && !correlativos) {
     errores.push(`Los "orden" deben ser 1..${estaciones.length} sin repetir`);
   }
+  return usadas;
+}
+
+/**
+ * RN06: una especie solo se descubre visitando una estacion donde aparece. Una especie sin
+ * estacion nunca podria descubrirse y dejaria la coleccion imposible de completar.
+ */
+function exigirEspeciesEnEstaciones(especies: unknown[], usadas: Set<string>, errores: string[]) {
+  especies.forEach((especie: unknown, indice) => {
+    if (esObjeto(especie) && esTextoNoVacio(especie.clave) && !usadas.has(especie.clave)) {
+      errores.push(
+        `Especie ${indice + 1}: "${especie.clave}" no aparece en ninguna estacion (no se podria descubrir)`,
+      );
+    }
+  });
 }
 
 function validarInsignias(insignias: unknown[], totalEstaciones: number, errores: string[]) {
@@ -297,7 +338,8 @@ export function validarContenido(datos: unknown): ResultadoValidacion {
 
   if (Array.isArray(estaciones) && Array.isArray(especies) && Array.isArray(insignias)) {
     const clavesEspecies = validarEspecies(especies, errores);
-    validarEstaciones(estaciones, clavesEspecies, errores);
+    const usadas = validarEstaciones(estaciones, clavesEspecies, errores);
+    exigirEspeciesEnEstaciones(especies, usadas, errores);
     validarInsignias(insignias, estaciones.length, errores);
   }
 

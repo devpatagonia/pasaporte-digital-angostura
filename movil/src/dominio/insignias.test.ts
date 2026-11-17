@@ -1,4 +1,5 @@
 import {
+  condicionInsignia,
   cumpleRegla,
   esTipoRegla,
   insigniasPorOtorgar,
@@ -68,6 +69,30 @@ describe('reglas de insignias (RN07)', () => {
     expect(insigniasPorOtorgar([...REGLAS].reverse(), c, []).map((r) => r.id_insignia)).toEqual([
       1, 2,
     ]);
+  });
+
+  it('condicionInsignia: texto por tipo de regla, en plural', () => {
+    expect(REGLAS.map(condicionInsignia)).toEqual([
+      'Visita 3 estaciones',
+      'Descubre 6 especies',
+      'Responde 4 desafíos',
+      'Completa el recorrido: visita las 8 estaciones',
+    ]);
+  });
+
+  it('condicionInsignia: singular con umbral 1', () => {
+    expect(condicionInsignia({ tipo_regla: 'estaciones_visitadas', umbral: 1 })).toBe(
+      'Visita 1 estación',
+    );
+    expect(condicionInsignia({ tipo_regla: 'especies_descubiertas', umbral: 1 })).toBe(
+      'Descubre 1 especie',
+    );
+    expect(condicionInsignia({ tipo_regla: 'desafios_respondidos', umbral: 1 })).toBe(
+      'Responde 1 desafío',
+    );
+    expect(condicionInsignia({ tipo_regla: 'recorrido_completo', umbral: 1 })).toBe(
+      'Completa el recorrido: visita su estación',
+    );
   });
 
   it('esTipoRegla', () => {

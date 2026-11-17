@@ -16,13 +16,16 @@ export {
   altoLogoCompacto,
   altoMinimoIlustracion,
   escalaMaximaDisplay,
+  escalaTextoUnaColumna,
   hexagono,
   proporcionHexagono,
   altoBotonHex,
+  altoBarraProgreso,
+  anchoTarjetaInsignia,
   anchoMaximoPlano,
   anchoPlanoSellosMedianos,
   sendero,
   fraccionAnchoMarcoEscaner,
 } from './espaciado';
 export { elevacion, sombraForma } from './elevacion';
-export { duracion } from './duracion';
+export { duracion, escalaEstampado } from './duracion';

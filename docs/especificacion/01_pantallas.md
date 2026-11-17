@@ -59,7 +59,8 @@ src/app/
   «Pendiente», «Siguiente» (la pendiente de menor `orden`; es una sugerencia, el orden es libre) y
   «Sello obtenido» (estación visitada o completada).
 - «★ Completada» **no** es un cuarto estado del plano: se muestra en **Estación**, en **Pasaporte** y como
-  **texto en la lista accesible** del mapa (junto a «Sello obtenido»). Se implementa en la **etapa 4**,
+  **la lista accesible** del mapa, donde una estación completada muestra solo el chip «★ Completada»
+  (sin el de «Sello obtenido») y su etiqueta accesible dice «Sello obtenido y completada». Se implementa en la **etapa 4**,
   cuando existen los desafíos; hasta entonces el mapa y su lista muestran solo los tres estados.
 - Tarjeta «N de 8 sellos» (N = estaciones con sello; 8 = total del contenido).
 - Tocar una estación con sello abre su contenido; tocar una pendiente muestra «Escanea el código de esta
@@ -92,11 +93,18 @@ src/app/
 
 ### Estación (HU05, CU-06)
 - Número y nombre, tema, imagen (si hay), texto, fuente al pie («Fuente: …»).
-- Especies de la estación (tarjetas) → se agregan a la colección al visitar (RN06); tocar abre la ficha.
+- Especies de la estación (tarjetas) → se agregan a la colección al visitar (RN06); tocar abre la ficha
+  (`/especie/<id_especie>`; botón con la etiqueta «nombre, científico» y la indicación «Abre la ficha»). Al volver,
+  la estación se relee y se ve igual (los avisos ya cerrados no vuelven).
 - Si tiene desafío: botón «Responder desafío» o, si ya se respondió, «Desafío respondido · Ver de nuevo».
 - Estado de la estación arriba («Sello obtenido» / «★ Completada»; «Completada» se implementa en la etapa 4).
 - Una estación **sin desafío** (la 8, guiada) queda completada al verla (RN03: contenido mostrado y, si tiene desafío, respondido), así que su estado ya es «★ Completada» desde la etapa 2; en el Mapa sigue contando como «Sello obtenido».
-- Tras visitar, si se cumple una insignia, aviso breve en pantalla (HU10).
+- Tras visitar, si se cumple una insignia, aviso breve en pantalla (HU10). Los avisos («¡Sello obtenido!» e
+  insignias) tienen un botón ✕ para cerrarlos y desaparecen al salir de la pantalla: al volver desde el Desafío
+  ya no se muestran. **CP-08 (modo avión):** al leer la tercera estación, la pantalla Estación muestra en el
+  aviso «¡Sello obtenido!» y «Nueva insignia: Primeros pasos» (una línea por insignia; con el contenido de prueba
+  también «Naturalista», que llega a 6 especies en esa misma estación). Es un aviso en pantalla, no un modal, y
+  una cuarta visita no lo vuelve a otorgar (RN07).
 
 ### Desafío (HU08, CU-07)
 - Enunciado + 3–4 opciones como botones grandes (≥ 44×44 pt).
@@ -107,16 +115,85 @@ src/app/
 ### Colección (HU06, CU-08)
 - Grilla/lista de especies descubiertas (nombre común, nombre científico, miniatura) y contador
   «4 de 14 especies descubiertas». Las no descubiertas se muestran como «Por descubrir» sin detalle.
-- Tocar abre la ficha.
+- Tocar una **descubierta** abre la ficha (`/especie/<id_especie>`; botón con su etiqueta y la indicación «Abre la
+  ficha»). Las **por descubrir no son tocables**. Al volver, el filtro elegido se mantiene (la pestaña sigue montada)
+  y la lista se relee al enfocar.
+- Datos: `coleccionSesion(db, sesion, { grupo? })` en `src/datos/coleccion.ts`. El total sale del contenido (no
+  es un 14 fijo) y una especie en dos estaciones cuenta una vez. Filtro Flora / Fauna por `grupo`; `porGrupo` da
+  los contadores de cada filtro. Una especie no descubierta solo trae `id_especie`, `grupo` y `estaciones`
+  («Por descubrir · Visita la estación 03» sale de `estaciones[0]`). `grupo` puede ser `null` solo en una sesión
+  que empezó con contenido anterior a la migración 002: se muestra sin grupo.
+- Orden de la lista: primero las descubiertas y luego las por descubrir; en cada bloque, por la primera estación
+  (`orden`) donde aparece la especie y luego por `id_especie`. «Visita la estación 0N» usa un espacio sin corte
+  (U+00A0) para que el número no quede solo en otra línea.
+- Ajustes → Desarrollo (solo `__DEV__`) muestra la escala de letra actual (`fontScale`, 4 decimales, en vivo):
+  la Colección pasa a 1 columna desde 1,25 (Android entrega 1,3 como 1,2999999).
 
-### Ficha de especie (HU07)
-- Imagen con su licencia, nombre común y científico, estado de conservación, descripción,
-  dónde observarla, estación donde se descubrió.
+### Ficha de especie (HU07) — `/especie/[id]`
+- Se abre desde la Colección (tarjetas descubiertas) o desde una Estación (tarjetas de especies). `id` es el
+  `id_especie`; si no es un entero (`abc`, `3.5`, vacío) se trata como inexistente sin consultar.
+- Botón «Volver» visible: vuelve a la pantalla de origen (`router.back()`); si se entró directo, a la Colección.
+- **Descubierta:** encabezado ilustrado con `Hexagono` grande: la imagen (recortada a la forma) con su licencia
+  visible debajo («Imagen: …»), o, sin imagen, la hoja (flora) / la huella (fauna) como en la Colección; chips
+  «FLORA»/«FAUNA» (se omite si `grupo` es `null`) y «✓ Descubierta»; nombre común (Oswald) y científico (cursiva);
+  «Dónde verla» con **todas** las `estaciones` donde aparece, una línea por estación: «Estación 02 · Flora local»
+  (espacio sin corte U+00A0 entre «Estación» y el número); «Hábitat» = `lugar_observacion` (**se oculta** si es
+  `null`); descripción; estado de conservación en un recuadro con ícono + texto (si es `null`: **«Por validar con
+  fuente oficial»**, no se oculta).
+- **No descubierta** (enlace directo): ningún dato de la especie (ni nombre, ni grupo, ni descripción); hexágono
+  punteado con «?», «Aún no descubres esta especie», «Visita la estación 0N para descubrirla.» (primera estación por
+  `orden`, U+00A0 antes del número) y `BotonHex` «Ir a Escanear» al pie. Al volver se relee: si ya se visitó la
+  estación, aparece la ficha completa.
+- **`null`** (id de otra versión o inexistente): «No encontramos esa especie» con botón «Volver».
+- Estados de carga («Abriendo la ficha…») y error («No pudimos abrir la ficha. Intenta de nuevo.» + «Reintentar»).
+- Datos: `fichaEspecie(db, sesion, id)` en `src/datos/coleccion.ts`.
+- Imágenes: el contenido de prueba no trae imágenes y aún no existe el mapa archivo → recurso empaquetado de
+  `contenido/imagenes/`; mientras tanto la pantalla pasa `imagen: null` (la vista ya admite imagen + licencia).
 
 ### Pasaporte (HU09, HU10, CU-09)
-- Porcentaje de avance grande (visitadas / estaciones habilitadas) con texto, no solo barra.
-- 8 sellos: visitado = sello con ícono y nombre; pendiente = contorno con «Pendiente».
-- Insignias: obtenidas (con fecha) y por obtener (con su condición: «Visita 3 estaciones»). Sin rankings (RN07).
+- Encabezado ilustrado con «MI PASAPORTE» en texto oscuro.
+- **Avance** en una tarjeta: el porcentaje en texto grande («38 %», espacio sin corte U+00A0 antes de «%»),
+  «N de M sellos» y cuánto falta («Te faltan 5 sellos para completarlo.» / «Te falta 1 sello…» /
+  «¡Completaste tu pasaporte!»); debajo, una **barra segmentada de M segmentos** (uno por sello; llenos en
+  naranja macizo, vacíos con contorno gris) con rol `progressbar` y `accessibilityValue {min: 0, max: M, now: N}`.
+  N = estaciones con sello (visitadas o completadas); M = estaciones de la versión (no es un 8 fijo). Con letra
+  grande el porcentaje y los textos se apilan.
+- **Panal de sellos** (filas de 3 y 2, M hexágonos en orden del recorrido), estado por forma **y** texto:
+  obtenido = color de la paleta, número y ✓, «OBTENIDO»; completada = además ★ y «COMPLETADA»; siguiente =
+  blanco con borde naranja grueso, huellas y «SIGUIENTE»; pendiente = blanco con borde punteado y «PENDIENTE».
+  La marca (✓, ★, huellas) va **junto al número, dentro del hexágono**: en la esquina de la caja quedaba encima de
+  la punta del sello de la fila de arriba.
+- **Estampado:** al mostrarse el Pasaporte, cada sello obtenido que el visitante aún no había visto hace una vez un
+  «estampado» (escala 1,3 → 1 y opacidad 0 → 1, 400 ms). Al abrir la app no se anima nada: la primera vez que el
+  Pasaporte se muestra en esa ejecución, los sellos que ya tenía la sesión se dan por vistos, salvo los obtenidos
+  en esa misma ejecución antes de abrirlo (los avisa el lector), que sí se estampan. La marca vive solo en memoria
+  (`src/estado/sellosVistos.ts`); con «reducir movimiento» el sello aparece directo. Nunca bloquea los toques.
+- Tocar un sello **con sello** abre su estación (`/estacion/<codigo>`). Tocar uno **pendiente o siguiente no la
+  abre**: muestra el mismo aviso del Mapa («Escanea el código de esta estación» + «Ir a Escanear»), que se cierra
+  con ✕ o al salir de la pestaña.
+- Etiqueta accesible de cada sello (rol `button`), con los textos del Mapa: «Estación 3, Fauna local, Sello
+  obtenido» / «…, Sello obtenido y completada» / «…, Siguiente» / «…, Pendiente»; indicación «Abre la estación»
+  o «Explica cómo obtener su sello».
+- **Letra grande** (`fontScale` ≥ 1,25, que incluye el 1,2999999 de Android) o pantalla muy angosta (el hexágono
+  no alcanza el tamaño mediano): el panal pasa a una **lista de una columna** (hexágono + «Estación N», nombre y
+  chip de estado), igual que la lista del Mapa. Todo se desplaza; en iPad el ancho lo acota `anchoMaximoContenido`.
+- Se relee al enfocar la pestaña, sin parpadeo de «Cargando» al volver; estados de carga («Cargando tu
+  pasaporte…») y error («No pudimos mostrar tu pasaporte. Intenta de nuevo.» + «Reintentar»).
+- Datos: `pasaporteSesion(db, sesion)` en `src/datos/consultas.ts`; insignias con `insigniasSesion(db, sesion)` en
+  `src/datos/insignias.ts` (`obtenidas` de `total`; cada una con `condicion`, `progreso`/`umbral`, `obtenida` y
+  `obtenida_en`).
+- **Insignias (HU10, RN07, CP-08):** título «Insignias · N de M» (obtenidas de las de la versión). Tarjetas en un
+  carrusel horizontal (en un teléfono de 360 dp caben dos y asoma la tercera); con letra ≥ 1,25, lista vertical.
+  Cada tarjeta lleva un hexágono: **obtenida** = color de la paleta, ícono de cinta y «✓ Obtenida»; **por obtener**
+  = blanco con contorno discontinuo gris oscuro, ícono de candado + «Por obtener · 2 de 3» y la condición («Visita 3 estaciones»).
+  El progreso nunca pasa de la meta. Cada tarjeta es un botón con la etiqueta «Primeros pasos, Por obtener, 2 de 3,
+  Visita 3 estaciones» y la indicación «Abre el detalle de la insignia». Sin rankings ni comparación con otros
+  visitantes.
+- **Detalle de una insignia** (modal): hexágono grande, nombre (recibe el foco del lector al abrir), estado,
+  «Obtenida el 15 de noviembre de 2026» si está obtenida (fecha armada a mano en español, en la zona del teléfono),
+  descripción (se omite si repite la condición), «Cómo se obtiene» y «Tu avance» en texto y en barra segmentada
+  (`progressbar` con `accessibilityValue`). El contenido se desplaza con letra grande; «Cerrar» queda fijo al pie;
+  también se cierra con el botón atrás de Android. Al cerrar, el foco vuelve a la tarjeta.
 
 ### Ajustes
 - Decisión de envío de datos (ver/cambiar) — HU12.

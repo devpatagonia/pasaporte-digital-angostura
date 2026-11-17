@@ -138,7 +138,7 @@ describe('validarContenido (03_contenido.md)', () => {
     });
 
     it('sin especies repetidas en una estacion ni claves repetidas', () => {
-      expect(errores((c) => (c.estaciones[0].especies = ['ESP-01', 'ESP-01']))).toEqual([
+      expect(errores((c) => (c.estaciones[0].especies = ['ESP-01', 'ESP-01', 'ESP-02']))).toEqual([
         'Estacion 1: la especie "ESP-01" esta repetida en la estacion',
       ]);
       expect(errores((c) => (c.especies[1].clave = 'ESP-01'))).toEqual(
@@ -231,6 +231,57 @@ describe('validarContenido (03_contenido.md)', () => {
       ]);
     });
 
+    describe('grupo (flora | fauna)', () => {
+      it('el contenido de prueba trae grupo en las 14 especies, 7 de flora y 7 de fauna', () => {
+        const { especies } = contenidoBase() as { especies: Json[] };
+        const grupos = especies.map((e) => e.grupo);
+        expect(grupos.filter((g) => g === 'flora')).toHaveLength(7);
+        expect(grupos.filter((g) => g === 'fauna')).toHaveLength(7);
+      });
+
+      it('las especies de Flora local son flora y las de Fauna local son fauna', () => {
+        const { estaciones, especies } = contenidoBase() as {
+          estaciones: Json[];
+          especies: Json[];
+        };
+        const grupoDe = (clave: string) => especies.find((e) => e.clave === clave)?.grupo;
+        const flora = estaciones.find((e) => e.nombre === 'Flora local');
+        const fauna = estaciones.find((e) => e.nombre === 'Fauna local');
+        expect(flora?.especies.map(grupoDe)).toEqual(['flora', 'flora']);
+        expect(fauna?.especies.map(grupoDe)).toEqual(['fauna', 'fauna']);
+      });
+
+      it.each([undefined, null])('grupo %p (faltante) se rechaza', (valor) => {
+        expect(
+          errores((c) => {
+            if (valor === undefined) delete c.especies[2].grupo;
+            else c.especies[2].grupo = valor;
+          }),
+        ).toEqual(['Especie 3: falta "grupo" (debe ser "flora" o "fauna")']);
+      });
+
+      it.each([
+        ['hongo', '"hongo"'],
+        ['Flora', '"Flora"'],
+        ['', '""'],
+        [1, '1'],
+      ])('grupo %p se rechaza con mensaje claro', (valor, recibido) => {
+        expect(errores((c) => (c.especies[0].grupo = valor))).toEqual([
+          `Especie 1: "grupo" debe ser "flora" o "fauna" (se recibio ${recibido})`,
+        ]);
+      });
+    });
+
+    it('toda especie aparece en al menos una estacion (si no, nunca se descubriria)', () => {
+      expect(errores((c) => (c.estaciones[1].especies = ['ESP-03']))).toEqual([
+        'Especie 4: "ESP-04" no aparece en ninguna estacion (no se podria descubrir)',
+      ]);
+    });
+
+    it('una especie puede repetirse en dos estaciones', () => {
+      expect(errores((c) => c.estaciones[1].especies.push('ESP-01'))).toEqual([]);
+    });
+
     it('campos obligatorios de especie', () => {
       expect(errores((c) => (c.especies[0].nombre_cientifico = ''))).toEqual([
         'Especie 1: "nombre_cientifico" debe ser un texto no vacio',
@@ -266,9 +317,9 @@ describe('validarContenido (03_contenido.md)', () => {
       expect(errores((c) => (c.estaciones[0].autoguiada = 1))).toEqual([
         'Estacion 1: "autoguiada" debe ser true o false',
       ]);
-      expect(errores((c) => (c.estaciones[0].especies = 'ESP-01'))).toEqual([
+      expect(errores((c) => (c.estaciones[0].especies = 'ESP-01'))).toContain(
         'Estacion 1: "especies" debe ser una lista',
-      ]);
+      );
     });
   });
 

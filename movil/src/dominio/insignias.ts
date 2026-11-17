@@ -60,6 +60,33 @@ export function progresoRegla(regla: ReglaInsignia, conteos: ConteosProgreso): P
   return { actual: Math.min(actual, meta), meta, cumplida };
 }
 
+/** «1 estación» / «3 estaciones». */
+function cantidad(n: number, singular: string, plural: string): string {
+  return `${n} ${n === 1 ? singular : plural}`;
+}
+
+/**
+ * Condicion de una insignia en lenguaje del visitante (HU10, Pasaporte «por obtener»):
+ * «Visita 3 estaciones», «Descubre 6 especies», «Responde 4 desafíos» o
+ * «Completa el recorrido: visita las 8 estaciones». En `recorrido_completo` se pasa la meta
+ * (total de estaciones), que el validador de contenido iguala al umbral.
+ */
+export function condicionInsignia(regla: Pick<ReglaInsignia, 'tipo_regla' | 'umbral'>): string {
+  const n = regla.umbral;
+  switch (regla.tipo_regla) {
+    case 'estaciones_visitadas':
+      return `Visita ${cantidad(n, 'estación', 'estaciones')}`;
+    case 'especies_descubiertas':
+      return `Descubre ${cantidad(n, 'especie', 'especies')}`;
+    case 'desafios_respondidos':
+      return `Responde ${cantidad(n, 'desafío', 'desafíos')}`;
+    case 'recorrido_completo':
+      return n === 1
+        ? 'Completa el recorrido: visita su estación'
+        : `Completa el recorrido: visita las ${n} estaciones`;
+  }
+}
+
 export function cumpleRegla(regla: ReglaInsignia, conteos: ConteosProgreso): boolean {
   return progresoRegla(regla, conteos).cumplida;
 }

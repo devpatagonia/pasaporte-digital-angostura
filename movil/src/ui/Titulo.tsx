@@ -1,5 +1,11 @@
-import type { ReactNode } from 'react';
-import { Text, useWindowDimensions, type StyleProp, type TextStyle } from 'react-native';
+import type { ReactNode, Ref } from 'react';
+import {
+  Text,
+  useWindowDimensions,
+  type HostInstance,
+  type StyleProp,
+  type TextStyle,
+} from 'react-native';
 import { colores, escalaMaximaDisplay, holguraDisplay, tipografia } from '@/tema';
 
 export type TamanoDisplay = keyof typeof tipografia.display;
@@ -14,7 +20,11 @@ export type PropsTitulo = {
    * título compuesto cuyo contenedor ya es el encabezado (p. ej. Bienvenida).
    */
   encabezado?: boolean;
+  /** Lectura para el lector de pantalla cuando el texto visible se lee mal (p. ej. «ESTACIÓN 03»). */
+  accessibilityLabel?: string;
   style?: StyleProp<TextStyle>;
+  /** Para mover el foco del lector al título (p. ej. al abrir un modal). */
+  ref?: Ref<HostInstance>;
 };
 
 /**
@@ -37,12 +47,16 @@ export function Titulo({
   centrado = false,
   display,
   encabezado = true,
+  accessibilityLabel,
   style,
+  ref,
 }: PropsTitulo) {
   const holgura = useHolguraDisplay(display);
   return (
     <Text
+      ref={ref}
       accessibilityRole={encabezado ? 'header' : undefined}
+      accessibilityLabel={accessibilityLabel}
       maxFontSizeMultiplier={display ? escalaMaximaDisplay : undefined}
       style={[
         display ? tipografia.display[display] : tipografia.titulo,

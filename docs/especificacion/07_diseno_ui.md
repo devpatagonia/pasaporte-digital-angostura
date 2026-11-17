@@ -68,6 +68,9 @@ Tokens nuevos de la versión 2:
 | `anchoLogoCompacto` / `altoLogoCompacto` | 160 / `round(160 × 448 ÷ 1552)` ≈ 46 (`src/tema/espaciado.ts`) | Logo de Colbún de Bienvenida, para que la pantalla quepa sin desplazar |
 | `altoMinimoIlustracion` | 64 | Alto mínimo de una banda de ilustración elástica; por debajo se oculta (decorativa, se anuncia como oculta al lector) |
 | `escalaMaximaDisplay` | 1,5 | Tope de ampliación del texto del sistema en `Titulo` con `display` (Oswald), que aplica `maxFontSizeMultiplier` y escala la holgura hasta ese tope. El texto de lectura (`Texto`, `Titulo` sin `display`) **no** se limita (RNF06) |
+| `altoBarraProgreso` | 12 | Alto de los segmentos de `BarraProgreso` (sin texto dentro) |
+| `anchoTarjetaInsignia` | 148 | Ancho de cada tarjeta del carrusel de insignias del Pasaporte (en 360 dp caben dos y asoma la tercera); el alto crece con el texto |
+| `duracion.estampado` / `escalaEstampado` | 400 ms / 1,3 (`src/tema/duracion.ts`) | «Estampado» de un sello nuevo del Pasaporte: escala 1,3 → 1 y opacidad 0 → 1 |
 | `holguraDisplay` | 0,1 × tamaño (`src/tema/tipografia.ts`) | Margen arriba y abajo de `Titulo display`, para que Oswald no recorte tildes ni letras que bajan; crece con el texto del sistema |
 
 Reglas de color (resumen de `04_marca.md`, ajustadas a la versión 2):
@@ -93,7 +96,12 @@ Reglas de color (resumen de `04_marca.md`, ajustadas a la versión 2):
   cargada con `expo-font` antes de ocultar el splash; si falla la carga, se usa la fuente del sistema. Se
   permite MAYÚSCULAS solo en títulos de hasta ~5 palabras («MI PASAPORTE», «CICLO DEL AGUA»).
 - **Texto de lectura, botones secundarios, listas y etiquetas:** fuente del sistema, en tipo oración.
-  Nunca párrafos en mayúsculas ni en Oswald.
+  Nunca párrafos en mayúsculas ni en Oswald. Esto incluye los nombres de grupo «Flora» y «Fauna» (mayúscula
+  inicial, nunca «FLORA»/«FAUNA») en chips, tarjetas y fichas.
+- **Títulos de pantalla vs. de sección:** el título de cada pantalla (y el nombre de la estación o de la especie)
+  va en Oswald (`Titulo display`). Los títulos de sección dentro de una pantalla («Sellos de estaciones»,
+  «Insignias · N de M», «Estaciones», «Especies de esta estación») van en la fuente del sistema, en negrita
+  (`Titulo` sin `display`), también en la Estación.
 - Mínimo **16** para lectura; **14** metadatos; **13** etiquetas.
 - **Nunca** desactivar `allowFontScaling`. Nada de alturas fijas en contenedores con texto: deben crecer.
   Probar con el texto del sistema al máximo (RNF06): no se corta ni se superpone. (Las referencias tienen
@@ -113,9 +121,10 @@ correctos, prueba con React Native Testing Library. Se exportan desde `src/ui/in
 | `Titulo` / `Texto` | Envuelven `Text` con las variantes de `tipografia` | `Titulo` usa `accessibilityRole="header"` |
 | `Tarjeta` | Superficie blanca, `radio.lg`, `elevacion.tarjeta`, padding `espaciado.md` | Si es tocable: `Pressable` con rol `button` |
 | `ChipEstado` | Estado de estación: `pendiente` ○, `visitada` ✓, `completada` ★ | **Ícono + texto siempre**, nunca solo color (RNF06) |
-| `BarraProgreso` | Progreso «3 de 8» con barra y texto | `accessibilityRole="progressbar"` con `accessibilityValue` |
+| `BarraProgreso` | Barra **segmentada** (un segmento por unidad, p. ej. por sello); el texto «3 de 8» va al lado | `accessibilityRole="progressbar"` con `accessibilityValue`; llenos macizos y vacíos con contorno (forma, no solo color) |
 | `Sello` | Sello circular de una estación en el pasaporte: obtenido (naranja con borde, número e ícono) o vacío (borde punteado gris) | Animación de «estampado» al obtenerlo (ver §6) |
-| `InsigniaVista` | Insignia obtenida o bloqueada con nombre y condición | Bloqueada: ícono de candado + texto «Bloqueada», no solo gris |
+| `TarjetaInsignia` (antes `InsigniaVista`) | Insignia obtenida o por obtener con nombre, estado y condición (`disposicion` `carrusel` o `lista`); `HexagonoInsignia` y `EstadoInsignia` se reutilizan en el detalle | Por obtener: ícono de candado + «Por obtener · 2 de 3» y contorno discontinuo `pendiente`, no solo gris; botón con etiqueta «nombre, estado, progreso, condición» |
+| `ModalInsignia` / `SeccionInsignias` | Detalle de una insignia (Modal de React Native) y la sección del Pasaporte que arma el carrusel o la lista y abre el detalle | Foco del lector al título al abrir y de vuelta a la tarjeta al cerrar; «Cerrar» visible y `onRequestClose` |
 | `ImagenContenido` | `expo-image` con relación de aspecto fija, `radio.lg`, marcador mientras carga | `accessibilityLabel` = texto alternativo del contenido |
 | `EstadoVacio` | Ícono grande, título y una acción | Para colección vacía, pasaporte sin sellos, etc. |
 | `MensajeError` | Ícono + texto en color `error` + acción para reintentar | Nunca solo un color rojo |
@@ -125,14 +134,15 @@ Componentes nuevos de la versión 2:
 
 | Componente | Descripción | Reglas clave |
 |---|---|---|
-| `Hexagono` | Polígono SVG de 6 lados con relleno, borde y contenido centrado | Base de sellos, íconos e insignias; si es tocable, área ≥ 44 × 44 |
+| `Hexagono` | Polígono SVG de 6 lados con relleno, borde y contenido centrado; opcional `imagen` recortada a la forma (borde encima) | Base de sellos, íconos e insignias; si es tocable, área ≥ 44 × 44; con imagen, etiqueta accesible que la describe |
 | `BotonHex` | Botón principal con forma de hexágono alargado, ícono en hexágono a la izquierda y «›››» | Fondo `acento` con **texto oscuro**; alto ≥ 56; estados deshabilitado y cargando; rol `button` |
 | `BarraPestanas` | 5 pestañas (Mapa, Colección, **Escanear** central destacado en hexágono, Pasaporte, Ajustes) | Ícono + texto en todas; la activa con color **y** peso de texto distinto. **Excepción a RNF06 (texto al 200 %):** la etiqueta visible de cada pestaña crece hasta **1,3×** (`escalaMaxima`, antes se encoge al ancho) y va en una sola línea, para que las 5 quepan en teléfono; compensa que cada pestaña lleva `accessibilityLabel` completo (el título entero, p. ej. «Colección»), que el lector de pantalla lee sin recortes. Se oculta con el teclado abierto (`tabBarHideOnKeyboard`) |
 | `Ilustracion` | Paisaje SVG (cielo, cerros, embalse, sol, nubes) con variantes por pantalla | Decorativa: `accessible={false}`; etiqueta «ilustración provisional» visible |
-| `EncabezadoIlustrado` | Ilustración arriba + botón atrás circular blanco + (opcional) acción a la derecha | Botones de 48 × 48 con etiqueta accesible |
-| `FichaDato` | Par «etiqueta / valor» (Especies · 3, Sello · Obtenido) | Valor en Oswald; solo datos que existen en el contenido |
+| `EncabezadoIlustrado` | Ilustración arriba + botón atrás circular blanco + (opcional) acción a la derecha | Botones de 48 × 48 con etiqueta accesible. `etiquetaIlustracion="pie"` pone «Ilustración provisional» debajo del dibujo (sobre blanco) para que un `flotante` grande no la tape con letra al 200 % (Ficha de especie) |
+| `FichaDato` | Par «etiqueta / valor» (Especies · 3, Sello · Obtenido); el valor puede ser una lista (una línea por elemento) | Valor en Oswald; con `largo` (nombres de estación, hábitat) va en fuente del sistema sin tope de escala (§3: Oswald solo para valores cortos); solo datos que existen en el contenido |
 | `OpcionDesafio` | Opción con letra en hexágono (A, B, C…) | Estados: normal, elegida, correcta (✓ + «Correcta»), incorrecta (✕ + «Tu respuesta») |
-| `Chip` | Filtro o etiqueta (Todas · Flora · Fauna; «Descubierta») | Seleccionado con color **y** borde/peso; alto ≥ 44 si es tocable |
+| `SelloPasaporte` / `PanalSellos` | Sello hexagonal del Pasaporte (número, marca y estado en texto) y su disposición en panal (filas de 3 y 2) | Estado por forma y texto; tocable con etiqueta «Estación N, nombre, estado»; `Hexagono` admite un `ancho` calculado |
+| `Chip` | Filtro o etiqueta (Todas · Flora · Fauna; «✓ Descubierta») | Seleccionado con color **y** borde/peso; alto ≥ 44 si es tocable; la etiqueta admite un ícono decorativo (`icono`, por defecto en `primario`) siempre junto al texto |
 
 Íconos: `@expo/vector-icons` (familia **Ionicons**). Se permite un set propio de íconos SVG simples (ave,
 árbol, gota) dentro de `Hexagono`, siempre con etiqueta accesible.
@@ -181,19 +191,48 @@ Componentes nuevos de la versión 2:
   especies en tarjetas con `Hexagono`; `BotonHex` «Responder desafío» (deshabilitado con «Disponible
   próximamente» hasta la etapa 4; no aparece en la estación 8). Una estación pendiente **no** se abre: el mapa
   muestra «Escanea el código de esta estación» + botón a Escanear (01_pantallas.md).
-- **06 Pasaporte:** encabezado ilustrado con «MI PASAPORTE» en **texto oscuro**; tarjeta «N / 8 sellos» con
-  barra segmentada (8 segmentos, `accessibilityValue`); panal de 8 `Hexagono` (obtenidos con color de paleta,
-  número e ícono; pendientes en blanco con «PENDIENTE»; el siguiente con borde naranja y «SIGUIENTE»);
-  en la etapa 4 los sellos de estaciones completadas añaden «★ Completada» (texto + ícono);
-  insignias en carrusel con su total real (4 en el contenido de prueba).
-- **07 Colección:** «MI COLECCIÓN» + «N/14 especies descubiertas» (total del contenido); filtros `Chip` Todas ·
+- **06 Pasaporte:** encabezado ilustrado con «MI PASAPORTE» en **texto oscuro**; fondo `superficie`.
+  **Tarjeta de avance:** el porcentaje en texto (Oswald, «38 %» con U+00A0) + «N de M sellos» + cuánto falta, y
+  la **`BarraProgreso` segmentada** de M segmentos (uno por sello; llenos en `acento` macizo con borde fino `texto`, vacíos en `fondo`
+  con contorno `pendiente`: se distinguen por forma; ver §9, contraste 1.4.11), rol `progressbar` y `accessibilityValue {min, max: M, now: N}`.
+  La barra nunca va sola: el avance siempre está escrito. **Panal** de M `SelloPasaporte` (filas de 3 y 2; el
+  ancho de cada hexágono reparte el ancho de la pantalla entre 3, entre `hexagono.mediano` y `.grande`):
+  obtenidos con color de la paleta (azul, verde complementario, celeste, verde, naranja, en ese orden por número,
+  sin vecinos repetidos), borde blanco, número («03») + marca ✓ + «OBTENIDO»; completadas con marca ★ +
+  «COMPLETADA»; el siguiente blanco con borde naranja `destacado`, marca de huellas y «SIGUIENTE»; pendientes en
+  blanco con borde punteado y «PENDIENTE». Número y texto blancos solo sobre azul; oscuros sobre el resto. En el
+  panal la marca de estado va **en una fila con el número, a su derecha y dentro del hexágono** (en la esquina de
+  la caja caía sobre la punta del sello de arriba: ver §9); en la lista, sin vecinos, sigue en la esquina. Con letra ≥
+  `escalaTextoUnaColumna` (o si el hexágono no llega a mediano) el panal pasa a una **lista de una columna**
+  (`FilaEstacion` con el `SelloPasaporte` pequeño y el chip de estado, que crece sin tope).
+  **Estampado:** un sello obtenido que el visitante aún no veía hace una vez escala `escalaEstampado` → 1 y
+  opacidad 0 → 1 en `duracion.estampado` (`useEstampado`, `Animated` con driver nativo). Al abrir la app no se anima
+  nada: la primera vista de la ejecución da por vistos los sellos que ya existían, salvo los obtenidos en esa
+  ejecución antes de abrir el Pasaporte (los avisa `abrirEstacionPorCodigo`); la marca vive en memoria
+  (`src/estado/sellosVistos.ts`). Con «reducir movimiento» (o mientras se consulta) no se anima.
+  **Insignias:** `SeccionInsignias` con el título «Insignias · N de M» (texto oscuro) y `TarjetaInsignia` en un
+  carrusel horizontal (`anchoTarjetaInsignia`; con letra ≥ `escalaTextoUnaColumna`, lista vertical a todo el
+  ancho). Obtenida: hexágono macizo con los colores de los sellos (mismo orden; ícono blanco solo sobre azul) y
+  «✓ Obtenida»; por obtener: hexágono blanco con contorno discontinuo `pendiente`, candado + «Por obtener · 2 de 3»
+  y la condición. Al tocarla, `ModalInsignia` (detalle con hexágono grande, fecha «Obtenida el …», condición y
+  `BarraProgreso`). Sin rankings (RN07).
+- **07 Colección:** «MI COLECCIÓN» + «N de M especies descubiertas» (M = total del contenido de la versión); filtros `Chip` Todas ·
   Flora · Fauna; cuadrícula 2 columnas; no descubiertas con «?» y «Por descubrir · Visita la estación 0N».
   **Requiere el campo `grupo` ('flora' | 'fauna') en cada especie** (contenido, esquema y validación; lo
   agrega el especialista-datos en la etapa 4).
-- **08 Ficha de especie:** encabezado ilustrado con `Hexagono` grande; chips «FAUNA» y «✓ Descubierta»;
+- **08 Ficha de especie:** encabezado ilustrado con `Hexagono` grande; chips «Fauna» (o «Flora») y «✓ Descubierta»;
   nombre común (Oswald) y científico (cursiva); `FichaDato` «Dónde verla» (estación) y «Hábitat»
   (`lugar_observacion`); descripción; estado de conservación del contenido (si es null: «Por validar con
   fuente oficial»).
+  Implementado así: el hexágono muestra la imagen recortada o, sin imagen, la hoja/huella del grupo (mismos
+  colores que la Colección: ícono oscuro sobre verde, blanco sobre azul) y lleva **borde blanco grueso** (`fondo`,
+  `grosorBorde.grueso`), por la misma razón que la excepción (a) del punto 03: el verde de flora tiene la misma
+  luminancia que los cerros y sin borde se funde con el dibujo. La licencia va **debajo** del encabezado en texto
+  `pequeno`/`textoSuave` («Imagen: …»), nunca sobre el dibujo; «Ilustración provisional» va al pie del dibujo
+  (`etiquetaIlustracion="pie"`). «Dónde verla» y «Hábitat» usan `FichaDato largo` (fuente del sistema), una línea
+  por estación. El estado de conservación va en un recuadro con ícono (`information-circle-outline` o, si falta,
+  `help-circle-outline`) + texto. Especie por descubrir: hexágono punteado con «?», sin ningún dato de la especie,
+  y `BotonHex` «Ir a Escanear» fijo al pie.
 - **09 Desafío:** encabezado naranja con «DESAFÍO · ESTACIÓN 0N» en **texto oscuro**; pregunta en tarjeta
   hexagonal; `OpcionDesafio` por cada opción del contenido (3 o 4); `BotonHex` «Confirmar». Tras confirmar:
   correcta con ✓ + «Correcta»; si falló, ✕ + «Tu respuesta» **y además** se marca la correcta y se muestra la
@@ -204,12 +243,19 @@ Componentes nuevos de la versión 2:
 
 ## 6. Movimiento y celebración
 
-- Animaciones con `react-native-reanimated` (ya instalado). Cortas y con propósito; nada de animaciones en bucle.
-- Al obtener un sello: escala 1.3 → 1.0 con leve rotación (`duracion.celebracion`) y vibración ligera
-  solo si `expo-haptics` está disponible en Expo Go y se autorizó instalarlo.
-- Al obtener una insignia: tarjeta modal con la insignia, título «¡Nueva insignia!» y botón «Continuar».
-- **Respetar «reducir movimiento»** del sistema (`useReducedMotion` de Reanimated): sin animación, solo
-  aparece el estado final.
+- Animaciones con `Animated` de React Native y `useNativeDriver: true`. Cortas (400 ms) y con propósito; nada de
+  animaciones en bucle. **No se usa `react-native-reanimated`**: no tiene configuración en Jest y cualquier import
+  suyo en `src/ui` rompe las pruebas.
+- Al obtener un sello: «estampado» del Pasaporte, escala 1,3 → 1 en 400 ms (`duracion.celebracion`), sin rotación
+  y sin vibración (no se instala `expo-haptics`).
+- Al obtener una insignia: **aviso en pantalla** (`AvisoLogros`), no un modal. En la Estación aparece sobre el
+  contenido con ícono + texto («¡Sello obtenido!» y una línea «Nueva insignia: Primeros pasos» por cada
+  insignia), con rol `alert`/región `polite`, y se descarta con la ✕ (`tactilMinimo`). Decisión del usuario
+  (17/11/2026): sustituye a la tarjeta modal «¡Nueva insignia!» + «Continuar» que se había propuesto. El modal
+  `ModalInsignia` solo muestra el **detalle** de una insignia que el visitante toca en el Pasaporte.
+- **Respetar «reducir movimiento»** del sistema: sin animación, solo aparece el estado final. El hook
+  `useReducirMovimiento` (`AccessibilityInfo.isReduceMotionEnabled` + evento `reduceMotionChanged`; null = aún
+  no se sabe = no animar) lo aplica al estampado del Pasaporte y a la apertura del modal de detalle.
 - Las animaciones nunca bloquean: el dato ya se guardó antes de animar (regla de oro de `02_datos_locales.md`).
 
 ## 7. Accesibilidad (RNF06), lista obligatoria por pantalla
@@ -249,3 +295,7 @@ Componentes nuevos de la versión 2:
 | ID de sesión visible en Ajustes | No aporta al visitante | Quitarlo |
 | Botón de audio en Estación | Fuera de alcance | Solo si sobra tiempo al final (opcional) |
 | Textos superpuestos en tarjetas | Rompe con texto grande | Contenedores que crecen |
+| Barra segmentada del Pasaporte: naranja `#E09B2D` sobre blanco da 2,36:1 | Incumple WCAG 1.4.11 (3:1 en componentes gráficos) | Se mantiene el naranja en los segmentos llenos, con borde `grosorBorde.fino` en `colores.texto` (`#1A1A1A`, 17,4:1 contra el fondo). Los vacíos llevan borde `colores.pendiente` (`#505259`, 7,8:1); el token `borde` (`#C9D1D8`, 1,5:1) no llega a 3:1 y no se usa. Cubierto en `colores.test.ts`; el avance además va siempre escrito |
+| Marca de estado del panal en la esquina de la caja del hexágono | En un panal esa esquina la ocupa el vecino de arriba a la derecha: el ✓ del sello 04 quedaba sobre la punta del 02 | En el panal la marca va en una fila con el número, dentro de la forma; en la lista (sin vecinos) sigue en la esquina. Prueba geométrica en `componentesPasaporte.test.tsx` (peor caso con letra 1,25 y anchos 88, 106 y 120) |
+| Insignia «por obtener» con contorno gris claro | El token `borde` (1,5:1) no llega al 3:1 de WCAG 1.4.11 | Contorno discontinuo `pendiente` (`#505259`, 7,8:1), como los segmentos vacíos de la barra; el estado además va en texto con ícono |
+| Foco con `setAccessibilityFocus(findNodeHandle(…))` | Obsoleto en RN 0.88 (solo nueva arquitectura): va por el camino de las vistas antiguas | `AccessibilityInfo.sendAccessibilityEvent(instancia, 'focus')`, su reemplazo documentado, tras `duracion.media` para que el modal ya esté (o ya no esté) en pantalla |

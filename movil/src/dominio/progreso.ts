@@ -37,6 +37,18 @@ export function estadoVisita(situacion: SituacionEstacion): EstadoVisita {
   return estacionCompletada(situacion) ? 'completada' : 'visitada';
 }
 
+/**
+ * Estado de un sello del pasaporte (HU09): el estado guardado de la estacion o, si es la pendiente
+ * sugerida («siguiente», la pendiente de menor `orden`), 'siguiente'. «Siguiente» no se guarda: es una
+ * sugerencia, el orden del recorrido es libre.
+ */
+export type EstadoSello = EstadoVisita | 'siguiente';
+
+/** Solo una pendiente puede ser 'siguiente'; una estacion con visita conserva su estado (RN03). */
+export function estadoSello(estado: EstadoVisita, esSiguiente: boolean): EstadoSello {
+  return estado === 'pendiente' && esSiguiente ? 'siguiente' : estado;
+}
+
 export function contarCompletadas(situaciones: readonly SituacionEstacion[]): number {
   return situaciones.filter(estacionCompletada).length;
 }

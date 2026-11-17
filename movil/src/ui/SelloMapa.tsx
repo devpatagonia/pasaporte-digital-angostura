@@ -55,6 +55,8 @@ export type PropsSelloMapa = {
   estado: EstadoMapa;
   /** Número de la estación. Sin número (leyenda), el ícono de estado va al centro. */
   numero?: number;
+  /** Estación completada (RN03): la marca de la esquina es ★ en vez de ✓, igual que en el Pasaporte. */
+  completada?: boolean;
   tamano?: TamanoHexagono;
   /** Si se entrega, el sello es tocable (rol botón; área ≥ 44 × 44 desde `pequeno`). */
   onPress?: () => void;
@@ -68,6 +70,7 @@ export type PropsSelloMapa = {
 export function SelloMapa({
   estado,
   numero,
+  completada = false,
   tamano = 'pequeno',
   onPress,
   accessibilityLabel,
@@ -76,7 +79,10 @@ export function SelloMapa({
   testID,
 }: PropsSelloMapa) {
   const apariencia = APARIENCIA[estado];
-  const { icono } = apariencia;
+  const icono =
+    completada && estado === 'sellada'
+      ? ({ nombre: 'star', color: 'completada', fondo: 'fondo' } as const)
+      : apariencia.icono;
   const ancho = hexagono[tamano];
   const alto = ancho * proporcionHexagono;
   // En la leyenda (mini) el borde destacado taparía la forma: se usa el grueso.

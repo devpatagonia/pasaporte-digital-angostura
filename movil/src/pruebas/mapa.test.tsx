@@ -131,14 +131,47 @@ describe('Mapa (HU03)', () => {
 
     // Lista accesible: lo mismo, con el estado como texto visible (chip ícono + texto).
     const lista = within(screen.getByTestId('mapa-lista'));
-    expect(lista.getAllByText('Sello obtenido')).toHaveLength(2);
+    // EST-03 completada muestra solo «Completada», no «Sello obtenido».
+    expect(lista.getAllByText('Sello obtenido')).toHaveLength(1);
+    expect(lista.getAllByText('Completada')).toHaveLength(1);
     expect(lista.getAllByText('Siguiente')).toHaveLength(1);
     expect(lista.getAllByText('Pendiente')).toHaveLength(5);
-    expect(etiquetas('mapa-lista')).toEqual(plano); // misma información y mismo orden
+    // Misma información y mismo orden; la lista agrega «Completada» a la estación con desafío respondido
+    // (el plano sigue con tres estados).
+    expect(etiquetas('mapa-lista')).toEqual(
+      plano.map((l) =>
+        l.startsWith('Estación 3,')
+          ? `${l.replace(/Sello obtenido$/, 'Sello obtenido y completada')}`
+          : l,
+      ),
+    );
     for (const e of contenido.estaciones) {
       expect(lista.getByText(e.nombre)).toBeTruthy();
       expect(lista.getByText(`Estación ${e.orden}`)).toBeTruthy();
     }
+  });
+
+  it('lista: la estación completada muestra solo «★ Completada» (etiqueta «Sello obtenido y completada»); el plano mantiene tres estados', async () => {
+    await montar(recorrido({ 'EST-01': 'visitada', 'EST-03': 'completada' }));
+    const fila3 = screen.getByTestId('fila-EST-03');
+    expect(fila3.props.accessibilityLabel).toBe(
+      'Estación 3, Fauna local, Sello obtenido y completada',
+    );
+    // Un solo chip con ícono + texto: «Completada» (sin el de «Sello obtenido»).
+    expect(within(fila3).queryByText('Sello obtenido')).toBeNull();
+    expect(within(fila3).getByText('Completada')).toBeTruthy();
+    // La visitada sin desafío respondido no dice «Completada».
+    const fila1 = screen.getByTestId('fila-EST-01');
+    expect(fila1.props.accessibilityLabel).toBe('Estación 1, Ciclo de la vida, Sello obtenido');
+    expect(within(fila1).queryByText('Completada')).toBeNull();
+    // Solo una «Completada» en la lista y ninguna en el plano.
+    expect(within(screen.getByTestId('mapa-lista')).getAllByText('Completada')).toHaveLength(1);
+    expect(within(screen.getByTestId('mapa-plano')).queryByText('Completada')).toBeNull();
+    expect(
+      within(screen.getByTestId('mapa-plano')).getByLabelText(
+        'Estación 3, Fauna local, Sello obtenido',
+      ),
+    ).toBeTruthy();
   });
 
   it('la leyenda usa los mismos textos que los estados, con forma y texto', async () => {

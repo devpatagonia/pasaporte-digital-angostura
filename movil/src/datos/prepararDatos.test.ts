@@ -146,6 +146,24 @@ describe('prepararDatos: arranque de la base local (HU02)', () => {
       expect(await versionesInstaladas()).toBe(0);
     });
 
+    it('con una version instalada, un paquete invalido se descarta, avisa y la app abre igual', async () => {
+      const primera = await abrirYCargar(fuentes());
+      await primera.db.cerrar();
+      const alDescartar = jest.fn(() => {
+        throw new Error('el aviso falla');
+      });
+      const { db, carga } = await abrirYCargar({ ...fuentes(contenidoInvalido()), alDescartar });
+      expect(carga).toMatchObject({
+        estado: 'descartada',
+        motivo: 'contenido_invalido',
+        numero: 2,
+      });
+      expect(alDescartar).toHaveBeenCalledWith(carga);
+      expect(vivas(fabrica)).toBe(1);
+      expect(await db.primero('SELECT COUNT(*) AS n FROM estacion')).toEqual({ n: 8 });
+      await db.cerrar();
+    });
+
     it('si cerrar tambien falla, se conserva el error original', async () => {
       const abrirOriginal = fabrica.abrir;
       const fuentesRotas: FuentesArranque = {

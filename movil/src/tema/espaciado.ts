@@ -42,6 +42,12 @@ export const altoMinimoIlustracion = 64;
 // no se limita (RNF06); los títulos en mayúsculas condensadas ya son grandes y se parten a mitad de palabra.
 export const escalaMaximaDisplay = 1.5;
 
+// Escala de texto del sistema desde la que las cuadrículas de tarjetas (Colección) pasan a 1 columna,
+// para que nombres largos no se corten ni se partan a mitad de palabra con letra grande (RNF06).
+// 1,25 (y no 1,3): Android entrega la escala como float (1,3f llega como 1,2999999) y `>= 1.3` fallaría;
+// 1,25 queda entre los niveles 1,15 y 1,3 de Android.
+export const escalaTextoUnaColumna = 1.25;
+
 // Alto mínimo de botones (≥ tactilMinimo).
 export const altoBoton = 48;
 
@@ -81,6 +87,14 @@ export const proporcionHexagono = 2 / Math.sqrt(3);
 
 // Alto mínimo del botón principal hexagonal (BotonHex).
 export const altoBotonHex = 56;
+
+// Barra de progreso segmentada (Pasaporte): alto de cada segmento. No lleva texto dentro (el avance va
+// escrito al lado), así que su alto puede ser fijo.
+export const altoBarraProgreso = 12;
+
+// Ancho de cada tarjeta del carrusel de insignias (Pasaporte): en un teléfono de 360 dp caben dos y asoma
+// la tercera, para que se note que hay más. El alto crece con el texto; con letra grande es una lista.
+export const anchoTarjetaInsignia = 148;
 
 // Plano del mapa (03 Mapa). Conserva la proporción de su ilustración y no se estira: en tablet se centra
 // con este ancho máximo. Con un plano de al menos `anchoPlanoSellosMedianos` los sellos son `mediano`;

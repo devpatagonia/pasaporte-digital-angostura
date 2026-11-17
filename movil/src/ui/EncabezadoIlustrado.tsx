@@ -1,27 +1,12 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import {
-  altoMinimoIlustracion,
-  colores,
-  elevacion,
-  espaciado,
-  opacidad,
-  radio,
-  tamanoIcono,
-  tactilMinimo,
-} from '@/tema';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { altoMinimoIlustracion, colores, espaciado } from '@/tema';
+import { BotonCircular, type PropsBotonCircular } from './BotonCircular';
 import { Ilustracion, proporcionIlustracion, type VarianteIlustracion } from './Ilustracion';
+import { Texto } from './Texto';
 
-// Botones circulares del encabezado: 48 × 48 (≥ tactilMinimo).
-const LADO_BOTON = tactilMinimo + espaciado.xs;
-
-export type AccionEncabezado = {
-  icono: keyof typeof Ionicons.glyphMap;
-  /** Etiqueta accesible (obligatoria: el botón no tiene texto visible). */
-  etiqueta: string;
-  onPress: () => void;
-};
+/** Botón circular del encabezado (48 × 48) con ícono y etiqueta accesible obligatoria. */
+export type AccionEncabezado = Omit<PropsBotonCircular, 'testID'>;
 
 export type PropsEncabezadoIlustrado = {
   variante: VarianteIlustracion;
@@ -46,6 +31,12 @@ export type PropsEncabezadoIlustrado = {
    * En este modo no se dibuja `flotante` (la banda puede desaparecer).
    */
   elastico?: boolean;
+  /**
+   * Dónde va la etiqueta «Ilustración provisional»: `dentro` (arriba a la izquierda, sobre el cielo del
+   * dibujo) o `pie` (debajo del dibujo, sobre blanco). Con un `flotante` grande, `pie` evita que el
+   * hexágono tape la etiqueta cuando el texto al 200 % la parte en dos líneas.
+   */
+  etiquetaIlustracion?: 'dentro' | 'pie';
   testID?: string;
 };
 
@@ -75,19 +66,6 @@ function BandaElastica({ variante }: { variante: VarianteIlustracion }) {
   );
 }
 
-function BotonCircular({ icono, etiqueta, onPress }: AccionEncabezado) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={etiqueta}
-      onPress={onPress}
-      style={({ pressed }) => [estilos.boton, pressed && { opacity: opacidad.presionado }]}
-    >
-      <Ionicons name={icono} size={tamanoIcono.normal} color={colores.texto} accessible={false} />
-    </Pressable>
-  );
-}
-
 /**
  * Encabezado de pantalla: bloque de cielo claro con botón atrás circular, acción opcional a la derecha y
  * contenido; debajo, la ilustración como banda (solo con su etiqueta «Ilustración provisional»).
@@ -99,8 +77,10 @@ export function EncabezadoIlustrado({
   children,
   flotante,
   elastico = false,
+  etiquetaIlustracion = 'dentro',
   testID,
 }: PropsEncabezadoIlustrado) {
+  const etiquetaAlPie = etiquetaIlustracion === 'pie';
   const hayBotones = Boolean(onAtras || accionDerecha);
   const hayContenido = hayBotones || children !== undefined;
   return (
@@ -124,7 +104,11 @@ export function EncabezadoIlustrado({
         <BandaElastica variante={variante} />
       ) : (
         <View>
-          <Ilustracion variante={variante} testID="encabezado-ilustracion" />
+          <Ilustracion
+            variante={variante}
+            etiqueta={!etiquetaAlPie}
+            testID="encabezado-ilustracion"
+          />
           {flotante !== undefined ? (
             <View testID="encabezado-flotante" pointerEvents="box-none" style={estilos.flotante}>
               {flotante}
@@ -132,6 +116,20 @@ export function EncabezadoIlustrado({
           ) : null}
         </View>
       )}
+      {etiquetaAlPie && !elastico ? (
+        // Decorativa como la ilustración: oculta al lector de pantalla.
+        <View
+          testID="encabezado-etiqueta-pie"
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={estilos.etiquetaPie}
+        >
+          <Texto variante="etiqueta" tono="suave">
+            Ilustración provisional
+          </Texto>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -161,13 +159,5 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
   },
   fila: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  boton: {
-    width: LADO_BOTON,
-    height: LADO_BOTON,
-    borderRadius: radio.completo,
-    backgroundColor: colores.fondo,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...elevacion.tarjeta,
-  },
+  etiquetaPie: { paddingHorizontal: espaciado.md, paddingTop: espaciado.xs },
 });

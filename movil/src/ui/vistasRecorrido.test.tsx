@@ -10,7 +10,14 @@ import {
   type PropsVistaIngresarCodigo,
 } from '@/ui';
 
-jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+// Registra el nombre de cada ícono dibujado (en orden de render).
+const mockIconos: string[] = [];
+jest.mock('@expo/vector-icons', () => ({
+  Ionicons: ({ name }: { name: string }) => {
+    mockIconos.push(name);
+    return null;
+  },
+}));
 jest.mock('react-native-safe-area-context', () => {
   const { View: VistaReal } = jest.requireActual('react-native');
   return { SafeAreaView: VistaReal };
@@ -418,14 +425,18 @@ describe('VistaIngresarCodigo', () => {
 // ---------------------------------------------------------------------------------------------------
 
 const ESPECIES = [
-  { id: 1, nombre: '[PRUEBA] Coigüe', cientifico: 'Nothofagus dombeyi' },
-  { id: 2, nombre: '[PRUEBA] Pudú', cientifico: 'Pudu puda' },
+  { id: 1, nombre: '[PRUEBA] Coigüe', cientifico: 'Nothofagus dombeyi', grupo: 'flora' as const },
+  { id: 2, nombre: '[PRUEBA] Pudú', cientifico: 'Pudu puda', grupo: 'fauna' as const },
 ];
 
 function montarEstacion(cambios: Partial<Parameters<typeof VistaEstacion>[0]> = {}) {
   const onAtras = jest.fn();
+  const onAbrirDesafio = jest.fn();
+  const onAbrirEspecie = jest.fn();
   return {
     onAtras,
+    onAbrirDesafio,
+    onAbrirEspecie,
     vista: render(
       <VistaEstacion
         testID="estacion"
@@ -436,7 +447,9 @@ function montarEstacion(cambios: Partial<Parameters<typeof VistaEstacion>[0]> = 
         texto="[PRUEBA] Texto de la estación."
         fuente="[PRUEBA] Centro de Visitantes"
         especies={ESPECIES}
-        mostrarDesafio
+        onAbrirEspecie={onAbrirEspecie}
+        desafio="por_responder"
+        onAbrirDesafio={onAbrirDesafio}
         aviso={null}
         onAtras={onAtras}
         {...cambios}
@@ -489,18 +502,39 @@ describe('VistaEstacion', () => {
     expect(screen.getByText('Fuente: [PRUEBA] Centro de Visitantes')).toBeTruthy();
   });
 
-  it('especies: tarjetas no tocables con nombre común y científico en cursiva', async () => {
-    await montarEstacion().vista;
+  it('especies: el ícono de cada tarjeta es la hoja (flora) o la huella (fauna), como en la Colección', async () => {
+    mockIconos.length = 0;
+    const { vista } = montarEstacion();
+    await vista;
+    expect(mockIconos).toEqual(expect.arrayContaining(['leaf', 'paw']));
+    expect(mockIconos).not.toContain('eye-outline');
+  });
+
+  it('especies: tarjetas tocables (botón ≥ 44 pt, «Abre la ficha») con nombre común y científico en cursiva', async () => {
+    const { onAbrirEspecie, vista } = montarEstacion();
+    await vista;
     expect(screen.getByRole('header', { name: 'Especies de esta estación' })).toBeTruthy();
     const tarjetas = screen.getAllByTestId('estacion-especie');
     expect(tarjetas.map((t) => t.props.accessibilityLabel)).toEqual([
       '[PRUEBA] Coigüe, Nothofagus dombeyi',
       '[PRUEBA] Pudú, Pudu puda',
     ]);
+    for (const tarjeta of tarjetas) {
+      expect(tarjeta.props.accessibilityRole).toBe('button');
+      expect(tarjeta.props.accessibilityHint).toBe('Abre la ficha');
+      expect(estilo(tarjeta).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
+    }
     expect(estilo(screen.getByText('Pudu puda')).fontStyle).toBe('italic');
-    // Los únicos botones son «Volver» y el desafío (deshabilitado): las especies no se tocan aún.
+    // Orden de lectura: «Volver», las especies y al pie el desafío.
     const nombres = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
-    expect(nombres).toEqual(['Volver', 'Responder desafío, disponible próximamente']);
+    expect(nombres).toEqual([
+      'Volver',
+      '[PRUEBA] Coigüe, Nothofagus dombeyi',
+      '[PRUEBA] Pudú, Pudu puda',
+      'Responder desafío',
+    ]);
+    await fireEvent.press(screen.getByRole('button', { name: '[PRUEBA] Pudú, Pudu puda' }));
+    expect(onAbrirEspecie).toHaveBeenCalledWith(2);
   });
 
   it('sin especies: se ocultan la sección y la ficha «Especies»; queda la de sello', async () => {
@@ -510,20 +544,40 @@ describe('VistaEstacion', () => {
     expect(screen.getByTestId('estacion-ficha-sello')).toBeTruthy();
   });
 
-  it('desafío: botón deshabilitado con «Disponible próximamente» visible', async () => {
-    await montarEstacion().vista;
+  it('desafío por responder: «Responder desafío» activo que abre el desafío', async () => {
+    const { onAbrirDesafio, vista } = montarEstacion();
+    await vista;
     const boton = screen.getByTestId('estacion-desafio');
     expect(boton.props.accessibilityRole).toBe('button');
-    expect(boton.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(boton.props.accessibilityState).toMatchObject({ disabled: false });
     expect(screen.getByText('Responder desafío')).toBeTruthy();
-    expect(screen.getByText('Disponible próximamente')).toBeTruthy();
+    expect(screen.queryByText(/próximamente/i)).toBeNull();
+    await fireEvent.press(boton);
+    expect(onAbrirDesafio).toHaveBeenCalledTimes(1);
+  });
+
+  it('desafío respondido: «Desafío respondido · Ver de nuevo» (secundario, ≥ 44 pt) que lo reabre', async () => {
+    const { onAbrirDesafio, vista } = montarEstacion({
+      estado: 'completada',
+      desafio: 'respondido',
+    });
+    await vista;
+    const boton = screen.getByRole('button', { name: 'Desafío respondido. Ver de nuevo' });
+    expect(screen.getByText('Desafío respondido · Ver de nuevo')).toBeTruthy();
+    expect(screen.queryByText('Responder desafío')).toBeNull();
+    expect(estilo(boton).backgroundColor).toBe(colores.fondo);
+    expect(estilo(boton).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
+    // Estado arriba: «★ Completada» con ícono + texto.
+    expect(within(screen.getByTestId('estacion-estado')).getByText('Completada')).toBeTruthy();
+    await fireEvent.press(boton);
+    expect(onAbrirDesafio).toHaveBeenCalledTimes(1);
   });
 
   it('estación 8 (guiada): sin botón de desafío', async () => {
-    await montarEstacion({ numero: 8, mostrarDesafio: false }).vista;
+    await montarEstacion({ numero: 8, desafio: 'sin_desafio' }).vista;
     expect(screen.getByText('ESTACIÓN 08')).toBeTruthy();
     expect(screen.queryByTestId('estacion-desafio')).toBeNull();
-    expect(screen.queryByText('Disponible próximamente')).toBeNull();
+    expect(screen.queryByText(/desafío/i)).toBeNull();
   });
 
   it('aviso: «¡Sello obtenido!» y una línea por insignia, rol alert + región viva, anunciado', async () => {

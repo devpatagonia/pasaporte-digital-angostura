@@ -1,14 +1,149 @@
-import { Pantalla, Texto, Titulo } from '@/ui';
+import { useCallback, useState } from 'react';
+import { StyleSheet } from 'react-native';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 
-// [PRUEBA] Pantalla provisional: sellos y porcentaje (HU09) llegan en el paso 3b.
+import { pasaporteSesion, type PasaporteSesion } from '@/datos/consultas';
+import { useDatos } from '@/datos/expo/ProveedorDatos';
+import { insigniasSesion, type InsigniasSesion } from '@/datos/insignias';
+import { sellosPorEstampar } from '@/estado/sellosVistos';
+import {
+  Cargando,
+  MensajeError,
+  Pantalla,
+  tieneSello,
+  useReducirMovimiento,
+  VistaPasaporte,
+  type InsigniaTarjetaVista,
+  type SelloVista,
+} from '@/ui';
+
+type Carga =
+  | { tipo: 'cargando' }
+  | { tipo: 'error' }
+  | {
+      tipo: 'listo';
+      pasaporte: PasaporteSesion;
+      insignias: InsigniaTarjetaVista[];
+      /** Sellos obtenidos que el visitante aún no veía: hacen el «estampado» una vez. */
+      estampar: string[];
+    };
+
+/** Pasa los sellos de la capa de datos a lo que muestra la vista. */
+function aSellosVista(pasaporte: PasaporteSesion): SelloVista[] {
+  return pasaporte.sellos.map((s) => ({
+    numero: s.orden,
+    codigo: s.codigo,
+    nombre: s.nombre,
+    estado: s.estado,
+  }));
+}
+
+/** Pasa las insignias de la capa de datos a lo que muestra la vista. */
+function aInsigniasVista({ insignias }: InsigniasSesion): InsigniaTarjetaVista[] {
+  return insignias.map((i) => ({
+    id: i.id_insignia,
+    nombre: i.nombre,
+    descripcion: i.descripcion,
+    condicion: i.condicion,
+    progreso: i.progreso,
+    umbral: i.umbral,
+    obtenida: i.obtenida,
+    obtenidaEn: i.obtenida_en,
+  }));
+}
+
+/** Pasaporte (HU09, HU10, CU-09): avance, sellos e insignias de la sesión. */
 export default function Pasaporte() {
+  const { db, sesion } = useDatos();
+  const router = useRouter();
+  const [carga, setCarga] = useState<Carga>({ tipo: 'cargando' });
+  const reducirMovimiento = useReducirMovimiento();
+  // Sello sin obtener que se tocó: muestra el aviso «Escanea el código de esta estación».
+  const [pendiente, setPendiente] = useState<SelloVista | null>(null);
+
+  // Lee el pasaporte. Devuelve la limpieza: descarta una lectura que llega tarde y cierra el aviso (al
+  // salir de la pestaña ya no aplica).
+  const cargar = useCallback(() => {
+    if (sesion === null) return undefined;
+    let activo = true;
+    Promise.all([pasaporteSesion(db, sesion), insigniasSesion(db, sesion)]).then(
+      ([pasaporte, insignias]) => {
+        if (!activo) return;
+        // Solo una lectura que se va a mostrar marca sus sellos como vistos.
+        const conSello = pasaporte.sellos.filter((s) => tieneSello(s.estado)).map((s) => s.codigo);
+        setCarga({
+          tipo: 'listo',
+          pasaporte,
+          insignias: aInsigniasVista(insignias),
+          estampar: sellosPorEstampar(sesion.uuid_sesion, conSello),
+        });
+      },
+      () => {
+        if (activo) setCarga({ tipo: 'error' });
+      },
+    );
+    return () => {
+      activo = false;
+      setPendiente(null);
+    };
+  }, [db, sesion]);
+
+  // Las pestañas quedan montadas: se relee al volver a la pestaña para que aparezca un sello nuevo. Mientras
+  // relee se mantiene lo último mostrado (sin parpadeo de «Cargando»).
+  useFocusEffect(cargar);
+
+  if (sesion === null) return <Redirect href="/bienvenida" />;
+
+  if (carga.tipo === 'cargando') {
+    return (
+      <Pantalla testID="pantalla-pasaporte" contenidoStyle={estilos.centrado}>
+        <Cargando texto="Cargando tu pasaporte…" />
+      </Pantalla>
+    );
+  }
+  if (carga.tipo === 'error') {
+    return (
+      <Pantalla testID="pantalla-pasaporte" contenidoStyle={estilos.centrado}>
+        <MensajeError
+          mensaje="No pudimos mostrar tu pasaporte. Intenta de nuevo."
+          onReintentar={() => {
+            setCarga({ tipo: 'cargando' });
+            cargar();
+          }}
+        />
+      </Pantalla>
+    );
+  }
+
+  const alTocar = (sello: SelloVista) => {
+    if (!tieneSello(sello.estado)) {
+      // Una estación sin sello no se abre (RN02): se explica cómo obtenerlo, como en el mapa.
+      setPendiente(sello);
+      return;
+    }
+    setPendiente(null);
+    router.push(`/estacion/${sello.codigo}`);
+  };
+
   return (
-    <Pantalla testID="pantalla-pasaporte">
-      <Titulo display="mediano">PASAPORTE</Titulo>
-      <Texto>Disponible en una próxima etapa</Texto>
-      <Texto variante="pequeno" tono="suave">
-        [PRUEBA]
-      </Texto>
-    </Pantalla>
+    <VistaPasaporte
+      testID="pantalla-pasaporte"
+      sellos={aSellosVista(carga.pasaporte)}
+      avance={carga.pasaporte.avance}
+      insignias={carga.insignias}
+      // Con «reducir movimiento» (o mientras se consulta) el sello aparece directo, sin animación.
+      estampar={reducirMovimiento === false ? carga.estampar : []}
+      pendiente={pendiente}
+      onTocarSello={alTocar}
+      onEscanear={() => {
+        setPendiente(null);
+        router.push('/escanear');
+      }}
+      onCerrarAviso={() => setPendiente(null)}
+    />
   );
 }
+
+const estilos = StyleSheet.create({
+  centrado: { justifyContent: 'center' },
+});

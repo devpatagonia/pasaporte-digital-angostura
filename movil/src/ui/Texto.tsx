@@ -4,7 +4,8 @@ import { colores, tipografia } from '@/tema';
 
 const ESCALA_MINIMA_AJUSTE = 0.8;
 
-export type VarianteTexto = 'cuerpo' | 'pequeno' | 'etiqueta' | 'cifra' | 'subtitulo' | 'boton';
+export type VarianteTexto =
+  'cuerpo' | 'pequeno' | 'etiqueta' | 'cifra' | 'subtitulo' | 'boton' | 'chip' | 'chipSeleccionado';
 export type TonoTexto = 'normal' | 'suave' | 'error' | 'primario' | 'sobrePrimario' | 'sobreOscuro';
 
 const colorPorTono = {

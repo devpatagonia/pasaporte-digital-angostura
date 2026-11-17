@@ -38,6 +38,7 @@ export { AvisoEstacionPendiente, TITULO_AVISO_PENDIENTE } from './AvisoEstacionP
 export type { PropsAvisoEstacionPendiente } from './AvisoEstacionPendiente';
 export {
   TEXTO_ESTADO_MAPA,
+  TEXTO_COMPLETADA,
   CHIP_ESTADO_MAPA,
   estadoEnMapa,
   etiquetaEstacion,
@@ -49,10 +50,100 @@ export { VistaEscaner, ESTADO_ESCANER } from './VistaEscaner';
 export type { PropsVistaEscaner, EstadoEscaner, PermisoEscaner } from './VistaEscaner';
 export { VistaIngresarCodigo } from './VistaIngresarCodigo';
 export type { PropsVistaIngresarCodigo } from './VistaIngresarCodigo';
-export {
-  VistaEstacion,
-  etiquetaNumeroEstacion,
-  TEXTO_SELLO_OBTENIDO,
-  TEXTO_PROXIMAMENTE,
+export { VistaEstacion, etiquetaNumeroEstacion, TEXTO_DESAFIO_RESPONDIDO } from './VistaEstacion';
+export type {
+  PropsVistaEstacion,
+  EspecieEstacion,
+  AvisoEstacion,
+  DesafioEnEstacion,
 } from './VistaEstacion';
-export type { PropsVistaEstacion, EspecieEstacion, AvisoEstacion } from './VistaEstacion';
+export { BotonCircular } from './BotonCircular';
+export type { PropsBotonCircular } from './BotonCircular';
+export { AvisoLogros, TEXTO_SELLO_OBTENIDO, textoNuevaInsignia } from './AvisoLogros';
+export type { PropsAvisoLogros, AvisoLogrosDatos } from './AvisoLogros';
+export { OpcionDesafio, NOTA_OPCION, letraOpcion, etiquetaOpcion } from './OpcionDesafio';
+export type { PropsOpcionDesafio, EstadoOpcion } from './OpcionDesafio';
+export {
+  VistaDesafio,
+  tituloDesafio,
+  TEXTO_PRACTICA,
+  TEXTO_CORRECTO,
+  TEXTO_INCORRECTO,
+} from './VistaDesafio';
+export type { PropsVistaDesafio, OpcionVista, ResultadoVista } from './VistaDesafio';
+export { Chip } from './Chip';
+export type { PropsChip } from './Chip';
+export { EstadoVacio } from './EstadoVacio';
+export type { PropsEstadoVacio, AccionEstadoVacio } from './EstadoVacio';
+export {
+  TarjetaColeccion,
+  etiquetaEspecie,
+  textoVisitaEstacion,
+  iconoGrupo,
+  NOMBRE_GRUPO,
+  TEXTO_POR_DESCUBRIR,
+  PISTA_ABRE_FICHA,
+} from './TarjetaColeccion';
+export type { PropsTarjetaColeccion, EspecieVista, GrupoVista } from './TarjetaColeccion';
+export { VistaColeccion, filtrarEspecies, useColumnasColeccion } from './VistaColeccion';
+export type { PropsVistaColeccion, FiltroVista, ConteoVista } from './VistaColeccion';
+export {
+  VistaFichaEspecie,
+  textoEstacionFicha,
+  textoParaDescubrir,
+  TEXTO_POR_VALIDAR,
+  TITULO_NO_DESCUBIERTA,
+} from './VistaFichaEspecie';
+export type { PropsVistaFichaEspecie, FichaVista, EstacionFichaVista } from './VistaFichaEspecie';
+export { BarraProgreso } from './BarraProgreso';
+export type { PropsBarraProgreso } from './BarraProgreso';
+export {
+  SelloPasaporte,
+  useEstampado,
+  TEXTO_SELLO,
+  colorSello,
+  estadoMapaDeSello,
+  etiquetaSello,
+  pistaSello,
+  tieneSello,
+} from './SelloPasaporte';
+export type { PropsSelloPasaporte, SelloVista, EstadoSelloVista } from './SelloPasaporte';
+export {
+  PanalSellos,
+  anchoHexagonoPanal,
+  disposicionPanal,
+  COLUMNAS_PANAL,
+  SEPARACION_PANAL,
+} from './PanalSellos';
+export type { PropsPanalSellos, DisposicionPanal } from './PanalSellos';
+export {
+  VistaPasaporte,
+  textoPorcentaje,
+  textoSellos,
+  textoFaltan,
+  useAnchoPanal,
+} from './VistaPasaporte';
+export type { PropsVistaPasaporte, AvanceVista } from './VistaPasaporte';
+export {
+  TarjetaInsignia,
+  HexagonoInsignia,
+  EstadoInsignia,
+  aparienciaInsignia,
+  etiquetaInsignia,
+  progresoAcotado,
+  textoProgresoInsignia,
+  TEXTO_OBTENIDA,
+  TEXTO_POR_OBTENER,
+  PISTA_INSIGNIA,
+} from './TarjetaInsignia';
+export type {
+  PropsTarjetaInsignia,
+  PropsHexagonoInsignia,
+  PropsEstadoInsignia,
+  InsigniaTarjetaVista,
+} from './TarjetaInsignia';
+export { ModalInsignia, fechaLarga, textoObtenidaEl } from './ModalInsignia';
+export type { PropsModalInsignia } from './ModalInsignia';
+export { SeccionInsignias, tituloInsignias } from './SeccionInsignias';
+export type { PropsSeccionInsignias } from './SeccionInsignias';
+export { useReducirMovimiento } from './useReducirMovimiento';

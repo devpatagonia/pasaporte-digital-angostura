@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { detalleEstacion, type DetalleEstacion } from '@/datos/consultas';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { consumirAviso, consumirMsDesdeLectura, type AvisoEstacion } from '@/estado/avisosEstacion';
 import { espaciado } from '@/tema';
-import { Cargando, MensajeError, Pantalla, VistaEstacion } from '@/ui';
+import { Cargando, MensajeError, Pantalla, VistaEstacion, type DesafioEnEstacion } from '@/ui';
 
 type Carga =
   | { tipo: 'cargando' }
@@ -21,11 +21,12 @@ export default function Estacion() {
   const { db, sesion } = useDatos();
   const router = useRouter();
   const [carga, setCarga] = useState<Carga>({ tipo: 'cargando' });
-  const [intento, setIntento] = useState(0);
   // El aviso se consume una sola vez por apertura; el ref lo conserva entre renders y reejecuciones del efecto.
   const aviso = useRef<{ codigo: string; valor: AvisoEstacion | null } | null>(null);
 
-  useEffect(() => {
+  // Se relee al volver a la pantalla (p. ej. desde el Desafío): así aparece «★ Completada» y «Desafío
+  // respondido». Mientras relee se mantiene lo último mostrado (sin parpadeo de «Cargando»).
+  const cargar = useCallback(() => {
     if (sesion === null || !codigo) return undefined;
     let activo = true;
     detalleEstacion(db, sesion, codigo).then(
@@ -48,7 +49,16 @@ export default function Estacion() {
     return () => {
       activo = false;
     };
-  }, [db, sesion, codigo, intento]);
+  }, [db, sesion, codigo]);
+  useFocusEffect(cargar);
+
+  // El aviso («¡Sello obtenido!», insignias) vale solo mientras la pantalla está a la vista: al salir (p. ej.
+  // al Desafío) se descarta, y al volver ya no se muestra.
+  const descartarAviso = useCallback(() => {
+    if (aviso.current !== null) aviso.current = { ...aviso.current, valor: null };
+    setCarga((actual) => (actual.tipo === 'listo' ? { ...actual, aviso: null } : actual));
+  }, []);
+  useFocusEffect(useCallback(() => descartarAviso, [descartarAviso]));
 
   // RNF02: ms entre la lectura del código y la estación ya visible (solo desarrollo).
   const visible = carga.tipo === 'listo';
@@ -82,7 +92,7 @@ export default function Estacion() {
           mensaje="No pudimos abrir la estación. Intenta de nuevo."
           onReintentar={() => {
             setCarga({ tipo: 'cargando' });
-            setIntento((n) => n + 1);
+            cargar();
           }}
         />
       </Pantalla>
@@ -90,6 +100,11 @@ export default function Estacion() {
   }
 
   const { detalle } = carga;
+  const desafio: DesafioEnEstacion = !detalle.tiene_desafio
+    ? 'sin_desafio'
+    : detalle.desafioRespondido
+      ? 'respondido'
+      : 'por_responder';
   return (
     <VistaEstacion
       testID="pantalla-estacion"
@@ -103,9 +118,13 @@ export default function Estacion() {
         id: e.id_especie,
         nombre: e.nombre_comun,
         cientifico: e.nombre_cientifico,
+        grupo: e.grupo,
       }))}
-      mostrarDesafio={detalle.tiene_desafio}
+      onAbrirEspecie={(id) => router.push(`/especie/${id}`)}
+      desafio={desafio}
+      onAbrirDesafio={() => router.push(`/desafio/${detalle.codigo}`)}
       aviso={carga.aviso}
+      onCerrarAviso={descartarAviso}
       onAtras={volver}
     />
   );

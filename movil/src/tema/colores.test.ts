@@ -37,6 +37,12 @@ describe('tema: contraste de colores (RNF06)', () => {
     ['primarioTexto sobre gris (sello gris)', colores.primarioTexto, colores.gris],
     ['blanco sobre oscuroEscaner', colores.primarioTexto, colores.oscuroEscaner],
     ['cieloClaro sobre oscuroEscaner', colores.cieloClaro, colores.oscuroEscaner],
+    // Etapa 4: letra blanca de la opción incorrecta del desafío (hexágono rojo de error).
+    ['primarioTexto sobre error (opción incorrecta)', colores.primarioTexto, colores.error],
+    // Etapa 4: Colección (ícono del hexágono de flora/fauna, chip de filtro seleccionado, «?»).
+    ['texto sobre flora (ícono de flora)', colores.texto, colores.flora],
+    ['primarioTexto sobre fauna (ícono de fauna)', colores.primarioTexto, colores.fauna],
+    ['textoSuave sobre superficie («?» por descubrir)', colores.textoSuave, colores.superficie],
   ])('%s cumple 4,5:1', (_nombre, primero, segundo) => {
     expect(contraste(primero, segundo)).toBeGreaterThanOrEqual(4.5);
   });
@@ -47,6 +53,15 @@ describe('tema: contraste de colores (RNF06)', () => {
 
   it('oscuroEscaner es igual a texto', () => {
     expect(colores.oscuroEscaner).toBe(colores.texto);
+  });
+
+  it('barra segmentada (WCAG 1.4.11): el borde de los segmentos cumple 3:1 contra el fondo', () => {
+    // El naranja relleno solo da ~2,36:1 contra blanco: lo que delimita el segmento lleno es su borde oscuro.
+    expect(contraste(colores.acento, colores.fondo)).toBeLessThan(3);
+    expect(contraste(colores.texto, colores.fondo)).toBeGreaterThanOrEqual(3);
+    // Segmento vacío: `pendiente` cumple; el token `borde` (gris claro) no llega y no debe usarse aquí.
+    expect(contraste(colores.pendiente, colores.fondo)).toBeGreaterThanOrEqual(3);
+    expect(contraste(colores.borde, colores.fondo)).toBeLessThan(3);
   });
 
   it('los íconos de estado cumplen 3:1 sobre el fondo', () => {
@@ -64,6 +79,11 @@ describe('tema: contraste de colores (RNF06)', () => {
     for (const color of [colores.cielo, colores.cieloClaro]) {
       expect(contraste('#FFFFFF', color)).toBeLessThan(4.5);
     }
+  });
+
+  it('flora y fauna son colores de la paleta de Colbún (alias, no colores nuevos)', () => {
+    expect(colores.flora).toBe(colores.verdeComp);
+    expect(colores.fauna).toBe(colores.azul);
   });
 
   it('el texto blanco sobre verde, naranja y celeste NO cumple (regla de la marca)', () => {

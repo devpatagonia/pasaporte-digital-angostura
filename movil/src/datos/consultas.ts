@@ -1,13 +1,16 @@
 // Consultas derivadas (no se guardan, se calculan): estaciones de la version, visitas y avance.
 import { normalizarCodigo } from '@/dominio/codigos';
+import type { GrupoEspecie } from '@/dominio/contenido';
 import {
   estacionCompletada,
+  estadoSello,
   estadoVisita,
   porcentajeAvance,
+  type EstadoSello,
   type EstadoVisita,
 } from '@/dominio/progreso';
 
-import type { BaseDatos, Ejecutor } from './baseDatos';
+import { ErrorDatos, type BaseDatos, type Ejecutor } from './baseDatos';
 import { conteosProgreso, insigniasObtenidas, type InsigniaOtorgada } from './repoInsignias';
 
 export interface EstacionResumen {
@@ -44,10 +47,46 @@ export interface EstadoRecorrido {
   conteo: { visitadas: number; total: number };
 }
 
+/** Un sello del pasaporte (HU09, CU-09): una estacion de la version de la sesion. */
+export interface SelloPasaporte {
+  id_estacion: number;
+  /** Posicion en el recorrido (1..n); los sellos vienen ordenados por este campo. */
+  orden: number;
+  /** Codigo normalizado ('EST-03'). */
+  codigo: string;
+  nombre: string;
+  /**
+   * 'pendiente' | 'siguiente' | 'visitada' | 'completada'. 'siguiente' es la misma que
+   * `EstadoRecorrido.siguiente` del mapa (la pendiente de menor `orden`); hay a lo sumo una.
+   */
+  estado: EstadoSello;
+  /** `ocurrido_en` de la visita (hora del dispositivo, ISO 8601); null si no tiene visita. */
+  visitada_en: string | null;
+}
+
+/** Avance del pasaporte. Coincide con `EstadoRecorrido.conteo` y con `AvanceSesion`. */
+export interface AvancePasaporte {
+  /** Estaciones con sello: visitadas o completadas (una completada cuenta como visitada). */
+  sellos: number;
+  /** Estaciones de la version de la sesion (sale del contenido, no es un 8 fijo). */
+  total: number;
+  /** `porcentajeAvance(sellos, total)`: 0..100, redondeado. */
+  porcentaje: number;
+}
+
+/** Pasaporte de la sesion (HU09, CU-09). */
+export interface PasaporteSesion {
+  /** Todas las estaciones de la version de la sesion (RN01), ordenadas por `orden`. */
+  sellos: SelloPasaporte[];
+  avance: AvancePasaporte;
+}
+
 export interface EspecieDeEstacion {
   id_especie: number;
   nombre_comun: string;
   nombre_cientifico: string;
+  /** Igual que en coleccionSesion: null solo en contenido instalado antes de la migracion 002. */
+  grupo: GrupoEspecie | null;
 }
 
 export interface DetalleEstacion {
@@ -68,6 +107,31 @@ export interface DetalleEstacion {
   especies: EspecieDeEstacion[];
 }
 
+export interface OpcionDesafio {
+  id_opcion: number;
+  texto: string;
+  /**
+   * Posicion 1..n en que se muestra. La tabla `opcion` no tiene columna `orden`: se deriva de
+   * `id_opcion`, que conserva el orden del JSON porque la carga inserta las opciones en secuencia.
+   */
+  orden: number;
+}
+
+export interface DesafioEstacion {
+  id_desafio: number;
+  id_estacion: number;
+  /** Codigo normalizado ('EST-03'), para volver a la estacion. */
+  codigo_estacion: string;
+  enunciado: string;
+  /** Explicacion que se muestra siempre tras responder, acierte o no. */
+  retroalimentacion: string;
+  /** Ordenadas por `orden`. No incluyen `es_correcta`: se usa `id_opcion_correcta`. */
+  opciones: OpcionDesafio[];
+  id_opcion_correcta: number;
+  /** Hay al menos una respuesta en la sesion (RN03: la estacion ya esta completada). */
+  respondido: boolean;
+}
+
 export interface VisitaSesion {
   uuid_evento: string;
   id_estacion: number;
@@ -84,14 +148,6 @@ export interface AvanceSesion {
   especiesDescubiertas: number;
   desafiosRespondidos: number;
   insignias: (InsigniaOtorgada & { ocurrido_en: string })[];
-}
-
-export function versionInstalada(
-  ejecutor: Ejecutor,
-): Promise<{ id_version: number; numero: number; instalada_en: string } | null> {
-  return ejecutor.primero(
-    'SELECT id_version, numero, instalada_en FROM version_recorrido ORDER BY numero DESC LIMIT 1',
-  );
 }
 
 /**
@@ -181,17 +237,56 @@ async function estadoEstacionesCon(
  * Lectura consistente en una transaccion.
  */
 export function estadoRecorrido(db: BaseDatos, sesion: SesionConsulta): Promise<EstadoRecorrido> {
+  return db.transaccion((tx) => estadoRecorridoCon(tx, sesion));
+}
+
+/** Calculo de `estadoRecorrido` dentro de una transaccion ya abierta (lo comparte el pasaporte). */
+async function estadoRecorridoCon(
+  ejecutor: Ejecutor,
+  sesion: SesionConsulta,
+): Promise<EstadoRecorrido> {
+  const estaciones = await estadoEstacionesCon(ejecutor, sesion.uuid_sesion, sesion.id_version);
+  // estadoEstacionesCon ya viene ordenado por `orden`.
+  const siguiente = estaciones.find((estacion) => estacion.estado === 'pendiente') ?? null;
+  return {
+    estaciones,
+    siguiente,
+    conteo: {
+      visitadas: estaciones.filter((estacion) => estacion.estado !== 'pendiente').length,
+      total: estaciones.length,
+    },
+  };
+}
+
+/**
+ * Pasaporte de la sesion (HU09, CU-09): un sello por estacion de la version de la sesion (RN01),
+ * ordenados por `orden`, con su estado y la hora de su visita, mas el avance (sellos, total y
+ * porcentaje). Estados, «siguiente» y conteo salen del mismo calculo que el mapa
+ * (`estadoRecorrido`). Lectura consistente en una transaccion; no escribe nada.
+ */
+export function pasaporteSesion(db: BaseDatos, sesion: SesionConsulta): Promise<PasaporteSesion> {
   return db.transaccion(async (tx) => {
-    const estaciones = await estadoEstacionesCon(tx, sesion.uuid_sesion, sesion.id_version);
-    // estadoEstacionesCon ya viene ordenado por `orden`.
-    const siguiente = estaciones.find((estacion) => estacion.estado === 'pendiente') ?? null;
+    const recorrido = await estadoRecorridoCon(tx, sesion);
+    const visitas = await tx.consultar<{ id_estacion: number; ocurrido_en: string }>(
+      'SELECT id_estacion, ocurrido_en FROM visita_estacion WHERE uuid_sesion = ?',
+      [sesion.uuid_sesion],
+    );
+    // UNIQUE (uuid_sesion, id_estacion): a lo sumo una visita por estacion (RN02).
+    const visitadaEn = new Map(visitas.map((visita) => [visita.id_estacion, visita.ocurrido_en]));
+    const idSiguiente = recorrido.siguiente?.id_estacion ?? null;
+    const sellos = recorrido.estaciones.map((estacion): SelloPasaporte => ({
+      id_estacion: estacion.id_estacion,
+      orden: estacion.orden,
+      codigo: estacion.codigo,
+      nombre: estacion.nombre,
+      estado: estadoSello(estacion.estado, estacion.id_estacion === idSiguiente),
+      visitada_en:
+        estacion.estado === 'pendiente' ? null : (visitadaEn.get(estacion.id_estacion) ?? null),
+    }));
+    const { visitadas, total } = recorrido.conteo;
     return {
-      estaciones,
-      siguiente,
-      conteo: {
-        visitadas: estaciones.filter((estacion) => estacion.estado !== 'pendiente').length,
-        total: estaciones.length,
-      },
+      sellos,
+      avance: { sellos: visitadas, total, porcentaje: porcentajeAvance(visitadas, total) },
     };
   });
 }
@@ -239,7 +334,7 @@ export function detalleEstacion(
       return null;
     }
     const especies = await tx.consultar<EspecieDeEstacion>(
-      `SELECT es.id_especie, es.nombre_comun, es.nombre_cientifico
+      `SELECT es.id_especie, es.nombre_comun, es.nombre_cientifico, es.grupo
          FROM estacion_especie ee JOIN especie es ON es.id_especie = ee.id_especie
         WHERE ee.id_estacion = ? ORDER BY es.id_especie`,
       [fila.id_estacion],
@@ -259,6 +354,77 @@ export function detalleEstacion(
       estado: estado === 'completada' ? 'completada' : 'visitada',
       desafioRespondido: situacion.desafioRespondido,
       especies,
+    };
+  });
+}
+
+/**
+ * Desafio de una estacion (HU08, CU-07). Devuelve null si el codigo no corresponde a una estacion
+ * de la version de la sesion (RN01), si la estacion aun no esta visitada (no se puede responder,
+ * igual que en responderDesafio) o si no tiene desafio (EST-08).
+ * `codigo` acepta lo mismo que el lector: 'EST-03', '3' o la URL del QR (se normaliza).
+ * Lectura consistente en una transaccion; no escribe nada.
+ */
+export function desafioDeEstacion(
+  db: BaseDatos,
+  sesion: SesionConsulta,
+  codigo: string,
+): Promise<DesafioEstacion | null> {
+  const normalizado = normalizarCodigo(codigo);
+  if (normalizado === null) {
+    return Promise.resolve(null);
+  }
+  return db.transaccion(async (tx) => {
+    const fila = await tx.primero<{
+      id_desafio: number;
+      id_estacion: number;
+      codigo_estacion: string;
+      enunciado: string;
+      retroalimentacion: string;
+      respondido: number;
+    }>(
+      `SELECT d.id_desafio, e.id_estacion, e.codigo AS codigo_estacion, d.enunciado,
+              d.retroalimentacion,
+              EXISTS (SELECT 1 FROM respuesta_desafio r
+                       WHERE r.id_desafio = d.id_desafio AND r.uuid_sesion = ?) AS respondido
+         FROM estacion e
+         JOIN desafio d ON d.id_estacion = e.id_estacion
+        WHERE e.id_version = ? AND e.codigo = ?
+          AND EXISTS (SELECT 1 FROM visita_estacion v
+                       WHERE v.id_estacion = e.id_estacion AND v.uuid_sesion = ?)`,
+      [sesion.uuid_sesion, sesion.id_version, normalizado, sesion.uuid_sesion],
+    );
+    if (fila === null) {
+      return null;
+    }
+    const filasOpcion = await tx.consultar<{
+      id_opcion: number;
+      texto: string;
+      es_correcta: number;
+    }>('SELECT id_opcion, texto, es_correcta FROM opcion WHERE id_desafio = ? ORDER BY id_opcion', [
+      fila.id_desafio,
+    ]);
+    const correctas = filasOpcion.filter((opcion) => opcion.es_correcta === 1);
+    if (correctas.length !== 1) {
+      // La carga valida exactamente una correcta; si no, el contenido local esta danado.
+      throw new ErrorDatos(
+        'contenido_invalido',
+        `El desafio ${fila.id_desafio} no tiene exactamente una opcion correcta`,
+      );
+    }
+    return {
+      id_desafio: fila.id_desafio,
+      id_estacion: fila.id_estacion,
+      codigo_estacion: fila.codigo_estacion,
+      enunciado: fila.enunciado,
+      retroalimentacion: fila.retroalimentacion,
+      opciones: filasOpcion.map((opcion, indice) => ({
+        id_opcion: opcion.id_opcion,
+        texto: opcion.texto,
+        orden: indice + 1,
+      })),
+      id_opcion_correcta: correctas[0].id_opcion,
+      respondido: fila.respondido === 1,
     };
   });
 }

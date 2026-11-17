@@ -88,6 +88,9 @@ export default function Mapa() {
     estado: estadoEnMapa(e.estado, e.id_estacion === siguiente?.id_estacion),
   }));
 
+  // «Completada» se cruza por código (no por posición en la lista).
+  const completadas = new Set(estaciones.filter((e) => e.completada).map((e) => e.codigo));
+
   const alTocar = (codigo: string) => {
     const estacion = estaciones.find((e) => e.codigo === codigo);
     if (!estacion) return;
@@ -155,6 +158,7 @@ export default function Mapa() {
             numero={e.numero}
             nombre={e.nombre}
             estado={e.estado}
+            completada={completadas.has(e.codigo)}
             onPress={() => alTocar(e.codigo)}
           />
         ))}

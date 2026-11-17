@@ -26,6 +26,9 @@ export const colores = {
   visitada: '#3C6CB1', // ícono ✓ + texto «Visitada»
   pendiente: '#505259', // ícono ○ + texto «Pendiente»
   error: '#B3261E', // no es de marca; necesario para errores legibles
+  // Grupo de la especie en la Colección (hexágono con ícono). Alias de la paleta, no colores nuevos.
+  flora: '#479E50', // verde complementario; ícono OSCURO encima (nunca blanco sobre verde)
+  fauna: '#3C6CB1', // azul; ícono blanco encima (5,29:1)
   // Decorativos de ilustración (versión 2): derivados de la paleta; nunca bajo texto blanco.
   cielo: '#BFE3F5', // derivado del celeste
   cieloClaro: '#E8F4FB', // derivado del celeste
