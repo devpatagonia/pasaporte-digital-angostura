@@ -94,7 +94,7 @@ describe('Desafío (HU08, CU-07)', () => {
   it('muestra «DESAFÍO · ESTACIÓN 03», la pregunta y las opciones del contenido; «Confirmar» deshabilitado', async () => {
     await visitar('EST-03');
     await render(<Desafio />);
-    expect(await screen.findByText('DESAFÍO · ESTACIÓN 03')).toBeTruthy();
+    expect(await screen.findByText('DESAFÍO · ESTACIÓN 03')).toBeTruthy();
     expect(screen.getByText('[PRUEBA] Pregunta de la estación 3')).toBeTruthy();
     expect(screen.getByText('Fauna local')).toBeTruthy();
     expect(screen.getAllByRole('radio')).toHaveLength(3);
@@ -107,7 +107,7 @@ describe('Desafío (HU08, CU-07)', () => {
   it('CP-07: mal y luego bien → retroalimentación en ambos; solo el primer intento cuenta', async () => {
     await visitar('EST-03');
     await render(<Desafio />);
-    await screen.findByText('DESAFÍO · ESTACIÓN 03');
+    await screen.findByText('DESAFÍO · ESTACIÓN 03');
 
     // Primer intento: B (incorrecta).
     await elegirYConfirmar('B');
@@ -174,7 +174,7 @@ describe('Desafío (HU08, CU-07)', () => {
       );
     }
     await render(<Desafio />);
-    await screen.findByText('DESAFÍO · ESTACIÓN 03');
+    await screen.findByText('DESAFÍO · ESTACIÓN 03');
     await elegirYConfirmar('A');
     const aviso = await screen.findByTestId('desafio-insignias');
     expect(within(aviso).getByText('Nueva insignia: Mente curiosa')).toBeTruthy();
@@ -183,7 +183,7 @@ describe('Desafío (HU08, CU-07)', () => {
   it('«Volver a la estación» vuelve atrás; si se entró directo, reemplaza por la estación', async () => {
     await visitar('EST-03');
     await render(<Desafio />);
-    await screen.findByText('DESAFÍO · ESTACIÓN 03');
+    await screen.findByText('DESAFÍO · ESTACIÓN 03');
     await fireEvent.press(screen.getByRole('button', { name: 'Volver a la estación' }));
     expect(mockBack).toHaveBeenCalledTimes(1);
 
@@ -195,7 +195,7 @@ describe('Desafío (HU08, CU-07)', () => {
   it('si no se puede guardar, avisa y deja intentar de nuevo sin perder la elección', async () => {
     await visitar('EST-03');
     await render(<Desafio />);
-    await screen.findByText('DESAFÍO · ESTACIÓN 03');
+    await screen.findByText('DESAFÍO · ESTACIÓN 03');
     base.fallo.patron = /INSERT INTO respuesta_desafio/;
     await fireEvent.press(screen.getByRole('radio', { name: /^Opción B:/ }));
     await fireEvent.press(screen.getByTestId('desafio-confirmar'));
@@ -216,7 +216,7 @@ describe('Desafío (HU08, CU-07)', () => {
     expect(await respuestas()).toHaveLength(1);
   });
 
-  it('estación sin desafío (EST-08) o sin sello: mensaje y botón para volver', async () => {
+  it('estación sin desafío (EST-08), sin visitar o inexistente: mensaje y botón para volver', async () => {
     await visitar('EST-08');
     mockId = 'EST-08';
     const primera = await render(<Desafio />);
@@ -225,7 +225,13 @@ describe('Desafío (HU08, CU-07)', () => {
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull();
     await primera.unmount();
 
-    mockId = 'EST-05'; // sin visitar
+    mockId = 'EST-05'; // existe pero no se ha visitado (RN02)
+    const segunda = await render(<Desafio />);
+    expect(await screen.findByText('Visita esta estación para responder su desafío.')).toBeTruthy();
+    expect(screen.queryByText('Esta estación no tiene un desafío disponible.')).toBeNull();
+    await segunda.unmount();
+
+    mockId = 'EST-99'; // no existe
     await render(<Desafio />);
     expect(await screen.findByText('Esta estación no tiene un desafío disponible.')).toBeTruthy();
   });
@@ -240,7 +246,7 @@ describe('Desafío (HU08, CU-07)', () => {
     expect(screen.getByRole('button', { name: 'Volver a la estación' })).toBeTruthy();
     espia.mockRestore();
     await fireEvent.press(screen.getByRole('button', { name: 'Reintentar' }));
-    expect(await screen.findByText('DESAFÍO · ESTACIÓN 03')).toBeTruthy();
+    expect(await screen.findByText('DESAFÍO · ESTACIÓN 03')).toBeTruthy();
   });
 
   it('muestra «Abriendo el desafío…» mientras carga', async () => {

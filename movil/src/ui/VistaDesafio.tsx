@@ -65,7 +65,8 @@ export const TEXTO_INCORRECTO = 'No era esa';
 
 /** «DESAFÍO · ESTACIÓN 03». */
 export function tituloDesafio(numero: number): string {
-  return `DESAFÍO · ESTACIÓN ${String(numero).padStart(2, '0')}`;
+  // Espacios sin corte: el «·» viaja con «ESTACIÓN» y el número con ella; nunca queda «DESAFÍO ·» ni el número solo.
+  return `DESAFÍO · ESTACIÓN ${String(numero).padStart(2, '0')}`;
 }
 
 function estadoDeOpcion(
