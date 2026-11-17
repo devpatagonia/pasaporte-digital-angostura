@@ -129,7 +129,7 @@ describe('Ficha de especie (HU07)', () => {
 
     const chips = screen.getByTestId('ficha-chips');
     expect(within(chips).getByLabelText('Flora')).toBeTruthy();
-    expect(within(chips).getByText('FLORA', oculto)).toBeTruthy();
+    expect(within(chips).getByText('Flora', oculto)).toBeTruthy();
     expect(within(chips).getByLabelText('Descubierta')).toBeTruthy();
     expect(within(chips).getByTestId('chip-icono', oculto)).toBeTruthy(); // ✓ + texto
 
@@ -158,13 +158,13 @@ describe('Ficha de especie (HU07)', () => {
     expect(screen.queryByTestId('ficha-escanear')).toBeNull();
   });
 
-  it('fauna: huella blanca sobre azul y chip «FAUNA»', async () => {
+  it('fauna: huella blanca sobre azul y chip «Fauna»', async () => {
     await visitar('EST-03');
     await abrir(String(await idDe(5)));
     expect(screen.getByTestId('ficha-icono-grupo', oculto).props.accessibilityHint).toBe(
       colores.primarioTexto,
     );
-    expect(screen.getByText('FAUNA', oculto)).toBeTruthy();
+    expect(screen.getByText('Fauna', oculto)).toBeTruthy();
   });
 
   it('estado de conservación null → «Por validar con fuente oficial» con ícono', async () => {

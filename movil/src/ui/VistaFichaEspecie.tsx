@@ -196,7 +196,7 @@ export function VistaFichaEspecie({ ficha, onAtras, onEscanear, testID }: PropsV
             {ficha.grupo ? (
               <Chip
                 testID="ficha-chip-grupo"
-                texto={NOMBRE_GRUPO[ficha.grupo].toUpperCase()}
+                texto={NOMBRE_GRUPO[ficha.grupo]}
                 accessibilityLabel={NOMBRE_GRUPO[ficha.grupo]}
               />
             ) : null}
