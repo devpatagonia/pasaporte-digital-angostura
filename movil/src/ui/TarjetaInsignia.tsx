@@ -124,7 +124,7 @@ export function EstadoInsignia({ insignia, centrado = false }: PropsEstadoInsign
       <Texto variante="pequeno" style={estilos.estadoTexto}>
         {insignia.obtenida
           ? TEXTO_OBTENIDA
-          : `${TEXTO_POR_OBTENER} · ${textoProgresoInsignia(insignia)}`}
+          : `${TEXTO_POR_OBTENER} · ${textoProgresoInsignia(insignia).replace(/ /g, ' ')}`}
       </Texto>
     </View>
   );

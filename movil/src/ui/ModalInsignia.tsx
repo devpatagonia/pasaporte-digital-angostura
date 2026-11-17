@@ -52,7 +52,7 @@ const MESES = [
 export function fechaLarga(iso: string): string | null {
   const fecha = new Date(iso);
   if (Number.isNaN(fecha.getTime())) return null;
-  return `${fecha.getDate()} de ${MESES[fecha.getMonth()]} de ${fecha.getFullYear()}`;
+  return `${fecha.getDate()} de ${MESES[fecha.getMonth()]} de ${fecha.getFullYear()}`;
 }
 
 /** «Obtenida el 15 de noviembre de 2026», o null si no hay fecha válida. */

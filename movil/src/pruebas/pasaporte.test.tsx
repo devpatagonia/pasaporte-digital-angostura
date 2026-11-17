@@ -442,7 +442,7 @@ describe('Pasaporte: insignias (HU10, RN07, CP-08)', () => {
     expect(tarjetas()[0]).toBe('Primeros pasos, Por obtener, 2 de 3, Visita 3 estaciones');
     expect(tarjetas()).toHaveLength(4);
     const primera = within(screen.getByTestId('insignia-1'));
-    expect(primera.getByText('Por obtener · 2 de 3')).toBeTruthy();
+    expect(primera.getByText('Por obtener · 2 de 3')).toBeTruthy();
     expect(primera.getByText('Visita 3 estaciones')).toBeTruthy();
   });
 
@@ -467,7 +467,7 @@ describe('Pasaporte: insignias (HU10, RN07, CP-08)', () => {
     const modal = within(screen.getByTestId('modal-insignia-tarjeta'));
     expect(modal.getByRole('header', { name: 'Primeros pasos' })).toBeTruthy();
     // dependenciasDePrueba parte el 2026-11-02 a las 10:00 UTC: 2 de noviembre en la zona de Chile.
-    expect(modal.getByText('Obtenida el 2 de noviembre de 2026')).toBeTruthy();
+    expect(modal.getByText('Obtenida el 2 de noviembre de 2026')).toBeTruthy();
     expect(modal.getByRole('progressbar').props.accessibilityValue).toEqual({
       min: 0,
       max: 3,

@@ -76,11 +76,11 @@ describe('textos de una insignia', () => {
   });
 
   it('fecha en español escrita a mano (sin depender de Intl)', () => {
-    expect(fechaLarga(isoLocal(2026, 11, 15))).toBe('15 de noviembre de 2026');
-    expect(fechaLarga(isoLocal(2026, 1, 1))).toBe('1 de enero de 2026');
-    expect(fechaLarga(isoLocal(2026, 9, 30))).toBe('30 de septiembre de 2026');
+    expect(fechaLarga(isoLocal(2026, 11, 15))).toBe('15 de noviembre de 2026');
+    expect(fechaLarga(isoLocal(2026, 1, 1))).toBe('1 de enero de 2026');
+    expect(fechaLarga(isoLocal(2026, 9, 30))).toBe('30 de septiembre de 2026');
     expect(fechaLarga('no es fecha')).toBeNull();
-    expect(textoObtenidaEl(isoLocal(2026, 11, 15))).toBe('Obtenida el 15 de noviembre de 2026');
+    expect(textoObtenidaEl(isoLocal(2026, 11, 15))).toBe('Obtenida el 15 de noviembre de 2026');
     expect(textoObtenidaEl(null)).toBeNull();
   });
 
@@ -119,7 +119,7 @@ describe('TarjetaInsignia', () => {
     expect(boton.props.accessibilityHint).toBe('Abre el detalle de la insignia');
     expect(estilo(boton).width).toBe(anchoTarjetaInsignia);
     expect(estilo(boton).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
-    expect(screen.getByText('Por obtener · 2 de 3')).toBeTruthy();
+    expect(screen.getByText('Por obtener · 2 de 3')).toBeTruthy();
     expect(screen.getByText('Visita 3 estaciones')).toBeTruthy();
     const forma = within(screen.getByTestId('t-hexagono', oculto)).getByTestId(
       'hexagono-forma',
@@ -175,7 +175,7 @@ describe('ModalInsignia', () => {
     await render(<ModalInsignia insignia={OBTENIDA} posicion={2} onCerrar={jest.fn()} />);
     expect(screen.getByRole('header', { name: 'Naturalista' })).toBeTruthy();
     expect(screen.getByText('Obtenida')).toBeTruthy();
-    expect(screen.getByText('Obtenida el 15 de noviembre de 2026')).toBeTruthy();
+    expect(screen.getByText('Obtenida el 15 de noviembre de 2026')).toBeTruthy();
     expect(screen.getByText(OBTENIDA.descripcion)).toBeTruthy();
     expect(screen.getByText('Descubre 6 especies')).toBeTruthy();
     const barra = screen.getByRole('progressbar', { name: 'Avance de la insignia Naturalista' });
@@ -258,7 +258,7 @@ describe('SeccionInsignias', () => {
   it('tocar una tarjeta abre su detalle; al cerrar, el foco vuelve a la tarjeta', async () => {
     await render(<SeccionInsignias insignias={insignias} />);
     await fireEvent.press(screen.getByTestId('insignia-2'));
-    expect(screen.getByText('Obtenida el 15 de noviembre de 2026')).toBeTruthy();
+    expect(screen.getByText('Obtenida el 15 de noviembre de 2026')).toBeTruthy();
 
     jest.mocked(AccessibilityInfo.sendAccessibilityEvent).mockClear();
     await fireEvent.press(screen.getByRole('button', { name: 'Cerrar' }));
