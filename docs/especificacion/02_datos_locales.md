@@ -237,11 +237,21 @@ Reglas adicionales (decididas en la etapa 1):
 
 ```json
 { "tipo": "visita_estacion",   "codigo_estacion": "EST-03", "metodo": "qr" }
-{ "tipo": "respuesta_desafio", "id_desafio": 3, "id_opcion": 11, "es_primer_intento": true }
-{ "tipo": "insignia_obtenida", "id_insignia": 1 }
+{ "tipo": "respuesta_desafio", "codigo_estacion": "EST-03", "orden_opcion": 2, "es_primer_intento": true }
+{ "tipo": "insignia_obtenida", "codigo_insignia": "INS-01" }
 { "tipo": "cierre_sesion" }
 ```
 `es_correcta` no viaja: el servidor la recalcula (Tabla 26). Ninguna carga lleva datos personales (RNF09).
+
+**Decisión aprobada (17/11/2026, etapa 5):** los eventos identifican el contenido por **claves estables**
+(`codigo_estacion`, `orden_opcion`, `codigo_insignia`), nunca por los ids autoincrementales de SQLite
+(`id_desafio`, `id_opcion`, `id_insignia`), que dependen del historial de cada dispositivo y no coinciden con los
+`identity` del servidor. Hay un desafío por estación, así que `codigo_estacion` + `orden_opcion` identifican la
+respuesta. El servidor resuelve los códigos dentro de la versión de la sesión y rechaza el evento si no existen.
+**Estado actual:** la app (hasta la v0.4) todavía arma la carga con los ids antiguos
+(`id_desafio`, `id_opcion`, `id_insignia`); el cambio de formato es de la parte 5b. Los eventos que ya estén en la
+cola con el formato anterior se **traducirán en la 5b** (a código de estación, orden de opción y código de
+insignia, leyendo el contenido local de la versión de su sesión).
 
 ## Pruebas que deben existir (Jest)
 - Visitar dos veces la misma estación → 1 visita, 1 evento (RN02).
