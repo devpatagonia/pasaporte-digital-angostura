@@ -156,7 +156,7 @@ describe('prepararDatos: arranque de la base local (HU02)', () => {
       expect(carga).toMatchObject({
         estado: 'descartada',
         motivo: 'contenido_invalido',
-        numero: 2,
+        numero: 3,
       });
       expect(alDescartar).toHaveBeenCalledWith(carga);
       expect(vivas(fabrica)).toBe(1);

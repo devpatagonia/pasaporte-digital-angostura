@@ -38,7 +38,7 @@ describe('cargarContenido (HU02)', () => {
 
   it('instala el contenido de prueba completo', async () => {
     const resultado = await cargarContenido(base.db, leerContenidoPrueba(), dependenciasDePrueba());
-    expect(resultado).toEqual({ estado: 'instalada', id_version: 1, numero: 2, conservadas: [] });
+    expect(resultado).toEqual({ estado: 'instalada', id_version: 1, numero: 3, conservadas: [] });
     expect(await conteos(base.db)).toEqual({
       version_recorrido: 1,
       estacion: 8,
@@ -84,7 +84,7 @@ describe('cargarContenido (HU02)', () => {
     expect(await cargarContenido(base.db, leerContenidoPrueba(), deps)).toEqual({
       estado: 'ya_instalada',
       id_version: 1,
-      numero: 2,
+      numero: 3,
     });
     expect(await conteos(base.db)).toEqual(antes);
   });
@@ -93,11 +93,11 @@ describe('cargarContenido (HU02)', () => {
     const deps = dependenciasDePrueba();
     expect(await versionVigente(base.db)).toBeNull();
     await cargarContenido(base.db, leerContenidoPrueba(), deps);
-    expect(await versionVigente(base.db)).toEqual({ id_version: 1, numero: 2 });
+    expect(await versionVigente(base.db)).toEqual({ id_version: 1, numero: 3 });
     const masReciente = leerContenidoPrueba() as { version: { numero: number } };
-    masReciente.version.numero = 3;
+    masReciente.version.numero = 4;
     await cargarContenido(base.db, masReciente, deps);
-    expect(await versionVigente(base.db)).toEqual({ id_version: 2, numero: 3 });
+    expect(await versionVigente(base.db)).toEqual({ id_version: 2, numero: 4 });
   });
 
   it('un contenido invalido no deja nada instalado y devuelve los errores', async () => {
