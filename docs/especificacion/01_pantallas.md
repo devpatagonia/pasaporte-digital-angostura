@@ -101,7 +101,10 @@ src/app/
 - Una estación **sin desafío** (la 8, guiada) queda completada al verla (RN03: contenido mostrado y, si tiene desafío, respondido), así que su estado ya es «★ Completada» desde la etapa 2; en el Mapa sigue contando como «Sello obtenido».
 - Tras visitar, si se cumple una insignia, aviso breve en pantalla (HU10). Los avisos («¡Sello obtenido!» e
   insignias) tienen un botón ✕ para cerrarlos y desaparecen al salir de la pantalla: al volver desde el Desafío
-  ya no se muestran.
+  ya no se muestran. **CP-08 (modo avión):** al leer la tercera estación, la pantalla Estación muestra en el
+  aviso «¡Sello obtenido!» y «Nueva insignia: Primeros pasos» (una línea por insignia; con el contenido de prueba
+  también «Naturalista», que llega a 6 especies en esa misma estación). Es un aviso en pantalla, no un modal, y
+  una cuarta visita no lo vuelve a otorgar (RN07).
 
 ### Desafío (HU08, CU-07)
 - Enunciado + 3–4 opciones como botones grandes (≥ 44×44 pt).

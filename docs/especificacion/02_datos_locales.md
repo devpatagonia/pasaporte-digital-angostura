@@ -246,7 +246,10 @@ Reglas adicionales (decididas en la etapa 1):
 ## Pruebas que deben existir (Jest)
 - Visitar dos veces la misma estación → 1 visita, 1 evento (RN02).
 - Responder mal, luego bien → 2 respuestas, solo la primera con `es_primer_intento = 1` (CP-07, RN05).
-- Tercera estación visitada → insignia «estaciones_visitadas ≥ 3» otorgada una vez (CP-08).
+- Tercera estación visitada → insignia «estaciones_visitadas ≥ 3» otorgada una vez (CP-08). Por el camino real:
+  `pruebas/cp08.test.tsx` (lector QR → tres estaciones → la pantalla Estación muestra «Nueva insignia: Primeros
+  pasos»; una cuarta visita no la repite ni crea otro evento) y `estado/abrirEstacion.test.ts` (código inválido,
+  primera visita, aviso con insignias, revisita sin aviso, fallo de almacenamiento).
 - Fallo simulado a mitad de transacción → no queda ni la acción ni el evento.
 - Reabrir la base (simular cierre forzado) → avance idéntico (CP-09, RNF01).
 - Recarga por versión (`recargaVersion.test.ts`): una versión mayor recarga y conserva visitas, respuestas, insignias
