@@ -1,5 +1,5 @@
 import type { Ejecutor } from './baseDatos';
-import { cargarContenido } from './cargaContenido';
+import { cargarContenido, versionVigente } from './cargaContenido';
 import { estacionesDeVersion } from './consultas';
 import {
   crearBaseDePrueba,
@@ -87,6 +87,17 @@ describe('cargarContenido (HU02)', () => {
       numero: 2,
     });
     expect(await conteos(base.db)).toEqual(antes);
+  });
+
+  it('versionVigente: null sin contenido; luego la de mayor numero', async () => {
+    const deps = dependenciasDePrueba();
+    expect(await versionVigente(base.db)).toBeNull();
+    await cargarContenido(base.db, leerContenidoPrueba(), deps);
+    expect(await versionVigente(base.db)).toEqual({ id_version: 1, numero: 2 });
+    const masReciente = leerContenidoPrueba() as { version: { numero: number } };
+    masReciente.version.numero = 3;
+    await cargarContenido(base.db, masReciente, deps);
+    expect(await versionVigente(base.db)).toEqual({ id_version: 2, numero: 3 });
   });
 
   it('un contenido invalido no deja nada instalado y devuelve los errores', async () => {

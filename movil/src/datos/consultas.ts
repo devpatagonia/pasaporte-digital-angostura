@@ -147,14 +147,6 @@ export interface AvanceSesion {
   insignias: (InsigniaOtorgada & { ocurrido_en: string })[];
 }
 
-export function versionInstalada(
-  ejecutor: Ejecutor,
-): Promise<{ id_version: number; numero: number; instalada_en: string } | null> {
-  return ejecutor.primero(
-    'SELECT id_version, numero, instalada_en FROM version_recorrido ORDER BY numero DESC LIMIT 1',
-  );
-}
-
 /**
  * Numero de estaciones de la version instalada (la vigente). Sirve antes de iniciar sesion,
  * p. ej. el subtitulo de Bienvenida. Devuelve 0 si aun no hay contenido cargado.

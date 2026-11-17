@@ -3,6 +3,7 @@
 import { esUuidV4 } from '@/dominio/uuid';
 
 import { ErrorDatos, type BaseDatos, type Ejecutor } from './baseDatos';
+import { versionVigente } from './cargaContenido';
 import type { Dependencias } from './dependencias';
 import { insertarEvento } from './eventos';
 
@@ -45,9 +46,7 @@ export function iniciarSesion(db: BaseDatos, dependencias: Dependencias): Promis
     if (activa !== null) {
       return { sesion: activa, nueva: false };
     }
-    const version = await tx.primero<{ id_version: number }>(
-      'SELECT id_version FROM version_recorrido ORDER BY numero DESC LIMIT 1',
-    );
+    const version = await versionVigente(tx);
     if (version === null) {
       throw new ErrorDatos('sin_contenido', 'No hay contenido instalado para iniciar la sesion');
     }

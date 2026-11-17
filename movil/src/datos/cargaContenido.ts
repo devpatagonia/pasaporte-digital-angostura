@@ -50,7 +50,11 @@ export interface VersionVigente {
 
 const aEntero = (valor: boolean): number => (valor ? 1 : 0);
 
-/** Version vigente: la de mayor numero (solo se instalan versiones mas recientes). */
+/**
+ * Version vigente: la de mayor numero (solo se instalan versiones mas recientes). Unica consulta
+ * de la version vigente; la usan la carga de contenido y el inicio de sesion (RN01).
+ * Devuelve null si aun no hay contenido instalado.
+ */
 export function versionVigente(ejecutor: Ejecutor): Promise<VersionVigente | null> {
   return ejecutor.primero<VersionVigente>(
     'SELECT id_version, numero FROM version_recorrido ORDER BY numero DESC LIMIT 1',
