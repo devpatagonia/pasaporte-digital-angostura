@@ -22,7 +22,14 @@ import {
 } from '@/ui';
 import { Ilustracion, proporcionIlustracion } from '@/ui/Ilustracion';
 
-jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+// Registra el nombre de cada ícono dibujado (en orden) para poder comprobar la marca de un sello.
+const mockIconos: string[] = [];
+jest.mock('@expo/vector-icons', () => ({
+  Ionicons: ({ name }: { name: string }) => {
+    mockIconos.push(name);
+    return null;
+  },
+}));
 
 const estilo = (el: { props: Record<string, unknown> }) =>
   StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
@@ -173,6 +180,22 @@ describe('FilaEstacion', () => {
     });
     expect(fila.props.accessibilityHint).toBe('Abre la estación');
     expect(screen.getByText('Sello obtenido')).toBeTruthy();
+  });
+
+  it('la marca del sello es ✓ si solo está visitada y ★ si está completada (igual que el Pasaporte)', async () => {
+    // La marca del sello es el primer ícono de la fila (el último es la flecha «›»).
+    const marca = () => mockIconos[0];
+    mockIconos.length = 0;
+    const visitada = await render(
+      <FilaEstacion numero={1} nombre="A" estado="sellada" onPress={jest.fn()} />,
+    );
+    expect(marca()).toBe('checkmark');
+    await visitada.unmount();
+    mockIconos.length = 0;
+    await render(
+      <FilaEstacion numero={2} nombre="B" estado="sellada" completada onPress={jest.fn()} />,
+    );
+    expect(marca()).toBe('star');
   });
 });
 

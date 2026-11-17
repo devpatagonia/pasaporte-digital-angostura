@@ -88,6 +88,9 @@ export default function Mapa() {
     estado: estadoEnMapa(e.estado, e.id_estacion === siguiente?.id_estacion),
   }));
 
+  // «Completada» se cruza por código (no por posición en la lista).
+  const completadas = new Set(estaciones.filter((e) => e.completada).map((e) => e.codigo));
+
   const alTocar = (codigo: string) => {
     const estacion = estaciones.find((e) => e.codigo === codigo);
     if (!estacion) return;
@@ -148,15 +151,14 @@ export default function Mapa() {
 
       <Titulo>Estaciones</Titulo>
       <View testID="mapa-lista" style={estilos.lista}>
-        {/* enMapa conserva el orden de `estaciones`: el índice da su estado «Completada». */}
-        {enMapa.map((e, i) => (
+        {enMapa.map((e) => (
           <FilaEstacion
             key={e.codigo}
             testID={`fila-${e.codigo}`}
             numero={e.numero}
             nombre={e.nombre}
             estado={e.estado}
-            completada={estaciones[i].completada}
+            completada={completadas.has(e.codigo)}
             onPress={() => alTocar(e.codigo)}
           />
         ))}

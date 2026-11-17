@@ -47,7 +47,14 @@ export function FilaEstacion({
       style={estilos.tarjeta}
     >
       <View style={estilos.fila}>
-        {sello ?? <SelloMapa estado={estado} numero={numero} tamano="pequeno" />}
+        {sello ?? (
+          <SelloMapa
+            estado={estado}
+            numero={numero}
+            completada={mostrarCompletada}
+            tamano="pequeno"
+          />
+        )}
         <View style={estilos.textos}>
           <Texto variante="pequeno" tono="suave">
             {`Estación ${numero}`}
