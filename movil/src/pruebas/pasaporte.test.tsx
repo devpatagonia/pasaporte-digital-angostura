@@ -197,7 +197,7 @@ describe('Pasaporte (HU09, CU-09)', () => {
     expect(screen.getByTestId('sello-EST-02').props.accessibilityHint).toBe(
       'Explica cómo obtener su sello',
     );
-    // Cada estado tiene forma propia: marca ✓ / ★ / huellas en la esquina; la pendiente no lleva.
+    // Cada estado tiene forma propia: marca ✓ / ★ / huellas dentro del hexágono, junto al número; la pendiente no lleva.
     for (const codigo of ['EST-01', 'EST-02', 'EST-03', 'EST-08']) {
       expect(screen.getByTestId(`sello-${codigo}-marca`)).toBeTruthy();
     }
