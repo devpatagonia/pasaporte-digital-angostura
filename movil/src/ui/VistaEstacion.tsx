@@ -9,12 +9,18 @@ import { EncabezadoIlustrado } from './EncabezadoIlustrado';
 import { FichaDato } from './FichaDato';
 import { Hexagono } from './Hexagono';
 import { Pantalla } from './Pantalla';
-import { PISTA_ABRE_FICHA } from './TarjetaColeccion';
+import { iconoGrupo, PISTA_ABRE_FICHA, type GrupoVista } from './TarjetaColeccion';
 import { Tarjeta } from './Tarjeta';
 import { Texto } from './Texto';
 import { Titulo } from './Titulo';
 
-export type EspecieEstacion = { id: number; nombre: string; cientifico: string };
+export type EspecieEstacion = {
+  id: number;
+  nombre: string;
+  cientifico: string;
+  /** Flora o fauna: elige hoja o huella, igual que en la Colección; null en contenido anterior a la migración 002. */
+  grupo: GrupoVista | null;
+};
 export type AvisoEstacion = AvisoLogrosDatos;
 
 /**
@@ -58,8 +64,10 @@ export function etiquetaNumeroEstacion(numero: number): string {
 function TarjetaEspecie({
   nombre,
   cientifico,
+  grupo,
   onAbrir,
 }: EspecieEstacion & { onAbrir: () => void }) {
+  const icono = iconoGrupo(grupo);
   return (
     <Tarjeta
       testID="estacion-especie"
@@ -68,11 +76,11 @@ function TarjetaEspecie({
       accessibilityHint={PISTA_ABRE_FICHA}
     >
       <View style={estilos.filaEspecie}>
-        <Hexagono tamano="pequeno" relleno="primario">
+        <Hexagono tamano="pequeno" relleno={icono.relleno}>
           <Ionicons
-            name="eye-outline"
+            name={icono.icono}
             size={tamanoIcono.normal}
-            color={colores.primarioTexto}
+            color={icono.color}
             accessible={false}
           />
         </Hexagono>
@@ -167,7 +175,7 @@ export function VistaEstacion({
 
         {especies.length > 0 ? (
           <View testID="estacion-especies" style={estilos.especies}>
-            <Titulo display="pequeno">Especies de esta estación</Titulo>
+            <Titulo>Especies de esta estación</Titulo>
             {especies.map((especie) => (
               <TarjetaEspecie
                 key={especie.id}

@@ -10,7 +10,14 @@ import {
   type PropsVistaIngresarCodigo,
 } from '@/ui';
 
-jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+// Registra el nombre de cada ícono dibujado (en orden de render).
+const mockIconos: string[] = [];
+jest.mock('@expo/vector-icons', () => ({
+  Ionicons: ({ name }: { name: string }) => {
+    mockIconos.push(name);
+    return null;
+  },
+}));
 jest.mock('react-native-safe-area-context', () => {
   const { View: VistaReal } = jest.requireActual('react-native');
   return { SafeAreaView: VistaReal };
@@ -418,8 +425,8 @@ describe('VistaIngresarCodigo', () => {
 // ---------------------------------------------------------------------------------------------------
 
 const ESPECIES = [
-  { id: 1, nombre: '[PRUEBA] Coigüe', cientifico: 'Nothofagus dombeyi' },
-  { id: 2, nombre: '[PRUEBA] Pudú', cientifico: 'Pudu puda' },
+  { id: 1, nombre: '[PRUEBA] Coigüe', cientifico: 'Nothofagus dombeyi', grupo: 'flora' as const },
+  { id: 2, nombre: '[PRUEBA] Pudú', cientifico: 'Pudu puda', grupo: 'fauna' as const },
 ];
 
 function montarEstacion(cambios: Partial<Parameters<typeof VistaEstacion>[0]> = {}) {
@@ -493,6 +500,14 @@ describe('VistaEstacion', () => {
     await montarEstacion().vista;
     expect(screen.getByText('[PRUEBA] Texto de la estación.')).toBeTruthy();
     expect(screen.getByText('Fuente: [PRUEBA] Centro de Visitantes')).toBeTruthy();
+  });
+
+  it('especies: el ícono de cada tarjeta es la hoja (flora) o la huella (fauna), como en la Colección', async () => {
+    mockIconos.length = 0;
+    const { vista } = montarEstacion();
+    await vista;
+    expect(mockIconos).toEqual(expect.arrayContaining(['leaf', 'paw']));
+    expect(mockIconos).not.toContain('eye-outline');
   });
 
   it('especies: tarjetas tocables (botón ≥ 44 pt, «Abre la ficha») con nombre común y científico en cursiva', async () => {
