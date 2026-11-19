@@ -63,8 +63,10 @@ CREATE TABLE opcion (
   id_opcion   INTEGER PRIMARY KEY,
   id_desafio  INTEGER NOT NULL REFERENCES desafio(id_desafio),
   texto       TEXT NOT NULL,
-  es_correcta INTEGER NOT NULL        -- exactamente una por desafío (se valida al cargar)
+  es_correcta INTEGER NOT NULL,       -- exactamente una por desafío (se valida al cargar)
+  orden       INTEGER                 -- migración 003: 1..N en su desafío; clave estable de los eventos
 );
+CREATE UNIQUE INDEX uq_opcion_orden ON opcion (id_desafio, orden);        -- migración 003
 CREATE TABLE insignia (
   id_insignia INTEGER PRIMARY KEY,
   id_version  INTEGER NOT NULL REFERENCES version_recorrido(id_version),
@@ -72,8 +74,12 @@ CREATE TABLE insignia (
   descripcion TEXT NOT NULL,
   tipo_regla  TEXT NOT NULL CHECK (tipo_regla IN
               ('estaciones_visitadas','recorrido_completo','especies_descubiertas','desafios_respondidos')),
-  umbral      INTEGER NOT NULL CHECK (umbral > 0)
+  umbral      INTEGER NOT NULL CHECK (umbral > 0),
+  codigo      TEXT                    -- migración 003: 'INS-NN', único en su versión; clave estable
 );
+CREATE UNIQUE INDEX uq_insignia_codigo ON insignia (id_version, codigo); -- migración 003
+-- Migración 003: triggers tr_opcion_orden_obligatorio y tr_insignia_codigo_obligatorio exigen
+-- orden y codigo en toda fila nueva.
 
 -- VISITA (anónima; nace en el dispositivo)
 CREATE TABLE sesion (
@@ -82,8 +88,9 @@ CREATE TABLE sesion (
   creada_en      TEXT NOT NULL,
   consentimiento TEXT CHECK (consentimiento IN ('aceptado','rechazado')),     -- NULL = aún no decide
   version_aviso  TEXT,                 -- 'v1'
-  token          TEXT,                 -- credencial del servidor (etapa 5); nunca se registra en logs
-  cerrada_en     TEXT                  -- NULL = sesión activa (solo una activa a la vez)
+  token          TEXT,                 -- EN DESUSO (5b): siempre NULL; el token vive en expo-secure-store
+  cerrada_en     TEXT,                 -- NULL = sesión activa (solo una activa a la vez)
+  registrada_en  TEXT                  -- migración 005: registro en el servidor (NULL = falta)
 );
 CREATE UNIQUE INDEX uq_sesion_activa                       -- la base garantiza una sola sesión activa
   ON sesion ((cerrada_en IS NULL)) WHERE cerrada_en IS NULL;
@@ -230,7 +237,8 @@ Reglas adicionales (decididas en la etapa 1):
 - Toda UUID de evento o sesión se valida como v4 antes de insertarla; las cargas se arman campo por campo.
 - Todo acceso a la base pasa por una sola conexión con cola de exclusividad y `BEGIN IMMEDIATE`; no usar
   `withExclusiveTransactionAsync` (abre otra conexión sin `foreign_keys`).
-- El esquema vive solo en `src/datos/migraciones/NNN_*.sql` (`001_inicial.sql`, `002_grupo_especie.sql`). Un cambio
+- El esquema vive solo en `src/datos/migraciones/NNN_*.sql` (`001_inicial.sql`, `002_grupo_especie.sql`,
+  `003_claves_estables.sql`, `004_traducir_cola.sql`, `005_registro_sesion.sql`). Un cambio
   de esquema es una migración nueva (nunca se edita una ya publicada); tras agregarla, `npm run migraciones:generar`.
 
 ## Carga del evento (`carga`, JSON)
@@ -248,10 +256,41 @@ Reglas adicionales (decididas en la etapa 1):
 (`id_desafio`, `id_opcion`, `id_insignia`), que dependen del historial de cada dispositivo y no coinciden con los
 `identity` del servidor. Hay un desafío por estación, así que `codigo_estacion` + `orden_opcion` identifican la
 respuesta. El servidor resuelve los códigos dentro de la versión de la sesión y rechaza el evento si no existen.
-**Estado actual:** la app (hasta la v0.4) todavía arma la carga con los ids antiguos
-(`id_desafio`, `id_opcion`, `id_insignia`); el cambio de formato es de la parte 5b. Los eventos que ya estén en la
-cola con el formato anterior se **traducirán en la 5b** (a código de estación, orden de opción y código de
-insignia, leyendo el contenido local de la versión de su sesión).
+**Implementado (parte 5b):** la app arma la carga con claves estables (`src/dominio/eventos.ts`,
+`repoDesafios.ts`, `repoInsignias.ts`). `tipo` va también dentro de la carga, porque el servidor exige que
+`carga.tipo` sea igual al tipo del evento. La carga de `cierre_sesion` es `{ "tipo": "cierre_sesion" }`.
+- **Migración 003 (`003_claves_estables.sql`):** agrega `opcion.orden` e `insignia.codigo`, con índices únicos
+  `(id_desafio, orden)` y `(id_version, codigo)`, y triggers que los exigen en toda fila nueva. Las versiones
+  instaladas antes de la migración se rellenan **por posición**: `cargarContenido` inserta opciones e insignias en
+  el orden del arreglo JSON, en una transacción, y los `INTEGER PRIMARY KEY` crecen, así que el puesto por id es el
+  puesto en el arreglo. En el contenido de prueba v3 los arreglos ya vienen en orden (opciones 1, 2, 3; insignias
+  INS-01…INS-04), así que el relleno coincide exactamente con el JSON. En las versiones 1 y 2, que no traían `orden`
+  ni `codigo`, la posición es la única identidad disponible.
+- **Migración 004 (`004_traducir_cola.sql`):** traduce los eventos `pendiente` con formato antiguo
+  (`id_desafio`/`id_opcion`, `id_insignia`) usando el contenido de la **versión de su sesión** (RN01). El desafío,
+  la opción y la insignia deben pertenecer a esa versión. Si no se puede traducir (id de otra versión, opción de otro
+  desafío, carga ilegible o sin `es_primer_intento`), el evento queda `rechazado` con el motivo «No se pudo traducir a
+  claves estables…» y conserva su carga original. Nunca se borra. Los `confirmado` y `rechazado` no se tocan.
+  Prueba: `migraciones/traduccionCola.test.ts`, con dos versiones que conviven.
+
+## Sincronización (parte 5b, HU13)
+
+- **Migración 005 (`005_registro_sesion.sql`):** `sesion.registrada_en` (hora en que `POST /sesiones` respondió
+  201 o 200; NULL = falta registrarla; vuelve a NULL tras un 401 para reintentar el registro).
+- **Columna `sesion.token`: en desuso.** No se lee ni se escribe y siempre queda NULL; no se elimina porque SQLite no
+  lo permite sin reconstruir la tabla. El token lo genera la app (32 bytes de expo-crypto, base64url sin relleno,
+  43 caracteres) solo si la sesión tiene consentimiento. Se guarda únicamente en `expo-secure-store`, con la clave
+  `pasaporte.token.<uuid_sesion>`, y nunca va a logs, errores, pantallas ni a la base (`src/sincronizacion/token.ts`).
+- **Cola (`src/datos/repoSincronizacion.ts`):** solo sesiones con consentimiento `aceptado`. Lotes de hasta 200
+  eventos `pendiente` por sesión, ordenados por `ocurrido_en`. La respuesta se aplica en **una transacción**:
+  aceptado → `confirmado`, rechazado → `rechazado` con su motivo (≤ 200 caracteres) y lo no mencionado sigue
+  `pendiente`. Cada evento del lote suma un `intentos`. Nunca se borra un evento. La hora del último envío correcto
+  se guarda en `ajuste` (`sincronizacion.ultimo_envio_correcto`).
+- **Aviso tras el COMMIT:** `Dependencias.alRegistrarEvento` se llama **después** de confirmar la transacción de una
+  visita, respuesta o cierre (`src/datos/avisosCola.ts`). Nunca se llama dentro de la transacción y, si falla, no
+  afecta la acción. El sincronizador lo usa para enviar unos 2 s después.
+- Cliente, estados, errores y disparadores: `src/sincronizacion/sincronizador.ts`. Hook para la interfaz:
+  `useSincronizacion()`. Uso y prueba extremo a extremo: `movil/README.md`.
 
 ## Pruebas que deben existir (Jest)
 - Visitar dos veces la misma estación → 1 visita, 1 evento (RN02).
@@ -278,4 +317,16 @@ insignia, leyendo el contenido local de la versión de su sesión).
   estaciones); coincide con `avanceSesion.insignias`; solo datos de la sesión y de su versión; igual tras reabrir
   la base (CP-09).
 - Migración 002 sobre una base existente: filas previas con `grupo` NULL; toda fila nueva exige grupo válido.
+- Migración 003: relleno por posición de `orden` y `codigo` en versiones ya instaladas; contenido sin `orden` o
+  `codigo`, o con valores repetidos, no se instala (`cargaContenido.test.ts`, `contenido.test.ts`).
+- Migración 004 (`traduccionCola.test.ts`): traducción de la cola antigua con dos versiones que conviven; lo
+  intraducible queda rechazado con motivo; confirmados y rechazados intactos; nada se borra.
+- Sincronización (`src/sincronizacion/*.test.ts*`, SQLite real y fetch falso): sin consentimiento no hay llamadas
+  ni token; 201 eventos → lotes de 200 + 1; reenvío idempotente (respuesta perdida y reenvío completo); rechazos
+  parciales; red caída y tiempo agotado (siguen pendientes, espera 5 s → 10 s → 20 s, se reinicia tras el éxito);
+  401, 409, 413 y 422 (error permanente sin bucle); dos envíos simultáneos → uno; el token no aparece en logs,
+  errores, estados ni tablas; token de 43 caracteres base64url, uno por sesión; debounce tras el COMMIT;
+  disparadores del proveedor (apertura, primer plano, consentimiento, «Enviar ahora»).
+- Extremo a extremo contra el servidor real en Docker (no Jest): `npm run e2e:sincronizacion` (ver
+  `movil/README.md`).
 - La lógica de dominio (validar código, porcentaje, insignias) se prueba como funciones puras, sin SQLite.

@@ -60,7 +60,11 @@ El servidor carga este mismo archivo con el mismo número de versión (comando d
 - Cada desafío con 3–4 opciones y exactamente una correcta. Cada opción lleva `orden` (1..N, sin repetir dentro del
   desafío); los eventos de respuesta la identifican por ese número. Cada estación tiene a lo sumo un desafío.
 - Cada insignia lleva `codigo` (`INS-NN`, único en la versión); los eventos de insignia la identifican por él.
-  (La validación de `orden` y `codigo` en la app es de la parte 5b; el servidor ya la exige al cargar.)
+  La app (`src/dominio/contenido.ts`, parte 5b) y el servidor validan ambas al cargar. Si falta un `orden` o un
+  `codigo`, o se repite, la versión no se instala y se informa el error, p. ej. «Estacion 3 desafio: los "orden" de
+  las opciones deben ser 1..3 sin repetir» o «Insignia 2: "codigo" debe tener formato INS-NN». La app guarda ambos
+  en SQLite (`opcion.orden`, `insignia.codigo`; migración 003). El `orden` no tiene que coincidir con la posición
+  en la lista.
 - `"estado": "PRUEBA"` en `version` **no es un estado del servidor**: el servidor guarda las versiones cargadas desde
   archivo con `origen = 'archivo'` y `estado = 'publicada'` (retira la publicada anterior en la misma transacción).
 - Toda especie referenciada existe; toda imagen (de estación o de especie) tiene `licencia_imagen`. Sin imagen,

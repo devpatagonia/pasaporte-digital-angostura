@@ -78,16 +78,23 @@ React ni de SQLite.
   `respuesta_desafio` e `insignia_obtenida` nunca se dispara por purga y el avance no se pierde.
 - **Cerrado (etapa 5):** `estacion.imagen_ruta`, `licencia_imagen` (opcionales) y `estacion.autoguiada` ya están
   en el DBML y el servidor los carga.
-- **Etapa 5b (app):** cambiar el formato de la carga de eventos a claves estables (`codigo_estacion`,
-  `orden_opcion`, `codigo_insignia`; ver `02_datos_locales.md`), generar el token en la app (32 bytes, base64url) y
-  enviar `plataforma` y `version_app` en `POST /sesiones`. **Los eventos que ya estén en la cola con el formato
-  anterior (ids) se traducirán en la 5b.** La app ya carga el contenido v3 (ignora `orden` y `codigo`); falta
-  validarlos al cargar.
+- **Hecho (etapa 5b, capa de datos y estado de la app):** carga de eventos con claves estables y traducción de la
+  cola antigua (migraciones 003 y 004); validación y guardado de `opcion.orden` e `insignia.codigo`; token generado
+  en la app y guardado en `expo-secure-store` (la columna `sesion.token` queda en desuso); registro de la sesión con
+  `plataforma` y `version_app` una sola vez (migración 005, `registrada_en`); envío idempotente en lotes de 200 con
+  espera creciente; hook `useSincronizacion()`; prueba extremo a extremo contra el servidor en Docker
+  (`npm run e2e:sincronizacion`). Ver `02_datos_locales.md` y `movil/README.md`.
+- **Pendiente (etapa 5b, interfaz):** mostrar el estado de la sincronización en Ajustes con `useSincronizacion()`
+  (estado, pendientes, enviados, rechazados, último envío correcto, causa del error permanente y botón «Enviar
+  ahora»; `desactivado` sin consentimiento). Lo hace el disenador-ui; la capa de datos no cambia.
 - **Pendientes del Informe 2 (los actualiza el usuario):** (a) Tabla 26 y Anexo A con `especie.grupo`,
   `opcion.orden`, `insignia.codigo`, `estacion.autoguiada`, `estacion.imagen_ruta`, `estacion.licencia_imagen`,
   `sesion_visita.version_app` y `version_recorrido.origen` (y `id_creador`/`id_publicador` nulos solo si origen =
   archivo); (b) la redacción del CU de sincronización: la app genera la credencial (token), no el servidor;
-  (c) el responsable de la API es Gerald, no Daniel.
+  (c) el responsable de la API es Gerald, no Daniel; (d) parte 5b: el formato de la carga de eventos con claves
+  estables (`codigo_estacion`, `orden_opcion`, `codigo_insignia`, con `tipo` dentro de la carga), la columna
+  `token` de la sesión local en desuso (el token vive en el almacén seguro del dispositivo) y `registrada_en` en la
+  sesión local.
 
 ## Casos de prueba verificados en el teléfono
 | Caso | Qué se verificó | Dispositivo | Fecha |
