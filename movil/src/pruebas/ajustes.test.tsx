@@ -12,6 +12,7 @@ const mockDatos = {
   reiniciar: jest.fn(),
 };
 
+jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual('react-native');
   return { SafeAreaView: View };
@@ -28,6 +29,10 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/datos/expo/ProveedorDatos', () => ({ useDatos: () => mockDatos }));
+jest.mock('@/sincronizacion/useSincronizacion', () => {
+  const real = jest.requireActual('@/sincronizacion/useSincronizacion');
+  return { ...real, useSincronizacion: () => real.VALOR_SIN_SINCRONIZADOR };
+});
 
 const globalDev = globalThis as unknown as { __DEV__: boolean };
 const devOriginal = globalDev.__DEV__;
@@ -60,5 +65,7 @@ describe('Ajustes · Desarrollo', () => {
     await render(<Ajustes />);
     expect(screen.queryByTestId('escala-letra')).toBeNull();
     expect(screen.queryByTestId('seccion-desarrollo')).toBeNull();
+    // «Envío de datos» es para el visitante: se ve igual fuera de desarrollo.
+    expect(screen.getByTestId('seccion-envio-datos')).toBeTruthy();
   });
 });

@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 
 import Ajustes from '@/app/(tabs)/ajustes';
 import LayoutPestanas from '@/app/(tabs)/_layout';
+import { VALOR_SIN_SINCRONIZADOR } from '@/sincronizacion/useSincronizacion';
 
 const mockReplace = jest.fn();
 const mockUseDatos = jest.fn();
@@ -54,6 +55,12 @@ jest.mock('@/datos/expo/ProveedorDatos', () => ({ useDatos: () => mockUseDatos()
 jest.mock('@/datos/repoSesion', () => ({
   cerrarSesion: (...args: unknown[]) => mockCerrarSesion(...args),
 }));
+const mockEnviarAhora = jest.fn();
+let mockSincronizacion: Record<string, unknown> = {};
+jest.mock('@/sincronizacion/useSincronizacion', () => ({
+  ...jest.requireActual('@/sincronizacion/useSincronizacion'),
+  useSincronizacion: () => mockSincronizacion,
+}));
 
 jest.mock('@/datos/consultas', () => ({
   estadoRecorrido: (...args: unknown[]) => mockEstadoRecorrido(...args),
@@ -88,6 +95,8 @@ beforeEach(() => {
   mockRegistrarVisita.mockResolvedValue({ estado: 'registrada' });
   mockEmit.mockReturnValue({ defaultPrevented: false });
   mockUseDatos.mockReturnValue({ db, dependencias, sesion, refrescarSesion, reiniciar });
+  mockEnviarAhora.mockResolvedValue(undefined);
+  mockSincronizacion = { ...VALOR_SIN_SINCRONIZADOR, enviarAhora: mockEnviarAhora };
 });
 
 afterEach(() => {
@@ -191,6 +200,33 @@ describe('Ajustes', () => {
       await act(async () => terminar({ estado: 'registrada' }));
       expect(mockRegistrarVisita).toHaveBeenCalledTimes(1);
       expect(mockEstadoRecorrido).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('Envío de datos (HU13)', () => {
+    it('se ve también fuera de desarrollo, con el estado del hook', async () => {
+      globalDev.__DEV__ = false;
+      await render(<Ajustes />);
+      expect(screen.getByRole('header', { name: 'Envío de datos' })).toBeTruthy();
+      expect(screen.getByTestId('envio-estado').props.accessibilityLabel).toMatch(
+        /Envío desactivado \(no aceptaste el envío de datos\)/,
+      );
+      const boton = screen.getByRole('button', { name: 'Enviar ahora' });
+      expect(boton.props.accessibilityState).toMatchObject({ disabled: true });
+    });
+
+    it('con consentimiento, «Enviar ahora» llama a enviarAhora del hook', async () => {
+      mockSincronizacion = {
+        ...mockSincronizacion,
+        estado: 'sin_conexion',
+        pendientes: 3,
+        enviados: 5,
+      };
+      await render(<Ajustes />);
+      expect(screen.getByTestId('envio-pendientes').props.accessibilityLabel).toBe('Pendientes: 3');
+      expect(screen.getByTestId('envio-enviados').props.accessibilityLabel).toBe('Enviados: 5');
+      await fireEvent.press(screen.getByRole('button', { name: 'Enviar ahora' }));
+      expect(mockEnviarAhora).toHaveBeenCalledTimes(1);
     });
   });
 

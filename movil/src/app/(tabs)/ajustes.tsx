@@ -7,12 +7,14 @@ import { estadoRecorrido } from '@/datos/consultas';
 import { cerrarSesion } from '@/datos/repoSesion';
 import { registrarVisita } from '@/datos/repoVisitas';
 import { escalaTextoUnaColumna, espaciado, tipografia } from '@/tema';
-import { Boton, MensajeError, Pantalla, Texto, Titulo } from '@/ui';
+import { useSincronizacion } from '@/sincronizacion/useSincronizacion';
+import { Boton, MensajeError, Pantalla, SeccionEnvioDatos, Texto, Titulo } from '@/ui';
 
-// [PRUEBA] Ajustes provisional: privacidad, sincronización y borrado llegan en las etapas 5 y 6.
-// La sección «Desarrollo» existe solo con __DEV__ (nunca llega al visitante).
+// Ajustes: «Envío de datos» (HU13) para el visitante. [PRUEBA] El resto de la privacidad y el borrado
+// llegan en la etapa 6. La sección «Desarrollo» existe solo con __DEV__ (nunca llega al visitante).
 export default function Ajustes() {
   const { db, dependencias, sesion, refrescarSesion, reiniciar } = useDatos();
+  const sincronizacion = useSincronizacion();
   const router = useRouter();
   const [hayError, setHayError] = useState(false);
   const [mensajeSimulacion, setMensajeSimulacion] = useState<string | null>(null);
@@ -93,9 +95,19 @@ export default function Ajustes() {
   return (
     <Pantalla testID="pantalla-ajustes">
       <Titulo display="mediano">AJUSTES</Titulo>
-      <Texto>Disponible en una próxima etapa</Texto>
+
+      <SeccionEnvioDatos
+        estado={sincronizacion.estado}
+        pendientes={sincronizacion.pendientes}
+        enviados={sincronizacion.enviados}
+        rechazados={sincronizacion.rechazados}
+        ultimoEnvioCorrecto={sincronizacion.ultimoEnvioCorrecto}
+        causaError={sincronizacion.causaError}
+        onEnviarAhora={() => void sincronizacion.enviarAhora()}
+      />
+
       <Texto variante="pequeno" tono="suave">
-        [PRUEBA]
+        [PRUEBA] Más ajustes de privacidad y «Acerca de» llegan en una próxima etapa.
       </Texto>
 
       {__DEV__ ? (
