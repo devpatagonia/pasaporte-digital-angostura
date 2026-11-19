@@ -13,6 +13,10 @@ jest.mock('@/datos/expo/prepararDatosLocales', () => ({
   reiniciarBase: () => mockReiniciarBase(),
 }));
 jest.mock('@/datos/expo/dependenciasExpo', () => ({ dependenciasExpo: { id: 'dep' } }));
+// La sincronizacion tiene sus propias pruebas (src/sincronizacion); aqui solo envuelve a los hijos.
+jest.mock('@/sincronizacion/expo/ProveedorSincronizacion', () => ({
+  ProveedorSincronizacion: ({ children }: { children: unknown }) => children,
+}));
 jest.mock('@/datos/repoSesion', () => ({
   sesionActiva: (...args: unknown[]) => mockSesionActiva(...args),
 }));
