@@ -111,6 +111,86 @@ describe('cargarContenido (HU02)', () => {
     expect(await conteos(base.db)).toEqual(VACIO);
   });
 
+  describe('claves estables: opcion.orden e insignia.codigo (parte 5b)', () => {
+    type Json = Record<string, any>;
+
+    it('guarda el orden de cada opcion y el codigo de cada insignia tal como vienen', async () => {
+      const contenido = leerContenidoPrueba() as Json;
+      // El orden no tiene que ser la posicion: se guarda el del JSON.
+      const [a, b] = contenido.estaciones[0].desafio.opciones;
+      [a.orden, b.orden] = [2, 1];
+      await cargarContenido(base.db, contenido, dependenciasDePrueba());
+      expect(
+        await base.db.consultar(
+          `SELECT o.orden, o.texto FROM opcion o JOIN desafio d ON d.id_desafio = o.id_desafio
+             JOIN estacion e ON e.id_estacion = d.id_estacion
+            WHERE e.codigo = 'EST-01' ORDER BY o.id_opcion`,
+        ),
+      ).toEqual([
+        { orden: 2, texto: a.texto },
+        { orden: 1, texto: b.texto },
+        { orden: 3, texto: contenido.estaciones[0].desafio.opciones[2].texto },
+      ]);
+      expect(
+        await base.db.consultar('SELECT codigo, nombre FROM insignia ORDER BY id_insignia'),
+      ).toEqual(
+        (contenido.insignias as Json[]).map((i) => ({ codigo: i.codigo, nombre: i.nombre })),
+      );
+    });
+
+    it.each<[string, (c: Json) => void]>([
+      ['opcion sin orden', (c) => delete c.estaciones[3].desafio.opciones[0].orden],
+      ['orden repetido', (c) => (c.estaciones[3].desafio.opciones[0].orden = 2)],
+      ['insignia sin codigo', (c) => delete c.insignias[2].codigo],
+      ['codigo repetido', (c) => (c.insignias[2].codigo = 'INS-02')],
+    ])('%s → la version no se instala', async (_caso, romper) => {
+      const invalido = leerContenidoPrueba() as Json;
+      romper(invalido);
+      const resultado = await cargarContenido(base.db, invalido, dependenciasDePrueba());
+      expect(resultado.estado).toBe('invalido');
+      expect(await conteos(base.db)).toEqual(VACIO);
+    });
+
+    it('con una version instalada, una nueva sin codigo se descarta y la sesion sigue igual', async () => {
+      const deps = dependenciasDePrueba();
+      await cargarContenido(base.db, leerContenidoPrueba(), deps);
+      const antes = await conteos(base.db);
+      const invalido = leerContenidoPrueba() as Json;
+      invalido.version.numero = 4;
+      delete invalido.insignias[0].codigo;
+      expect(await cargarContenido(base.db, invalido, deps)).toMatchObject({
+        estado: 'descartada',
+        motivo: 'contenido_invalido',
+        numero: 3,
+      });
+      expect(await conteos(base.db)).toEqual(antes);
+    });
+
+    it('la base exige orden y codigo en toda fila nueva (triggers de la migracion 003)', async () => {
+      await cargarContenido(base.db, leerContenidoPrueba(), dependenciasDePrueba());
+      await expect(
+        base.db.ejecutar("INSERT INTO opcion (id_desafio, texto, es_correcta) VALUES (1, 'x', 0)"),
+      ).rejects.toThrow(/opcion.orden es obligatorio/);
+      await expect(
+        base.db.ejecutar(
+          "INSERT INTO opcion (id_desafio, orden, texto, es_correcta) VALUES (1, 1, 'x', 0)",
+        ),
+      ).rejects.toThrow(/UNIQUE/);
+      await expect(
+        base.db.ejecutar(
+          `INSERT INTO insignia (id_version, codigo, nombre, descripcion, tipo_regla, umbral)
+           VALUES (1, 'INS-1', 'x', 'x', 'estaciones_visitadas', 1)`,
+        ),
+      ).rejects.toThrow(/insignia.codigo es obligatorio/);
+      await expect(
+        base.db.ejecutar(
+          `INSERT INTO insignia (id_version, codigo, nombre, descripcion, tipo_regla, umbral)
+           VALUES (1, 'INS-01', 'x', 'x', 'estaciones_visitadas', 1)`,
+        ),
+      ).rejects.toThrow(/UNIQUE/);
+    });
+  });
+
   describe('imagen y licencia de estacion', () => {
     type EstacionJson = { codigo: string; imagen: string | null; licencia_imagen?: string | null };
     const conEstaciones = () => leerContenidoPrueba() as { estaciones: EstacionJson[] };

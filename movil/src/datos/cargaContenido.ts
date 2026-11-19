@@ -125,20 +125,26 @@ async function insertarContenido(
         [idEstacion, estacion.desafio.enunciado, estacion.desafio.retroalimentacion],
       );
       for (const opcion of estacion.desafio.opciones) {
-        await tx.ejecutar('INSERT INTO opcion (id_desafio, texto, es_correcta) VALUES (?, ?, ?)', [
-          idDesafio,
-          opcion.texto,
-          aEntero(opcion.es_correcta),
-        ]);
+        await tx.ejecutar(
+          'INSERT INTO opcion (id_desafio, orden, texto, es_correcta) VALUES (?, ?, ?, ?)',
+          [idDesafio, opcion.orden, opcion.texto, aEntero(opcion.es_correcta)],
+        );
       }
     }
   }
 
   for (const insignia of contenido.insignias) {
     await tx.ejecutar(
-      `INSERT INTO insignia (id_version, nombre, descripcion, tipo_regla, umbral)
-       VALUES (?, ?, ?, ?, ?)`,
-      [idVersion, insignia.nombre, insignia.descripcion, insignia.tipo_regla, insignia.umbral],
+      `INSERT INTO insignia (id_version, codigo, nombre, descripcion, tipo_regla, umbral)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        idVersion,
+        insignia.codigo,
+        insignia.nombre,
+        insignia.descripcion,
+        insignia.tipo_regla,
+        insignia.umbral,
+      ],
     );
   }
   return idVersion;

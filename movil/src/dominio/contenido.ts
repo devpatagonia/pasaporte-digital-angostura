@@ -5,6 +5,8 @@ import { esCodigoEstacion } from './codigos';
 import { esTipoRegla, type TipoRegla } from './insignias';
 
 export interface OpcionContenido {
+  /** Clave estable de la opcion dentro de su desafio (1..N sin repetir); viaja en los eventos. */
+  orden: number;
   texto: string;
   es_correcta: boolean;
 }
@@ -55,6 +57,8 @@ export interface EspecieContenido {
 }
 
 export interface InsigniaContenido {
+  /** Clave estable 'INS-NN', unica en la version; viaja en los eventos. */
+  codigo: string;
   nombre: string;
   descripcion: string;
   tipo_regla: TipoRegla;
@@ -145,6 +149,7 @@ function validarDesafio(desafio: unknown, lugar: string, errores: string[]) {
     );
   }
   let correctas = 0;
+  const ordenes: number[] = [];
   opciones.forEach((opcion: unknown, indice) => {
     const lugarOpcion = `${lugar} desafio opcion ${indice + 1}`;
     if (!esObjeto(opcion)) {
@@ -152,6 +157,11 @@ function validarDesafio(desafio: unknown, lugar: string, errores: string[]) {
       return;
     }
     exigirTextos(opcion, ['texto'], lugarOpcion, errores);
+    if (esEnteroPositivo(opcion.orden)) {
+      ordenes.push(opcion.orden);
+    } else {
+      errores.push(`${lugarOpcion}: "orden" debe ser un entero mayor que 0`);
+    }
     if (typeof opcion.es_correcta !== 'boolean') {
       errores.push(`${lugarOpcion}: "es_correcta" debe ser true o false`);
     } else if (opcion.es_correcta) {
@@ -163,7 +173,21 @@ function validarDesafio(desafio: unknown, lugar: string, errores: string[]) {
       `${lugar} desafio: debe tener exactamente una opcion correcta (tiene ${correctas})`,
     );
   }
+  // Los eventos de respuesta identifican la opcion por su "orden" (clave estable, 05_api.md C1).
+  if (ordenes.length === opciones.length && !sonCorrelativos(ordenes)) {
+    errores.push(
+      `${lugar} desafio: los "orden" de las opciones deben ser 1..${opciones.length} sin repetir`,
+    );
+  }
 }
+
+/** true si los numeros son exactamente 1..N (en cualquier orden, sin repetir). */
+function sonCorrelativos(numeros: readonly number[]): boolean {
+  return [...numeros].sort((a, b) => a - b).every((numero, posicion) => numero === posicion + 1);
+}
+
+/** Formato de la clave estable de una insignia (03_contenido.md). */
+export const PATRON_CODIGO_INSIGNIA = /^INS-\d{2}$/;
 
 function validarEspecies(especies: unknown[], errores: string[]): Set<string> {
   const claves = new Set<string>();
@@ -275,9 +299,7 @@ function validarEstaciones(
     validarDesafio(estacion.desafio, lugar, errores);
   });
 
-  const ordenados = [...ordenes].sort((a, b) => a - b);
-  const correlativos = ordenados.every((orden, posicion) => orden === posicion + 1);
-  if (ordenes.length === estaciones.length && !correlativos) {
+  if (ordenes.length === estaciones.length && !sonCorrelativos(ordenes)) {
     errores.push(`Los "orden" deben ser 1..${estaciones.length} sin repetir`);
   }
   return usadas;
@@ -298,6 +320,7 @@ function exigirEspeciesEnEstaciones(especies: unknown[], usadas: Set<string>, er
 }
 
 function validarInsignias(insignias: unknown[], totalEstaciones: number, errores: string[]) {
+  const codigos = new Set<string>();
   insignias.forEach((insignia: unknown, indice) => {
     const lugar = `Insignia ${indice + 1}`;
     if (!esObjeto(insignia)) {
@@ -305,6 +328,15 @@ function validarInsignias(insignias: unknown[], totalEstaciones: number, errores
       return;
     }
     exigirTextos(insignia, ['nombre', 'descripcion'], lugar, errores);
+    // Los eventos de insignia la identifican por su "codigo" (clave estable, 05_api.md C1).
+    const codigo = insignia.codigo;
+    if (typeof codigo !== 'string' || !PATRON_CODIGO_INSIGNIA.test(codigo)) {
+      errores.push(`${lugar}: "codigo" debe tener formato INS-NN`);
+    } else if (codigos.has(codigo)) {
+      errores.push(`${lugar}: codigo "${codigo}" repetido`);
+    } else {
+      codigos.add(codigo);
+    }
     if (!esTipoRegla(insignia.tipo_regla)) {
       errores.push(`${lugar}: "tipo_regla" no es valido`);
     }

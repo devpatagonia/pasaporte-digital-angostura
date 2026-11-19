@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { abrirConexionNode } from '../pruebas/conexionNode';
+import { instalarContenidoAntiguo } from '../pruebas/contenidoAntiguo';
 import { crearBaseDePrueba, type BaseDePrueba } from '../pruebas/utilidades';
 import { aplicarMigraciones, prepararBaseDatos, versionEsquema } from './aplicarMigraciones';
 import { MIGRACIONES } from './migraciones.generado';
@@ -113,6 +114,41 @@ describe('prepararBaseDatos', () => {
       await expect(insertar(null)).rejects.toThrow(/grupo es obligatorio/);
       await expect(insertar('hongo')).rejects.toThrow(/CHECK/);
       await expect(insertar('flora')).resolves.toMatchObject({ cambios: 1 });
+    } finally {
+      await db.cerrar();
+      rmSync(carpeta, { recursive: true, force: true });
+    }
+  });
+
+  it('003 rellena opcion.orden e insignia.codigo de versiones ya instaladas, por posicion', async () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'pasaporte-mig-'));
+    const db = await prepararBaseDatos(
+      abrirConexionNode(join(carpeta, 'vieja.db')),
+      MIGRACIONES.slice(0, 2),
+    );
+    try {
+      const v1 = await instalarContenidoAntiguo(db, 1);
+      const v2 = await instalarContenidoAntiguo(db, 2);
+      expect(v2.opciones[0]).toBeGreaterThan(1);
+
+      await aplicarMigraciones(db);
+      for (const version of [v1, v2]) {
+        expect(
+          await db.consultar(
+            'SELECT id_opcion, orden FROM opcion WHERE id_desafio = ? ORDER BY id_opcion',
+            [version.id_desafio],
+          ),
+        ).toEqual(version.opciones.map((id, i) => ({ id_opcion: id, orden: i + 1 })));
+        expect(
+          await db.consultar(
+            'SELECT id_insignia, codigo FROM insignia WHERE id_version = ? ORDER BY id_insignia',
+            [version.id_version],
+          ),
+        ).toEqual([
+          { id_insignia: version.insignias[0], codigo: 'INS-01' },
+          { id_insignia: version.insignias[1], codigo: 'INS-02' },
+        ]);
+      }
     } finally {
       await db.cerrar();
       rmSync(carpeta, { recursive: true, force: true });
