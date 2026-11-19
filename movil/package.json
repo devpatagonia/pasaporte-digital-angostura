@@ -55,6 +55,7 @@
     "contenido:copiar": "node scripts/copiar-contenido.mjs",
     "qr:generar": "node scripts/generar-qr.mjs",
     "migraciones:generar": "node scripts/generar-migraciones.mjs",
+    "e2e:sincronizacion": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/e2e_sincronizacion.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
