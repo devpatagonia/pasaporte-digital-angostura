@@ -143,6 +143,7 @@ Componentes nuevos de la versión 2:
 | `OpcionDesafio` | Opción con letra en hexágono (A, B, C…) | Estados: normal, elegida, correcta (✓ + «Correcta»), incorrecta (✕ + «Tu respuesta») |
 | `SelloPasaporte` / `PanalSellos` | Sello hexagonal del Pasaporte (número, marca y estado en texto) y su disposición en panal (filas de 3 y 2) | Estado por forma y texto; tocable con etiqueta «Estación N, nombre, estado»; `Hexagono` admite un `ancho` calculado |
 | `Chip` | Filtro o etiqueta (Todas · Flora · Fauna; «✓ Descubierta») | Seleccionado con color **y** borde/peso; alto ≥ 44 si es tocable; la etiqueta admite un ícono decorativo (`icono`, por defecto en `primario`) siempre junto al texto |
+| `SeccionEnvioDatos` | Sección «Envío de datos» de Ajustes (HU13), presentacional: la pantalla le pasa lo que entrega `useSincronizacion()`. Estado con ícono + título + detalle («Al día», «Enviando…», «Sin conexión, se reintentará», «Envío desactivado (no aceptaste el envío de datos)»; error permanente: «No pudimos enviar tus datos.» + «Se intentará de nuevo al abrir la app.», sin datos técnicos); contadores Pendientes / Enviados / Rechazados; «Último envío: hoy a las 14:05» (o la fecha larga, o «Aún no se envió nada»); aviso de rechazados en singular/plural; `Boton` «Enviar ahora» | Estado en región viva `polite` (en iOS se anuncia cada cambio, no al montar); íconos de estado solo gráficos (≥ 3:1) y el estado siempre en texto oscuro. «Enviar ahora» desactivado sin consentimiento y ocupado (`busy`) mientras envía, con el **motivo escrito debajo** y como `accessibilityHint`, no solo por la opacidad. Sin alturas fijas ni `numberOfLines` (prueba con `fontScale` 2) |
 
 Íconos: `@expo/vector-icons` (familia **Ionicons**). Se permite un set propio de íconos SVG simples (ave,
 árbol, gota) dentro de `Hexagono`, siempre con etiqueta accesible.
@@ -240,6 +241,9 @@ Componentes nuevos de la versión 2:
 - **10 Ajustes:** secciones Privacidad (interruptor «Enviar datos anónimos» con texto del estado; «Borrar mis
   datos» con confirmación, etapa 6) y Acerca de (logo de Colbún, versión de la app y del contenido, créditos y
   fuentes). **No mostrar el ID de sesión.** Sección «Desarrollo» solo con `__DEV__`.
+  **Envío de datos** (HU13, `SeccionEnvioDatos`, visible para el visitante): bajo el título, en una `Tarjeta`, el
+  estado del envío, los contadores, la hora del último envío correcto y «Enviar ahora». Nunca muestra el token,
+  códigos HTTP ni la causa técnica del error.
 
 ## 6. Movimiento y celebración
 
