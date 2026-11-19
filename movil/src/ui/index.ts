@@ -146,4 +146,20 @@ export { ModalInsignia, fechaLarga, textoObtenidaEl } from './ModalInsignia';
 export type { PropsModalInsignia } from './ModalInsignia';
 export { SeccionInsignias, tituloInsignias } from './SeccionInsignias';
 export type { PropsSeccionInsignias } from './SeccionInsignias';
+export {
+  SeccionEnvioDatos,
+  aparienciaEnvio,
+  textoUltimoEnvio,
+  textoRechazados,
+  TEXTO_ESTADO_ENVIO,
+  TEXTO_ENVIAR_AHORA,
+  TEXTO_SIN_ENVIOS,
+  MOTIVO_BOTON_DESACTIVADO,
+  MOTIVO_BOTON_ENVIANDO,
+} from './SeccionEnvioDatos';
+export type {
+  PropsSeccionEnvioDatos,
+  EstadoEnvioVista,
+  CausaErrorVista,
+} from './SeccionEnvioDatos';
 export { useReducirMovimiento } from './useReducirMovimiento';
