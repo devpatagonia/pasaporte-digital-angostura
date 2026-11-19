@@ -12,16 +12,20 @@ describe('serializarCarga (02_datos_locales.md)', () => {
       JSON.parse(
         serializarCarga({
           tipo: 'respuesta_desafio',
-          id_desafio: 3,
-          id_opcion: 11,
+          codigo_estacion: 'EST-03',
+          orden_opcion: 2,
           es_primer_intento: true,
         }),
       ),
-    ).toEqual({ tipo: 'respuesta_desafio', id_desafio: 3, id_opcion: 11, es_primer_intento: true });
-    expect(JSON.parse(serializarCarga({ tipo: 'insignia_obtenida', id_insignia: 1 }))).toEqual({
-      tipo: 'insignia_obtenida',
-      id_insignia: 1,
+    ).toEqual({
+      tipo: 'respuesta_desafio',
+      codigo_estacion: 'EST-03',
+      orden_opcion: 2,
+      es_primer_intento: true,
     });
+    expect(
+      JSON.parse(serializarCarga({ tipo: 'insignia_obtenida', codigo_insignia: 'INS-01' })),
+    ).toEqual({ tipo: 'insignia_obtenida', codigo_insignia: 'INS-01' });
     expect(JSON.parse(serializarCarga({ tipo: 'cierre_sesion' }))).toEqual({
       tipo: 'cierre_sesion',
     });
@@ -30,9 +34,11 @@ describe('serializarCarga (02_datos_locales.md)', () => {
   it('descarta campos extra (RNF09) y nunca envia es_correcta', () => {
     const conExtras = {
       tipo: 'respuesta_desafio',
+      codigo_estacion: 'EST-01',
+      orden_opcion: 2,
+      es_primer_intento: false,
       id_desafio: 1,
       id_opcion: 2,
-      es_primer_intento: false,
       es_correcta: true,
       nombre: 'Ana',
       correo: 'ana@ejemplo.cl',

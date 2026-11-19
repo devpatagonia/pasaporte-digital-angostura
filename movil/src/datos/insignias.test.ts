@@ -76,8 +76,8 @@ describe('insigniasSesion (HU10, RN07, CP-08)', () => {
 
   /** Filas insignia_obtenida y eventos insignia_obtenida de una insignia en la sesion. */
   const registrosDe = async (nombre: string) => {
-    const fila = await db.primero<{ id_insignia: number }>(
-      'SELECT id_insignia FROM insignia WHERE nombre = ? AND id_version = ?',
+    const fila = await db.primero<{ id_insignia: number; codigo: string }>(
+      'SELECT id_insignia, codigo FROM insignia WHERE nombre = ? AND id_version = ?',
       [nombre, sesion.id_version],
     );
     if (fila === null) throw new Error(`sin insignia ${nombre}`);
@@ -86,7 +86,8 @@ describe('insigniasSesion (HU10, RN07, CP-08)', () => {
       [sesion.uuid_sesion, fila.id_insignia],
     );
     const eventos = (await eventosDeSesion(db, sesion.uuid_sesion)).filter(
-      (e) => e.tipo === 'insignia_obtenida' && JSON.parse(e.carga).id_insignia === fila.id_insignia,
+      // Claves estables (parte 5b): la carga identifica la insignia por su codigo.
+      (e) => e.tipo === 'insignia_obtenida' && JSON.parse(e.carga).codigo_insignia === fila.codigo,
     ).length;
     return { filas, eventos };
   };

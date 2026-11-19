@@ -33,10 +33,13 @@ export function responderDesafio(
     }
     const datos = await tx.primero<{
       id_estacion: number;
+      codigo_estacion: string;
+      orden_opcion: number;
       es_correcta: number;
       retroalimentacion: string;
     }>(
-      `SELECT e.id_estacion, o.es_correcta, d.retroalimentacion
+      `SELECT e.id_estacion, e.codigo AS codigo_estacion, o.orden AS orden_opcion, o.es_correcta,
+              d.retroalimentacion
          FROM opcion o
          JOIN desafio d ON d.id_desafio = o.id_desafio
          JOIN estacion e ON e.id_estacion = d.id_estacion
@@ -65,10 +68,11 @@ export function responderDesafio(
     await insertarEvento(tx, {
       uuid_evento: uuidEvento,
       uuid_sesion: sesion.uuid_sesion,
+      // Claves estables (C1): un desafio por estacion, asi codigo + orden identifican la opcion.
       carga: {
         tipo: 'respuesta_desafio',
-        id_desafio,
-        id_opcion,
+        codigo_estacion: datos.codigo_estacion,
+        orden_opcion: datos.orden_opcion,
         es_primer_intento: esPrimerIntento,
       },
       ocurrido_en: ocurridoEn,

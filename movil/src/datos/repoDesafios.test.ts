@@ -78,10 +78,25 @@ describe('responderDesafio (RN05, CP-07)', () => {
     const cargas = (await eventosDeSesion(db, sesion.uuid_sesion))
       .filter((e) => e.tipo === 'respuesta_desafio')
       .map((e) => JSON.parse(e.carga));
+    // Claves estables (parte 5b): codigo de estacion + orden de la opcion, nunca ids de SQLite.
+    const orden = async (id: number) =>
+      (await db.primero<{ orden: number }>('SELECT orden FROM opcion WHERE id_opcion = ?', [id]))
+        ?.orden;
     expect(cargas).toEqual([
-      { tipo: 'respuesta_desafio', id_desafio, id_opcion: incorrecta, es_primer_intento: true },
-      { tipo: 'respuesta_desafio', id_desafio, id_opcion: correcta, es_primer_intento: false },
+      {
+        tipo: 'respuesta_desafio',
+        codigo_estacion: 'EST-01',
+        orden_opcion: await orden(incorrecta),
+        es_primer_intento: true,
+      },
+      {
+        tipo: 'respuesta_desafio',
+        codigo_estacion: 'EST-01',
+        orden_opcion: await orden(correcta),
+        es_primer_intento: false,
+      },
     ]);
+    expect(cargas.every((c) => !('id_desafio' in c) && !('id_opcion' in c))).toBe(true);
 
     // RN03: respondida (aunque el primer intento fue incorrecto) -> estacion completada.
     expect((await estadoEstaciones(db, sesion))[0]).toMatchObject({ completada: true });

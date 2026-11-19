@@ -59,6 +59,14 @@ export async function otorgarInsigniasNuevas(
        FROM insignia WHERE id_version = ? ORDER BY id_insignia`,
     [sesion.id_version],
   );
+  const codigos = new Map(
+    (
+      await tx.consultar<{ id_insignia: number; codigo: string }>(
+        'SELECT id_insignia, codigo FROM insignia WHERE id_version = ?',
+        [sesion.id_version],
+      )
+    ).map((fila) => [fila.id_insignia, fila.codigo]),
+  );
   const obtenidas = await tx.consultar<{ id_insignia: number }>(
     'SELECT id_insignia FROM insignia_obtenida WHERE uuid_sesion = ?',
     [sesion.uuid_sesion],
@@ -70,10 +78,12 @@ export async function otorgarInsigniasNuevas(
   );
   for (const insignia of nuevas) {
     const uuidEvento = dependencias.generarUuid();
+    // Clave estable (C1). La migracion 003 garantiza codigo en toda insignia instalada.
+    const codigo = codigos.get(insignia.id_insignia) ?? '';
     await insertarEvento(tx, {
       uuid_evento: uuidEvento,
       uuid_sesion: sesion.uuid_sesion,
-      carga: { tipo: 'insignia_obtenida', id_insignia: insignia.id_insignia },
+      carga: { tipo: 'insignia_obtenida', codigo_insignia: codigo },
       ocurrido_en: ocurridoEn,
     });
     await tx.ejecutar(
