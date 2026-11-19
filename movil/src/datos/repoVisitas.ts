@@ -4,6 +4,7 @@
 import { normalizarCodigo } from '@/dominio/codigos';
 import type { MetodoVisita } from '@/dominio/eventos';
 
+import { avisarEventoRegistrado } from './avisosCola';
 import { ErrorDatos, type BaseDatos } from './baseDatos';
 import type { Dependencias } from './dependencias';
 import { insertarEvento } from './eventos';
@@ -41,7 +42,7 @@ export function registrarVisita(
   }
   const codigo = normalizarCodigo(entrada);
 
-  return db.transaccion<ResultadoVisita>(async (tx) => {
+  const registro = db.transaccion<ResultadoVisita>(async (tx) => {
     const sesion = await sesionActiva(tx);
     if (sesion === null) {
       throw new ErrorDatos('sin_sesion_activa', 'No hay una sesion activa');
@@ -80,5 +81,10 @@ export function registrarVisita(
     );
     const insigniasNuevas = await otorgarInsigniasNuevas(tx, sesion, ocurridoEn, dependencias);
     return { estado: 'registrada', estacion, insigniasNuevas };
+  });
+  // Fuera de la transaccion, ya confirmada: avisa que hay eventos nuevos en la cola.
+  return registro.then((resultado) => {
+    if (resultado.estado === 'registrada') avisarEventoRegistrado(dependencias);
+    return resultado;
   });
 }

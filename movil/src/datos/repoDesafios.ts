@@ -1,6 +1,7 @@
 // Respuesta a un desafio (HU08, RN03, RN05). Una sola transaccion: calcular es_primer_intento ->
 // evento(respuesta_desafio) -> respuesta_desafio -> evaluar insignias.
 // Se adelanta de la etapa 4 porque 02_datos_locales.md exige su prueba (CP-07).
+import { avisarEventoRegistrado } from './avisosCola';
 import { ErrorDatos, type BaseDatos } from './baseDatos';
 import type { Dependencias } from './dependencias';
 import { insertarEvento } from './eventos';
@@ -26,7 +27,7 @@ export function responderDesafio(
   { id_desafio, id_opcion }: { id_desafio: number; id_opcion: number },
   dependencias: Dependencias,
 ): Promise<ResultadoRespuesta> {
-  return db.transaccion<ResultadoRespuesta>(async (tx) => {
+  const registro = db.transaccion<ResultadoRespuesta>(async (tx) => {
     const sesion = await sesionActiva(tx);
     if (sesion === null) {
       throw new ErrorDatos('sin_sesion_activa', 'No hay una sesion activa');
@@ -99,5 +100,10 @@ export function responderDesafio(
       retroalimentacion: datos.retroalimentacion,
       insigniasNuevas,
     };
+  });
+  // Fuera de la transaccion, ya confirmada: avisa que hay eventos nuevos en la cola.
+  return registro.then((resultado) => {
+    if (resultado.estado === 'registrada') avisarEventoRegistrado(dependencias);
+    return resultado;
   });
 }

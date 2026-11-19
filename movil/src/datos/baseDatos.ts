@@ -104,17 +104,17 @@ export function crearBaseDatos(conexion: ConexionSqlite): BaseDatos {
 }
 
 /** Error de reglas de datos (no de SQLite). `codigo` permite a la interfaz elegir el mensaje. */
+// Sin "parameter properties" (constructor(readonly x)): asi el archivo corre tambien con el
+// TypeScript nativo de Node (solo quita tipos), que usa el script extremo a extremo.
+export type CodigoErrorDatos =
+  'sin_contenido' | 'sin_sesion_activa' | 'uuid_invalido' | 'dato_invalido' | 'contenido_invalido';
+
 export class ErrorDatos extends Error {
-  constructor(
-    readonly codigo:
-      | 'sin_contenido'
-      | 'sin_sesion_activa'
-      | 'uuid_invalido'
-      | 'dato_invalido'
-      | 'contenido_invalido',
-    mensaje: string,
-  ) {
+  readonly codigo: CodigoErrorDatos;
+
+  constructor(codigo: CodigoErrorDatos, mensaje: string) {
     super(mensaje);
+    this.codigo = codigo;
     this.name = 'ErrorDatos';
   }
 }
