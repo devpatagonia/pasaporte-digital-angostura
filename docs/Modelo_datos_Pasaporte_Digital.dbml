@@ -18,7 +18,7 @@ Table version_recorrido {
   numero integer [unique, not null, note: 'Número correlativo visible']
   estado varchar(10) [not null, note: 'CHECK: borrador, publicada o retirada']
   huella_sha256 char(64) [note: 'Huella del paquete; se calcula al publicar. SHA-256 (hex) de los bytes exactos de «paquete»; es también el ETag de su descarga']
-  paquete bytea [note: 'Bytes exactos del JSON de contenido (mismo formato que contenido_prueba.json) que entrega GET /api/v1/versiones/{numero}/paquete, sin regenerarlo. Agregado en la etapa 5c; no figura en la Tabla 26 del Informe 2 v4']
+  paquete bytea [note: 'Bytes exactos del JSON de contenido (mismo formato que contenido_prueba.json) que entrega GET /api/v1/versiones/{numero}/paquete, sin regenerarlo. Nulo solo en borrador (CHECK paquete_publicada). Agregado en la etapa 5c; no figura en la Tabla 26 del Informe 2 v4']
   tamano_bytes integer [note: 'octet_length(paquete): bytes del cuerpo servido. Agregado en la etapa 5c']
   origen varchar(7) [not null, note: 'CHECK: panel o archivo. «archivo» = cargada por el comando de carga del servidor desde contenido_prueba.json (etapa 5); «panel» = creada en el panel (etapa 6). Agregado en la etapa 5 (decisión del guía, 17/11/2026); no figura en la Tabla 26 del Informe 2 v4']
   id_creador integer [note: 'Usuario que creó el borrador. Nulo solo si origen = archivo']
@@ -31,7 +31,9 @@ Table version_recorrido {
   estado = 'publicada' (y retira la publicada anterior en la misma transacción).
   Solo una versión publicada a la vez: índice único parcial sobre estado WHERE estado = 'publicada'.
   CHECK (paquete): sin paquete, tamano_bytes también es nulo; con paquete, tamano_bytes = octet_length(paquete)
-  y huella_sha256 = encode(sha256(paquete), 'hex'). Solo se entregan versiones publicadas o retiradas con paquete.
+  y huella_sha256 = encode(sha256(paquete), 'hex').
+  CHECK (paquete_publicada, migración 0003): estado = 'borrador' OR (paquete, huella_sha256 y tamano_bytes no nulos).
+  Solo un borrador puede no tener paquete; toda versión publicada o retirada se puede descargar.
   '''
 }
 

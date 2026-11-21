@@ -4,7 +4,8 @@ Fuente de verdad: docs/Modelo_datos_Pasaporte_Digital.dbml. Las reglas de negoci
 puede garantizar van como restricciones con nombre: RN01 (sesion ligada a su version), RN02 (una
 visita por sesion y estacion), RN05 (un primer intento por sesion y desafio) y una sola version
 publicada. La migracion alembic/versions/0001_esquema_inicial_segun_el_dbml.py crea este esquema;
-0002_paquete_de_la_version.py agrega el paquete descargable de cada version.
+0002_paquete_de_la_version.py agrega el paquete descargable de cada version y
+0003_paquete_obligatorio_al_publicar.py exige que toda version publicada o retirada lo tenga.
 """
 
 import uuid
@@ -131,6 +132,13 @@ class VersionRecorrido(Base):
             "AND tamano_bytes = octet_length(paquete) "
             "AND huella_sha256 = encode(sha256(paquete), 'hex'))",
             name="paquete",
+        ),
+        # Solo un borrador puede no tener paquete: lo que se publica (o se retiro) siempre se
+        # puede descargar (migracion 0003).
+        CheckConstraint(
+            "estado = 'borrador' OR "
+            "(paquete IS NOT NULL AND huella_sha256 IS NOT NULL AND tamano_bytes IS NOT NULL)",
+            name="paquete_publicada",
         ),
     )
 

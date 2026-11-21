@@ -57,7 +57,7 @@ def version_vigente(bd: Session) -> DatosVersion:
             VersionRecorrido.huella_sha256,
         ).where(
             VersionRecorrido.estado == "publicada",
-            # Una version cargada antes de la migracion 0002 no tiene paquete que descargar.
+            # Defensa: desde la migracion 0003 la base ya no admite una publicada sin paquete.
             VersionRecorrido.tamano_bytes.is_not(None),
         )
     ).one_or_none()

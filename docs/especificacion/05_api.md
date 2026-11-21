@@ -114,7 +114,7 @@ consentimiento (RN09)**, porque no envían ni reciben datos del visitante: la ap
 
 **`GET /api/v1/version-vigente`.** 200 `{"numero": 3, "tamano_bytes": 14695, "sha256": "<64 hex>"}` de la versión
 `publicada`. `sha256` y `tamano_bytes` corresponden al cuerpo exacto de su paquete. 404 «No hay ninguna versión de
-contenido publicada.» si no hay ninguna publicada (o la publicada todavía no tiene paquete, ver abajo).
+contenido publicada.» si no hay ninguna publicada.
 
 **`GET /api/v1/versiones/{numero}/paquete`.** 200 con el JSON de contenido, **mismo formato que
 `contenido/contenido_prueba.json`** (`03_contenido.md`). `Content-Type: application/json; charset=utf-8`. El cuerpo
@@ -136,9 +136,14 @@ verifica (`pruebas/test_versiones.py`).
 
 **Integridad en la base.** `ck_version_recorrido_paquete`: si hay paquete, `tamano_bytes = octet_length(paquete)` y
 `huella_sha256 = encode(sha256(paquete), 'hex')`; sin paquete, tampoco hay tamaño. La huella reutiliza
-`huella_sha256` (migración 0002; DBML actualizado). Una versión cargada antes de la migración 0002 queda sin
-paquete y no se anuncia hasta volver a ejecutar el comando de carga con el mismo archivo: si la huella coincide, el
-comando guarda su paquete («se guardó su paquete para descarga»). El comando exige UTF-8 sin BOM.
+`huella_sha256` (migración 0002; DBML actualizado). `ck_version_recorrido_paquete_publicada` (migración 0003): una
+versión `publicada` o `retirada` **siempre** tiene paquete, huella y tamaño; solo un `borrador` puede no tenerlos.
+El comando exige UTF-8 sin BOM.
+
+Una versión cargada antes de la migración 0002 quedó sin paquete. Con la base todavía en 0002, el comando de carga
+con el mismo archivo guarda su paquete («se guardó su paquete para descarga»); mientras tanto no se anuncia. La
+migración 0003 no se aplica si queda alguna así: falla con la lista de versiones y no cambia nada (ver
+`api/README.md`).
 
 **Versión 4 de prueba.** `api/herramientas_dev/contenido_prueba_v4.json` es la v3 con `version.numero = 4` y el
 texto de EST-01 cambiado (marcador `[PRUEBA v4]`). Solo sirve para probar la actualización en desarrollo; no

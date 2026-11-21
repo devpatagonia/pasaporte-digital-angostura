@@ -84,16 +84,8 @@ def test_sin_version_publicada_es_404_en_espanol(cliente: TestClient, vacia: Ses
     assert cliente.get(VIGENTE).status_code == 404
 
 
-def test_version_publicada_sin_paquete_no_se_anuncia(cliente: TestClient, v3: bytes, bd) -> None:
-    """Cargada antes de la migracion 0002: no se anuncia hasta recargar el mismo archivo."""
-    bd.execute(text("UPDATE version_recorrido SET paquete = NULL, tamano_bytes = NULL"))
-    bd.commit()
-    assert cliente.get(VIGENTE).status_code == 404
-    assert cliente.get(_paquete(3)).status_code == 404
-
-    assert cargar_archivo(bd, RUTA_V3).resultado == "paquete_guardado"
-    assert cliente.get(VIGENTE).json()["sha256"] == _sha(v3)
-    assert cliente.get(_paquete(3)).content == v3
+# Una publicada sin paquete (cargada antes de la 0002) ya no la admite la base desde la 0003; que
+# no se anuncia hasta recargarla se prueba con la base en 0002 en pruebas/test_migraciones.py.
 
 
 # ---------------------------------------------------------------------------
@@ -274,6 +266,8 @@ def test_las_rutas_no_registran_nada_del_visitante(
         ("huella_sha256 = :h", {"h": "0" * 64}),
         ("tamano_bytes = NULL", {}),
         ("paquete = NULL", {}),
+        # Publicada sin paquete alguno: la rechaza ck_version_recorrido_paquete_publicada (0003).
+        ("paquete = NULL, tamano_bytes = NULL", {}),
     ],
 )
 def test_la_base_rechaza_un_paquete_que_no_coincide_con_su_huella(

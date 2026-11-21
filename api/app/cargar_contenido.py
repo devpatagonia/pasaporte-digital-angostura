@@ -10,6 +10,7 @@ Por omision lee RUTA_CONTENIDO (en Docker: /contenido/contenido_prueba.json, mon
   API los sirve tal cual (GET /api/v1/versiones/{numero}/paquete), sin regenerarlos.
 - Idempotente por numero de version: si ese numero ya existe, no hace nada. Excepcion: si se cargo
   antes de la migracion 0002 (sin paquete) y el archivo tiene la misma huella, guarda su paquete.
+  Es el paso previo a la migracion 0003, que exige paquete en toda version publicada o retirada.
 - Un numero menor que el de la version publicada no se carga (igual que la app: 03_contenido.md).
 """
 
@@ -240,13 +241,19 @@ def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
         existente = bd.execute(
             select(
                 VersionRecorrido.id_version,
+                VersionRecorrido.estado,
                 VersionRecorrido.huella_sha256,
                 VersionRecorrido.tamano_bytes,
             ).where(VersionRecorrido.numero == numero)
         ).one_or_none()
         if existente is not None:
-            if existente.tamano_bytes is None and existente.huella_sha256 == huella_sha256:
-                # Cargada antes de la migracion 0002: mismo archivo, se guarda su paquete.
+            if (
+                existente.estado in ("publicada", "retirada")
+                and existente.tamano_bytes is None
+                and existente.huella_sha256 == huella_sha256
+            ):
+                # Cargada antes de la migracion 0002: mismo archivo, se guarda su paquete. Solo
+                # ocurre con la base aun en 0002; desde la 0003 la base no admite ese estado.
                 bd.execute(
                     update(VersionRecorrido)
                     .where(VersionRecorrido.id_version == existente.id_version)

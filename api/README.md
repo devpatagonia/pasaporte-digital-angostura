@@ -60,8 +60,17 @@ docker compose -f infra/docker-compose.yml exec api python -m app.cargar_conteni
 - La versión se guarda con `origen = 'archivo'` (sin creador ni publicador). El «PRUEBA» del JSON no es un estado
   del servidor.
 - Los bytes exactos del archivo quedan como paquete descargable (`version_recorrido.paquete`, con su SHA-256 y su
-  tamaño). Una versión cargada **antes de la migración 0002** no tiene paquete: al repetir el comando con el mismo
-  archivo responde `La versión 3 ya estaba cargada; se guardó su paquete para descarga.`
+  tamaño). Desde la migración 0003 la base **exige** paquete, huella y tamaño en toda versión `publicada` o
+  `retirada` (`ck_version_recorrido_paquete_publicada`); solo un `borrador` puede no tenerlos.
+- Una versión cargada **antes de la migración 0002** no tiene paquete, y la 0003 no se aplica mientras exista
+  alguna así: la API no arranca y el error dice cuáles son, sin cambiar nada. Se arregla con la base todavía en
+  0002, cargando de nuevo el mismo archivo con `run` (no pasa por `alembic upgrade`), y luego levantando la API:
+
+  ```powershell
+  docker compose -f infra/docker-compose.yml run --rm api python -m app.cargar_contenido
+  # → La versión 3 ya estaba cargada; se guardó su paquete para descarga.
+  docker compose -f infra/docker-compose.yml up -d --build --wait
+  ```
 - `--archivo` sigue funcionando como sinónimo de `--ruta`.
 
 ## Versión 4 de prueba (solo desarrollo)
@@ -71,14 +80,11 @@ docker compose -f infra/docker-compose.yml exec api python -m app.cargar_conteni
 `contenido/contenido_prueba.json` ni la copia de `movil/`. En el contenedor está en
 `/srv/api/herramientas_dev/` (Compose monta `api/` ahí; la imagen también lo copia).
 
-Cargarla en el servidor que ya está corriendo (con la v3 cargada antes de esta parte):
+Cargarla en el servidor que ya está corriendo con la v3 (si la v3 se cargó antes de la migración 0002, primero
+guarde su paquete como se explica en «Cargar el contenido»):
 
 ```powershell
-# 1. Aplicar la migración 0002 (la API migra al arrancar)
-docker compose -f infra/docker-compose.yml up -d --build --wait
-# 2. Guardar el paquete de la v3 que ya estaba cargada
-docker compose -f infra/docker-compose.yml exec api python -m app.cargar_contenido
-# 3. Publicar la v4 (la v3 queda retirada y sigue disponible por su número)
+# Publicar la v4 (la v3 queda retirada y sigue disponible por su número)
 docker compose -f infra/docker-compose.yml exec api python -m app.cargar_contenido --ruta herramientas_dev/contenido_prueba_v4.json
 Invoke-RestMethod http://127.0.0.1:8000/api/v1/version-vigente
 ```
@@ -165,9 +171,12 @@ docker compose -f infra/docker-compose.yml run --rm --no-deps api python -m app.
 
 ```powershell
 # Tras cambiar app/modelos.py: generar una migración nueva (nunca editar una ya publicada) y revisarla a mano
-docker compose -f infra/docker-compose.yml run --rm api alembic revision --autogenerate -m "descripcion" --rev-id 0002
+docker compose -f infra/docker-compose.yml run --rm api alembic revision --autogenerate -m "descripcion" --rev-id 0004
 docker compose -f infra/docker-compose.yml run --rm api alembic upgrade head
+docker compose -f infra/docker-compose.yml exec api alembic current    # revisión aplicada (hoy: 0003)
 ```
+
+`pruebas/test_migraciones.py` baja la base de pruebas a 0002 y la vuelve a subir (upgrade/downgrade/upgrade).
 
 ## Apagar
 

@@ -211,21 +211,8 @@ def test_mismo_numero_con_otro_contenido_avisa_y_no_hace_nada(vacia: Session) ->
     assert _conteos(bd) == antes
 
 
-def test_version_sin_paquete_lo_recibe_al_recargar_el_mismo_archivo(vacia: Session) -> None:
-    """Una version cargada antes de la migracion 0002 queda sin paquete; recargar lo guarda."""
-    bd = vacia
-    cargar_archivo(bd, RUTA)
-    bd.execute(text("UPDATE version_recorrido SET paquete = NULL, tamano_bytes = NULL"))
-    bd.commit()
-    antes = _conteos(bd)
-
-    resultado = cargar_archivo(bd, RUTA)
-    assert resultado.resultado == "paquete_guardado"
-    assert "se guardó su paquete para descarga" in resultado.mensaje()
-    assert _conteos(bd) == antes
-    bd.rollback()
-    assert bd.scalar(select(VersionRecorrido.paquete)) == RUTA.read_bytes()
-    assert cargar_archivo(bd, RUTA).resultado == "ya_cargada"
+# Una version sin paquete (cargada antes de la migracion 0002) solo puede existir con la base en
+# 0002: su recarga se prueba en pruebas/test_migraciones.py.
 
 
 @pytest.mark.parametrize(
