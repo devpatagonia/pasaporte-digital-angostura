@@ -243,7 +243,9 @@ Componentes nuevos de la versión 2:
   fuentes). **No mostrar el ID de sesión.** Sección «Desarrollo» solo con `__DEV__`.
   **Envío de datos** (HU13, `SeccionEnvioDatos`, visible para el visitante): bajo el título, en una `Tarjeta`, el
   estado del envío, los contadores, la hora del último envío correcto y «Enviar ahora». Nunca muestra el token,
-  códigos HTTP ni la causa técnica del error.
+  códigos HTTP ni la causa técnica del error. **Sin consentimiento** (`desactivado`) solo se ven el estado, el
+  botón desactivado y su motivo: sin contadores, último envío ni aviso de rechazados («Nada sale de este teléfono»).
+  El texto que sigue a la tarjeta se separa con `espaciado.lg` (estilo `seccion`, igual que «Desarrollo»).
 
 ## 6. Movimiento y celebración
 
