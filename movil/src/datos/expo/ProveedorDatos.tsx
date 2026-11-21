@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { ProveedorActualizacion } from '@/actualizacion/expo/ProveedorActualizacion';
 import { ProveedorSincronizacion } from '@/sincronizacion/expo/ProveedorSincronizacion';
 import { Cargando, MensajeError, Pantalla } from '@/ui';
 
@@ -124,7 +125,8 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
     <Contexto.Provider value={valor}>
       {/* Sincronizacion (HU13): envio en segundo plano; las pantallas usan useSincronizacion(). */}
       <ProveedorSincronizacion db={valor.db} sesion={valor.sesion}>
-        {children}
+        {/* Contenido nuevo del servidor (5c): al abrir y en primer plano; useActualizacionContenido(). */}
+        <ProveedorActualizacion db={valor.db}>{children}</ProveedorActualizacion>
       </ProveedorSincronizacion>
     </Contexto.Provider>
   );

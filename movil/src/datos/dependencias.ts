@@ -66,3 +66,37 @@ export interface DependenciasSincronizacion {
   /** Tiempo maximo de cada peticion en ms (por omision 15 000). */
   tiempoMaximoMs?: number;
 }
+
+/** Respuesta HTTP leida como texto (la de fetch la cumple): el paquete se verifica byte a byte. */
+export interface RespuestaHttpTexto {
+  status: number;
+  text(): Promise<string>;
+}
+
+/** fetch GET minimo para la actualizacion de contenido (global de React Native; falso en Jest). */
+export type FuncionFetchGet = (
+  url: string,
+  opciones: { method: 'GET'; headers: Record<string, string>; signal?: AbortSignal },
+) => Promise<RespuestaHttpTexto>;
+
+/**
+ * Dependencias de la actualizacion de contenido (src/actualizacion). No incluye nada del visitante:
+ * las peticiones no llevan token, sesion ni datos personales (no requieren consentimiento).
+ */
+export interface DependenciasActualizacion {
+  fetch: FuncionFetchGet;
+  /** SHA-256 en hex de los bytes UTF-8 del texto (expo-crypto digestStringAsync / node:crypto). */
+  sha256Hex: (texto: string) => Promise<string>;
+  /** Hora del dispositivo en ISO 8601 (reloj inyectable para el intervalo entre consultas). */
+  ahora: () => string;
+  /** Ejecuta `tarea` tras `ms` y devuelve como cancelarla (setTimeout en la app). */
+  programar: (tarea: () => void, ms: number) => () => void;
+  /** Misma URL base que la sincronizacion; null = sin configurar (no se llama a la red). */
+  urlBase: string | null;
+  /** Minimo entre consultas automaticas en ms (por omision 1 hora). */
+  intervaloMs?: number;
+  /** Tiempo maximo de GET version-vigente en ms (por omision 15 000). */
+  tiempoMaximoConsultaMs?: number;
+  /** Tiempo maximo de la descarga del paquete en ms (por omision 300 000). */
+  tiempoMaximoDescargaMs?: number;
+}

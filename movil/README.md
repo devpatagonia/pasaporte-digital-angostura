@@ -81,3 +81,15 @@ npm run e2e:sincronizacion
 Termina con `E2E sincronizacion: TODO OK` (código de salida 0). Opcionales: `$env:E2E_URL_API`
 (por omisión `http://127.0.0.1:8000`) y `$env:E2E_DOCKER` (ruta de `docker.exe` si no está en el
 PATH).
+
+## Contenido nuevo desde el servicio central (parte 5c)
+
+Con la misma `EXPO_PUBLIC_URL_API`, la app consulta `GET /api/v1/version-vigente` al abrirse y al
+volver a primer plano (como mucho una vez por hora). Si el servidor publica un número mayor que el
+instalado, descarga el paquete, comprueba tamaño y SHA-256, lo valida igual que el contenido
+empaquetado y lo instala en una transacción. La sesión en curso sigue con su versión (RN01); la
+siguiente sesión usa la nueva. Si algo falla, no se instala nada y se reintenta en la próxima
+apertura o vuelta a primer plano. Estas peticiones no llevan token ni datos del visitante, así que
+no requieren consentimiento. La interfaz usa `useActualizacionContenido()`
+(`src/actualizacion/useActualizacionContenido.ts`). Detalle en
+`../docs/especificacion/02_datos_locales.md`, «Actualización de contenido desde el servidor».

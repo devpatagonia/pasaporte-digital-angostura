@@ -14,13 +14,17 @@ const preparador = crearPreparador({
   contenido: contenidoPrueba,
   dependencias: dependenciasExpo,
   // Si el JSON empaquetado es invalido o mas antiguo que lo instalado, la app abre con lo
-  // instalado; en desarrollo se avisa para no ocultar un error del contenido.
+  // instalado; en desarrollo se avisa para no ocultar un error del contenido. Mas antiguo es lo
+  // normal tras descargar una version del servidor (5c): solo informativo, sin advertencia.
   alDescartar: (carga) => {
-    if (__DEV__) {
+    if (!__DEV__) return;
+    if (carga.motivo === 'contenido_invalido') {
       console.warn(
-        carga.motivo === 'contenido_invalido'
-          ? `Contenido descartado (se conserva la version ${carga.numero}): ${carga.errores.join('; ')}`
-          : `Contenido v${carga.numero_paquete} descartado: ya esta instalada la v${carga.numero}`,
+        `Contenido descartado (se conserva la version ${carga.numero}): ${carga.errores.join('; ')}`,
+      );
+    } else {
+      console.info(
+        `Contenido empaquetado v${carga.numero_paquete} no se carga: ya esta instalada la v${carga.numero}`,
       );
     }
   },

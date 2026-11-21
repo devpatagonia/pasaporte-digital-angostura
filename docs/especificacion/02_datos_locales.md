@@ -13,7 +13,7 @@ Migraciones versionadas con `PRAGMA user_version`.
 CREATE TABLE version_recorrido (
   id_version   INTEGER PRIMARY KEY,
   numero       INTEGER NOT NULL UNIQUE,
-  huella       TEXT,                  -- SHA-256 del paquete (etapa 5)
+  huella       TEXT,                  -- SHA-256 del paquete descargado (5c); NULL = empaquetado
   instalada_en TEXT NOT NULL          -- ISO 8601
 );
 CREATE TABLE estacion (
@@ -138,7 +138,7 @@ CREATE INDEX ix_evento_pendiente ON evento (estado, ocurrido_en);
 
 -- AJUSTES LOCALES
 CREATE TABLE ajuste (
-  clave TEXT PRIMARY KEY,              -- 'pin_hash', 'pin_sal', 'pin_bloqueado_hasta', ...
+  clave TEXT PRIMARY KEY,              -- 'pin_hash', 'pin_sal', 'contenido.ultima_consulta', ...
   valor TEXT NOT NULL
 );
 ```
@@ -178,7 +178,55 @@ Decisión aprobada por el usuario (17/11/2026): `especie.grupo` se agrega al mod
 - Nunca se tocan `sesion`, `visita_estacion`, `respuesta_desafio`, `insignia_obtenida` ni `evento`.
 - Un fallo a mitad (insertar o purgar) revierte todo: queda la versión anterior completa.
 - Para recargar el contenido de prueba hay que **subir `version.numero`** en el JSON.
-- `abrirYCargar` avisa un paquete descartado por `alDescartar` (en desarrollo, `console.warn`).
+- `abrirYCargar` avisa un paquete descartado por `alDescartar` (en desarrollo: `console.warn` si es inválido;
+  `console.info` si es más antiguo, que es lo normal tras descargar una versión del servidor).
+- `cargarContenido(db, datos, dependencias, { huella })` es el **único** cargador: lo usan el arranque (JSON
+  empaquetado, sin huella) y la actualización desde el servidor (parte 5c, con el SHA-256 verificado en `huella`).
+
+## Actualización de contenido desde el servidor (parte 5c)
+
+El contenido empaquetado sigue siendo el punto de partida sin conexión. Sobre él, la app busca versiones más
+recientes publicadas en el servicio central (`src/actualizacion/actualizadorContenido.ts`; lógica pura en
+`src/dominio/actualizacion.ts`; red inyectable para pruebas).
+
+- **Cuándo:** al abrir la app y al volver a primer plano (`AppState` 'active'), como mucho **una consulta por hora**
+  (`ProveedorActualizacion`, montado por `ProveedorDatos`). La interfaz puede forzarla con
+  `buscarContenidoNuevo({ ignorarIntervalo: true })`. Dos búsquedas simultáneas comparten la misma (sin descargas
+  duplicadas).
+- **Contrato:** `GET {URL_BASE}/api/v1/version-vigente` → `{numero, tamano_bytes, sha256}` (404 = sin publicación) y
+  `GET {URL_BASE}/api/v1/versiones/{numero}/paquete` → el JSON con el mismo esquema que `contenido_prueba.json`. La
+  URL base es la de la sincronización (`EXPO_PUBLIC_URL_API`); sin ella no se llama a la red (`sin_configurar`).
+- **Pasos:** si `numero` > versión más alta instalada → tamaño declarado ≤ 80 MB (RNF12) → descarga → bytes UTF-8 del
+  texto recibido = `tamano_bytes` → SHA-256 (expo-crypto `digestStringAsync`) del **texto exacto, sin re-serializar**
+  = `sha256` → JSON → `version.numero` del paquete = el anunciado → `cargarContenido` (mismo validador y misma recarga
+  por versión, en una transacción; se guarda la huella). Nunca se descarga una versión igual o menor.
+- **Fallos:** red caída, tiempo agotado (15 s la consulta, 300 s la descarga), 5xx, respuesta sin la forma del
+  contrato, tamaño, huella, versión distinta, contenido inválido o error de SQLite → **no se instala nada**, la base
+  queda como estaba y se devuelve `{ estado: 'error', causa }`. Nada se lanza hacia la interfaz.
+- **Resultado tipado** (`ResultadoActualizacion`): `instalada` (`numero`, `numero_anterior`, `conservadas`),
+  `sin_novedad` (`motivo`: `al_dia` | `sin_publicacion` | `consultado_hace_poco`) o `error` (`causa`; `errores` del
+  validador con `contenido_invalido`; `estado_http` con `servidor`).
+- **Intervalo (decisión 5c):** la hora se guarda en `ajuste` (`contenido.ultima_consulta`) solo cuando la consulta
+  **termina** (`instalada`, `al_dia` o `sin_publicacion`). Una consulta fallida **no consume** el intervalo: se
+  reintenta en la próxima apertura o vuelta a primer plano. Si el reloj del dispositivo retrocede (última consulta
+  «en el futuro»), se vuelve a consultar. Motivo: un fallo de red en el centro no debe dejar la app una hora sin
+  buscar contenido.
+- **Paquete inválido ya revisado:** si la huella coincide pero el contenido no pasa la validación (o no es JSON, o
+  declara otra versión), el resultado se repetiría igual. Se guarda `numero:sha256` en `ajuste`
+  (`contenido.paquete_descartado`) y las consultas automáticas responden el error **sin volver a descargarlo**, para
+  no bajar hasta 80 MB en cada vuelta a primer plano. `ignorarIntervalo` también salta este recuerdo. Una publicación
+  con otra huella se descarga normalmente; al instalar se borra el recuerdo.
+- **RN01:** la sesión en curso sigue con su `id_version` (y sus visitas, respuestas e insignias apuntan a esas
+  filas); la versión anterior se conserva mientras alguna sesión la use. Las sesiones nuevas usan la versión de mayor
+  número (`iniciarSesion` → `versionVigente`). El código existente ya lo resolvía; la parte 5c agrega la prueba por
+  el camino de descarga. Tras reiniciar, el JSON empaquetado (más antiguo) queda `descartada` / `version_anterior`
+  y no reemplaza lo descargado.
+- **Sin consentimiento y sin datos del visitante (RN09, RNF09):** estas peticiones no envían datos del visitante,
+  así que no requieren consentimiento y funcionan igual si lo rechazó. No llevan cabecera `Authorization`, token,
+  `uuid_sesion`, plataforma ni versión de la app; solo `Accept` y `Cache-Control: no-cache` (el sistema puede guardar el paquete, pero lo revalida con el ETag).
+- **Interfaz:** `useActualizacionContenido()` (`src/actualizacion/useActualizacionContenido.ts`) devuelve
+  `versionInstalada` (número más alto instalado), `buscando`, `ultimoResultado` y `buscarContenidoNuevo(opciones?)`
+  (nunca rechaza). `VALOR_SIN_ACTUALIZADOR` sirve de valor neutro para simular el hook en pruebas de pantallas.
 
 ## Datos derivados (no se guardan, se calculan)
 - **Colección (RN06, `src/datos/coleccion.ts`):** una especie está descubierta si alguna estación de la versión de
@@ -327,6 +375,16 @@ respuesta. El servidor resuelve los códigos dentro de la versión de la sesión
   401, 409, 413 y 422 (error permanente sin bucle); dos envíos simultáneos → uno; el token no aparece en logs,
   errores, estados ni tablas; token de 43 caracteres base64url, uno por sesión; debounce tras el COMMIT;
   disparadores del proveedor (apertura, primer plano, consentimiento, «Enviar ahora»).
+- Actualización de contenido (`src/actualizacion/*.test.ts*`, `src/dominio/actualizacion.test.ts`; SQLite real y
+  fetch falso): versión mayor instalada con su huella; igual o menor sin descarga; 404 sin publicación; sin URL sin
+  red; huella incorrecta (también un byte cambiado con el mismo tamaño), tamaño incorrecto (bytes UTF-8 con acentos y
+  emoji), descarga incompleta, más de 80 MB, paquete inválido, no JSON y versión distinta sin instalar (contenido y
+  datos del visitante idénticos); el paquete inválido ya revisado no se vuelve a descargar salvo con
+  `ignorarIntervalo`; red caída, cuerpo cortado, tiempo agotado, 5xx, respuesta sin la forma del contrato y fallo de
+  SQLite a mitad (rollback); sesión en curso conserva su versión y la nueva usa la nueva (RN01); sin token, sesión ni
+  `Authorization` en las peticiones; intervalo de 1 hora con reloj inyectable, `ignorarIntervalo`, fallo que no
+  consume, reloj que retrocede y hora que sobrevive a reabrir; búsquedas simultáneas sin duplicar; disparadores del
+  proveedor (apertura, primer plano, botón).
 - Extremo a extremo contra el servidor real en Docker (no Jest): `npm run e2e:sincronizacion` (ver
   `movil/README.md`).
 - La lógica de dominio (validar código, porcentaje, insignias) se prueba como funciones puras, sin SQLite.
