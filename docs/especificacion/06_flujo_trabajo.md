@@ -92,6 +92,9 @@ React ni de SQLite.
 - **Lección (Expo Go):** cuando cambia `app.json` (por ejemplo la `version`), además de reiniciar Metro hay que cerrar
   Expo Go por completo (`adb shell am force-stop host.exp.exponent`), porque Expo Go conserva la configuración de la
   primera carga. Fue la causa de las sesiones con `version_app` 0.1.0 del 2026-11-21.
+- **Pendiente (auditoría final):** configurar mypy en `api/` (dependencia de desarrollo y sección en `pyproject.toml`)
+  y resolver los 19 errores que ya existían (`errores.py` líneas 108 y 117, `servicio_eventos.py:198` y
+  `cargar_contenido.py`, donde se reutiliza la variable `e` en dos bucles y hay un tipo en `traducir_errores`).
 - **Pendientes del Informe 2 (los actualiza el usuario):** (a) Tabla 26 y Anexo A con `especie.grupo`,
   `opcion.orden`, `insignia.codigo`, `estacion.autoguiada`, `estacion.imagen_ruta`, `estacion.licencia_imagen`,
   `sesion_visita.version_app` y `version_recorrido.origen` (y `id_creador`/`id_publicador` nulos solo si origen =
@@ -110,6 +113,9 @@ React ni de SQLite.
 | HU13 sin conexión | Con `adb reverse --remove`, 3 eventos quedan pendientes; al reconectar pasan a 11 enviados («Al día») | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
 | HU13 sin consentimiento | Ninguna sesión llega al servidor; el envío queda desactivado y la app funciona igual | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
 | HU13 letra máxima | Sección «Envío de datos» con la letra al máximo, sin cortes | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
+| HU13 distribución de contenido | v4 descargada e instalada con verificación de tamaño y SHA-256 | Emulador Pixel 4 (Android), Expo Go, servidor en Docker | 2026-11-21 |
+| RN01 (versiones) | La sesión iniciada en la v3 conserva su contenido tras instalar la v4; una sesión nueva usa la v4 | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
+| HU13 búsqueda sin conexión | Al buscar contenido nuevo sin conexión, error en texto y la app sigue con su contenido | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
 
 **Pendiente de la parte 5b:** revisión con TalkBack (lectura del estado, contadores y «Enviar ahora») y prueba en el
 teléfono real (Android e iPad).
