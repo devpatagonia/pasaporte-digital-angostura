@@ -28,6 +28,8 @@ React ni de SQLite.
 - Al cerrar la etapa: subagente `revisor` → correcciones → merge a `main` → etiqueta `v0.N`.
 - Etiquetas anotadas: cada etapa cerrada → `v0.N` (`v0.1` = etapa 1); la versión candidata del 19/11/2026 → `v1.0`.
   **`v0.4` cubre las etapas 3 y 4** (una sola rama, `etapa-3-4-pasaporte-coleccion`, y un solo merge); **no existe `v0.3`**.
+- **Versión de la app:** `version` de `movil/app.json` (y `movil/package.json`) sube junto con cada etiqueta `v0.N`
+  (etapa 5 → `0.5.0`; `v1.0` → `1.0.0`). Esa versión es la que llega al servidor como `version_app`.
 - Repositorio remoto: GitHub `devpatagonia/pasaporte-digital-angostura` (privado). Nunca subir `.env`.
 
 ## Definición de terminado (cada historia)
@@ -101,3 +103,10 @@ React ni de SQLite.
 |---|---|---|---|
 | CP-09 | Avance en cuatro estaciones → cierre forzado → avance recuperado | Android, Expo Go | 2026-11-15 |
 | CP-07 (parte) | El primer intento de un desafío no muestra «Práctica»; los siguientes sí | Android, Expo Go | 2026-11-15 |
+| HU13 envío | Sesión `ec68c341`: 8 eventos aceptados por el servidor, sin duplicados | Emulador Pixel 4 (Android), Expo Go, servidor en Docker | 2026-11-21 |
+| HU13 sin conexión | Con `adb reverse --remove`, 3 eventos quedan pendientes; al reconectar pasan a 11 enviados («Al día») | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
+| HU13 sin consentimiento | Ninguna sesión llega al servidor; el envío queda desactivado y la app funciona igual | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
+| HU13 letra máxima | Sección «Envío de datos» con la letra al máximo, sin cortes | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
+
+**Pendiente de la parte 5b:** revisión con TalkBack (lectura del estado, contadores y «Enviar ahora») y prueba en el
+teléfono real (Android e iPad).
