@@ -86,9 +86,12 @@ React ni de SQLite.
   `plataforma` y `version_app` una sola vez (migración 005, `registrada_en`); envío idempotente en lotes de 200 con
   espera creciente; hook `useSincronizacion()`; prueba extremo a extremo contra el servidor en Docker
   (`npm run e2e:sincronizacion`). Ver `02_datos_locales.md` y `movil/README.md`.
-- **Pendiente (etapa 5b, interfaz):** mostrar el estado de la sincronización en Ajustes con `useSincronizacion()`
+- **Hecho (etapa 5b, interfaz):** el estado de la sincronización se muestra en Ajustes con `useSincronizacion()`
   (estado, pendientes, enviados, rechazados, último envío correcto, causa del error permanente y botón «Enviar
-  ahora»; `desactivado` sin consentimiento). Lo hace el disenador-ui; la capa de datos no cambia.
+  ahora»; `desactivado` sin consentimiento). Verificado en el emulador (ver tabla de casos verificados).
+- **Lección (Expo Go):** cuando cambia `app.json` (por ejemplo la `version`), además de reiniciar Metro hay que cerrar
+  Expo Go por completo (`adb shell am force-stop host.exp.exponent`), porque Expo Go conserva la configuración de la
+  primera carga. Fue la causa de las sesiones con `version_app` 0.1.0 del 2026-11-21.
 - **Pendientes del Informe 2 (los actualiza el usuario):** (a) Tabla 26 y Anexo A con `especie.grupo`,
   `opcion.orden`, `insignia.codigo`, `estacion.autoguiada`, `estacion.imagen_ruta`, `estacion.licencia_imagen`,
   `sesion_visita.version_app` y `version_recorrido.origen` (y `id_creador`/`id_publicador` nulos solo si origen =
