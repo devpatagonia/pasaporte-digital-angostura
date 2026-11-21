@@ -151,7 +151,8 @@ function Contador({
 
 /**
  * Sección «Envío de datos» de Ajustes (HU13): estado con ícono + texto (región viva; en iOS se anuncia
- * cada cambio), contadores, hora del último envío correcto y «Enviar ahora». Presentacional: la
+ * cada cambio), contadores, hora del último envío correcto y «Enviar ahora». Sin consentimiento
+ * (`desactivado`) solo se ven el estado y el botón desactivado con su motivo. Presentacional: la
  * pantalla conecta `useSincronizacion()`.
  */
 export function SeccionEnvioDatos({
@@ -203,29 +204,34 @@ export function SeccionEnvioDatos({
           </View>
         </View>
 
-        <View style={estilos.separador} />
+        {/* Sin consentimiento nada sale del teléfono: no se muestran contadores ni último envío. */}
+        {desactivado ? null : (
+          <>
+            <View style={estilos.separador} />
 
-        <View style={estilos.contadores}>
-          <Contador etiqueta="Pendientes" valor={pendientes} testID="envio-pendientes" />
-          <Contador etiqueta="Enviados" valor={enviados} testID="envio-enviados" />
-          <Contador etiqueta="Rechazados" valor={rechazados} testID="envio-rechazados" />
-        </View>
+            <View style={estilos.contadores}>
+              <Contador etiqueta="Pendientes" valor={pendientes} testID="envio-pendientes" />
+              <Contador etiqueta="Enviados" valor={enviados} testID="envio-enviados" />
+              <Contador etiqueta="Rechazados" valor={rechazados} testID="envio-rechazados" />
+            </View>
 
-        <View testID="envio-ultimo">
-          <Texto>{textoUltimoEnvio(ultimoEnvioCorrecto)}</Texto>
-        </View>
+            <View testID="envio-ultimo">
+              <Texto>{textoUltimoEnvio(ultimoEnvioCorrecto)}</Texto>
+            </View>
 
-        {rechazo !== null ? (
-          <View testID="envio-rechazo" accessible style={estilos.estado}>
-            <Ionicons
-              name="information-circle"
-              size={tamanoIcono.normal}
-              color={colores.primario}
-              accessible={false}
-            />
-            <Texto style={estilos.flexible}>{rechazo}</Texto>
-          </View>
-        ) : null}
+            {rechazo !== null ? (
+              <View testID="envio-rechazo" accessible style={estilos.estado}>
+                <Ionicons
+                  name="information-circle"
+                  size={tamanoIcono.normal}
+                  color={colores.primario}
+                  accessible={false}
+                />
+                <Texto style={estilos.flexible}>{rechazo}</Texto>
+              </View>
+            ) : null}
+          </>
+        )}
 
         <Boton
           titulo={TEXTO_ENVIAR_AHORA}

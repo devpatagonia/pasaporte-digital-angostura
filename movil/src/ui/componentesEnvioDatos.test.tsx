@@ -144,6 +144,42 @@ describe('SeccionEnvioDatos · contadores y textos', () => {
     );
   });
 
+  it('sin consentimiento solo se ven el estado, el botón desactivado y su motivo', async () => {
+    await render(
+      <SeccionEnvioDatos
+        {...base}
+        estado="desactivado"
+        pendientes={5}
+        enviados={7}
+        rechazados={2}
+        ultimoEnvioCorrecto={isoLocal(2026, 11, 1, 10, 0)}
+      />,
+    );
+    for (const id of ['envio-pendientes', 'envio-enviados', 'envio-rechazados', 'envio-ultimo']) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
+    expect(screen.queryByTestId('envio-rechazo')).toBeNull();
+    expect(screen.queryByText(TEXTO_SIN_ENVIOS)).toBeNull();
+    expect(screen.getByTestId('envio-estado')).toBeTruthy();
+    expect(botonEnviar().props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByTestId('envio-motivo')).toBeTruthy();
+    expect(screen.getByText(MOTIVO_BOTON_DESACTIVADO)).toBeTruthy();
+  });
+
+  it.each<EstadoEnvioVista>(['al_dia', 'enviando', 'sin_conexion', 'error_permanente'])(
+    'con estado %s los contadores y el último envío siguen visibles',
+    async (estado) => {
+      await render(
+        <SeccionEnvioDatos {...base} estado={estado} pendientes={5} enviados={7} rechazados={2} />,
+      );
+      expect(screen.getByTestId('envio-pendientes').props.accessibilityLabel).toBe('Pendientes: 5');
+      expect(screen.getByTestId('envio-enviados').props.accessibilityLabel).toBe('Enviados: 7');
+      expect(screen.getByTestId('envio-rechazados').props.accessibilityLabel).toBe('Rechazados: 2');
+      expect(screen.getByTestId('envio-ultimo')).toBeTruthy();
+      expect(screen.getByTestId('envio-rechazo')).toBeTruthy();
+    },
+  );
+
   it('la pantalla muestra el último envío (o que aún no hay)', async () => {
     const vista = await render(<SeccionEnvioDatos {...base} />);
     expect(screen.getByText('Aún no se envió nada')).toBeTruthy();
@@ -201,28 +237,40 @@ describe('SeccionEnvioDatos · «Enviar ahora»', () => {
 });
 
 describe('SeccionEnvioDatos · letra al 200 %', () => {
-  it('con fontScale 2 nada tiene alto fijo ni se corta en líneas', async () => {
-    mockDimensiones = { ...mockDimensiones, fontScale: 2 };
-    await render(
-      <SeccionEnvioDatos
-        {...base}
-        estado="desactivado"
-        rechazados={3}
-        ultimoEnvioCorrecto={isoLocal(2026, 11, 1, 10, 0)}
-      />,
-    );
-    const nodos = screen.container.queryAll(() => true);
-    expect(nodos.length).toBeGreaterThan(10);
-    for (const nodo of nodos) {
-      const props = nodo.props as Record<string, unknown>;
-      expect(props.numberOfLines).toBeUndefined();
-      expect(props.allowFontScaling).not.toBe(false);
-      if (props.style !== undefined) {
-        const s = estilo(nodo as never);
-        expect(s.height).toBeUndefined();
-        expect(s.maxHeight).toBeUndefined();
+  it.each<EstadoEnvioVista>(['desactivado', 'error_permanente'])(
+    'con fontScale 2 nada tiene alto fijo ni se corta en líneas (%s)',
+    async (estado) => {
+      mockDimensiones = { ...mockDimensiones, fontScale: 2 };
+      await render(
+        <SeccionEnvioDatos
+          {...base}
+          estado={estado}
+          rechazados={3}
+          ultimoEnvioCorrecto={isoLocal(2026, 11, 1, 10, 0)}
+        />,
+      );
+      revisarNodosSinAltoFijo();
+      if (estado === 'desactivado') {
+        expect(screen.getByText(MOTIVO_BOTON_DESACTIVADO)).toBeTruthy();
+      } else {
+        expect(screen.getByTestId('envio-rechazo')).toBeTruthy();
       }
-    }
-    expect(screen.getByText(MOTIVO_BOTON_DESACTIVADO)).toBeTruthy();
-  });
+    },
+  );
 });
+
+/** Ningún nodo renderizado tiene alto fijo, límite de líneas ni letra sin escalar. */
+function revisarNodosSinAltoFijo() {
+  const nodos = screen.container.queryAll(() => true);
+  expect(nodos.length).toBeGreaterThan(10);
+  for (const nodo of nodos) {
+    const props = nodo.props as Record<string, unknown>;
+    expect(props.numberOfLines).toBeUndefined();
+    expect(props.allowFontScaling).not.toBe(false);
+    if (props.style !== undefined) {
+      const s = estilo(nodo as never);
+      expect(s.height).toBeUndefined();
+      expect(s.maxHeight).toBeUndefined();
+    }
+  }
+}
