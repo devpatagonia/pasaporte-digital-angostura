@@ -106,9 +106,11 @@ export default function Ajustes() {
         onEnviarAhora={() => void sincronizacion.enviarAhora()}
       />
 
-      <Texto variante="pequeno" tono="suave">
-        [PRUEBA] Más ajustes de privacidad y «Acerca de» llegan en una próxima etapa.
-      </Texto>
+      <View testID="nota-mas-ajustes" style={estilos.seccion}>
+        <Texto variante="pequeno" tono="suave">
+          [PRUEBA] Más ajustes de privacidad y «Acerca de» llegan en una próxima etapa.
+        </Texto>
+      </View>
 
       {__DEV__ ? (
         <View testID="seccion-desarrollo" style={estilos.seccion}>
