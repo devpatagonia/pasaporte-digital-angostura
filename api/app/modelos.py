@@ -3,7 +3,8 @@
 Fuente de verdad: docs/Modelo_datos_Pasaporte_Digital.dbml. Las reglas de negocio que la base
 puede garantizar van como restricciones con nombre: RN01 (sesion ligada a su version), RN02 (una
 visita por sesion y estacion), RN05 (un primer intento por sesion y desafio) y una sola version
-publicada. La migracion alembic/versions/0001_esquema_inicial_segun_el_dbml.py crea este esquema.
+publicada. La migracion alembic/versions/0001_esquema_inicial_segun_el_dbml.py crea este esquema;
+0002_paquete_de_la_version.py agrega el paquete descargable de cada version.
 """
 
 import uuid
@@ -21,6 +22,7 @@ from sqlalchemy import (
     Identity,
     Index,
     Integer,
+    LargeBinary,
     MetaData,
     Numeric,
     SmallInteger,
@@ -121,12 +123,25 @@ class VersionRecorrido(Base):
             unique=True,
             postgresql_where=text("estado = 'publicada'"),
         ),
+        # El paquete que se entrega coincide byte a byte con su huella y su tamano (lo
+        # garantiza la base, no solo el comando de carga).
+        CheckConstraint(
+            "(paquete IS NULL AND tamano_bytes IS NULL) OR "
+            "(paquete IS NOT NULL AND tamano_bytes IS NOT NULL AND huella_sha256 IS NOT NULL "
+            "AND tamano_bytes = octet_length(paquete) "
+            "AND huella_sha256 = encode(sha256(paquete), 'hex'))",
+            name="paquete",
+        ),
     )
 
     id_version: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     numero: Mapped[int] = mapped_column(Integer, unique=True)
     estado: Mapped[str] = mapped_column(String(10))
     huella_sha256: Mapped[str | None] = mapped_column(CHAR(64))
+    # Bytes exactos del JSON de contenido que se sirven en /versiones/{numero}/paquete. Diferido:
+    # solo se lee cuando se entrega el paquete, nunca al consultar la version vigente.
+    paquete: Mapped[bytes | None] = mapped_column(LargeBinary, deferred=True)
+    tamano_bytes: Mapped[int | None] = mapped_column(Integer)
     origen: Mapped[str] = mapped_column(String(7))
     id_creador: Mapped[int | None] = mapped_column(ForeignKey("usuario_admin.id_usuario"))
     id_publicador: Mapped[int | None] = mapped_column(ForeignKey("usuario_admin.id_usuario"))

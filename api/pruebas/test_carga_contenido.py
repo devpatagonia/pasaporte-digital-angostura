@@ -40,10 +40,15 @@ def _json_real() -> dict[str, Any]:
     return json.loads(RUTA.read_bytes())
 
 
-def _sintetico(numero: int) -> dict[str, Any]:
+def _datos(numero: int) -> dict[str, Any]:
     datos = copy.deepcopy(_json_real())
     datos["version"]["numero"] = numero
     return datos
+
+
+def _sintetico(numero: int) -> bytes:
+    """El JSON real con otro numero de version, como bytes (lo que lee el comando)."""
+    return json.dumps(_datos(numero), ensure_ascii=False).encode("utf-8")
 
 
 def _conteos(bd: Session) -> dict[str, int]:
@@ -105,7 +110,7 @@ def test_cargar_dos_veces_la_misma_version_no_hace_nada(vacia: Session) -> None:
 
 def test_la_version_3_retira_la_2_en_la_misma_transaccion(vacia: Session) -> None:
     bd = vacia
-    v2 = cargar_paquete(bd, _sintetico(2), "a" * 64)
+    v2 = cargar_paquete(bd, _sintetico(2))
     assert (v2.resultado, v2.retirada) == ("cargada", None)
     assert _versiones(bd) == {2: ("publicada", "archivo")}
 
@@ -119,7 +124,7 @@ def test_la_version_3_retira_la_2_en_la_misma_transaccion(vacia: Session) -> Non
     # Repetir no hace nada, ni con la 3 ni con la 2 ya existente.
     antes = _conteos(bd)
     assert cargar_archivo(bd, RUTA).resultado == "ya_cargada"
-    assert cargar_paquete(bd, _sintetico(2), "a" * 64).resultado == "ya_cargada"
+    assert cargar_paquete(bd, _sintetico(2)).resultado == "ya_cargada"
     assert _conteos(bd) == antes
     assert _versiones(bd) == {2: ("retirada", "archivo"), 3: ("publicada", "archivo")}
 
@@ -127,7 +132,7 @@ def test_la_version_3_retira_la_2_en_la_misma_transaccion(vacia: Session) -> Non
 def test_una_sesion_puede_ligarse_a_una_version_retirada(vacia: Session, cliente) -> None:
     from pruebas.conftest import cuerpo_sesion
 
-    cargar_paquete(vacia, _sintetico(2), "a" * 64)
+    cargar_paquete(vacia, _sintetico(2))
     cargar_archivo(vacia, RUTA)
     respuesta = cliente.post("/api/v1/sesiones", json=cuerpo_sesion(2))
     assert respuesta.status_code == 201
@@ -139,7 +144,7 @@ def test_version_menor_que_la_publicada_no_se_carga(vacia: Session) -> None:
     cargar_archivo(bd, RUTA)
     antes = _conteos(bd)
     with pytest.raises(ErrorContenido, match="menor que la publicada"):
-        cargar_paquete(bd, _sintetico(1), "b" * 64)
+        cargar_paquete(bd, _sintetico(1))
     assert _conteos(bd) == antes
     assert _versiones(bd) == {3: ("publicada", "archivo")}
 
@@ -162,17 +167,76 @@ def test_version_menor_que_la_publicada_no_se_carga(vacia: Session) -> None:
 )
 def test_contenido_invalido_no_escribe_nada(vacia: Session, alterar, mensaje: str) -> None:
     bd = vacia
-    datos = _sintetico(5)
+    datos = _datos(5)
     alterar(datos)
     with pytest.raises(ErrorContenido, match=mensaje):
-        cargar_paquete(bd, datos, "c" * 64)
+        cargar_paquete(bd, json.dumps(datos).encode())
     assert _conteos(bd) == dict.fromkeys(TABLAS_CONTENIDO, 0)
 
 
 def test_comando_de_carga(vacia: Session, capsys: pytest.CaptureFixture[str]) -> None:
     assert main([]) == 0
     assert capsys.readouterr().out.strip() == "Versión 3 cargada y publicada."
+    assert main(["--ruta", str(RUTA)]) == 0
+    assert capsys.readouterr().out.strip() == "La versión 3 ya estaba cargada; no se hizo nada."
+    # --archivo se mantiene como sinonimo de --ruta.
     assert main(["--archivo", str(RUTA)]) == 0
     assert capsys.readouterr().out.strip() == "La versión 3 ya estaba cargada; no se hizo nada."
-    assert main(["--archivo", "/no/existe.json"]) == 1
+    assert main(["--ruta", "/no/existe.json"]) == 1
     assert "No se pudo leer" in capsys.readouterr().err
+
+
+def test_guarda_los_bytes_exactos_del_archivo_como_paquete(vacia: Session) -> None:
+    bd = vacia
+    cargar_archivo(bd, RUTA)
+    bd.rollback()
+    crudo = RUTA.read_bytes()
+    fila = bd.execute(
+        select(
+            VersionRecorrido.paquete, VersionRecorrido.tamano_bytes, VersionRecorrido.huella_sha256
+        )
+    ).one()
+    assert fila.paquete == crudo
+    assert fila.tamano_bytes == len(crudo)
+    assert fila.huella_sha256 == hashlib.sha256(crudo).hexdigest()
+
+
+def test_mismo_numero_con_otro_contenido_avisa_y_no_hace_nada(vacia: Session) -> None:
+    bd = vacia
+    cargar_archivo(bd, RUTA)
+    antes = _conteos(bd)
+    resultado = cargar_paquete(bd, _sintetico(3))  # mismo numero, otros bytes
+    assert (resultado.resultado, resultado.huella_distinta) == ("ya_cargada", True)
+    assert "huella distinta" in resultado.mensaje()
+    assert _conteos(bd) == antes
+
+
+def test_version_sin_paquete_lo_recibe_al_recargar_el_mismo_archivo(vacia: Session) -> None:
+    """Una version cargada antes de la migracion 0002 queda sin paquete; recargar lo guarda."""
+    bd = vacia
+    cargar_archivo(bd, RUTA)
+    bd.execute(text("UPDATE version_recorrido SET paquete = NULL, tamano_bytes = NULL"))
+    bd.commit()
+    antes = _conteos(bd)
+
+    resultado = cargar_archivo(bd, RUTA)
+    assert resultado.resultado == "paquete_guardado"
+    assert "se guardó su paquete para descarga" in resultado.mensaje()
+    assert _conteos(bd) == antes
+    bd.rollback()
+    assert bd.scalar(select(VersionRecorrido.paquete)) == RUTA.read_bytes()
+    assert cargar_archivo(bd, RUTA).resultado == "ya_cargada"
+
+
+@pytest.mark.parametrize(
+    ("crudo", "mensaje"),
+    [
+        (b"\xef\xbb\xbf" + RUTA.read_bytes(), "BOM"),
+        ('{"version": "ñ"}'.encode("latin-1"), "UTF-8"),
+        (b'{"version": ', "no es JSON válido"),
+    ],
+)
+def test_archivo_que_no_es_json_utf8_no_se_carga(vacia: Session, crudo: bytes, mensaje: str):
+    with pytest.raises(ErrorContenido, match=mensaje):
+        cargar_paquete(vacia, crudo)
+    assert _conteos(vacia) == dict.fromkeys(TABLAS_CONTENIDO, 0)

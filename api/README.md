@@ -1,6 +1,7 @@
 # Servicio central · Pasaporte Digital Visitante Angostura
 
-API FastAPI (etapa 5, parte 5a): registro de sesiones anónimas y recepción idempotente de eventos.
+API FastAPI (etapa 5): registro de sesiones anónimas y recepción idempotente de eventos (parte 5a), y entrega de
+la versión vigente y del paquete de contenido por número (parte 5c).
 Contrato: `docs/especificacion/05_api.md` y `api/openapi.json`. Modelo: `docs/Modelo_datos_Pasaporte_Digital.dbml`.
 
 | Pieza | Versión |
@@ -47,13 +48,58 @@ El archivo se monta solo lectura en el contenedor (`/contenido`); no se copia al
 
 ```powershell
 docker compose -f infra/docker-compose.yml exec api python -m app.cargar_contenido
+# Otro archivo (ruta dentro del contenedor; relativa a /srv/api, donde se monta api/):
+docker compose -f infra/docker-compose.yml exec api python -m app.cargar_contenido --ruta herramientas_dev/contenido_prueba_v4.json
 ```
 
-- Primera vez: `Versión 3 cargada y publicada.` Si había otra publicada, queda `retirada` en la misma transacción.
-- Repetir con la misma versión: `La versión 3 ya estaba cargada; no se hizo nada.`
-- Un JSON inválido o una versión menor que la publicada no escribe nada y sale con código 1.
+- Primera vez: `Versión 3 cargada y publicada.` Si había otra publicada, queda `retirada` en la misma transacción
+  y sigue descargable por su número.
+- Repetir con la misma versión: `La versión 3 ya estaba cargada; no se hizo nada.` Con el mismo número pero otro
+  contenido, avisa «huella distinta» y tampoco hace nada: para publicar cambios hay que subir el número.
+- Un JSON inválido (o no UTF-8, o con BOM) o una versión menor que la publicada no escribe nada y sale con código 1.
 - La versión se guarda con `origen = 'archivo'` (sin creador ni publicador). El «PRUEBA» del JSON no es un estado
   del servidor.
+- Los bytes exactos del archivo quedan como paquete descargable (`version_recorrido.paquete`, con su SHA-256 y su
+  tamaño). Una versión cargada **antes de la migración 0002** no tiene paquete: al repetir el comando con el mismo
+  archivo responde `La versión 3 ya estaba cargada; se guardó su paquete para descarga.`
+- `--archivo` sigue funcionando como sinónimo de `--ruta`.
+
+## Versión 4 de prueba (solo desarrollo)
+
+`api/herramientas_dev/contenido_prueba_v4.json` es la v3 con `version.numero = 4` y el texto de EST-01 cambiado
+(empieza con `[PRUEBA v4]`). Sirve para comprobar que la app descarga una versión nueva. **No** reemplaza
+`contenido/contenido_prueba.json` ni la copia de `movil/`. En el contenedor está en
+`/srv/api/herramientas_dev/` (Compose monta `api/` ahí; la imagen también lo copia).
+
+Cargarla en el servidor que ya está corriendo (con la v3 cargada antes de esta parte):
+
+```powershell
+# 1. Aplicar la migración 0002 (la API migra al arrancar)
+docker compose -f infra/docker-compose.yml up -d --build --wait
+# 2. Guardar el paquete de la v3 que ya estaba cargada
+docker compose -f infra/docker-compose.yml exec api python -m app.cargar_contenido
+# 3. Publicar la v4 (la v3 queda retirada y sigue disponible por su número)
+docker compose -f infra/docker-compose.yml exec api python -m app.cargar_contenido --ruta herramientas_dev/contenido_prueba_v4.json
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/version-vigente
+```
+
+Volver a dejar solo la v3: el comando no publica un número menor que el publicado (igual que la app), así que hay
+que recrear la base de desarrollo. **Borra todo** (también las sesiones y eventos de prueba recibidos):
+
+```powershell
+docker compose -f infra/docker-compose.yml down -v
+docker compose -f infra/docker-compose.yml up -d --build --wait
+docker compose -f infra/docker-compose.yml exec api python -m app.cargar_contenido
+```
+
+La app que ya instaló la v4 la conserva (nunca instala un número menor); para verla con la v3 hay que borrar sus
+datos o reinstalarla en Expo Go.
+
+Si cambia la v3, se regenera la v4 (una prueba falla si quedó desactualizada):
+
+```powershell
+docker compose -f infra/docker-compose.yml run --rm --no-deps api python -m herramientas_dev.generar_contenido_v4
+```
 
 ## Probar a mano (PowerShell)
 
@@ -75,6 +121,19 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/eventos -Conten
 ```
 
 Enviar el mismo `$lote` otra vez devuelve exactamente lo mismo y no crea filas.
+
+Versión vigente y paquete (sin token):
+
+```powershell
+$v = Invoke-RestMethod http://127.0.0.1:8000/api/v1/version-vigente; $v
+$r = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:8000/api/v1/versiones/$($v.numero)/paquete"
+$r.RawContentLength -eq $v.tamano_bytes                       # True
+$sha = [Security.Cryptography.SHA256]::Create().ComputeHash($r.RawContentStream.ToArray())
+(-join ($sha | ForEach-Object { $_.ToString('x2') })) -eq $v.sha256   # True
+# Con el ETag: 304 sin cuerpo (Windows PowerShell lo informa como error con código 304)
+try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8000/api/v1/version-vigente -Headers @{ 'If-None-Match' = $r.Headers.ETag } }
+catch { $_.Exception.Response.StatusCode.value__ }            # 304
+```
 
 ## Correr las pruebas
 
@@ -121,6 +180,8 @@ docker compose -f infra/docker-compose.yml down -v    # BORRA el volumen: base d
 
 - La sesión es un UUID anónimo. Del token solo se guarda su SHA-256; el token nunca se devuelve ni se registra.
 - No se guarda IP ni agente de usuario; Uvicorn corre sin registro de accesos (`--no-access-log`).
+- `version-vigente` y `versiones/{numero}/paquete` no piden token ni consentimiento (no reciben datos del
+  visitante) y no escriben nada en la base ni en los registros.
 - Los esquemas rechazan cualquier campo no declarado, así que ningún dato extra entra a la base.
 
 ## Estructura
@@ -129,7 +190,8 @@ docker compose -f infra/docker-compose.yml down -v    # BORRA el volumen: base d
 api/
 ├── app/
 │   ├── principal.py         aplicación FastAPI, OpenAPI
-│   ├── rutas.py             /api/v1/salud, /sesiones, /eventos
+│   ├── rutas.py             /api/v1/salud, /version-vigente, /versiones/{n}/paquete, /sesiones, /eventos
+│   ├── servicio_versiones.py versión vigente, paquete por número, ETag
 │   ├── servicio_sesiones.py registro idempotente de sesiones
 │   ├── servicio_eventos.py  lote en una transacción, SAVEPOINT por evento, ON CONFLICT DO NOTHING
 │   ├── seguridad.py         hash del token y autenticación Bearer
@@ -139,6 +201,7 @@ api/
 │   ├── cargar_contenido.py  comando de carga del JSON de contenido
 │   └── generar_openapi.py   regenera openapi.json
 ├── alembic/                 migraciones
+├── herramientas_dev/        solo desarrollo: contenido_prueba_v4.json y su generador
 ├── pruebas/                 pytest (PostgreSQL real)
 ├── openapi.json             contrato generado
 ├── Dockerfile               etapas base y desarrollo

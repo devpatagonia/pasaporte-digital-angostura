@@ -1,12 +1,15 @@
 """Carga en PostgreSQL el mismo contenido_prueba.json que usa la app (decision C3).
 
-Uso (en el contenedor):  python -m app.cargar_contenido [--archivo RUTA]
+Uso (en el contenedor):  python -m app.cargar_contenido [--ruta RUTA]   (--archivo es sinonimo)
 Por omision lee RUTA_CONTENIDO (en Docker: /contenido/contenido_prueba.json, montado solo lectura).
 
 - Valida el paquete con las reglas de docs/especificacion/03_contenido.md; si falla, no escribe.
 - Crea la version con origen = 'archivo' y estado = 'publicada', y pasa la publicada anterior a
-  'retirada', todo en UNA transaccion.
-- Idempotente por numero de version: si ese numero ya existe, no hace nada.
+  'retirada' (sigue disponible por su numero), todo en UNA transaccion.
+- Guarda los bytes exactos del archivo como paquete descargable, con su SHA-256 y su tamano: la
+  API los sirve tal cual (GET /api/v1/versiones/{numero}/paquete), sin regenerarlos.
+- Idempotente por numero de version: si ese numero ya existe, no hace nada. Excepcion: si se cargo
+  antes de la migracion 0002 (sin paquete) y el archivo tiene la misma huella, guarda su paquete.
 - Un numero menor que el de la version publicada no se carga (igual que la app: 03_contenido.md).
 """
 
@@ -179,12 +182,23 @@ class ErrorContenido(ValueError):
 
 @dataclass(frozen=True)
 class ResultadoCarga:
-    resultado: Literal["cargada", "ya_cargada"]
+    resultado: Literal["cargada", "ya_cargada", "paquete_guardado"]
     numero: int
     retirada: int | None = None
+    # Solo con "ya_cargada": el archivo trae el mismo numero pero otro contenido.
+    huella_distinta: bool = False
 
     def mensaje(self) -> str:
+        if self.resultado == "paquete_guardado":
+            return (
+                f"La versión {self.numero} ya estaba cargada; se guardó su paquete para descarga."
+            )
         if self.resultado == "ya_cargada":
+            if self.huella_distinta:
+                return (
+                    f"La versión {self.numero} ya estaba cargada con otro contenido (huella "
+                    "distinta); no se hizo nada. Para publicar cambios, suba el número de versión."
+                )
             return f"La versión {self.numero} ya estaba cargada; no se hizo nada."
         extra = f" La versión {self.retirada} quedó retirada." if self.retirada else ""
         return f"Versión {self.numero} cargada y publicada.{extra}"
@@ -200,15 +214,50 @@ def validar_paquete(datos: object) -> Paquete:
         raise ErrorContenido(f"Contenido inválido: {detalle}") from error
 
 
-def cargar_paquete(bd: Session, datos: object, huella_sha256: str) -> ResultadoCarga:
-    """Valida y carga un paquete en una sola transaccion. Confirma solo si todo sale bien."""
-    paquete = validar_paquete(datos)
+def leer_json(crudo: bytes) -> object:
+    """El paquete se sirve como application/json; charset=utf-8: debe ser UTF-8 sin BOM."""
+    if crudo.startswith(b"\xef\xbb\xbf"):
+        raise ErrorContenido("El archivo tiene BOM; guárdelo en UTF-8 sin BOM.")
+    try:
+        return json.loads(crudo.decode("utf-8"))
+    except UnicodeDecodeError as error:
+        raise ErrorContenido("El archivo no está en UTF-8.") from error
+    except json.JSONDecodeError as error:
+        raise ErrorContenido(f"El archivo no es JSON válido (línea {error.lineno}).") from error
+
+
+def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
+    """Valida y carga un paquete (bytes del JSON) en una sola transaccion.
+
+    Los mismos bytes quedan como paquete descargable, con su SHA-256 y su tamano. Confirma solo si
+    todo sale bien.
+    """
+    paquete = validar_paquete(leer_json(crudo))
     numero = paquete.version.numero
+    huella_sha256 = hashlib.sha256(crudo).hexdigest()
     try:
         bd.execute(text("SELECT pg_advisory_xact_lock(:clave)"), {"clave": CLAVE_BLOQUEO_CARGA})
-        if bd.scalar(select(VersionRecorrido.id_version).where(VersionRecorrido.numero == numero)):
+        existente = bd.execute(
+            select(
+                VersionRecorrido.id_version,
+                VersionRecorrido.huella_sha256,
+                VersionRecorrido.tamano_bytes,
+            ).where(VersionRecorrido.numero == numero)
+        ).one_or_none()
+        if existente is not None:
+            if existente.tamano_bytes is None and existente.huella_sha256 == huella_sha256:
+                # Cargada antes de la migracion 0002: mismo archivo, se guarda su paquete.
+                bd.execute(
+                    update(VersionRecorrido)
+                    .where(VersionRecorrido.id_version == existente.id_version)
+                    .values(paquete=crudo, tamano_bytes=len(crudo))
+                )
+                bd.commit()
+                return ResultadoCarga("paquete_guardado", numero)
             bd.rollback()
-            return ResultadoCarga("ya_cargada", numero)
+            return ResultadoCarga(
+                "ya_cargada", numero, huella_distinta=existente.huella_sha256 != huella_sha256
+            )
 
         publicada = bd.scalar(
             select(VersionRecorrido).where(VersionRecorrido.estado == "publicada")
@@ -231,6 +280,8 @@ def cargar_paquete(bd: Session, datos: object, huella_sha256: str) -> ResultadoC
             estado="publicada",
             origen="archivo",
             huella_sha256=huella_sha256,
+            paquete=crudo,
+            tamano_bytes=len(crudo),
             publicada_en=func.now(),
         )
         bd.add(version)
@@ -315,18 +366,21 @@ def cargar_archivo(bd: Session, ruta: Path) -> ResultadoCarga:
         crudo = ruta.read_bytes()
     except OSError as error:
         raise ErrorContenido(f"No se pudo leer {ruta}: {error.strerror}") from error
-    try:
-        datos = json.loads(crudo)
-    except json.JSONDecodeError as error:
-        raise ErrorContenido(f"{ruta} no es JSON válido (línea {error.lineno}).") from error
-    return cargar_paquete(bd, datos, hashlib.sha256(crudo).hexdigest())
+    return cargar_paquete(bd, crudo)
 
 
 def main(argumentos: list[str] | None = None) -> int:
-    lector = argparse.ArgumentParser(description="Carga el contenido de prueba en PostgreSQL.")
-    lector.add_argument("--archivo", type=Path, default=None, help="Ruta del JSON de contenido")
+    lector = argparse.ArgumentParser(description="Carga un JSON de contenido en PostgreSQL.")
+    lector.add_argument(
+        "--ruta",
+        "--archivo",
+        dest="ruta",
+        type=Path,
+        default=None,
+        help="Ruta del JSON de contenido (por omisión, RUTA_CONTENIDO)",
+    )
     args = lector.parse_args(argumentos)
-    ruta = args.archivo or Path(obtener_configuracion().ruta_contenido)
+    ruta = args.ruta or Path(obtener_configuracion().ruta_contenido)
     with fabrica_sesiones()() as bd:
         try:
             resultado = cargar_archivo(bd, ruta)

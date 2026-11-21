@@ -37,6 +37,145 @@
         }
       }
     },
+    "/api/v1/version-vigente": {
+      "get": {
+        "tags": [
+          "contenido"
+        ],
+        "summary": "Número, tamaño y SHA-256 del paquete de la versión publicada",
+        "description": "No requiere token ni consentimiento: no recibe datos del visitante y no registra nada. ETag = `\"<sha256>\"` del paquete; con `If-None-Match` igual responde 304 sin cuerpo. 404 si no hay ninguna versión publicada.",
+        "operationId": "obtener_version_vigente_api_v1_version_vigente_get",
+        "parameters": [
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag recibido antes (`\"<sha256>\"`). Si coincide, la respuesta es 304 sin cuerpo.",
+              "title": "If-None-Match"
+            },
+            "description": "ETag recibido antes (`\"<sha256>\"`). Si coincide, la respuesta es 304 sin cuerpo."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionVigente"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Sin cambios: If-None-Match coincide con el ETag"
+          },
+          "404": {
+            "description": "Recurso no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/versiones/{numero}/paquete": {
+      "get": {
+        "tags": [
+          "contenido"
+        ],
+        "summary": "Paquete de contenido de una versión publicada o retirada",
+        "description": "Mismo formato que `contenido/contenido_prueba.json` (03_contenido.md). El cuerpo son los bytes exactos guardados al cargar la versión: su SHA-256 y su tamaño coinciden con `/version-vigente`. No requiere token ni consentimiento y no registra nada. ETag = `\"<sha256>\"`; con `If-None-Match` igual responde 304 sin cuerpo. 404 si el número no existe o es un borrador.",
+        "operationId": "obtener_paquete_api_v1_versiones__numero__paquete_get",
+        "parameters": [
+          {
+            "name": "numero",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Numero"
+            }
+          },
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag recibido antes (`\"<sha256>\"`). Si coincide, la respuesta es 304 sin cuerpo.",
+              "title": "If-None-Match"
+            },
+            "description": "ETag recibido antes (`\"<sha256>\"`). Si coincide, la respuesta es 304 sin cuerpo."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paquete (application/json; charset=utf-8)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paquete"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Sin cambios: If-None-Match coincide con el ETag"
+          },
+          "404": {
+            "description": "Recurso no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos de entrada inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sesiones": {
       "post": {
         "tags": [
@@ -187,6 +326,383 @@
           "mensaje"
         ],
         "title": "ErrorCampo"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Paquete": {
+        "properties": {
+          "version": {
+            "$ref": "#/components/schemas/PaqueteVersion"
+          },
+          "estaciones": {
+            "items": {
+              "$ref": "#/components/schemas/PaqueteEstacion"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Estaciones"
+          },
+          "especies": {
+            "items": {
+              "$ref": "#/components/schemas/PaqueteEspecie"
+            },
+            "type": "array",
+            "title": "Especies"
+          },
+          "insignias": {
+            "items": {
+              "$ref": "#/components/schemas/PaqueteInsignia"
+            },
+            "type": "array",
+            "title": "Insignias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "estaciones",
+          "especies",
+          "insignias"
+        ],
+        "title": "Paquete"
+      },
+      "PaqueteDesafio": {
+        "properties": {
+          "enunciado": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Enunciado"
+          },
+          "retroalimentacion": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Retroalimentacion"
+          },
+          "opciones": {
+            "items": {
+              "$ref": "#/components/schemas/PaqueteOpcion"
+            },
+            "type": "array",
+            "title": "Opciones"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enunciado",
+          "retroalimentacion",
+          "opciones"
+        ],
+        "title": "PaqueteDesafio"
+      },
+      "PaqueteEspecie": {
+        "properties": {
+          "clave": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Clave"
+          },
+          "nombre_comun": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Nombre Comun"
+          },
+          "nombre_cientifico": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nombre Cientifico"
+          },
+          "grupo": {
+            "type": "string",
+            "enum": [
+              "flora",
+              "fauna"
+            ],
+            "title": "Grupo"
+          },
+          "estado_conservacion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado Conservacion"
+          },
+          "descripcion": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Descripcion"
+          },
+          "lugar_observacion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lugar Observacion"
+          },
+          "imagen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imagen"
+          },
+          "licencia_imagen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licencia Imagen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clave",
+          "nombre_comun",
+          "nombre_cientifico",
+          "grupo",
+          "descripcion"
+        ],
+        "title": "PaqueteEspecie"
+      },
+      "PaqueteEstacion": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 12,
+            "pattern": "^EST-\\d{2}$",
+            "title": "Codigo"
+          },
+          "orden": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Orden"
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "tema": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Tema"
+          },
+          "autoguiada": {
+            "type": "boolean",
+            "title": "Autoguiada"
+          },
+          "pos_x": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Pos X"
+          },
+          "pos_y": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Pos Y"
+          },
+          "texto": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Texto"
+          },
+          "fuente": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Fuente"
+          },
+          "imagen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imagen"
+          },
+          "licencia_imagen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licencia Imagen"
+          },
+          "especies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Especies"
+          },
+          "desafio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaqueteDesafio"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "orden",
+          "nombre",
+          "tema",
+          "autoguiada",
+          "pos_x",
+          "pos_y",
+          "texto",
+          "fuente",
+          "especies"
+        ],
+        "title": "PaqueteEstacion"
+      },
+      "PaqueteInsignia": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 12,
+            "pattern": "^INS-\\d{2}$",
+            "title": "Codigo"
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "descripcion": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Descripcion"
+          },
+          "tipo_regla": {
+            "type": "string",
+            "enum": [
+              "estaciones_visitadas",
+              "recorrido_completo",
+              "especies_descubiertas",
+              "desafios_respondidos"
+            ],
+            "title": "Tipo Regla"
+          },
+          "umbral": {
+            "type": "integer",
+            "maximum": 32767.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Umbral"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "nombre",
+          "descripcion",
+          "tipo_regla",
+          "umbral"
+        ],
+        "title": "PaqueteInsignia"
+      },
+      "PaqueteOpcion": {
+        "properties": {
+          "orden": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Orden"
+          },
+          "texto": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Texto"
+          },
+          "es_correcta": {
+            "type": "boolean",
+            "title": "Es Correcta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "orden",
+          "texto",
+          "es_correcta"
+        ],
+        "title": "PaqueteOpcion"
+      },
+      "PaqueteVersion": {
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Numero"
+          },
+          "estado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "numero"
+        ],
+        "title": "PaqueteVersion"
       },
       "Rechazo": {
         "properties": {
@@ -389,6 +905,73 @@
         ],
         "title": "SesionRegistrada",
         "description": "Lo que el servidor confirma. Nunca incluye el token."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VersionVigente": {
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "title": "Numero",
+            "description": "Número de la versión publicada"
+          },
+          "tamano_bytes": {
+            "type": "integer",
+            "title": "Tamano Bytes",
+            "description": "Bytes exactos del cuerpo de su paquete"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "description": "SHA-256 (hex, minúsculas) del cuerpo exacto de su paquete; es también su ETag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "numero",
+          "tamano_bytes",
+          "sha256"
+        ],
+        "title": "VersionVigente"
       },
       "CargaCierre": {
         "additionalProperties": false,

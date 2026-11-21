@@ -13,8 +13,8 @@ de la app; se envían al registrar la sesión). **La app nunca borra eventos con
 | Método y ruta | Uso | Notas |
 |---|---|---|
 | `GET /api/v1/salud` | Endpoint de salud (KPI-10) | Verifica conexión a PostgreSQL |
-| `GET /api/v1/version-vigente` | Número, huella y tamaño de la versión publicada | < 1 KB |
-| `GET /api/v1/versiones/{numero}/paquete` | Paquete de contenido | ≤ 80 MB (RNF12); la app verifica la huella |
+| `GET /api/v1/version-vigente` | Número, huella y tamaño de la versión publicada | < 1 KB; sin token ni consentimiento; ETag/304 (parte 5c) |
+| `GET /api/v1/versiones/{numero}/paquete` | Paquete de contenido | ≤ 80 MB (RNF12); la app verifica la huella; sin token ni consentimiento; ETag/304 (parte 5c) |
 | `POST /api/v1/sesiones` | Registra una sesión anónima con la credencial que genera la app | Body: uuid_sesion, numero_version, plataforma, version_app, version_aviso, **token** (32 bytes aleatorios en base64url, 43 caracteres; lo genera la app). El servidor valida el formato y guarda solo su SHA-256; **la respuesta nunca devuelve el token**. Sesión nueva → 201; mismo uuid_sesion con el mismo token → 200 sin cambios (idempotente); con otro token → 409. Versión inexistente → 422 |
 | `POST /api/v1/eventos` | Recibe un lote (≤ 200) | `Authorization: Bearer <token>` (401 si no coincide); 201 eventos → 413. `INSERT … ON CONFLICT (uuid_evento) DO NOTHING`; responde `{aceptados: [uuid], rechazados: [{uuid, motivo}]}`. Un UUID ya aceptado cuenta como aceptado. Los eventos identifican el contenido por claves estables (ver abajo) |
 | `DELETE /api/v1/sesiones/{uuid}` | Borrado a solicitud (HU14) | Cascada; ≤ 7 días (RNF09) |
@@ -103,5 +103,43 @@ en su propio punto de guardado.
 RN02, RN05 y la insignia única los decide la base (índices únicos); el servidor solo traduce la violación a su motivo.
 `es_correcta` se recalcula desde la opción. Un reintento (`es_primer_intento: false`) se acepta siempre.
 
-**Carga de contenido.** `python -m app.cargar_contenido` (ver `api/README.md`). Además de lo acordado en C3, una
-versión con número menor que la publicada no se carga (igual que en la app, `03_contenido.md`).
+**Carga de contenido.** `python -m app.cargar_contenido [--ruta RUTA]` (ver `api/README.md`). Además de lo acordado
+en C3, una versión con número menor que la publicada no se carga (igual que en la app, `03_contenido.md`).
+
+## Contrato implementado (parte 5c): versiones de contenido
+
+Dos rutas de solo lectura para que la app descargue una versión nueva del contenido. **No requieren token ni
+consentimiento (RN09)**, porque no envían ni reciben datos del visitante: la app no manda `Authorization`,
+`uuid_sesion` ni nada del dispositivo, y el servidor ignora cualquier cabecera de ese tipo.
+
+**`GET /api/v1/version-vigente`.** 200 `{"numero": 3, "tamano_bytes": 14695, "sha256": "<64 hex>"}` de la versión
+`publicada`. `sha256` y `tamano_bytes` corresponden al cuerpo exacto de su paquete. 404 «No hay ninguna versión de
+contenido publicada.» si no hay ninguna publicada (o la publicada todavía no tiene paquete, ver abajo).
+
+**`GET /api/v1/versiones/{numero}/paquete`.** 200 con el JSON de contenido, **mismo formato que
+`contenido/contenido_prueba.json`** (`03_contenido.md`). `Content-Type: application/json; charset=utf-8`. El cuerpo
+son los bytes que guardó el comando de carga al crear la versión (`version_recorrido.paquete`), servidos tal cual y
+nunca regenerados por pedido: `sha256(cuerpo) = sha256` y `len(cuerpo) = tamano_bytes` (bytes UTF-8, sin BOM).
+- Se entregan las versiones `publicada` y `retirada`: una retirada sigue disponible por su número (RN01).
+- 404 «La versión solicitada no existe o no está publicada.» para un borrador, un número inexistente o fuera de
+  rango (el mensaje no distingue entre los casos ni repite el número). Un número no entero → 422.
+
+**ETag y 304 (ambas rutas).** `ETag: "<sha256>"` (el hash del paquete, entre comillas) y `Cache-Control: no-cache`
+(siempre se revalida). Con `If-None-Match` igual al ETag (también `W/"…"`, una lista separada por comas o `*`), la
+respuesta es **304 sin cuerpo** (con su `ETag`). En `version-vigente` sirve para preguntar «¿cambió algo desde la
+huella que tengo instalada?»: 304 = no hay versión nueva. Lo que no se entrega (borrador, inexistente) es 404
+también con `If-None-Match`.
+
+**No se registra nada (RNF09).** Ninguna de las dos rutas escribe en la base (ni sesión, ni evento, ni auditoría) ni
+deja registro de aplicación con IP, cabeceras o parámetros; Uvicorn corre sin registro de accesos. Una prueba lo
+verifica (`pruebas/test_versiones.py`).
+
+**Integridad en la base.** `ck_version_recorrido_paquete`: si hay paquete, `tamano_bytes = octet_length(paquete)` y
+`huella_sha256 = encode(sha256(paquete), 'hex')`; sin paquete, tampoco hay tamaño. La huella reutiliza
+`huella_sha256` (migración 0002; DBML actualizado). Una versión cargada antes de la migración 0002 queda sin
+paquete y no se anuncia hasta volver a ejecutar el comando de carga con el mismo archivo: si la huella coincide, el
+comando guarda su paquete («se guardó su paquete para descarga»). El comando exige UTF-8 sin BOM.
+
+**Versión 4 de prueba.** `api/herramientas_dev/contenido_prueba_v4.json` es la v3 con `version.numero = 4` y el
+texto de EST-01 cambiado (marcador `[PRUEBA v4]`). Solo sirve para probar la actualización en desarrollo; no
+reemplaza `contenido/contenido_prueba.json` ni la copia de `movil/`. Se carga con `--ruta` (ver `api/README.md`).

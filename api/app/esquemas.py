@@ -47,6 +47,18 @@ class RespuestaSalud(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Versiones de contenido (no envian ni reciben datos del visitante)
+# ---------------------------------------------------------------------------
+class VersionVigente(BaseModel):
+    numero: int = Field(description="Número de la versión publicada")
+    tamano_bytes: int = Field(description="Bytes exactos del cuerpo de su paquete")
+    sha256: str = Field(
+        description="SHA-256 (hex, minúsculas) del cuerpo exacto de su paquete; es también su ETag",
+        pattern=r"^[0-9a-f]{64}$",
+    )
+
+
+# ---------------------------------------------------------------------------
 # Sesiones
 # ---------------------------------------------------------------------------
 def token_valido(valor: str) -> bool:
