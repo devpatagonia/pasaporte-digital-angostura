@@ -62,6 +62,11 @@ jest.mock('@/sincronizacion/useSincronizacion', () => ({
   useSincronizacion: () => mockSincronizacion,
 }));
 
+jest.mock('@/actualizacion/useActualizacionContenido', () => {
+  const real = jest.requireActual('@/actualizacion/useActualizacionContenido');
+  return { ...real, useActualizacionContenido: () => real.VALOR_SIN_ACTUALIZADOR };
+});
+
 jest.mock('@/datos/consultas', () => ({
   estadoRecorrido: (...args: unknown[]) => mockEstadoRecorrido(...args),
 }));

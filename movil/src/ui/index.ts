@@ -162,4 +162,18 @@ export type {
   EstadoEnvioVista,
   CausaErrorVista,
 } from './SeccionEnvioDatos';
+export {
+  BloqueActualizacionContenido,
+  textoVersionInstalada,
+  textoResultadoActualizacion,
+  TEXTO_CAUSA_ACTUALIZACION,
+  TEXTO_SIN_NOVEDAD,
+  TEXTO_BUSCAR_CONTENIDO,
+  TEXTO_BUSCANDO,
+} from './BloqueActualizacionContenido';
+export type {
+  PropsBloqueActualizacionContenido,
+  ResultadoActualizacionVista,
+  CausaActualizacionVista,
+} from './BloqueActualizacionContenido';
 export { useReducirMovimiento } from './useReducirMovimiento';

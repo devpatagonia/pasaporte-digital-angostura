@@ -8,13 +8,24 @@ import { cerrarSesion } from '@/datos/repoSesion';
 import { registrarVisita } from '@/datos/repoVisitas';
 import { escalaTextoUnaColumna, espaciado, tipografia } from '@/tema';
 import { useSincronizacion } from '@/sincronizacion/useSincronizacion';
-import { Boton, MensajeError, Pantalla, SeccionEnvioDatos, Texto, Titulo } from '@/ui';
+import { useActualizacionContenido } from '@/actualizacion/useActualizacionContenido';
+import {
+  BloqueActualizacionContenido,
+  Boton,
+  MensajeError,
+  Pantalla,
+  SeccionEnvioDatos,
+  Texto,
+  Titulo,
+} from '@/ui';
 
 // Ajustes: «Envío de datos» (HU13) para el visitante. [PRUEBA] El resto de la privacidad y el borrado
 // llegan en la etapa 6. La sección «Desarrollo» existe solo con __DEV__ (nunca llega al visitante).
 export default function Ajustes() {
   const { db, dependencias, sesion, refrescarSesion, reiniciar } = useDatos();
   const sincronizacion = useSincronizacion();
+  // SOLO DESARROLLO (5c): versión de contenido instalada y búsqueda manual de una nueva.
+  const actualizacion = useActualizacionContenido();
   const router = useRouter();
   const [hayError, setHayError] = useState(false);
   const [mensajeSimulacion, setMensajeSimulacion] = useState<string | null>(null);
@@ -127,6 +138,12 @@ export default function Ajustes() {
               {`[PRUEBA] Escala de letra: ${fontScale.toFixed(4)} (Colección usa 1 columna desde ${escalaTextoUnaColumna.toFixed(2)})`}
             </Texto>
           </View>
+          <BloqueActualizacionContenido
+            versionInstalada={actualizacion.versionInstalada}
+            buscando={actualizacion.buscando}
+            ultimoResultado={actualizacion.ultimoResultado}
+            onBuscar={() => void actualizacion.buscarContenidoNuevo({ ignorarIntervalo: true })}
+          />
           {hayError ? (
             <MensajeError mensaje="No pudimos cerrar la sesión. Intenta de nuevo." />
           ) : null}

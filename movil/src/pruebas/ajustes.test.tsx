@@ -1,7 +1,15 @@
-// Ajustes → Desarrollo: muestra la escala de letra actual (solo __DEV__) y se actualiza en vivo.
-import { render, screen } from '@testing-library/react-native';
+// Ajustes → Desarrollo (solo __DEV__): escala de letra en vivo y actualización de contenido (5c).
+import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import Ajustes from '@/app/(tabs)/ajustes';
+import {
+  VALOR_SIN_ACTUALIZADOR,
+  type CausaErrorActualizacion,
+  type ValorActualizacion,
+} from '@/actualizacion/useActualizacionContenido';
+import { tactilMinimo } from '@/tema';
+import { TEXTO_CAUSA_ACTUALIZACION, textoResultadoActualizacion } from '@/ui';
 
 let mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1 };
 const mockDatos = {
@@ -11,8 +19,17 @@ const mockDatos = {
   refrescarSesion: jest.fn(),
   reiniciar: jest.fn(),
 };
+let mockActualizacion: ValorActualizacion = VALOR_SIN_ACTUALIZADOR;
 
-jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+// El ícono se dibuja como una vista con su nombre, para comprobar que el estado lleva ícono.
+jest.mock('@expo/vector-icons', () => {
+  const { View } = jest.requireActual('react-native');
+  return {
+    Ionicons: ({ name, testID }: { name: string; testID?: string }) => (
+      <View testID={testID} accessibilityHint={name} />
+    ),
+  };
+});
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual('react-native');
   return { SafeAreaView: View };
@@ -33,19 +50,27 @@ jest.mock('@/sincronizacion/useSincronizacion', () => {
   const real = jest.requireActual('@/sincronizacion/useSincronizacion');
   return { ...real, useSincronizacion: () => real.VALOR_SIN_SINCRONIZADOR };
 });
+jest.mock('@/actualizacion/useActualizacionContenido', () => ({
+  ...jest.requireActual('@/actualizacion/useActualizacionContenido'),
+  useActualizacionContenido: () => mockActualizacion,
+}));
 
 const globalDev = globalThis as unknown as { __DEV__: boolean };
 const devOriginal = globalDev.__DEV__;
+const mockBuscar = jest.fn();
+
+beforeEach(() => {
+  mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1 };
+  globalDev.__DEV__ = true;
+  mockBuscar.mockReset();
+  mockBuscar.mockResolvedValue({ estado: 'sin_novedad', motivo: 'al_dia', numero_instalado: 1 });
+  mockActualizacion = { ...VALOR_SIN_ACTUALIZADOR, buscarContenidoNuevo: mockBuscar };
+});
+afterEach(() => {
+  globalDev.__DEV__ = devOriginal;
+});
 
 describe('Ajustes · Desarrollo', () => {
-  beforeEach(() => {
-    mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1 };
-    globalDev.__DEV__ = true;
-  });
-  afterEach(() => {
-    globalDev.__DEV__ = devOriginal;
-  });
-
   it('muestra la escala de letra con 4 decimales y la actualiza en vivo', async () => {
     const vista = await render(<Ajustes />);
     expect(screen.getByTestId('escala-letra').props.accessibilityLabel).toBe(
@@ -62,10 +87,186 @@ describe('Ajustes · Desarrollo', () => {
 
   it('fuera de desarrollo no se muestra', async () => {
     globalDev.__DEV__ = false;
+    mockActualizacion = { ...mockActualizacion, versionInstalada: 2 };
     await render(<Ajustes />);
     expect(screen.queryByTestId('escala-letra')).toBeNull();
     expect(screen.queryByTestId('seccion-desarrollo')).toBeNull();
+    // Ni la versión de contenido ni el botón de búsqueda llegan al visitante.
+    expect(screen.queryByTestId('contenido-instalado')).toBeNull();
+    expect(screen.queryByText(/Contenido instalado/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Buscar contenido nuevo' })).toBeNull();
     // «Envío de datos» es para el visitante: se ve igual fuera de desarrollo.
     expect(screen.getByTestId('seccion-envio-datos')).toBeTruthy();
+  });
+});
+
+describe('Ajustes · Desarrollo · Contenido instalado (5c)', () => {
+  const boton = () => screen.getByTestId('boton-buscar-contenido');
+
+  it('muestra la versión instalada', async () => {
+    mockActualizacion = { ...mockActualizacion, versionInstalada: 3 };
+    await render(<Ajustes />);
+    expect(screen.getByText('Contenido instalado: versión 3')).toBeTruthy();
+    expect(screen.getByTestId('contenido-instalado').props.accessibilityLabel).toBe(
+      'Contenido instalado: versión 3',
+    );
+  });
+
+  it('sin versión leída muestra «sin datos» y ningún resultado', async () => {
+    await render(<Ajustes />);
+    expect(screen.getByText('Contenido instalado: sin datos')).toBeTruthy();
+    expect(screen.queryByTestId('resultado-actualizacion')).toBeNull();
+    // La región viva queda montada para que Android anuncie el resultado cuando llegue.
+    expect(screen.getByTestId('region-resultado-actualizacion').props.accessibilityLiveRegion).toBe(
+      'polite',
+    );
+  });
+
+  it('«Buscar contenido nuevo» llama al hook con ignorarIntervalo: true', async () => {
+    await render(<Ajustes />);
+    const b = screen.getByRole('button', { name: 'Buscar contenido nuevo' });
+    expect(b.props.accessibilityState).toMatchObject({ disabled: false, busy: false });
+    await fireEvent.press(b);
+    expect(mockBuscar).toHaveBeenCalledTimes(1);
+    expect(mockBuscar).toHaveBeenCalledWith({ ignorarIntervalo: true });
+  });
+
+  it('el botón mide al menos 44 pt de alto, sin alto fijo (crece con la letra)', async () => {
+    await render(<Ajustes />);
+    const estilo = StyleSheet.flatten(boton().props.style);
+    expect(estilo.minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
+    expect(estilo.height).toBeUndefined();
+  });
+
+  it('mientras busca: «Buscando…», botón desactivado y sin el resultado anterior', async () => {
+    mockActualizacion = {
+      ...mockActualizacion,
+      buscando: true,
+      ultimoResultado: { estado: 'sin_novedad', motivo: 'al_dia', numero_instalado: 1 },
+    };
+    await render(<Ajustes />);
+    expect(screen.getByText('Buscando…')).toBeTruthy();
+    expect(screen.queryByText('Buscar contenido nuevo')).toBeNull();
+    expect(boton().props.accessibilityState).toMatchObject({ disabled: true, busy: true });
+    expect(screen.queryByTestId('resultado-actualizacion')).toBeNull();
+    await fireEvent.press(boton());
+    expect(mockBuscar).not.toHaveBeenCalled();
+  });
+
+  it('instalada: «Se instaló la versión N»', async () => {
+    mockActualizacion = {
+      ...mockActualizacion,
+      versionInstalada: 4,
+      ultimoResultado: { estado: 'instalada', numero: 4, numero_anterior: 3, conservadas: [] },
+    };
+    await render(<Ajustes />);
+    expect(screen.getByText('Contenido instalado: versión 4')).toBeTruthy();
+    expect(screen.getByText('Se instaló la versión 4')).toBeTruthy();
+    const resultado = screen.getByTestId('resultado-actualizacion');
+    expect(resultado.props.accessibilityLabel).toBe('Se instaló la versión 4');
+    expect(screen.getByTestId('resultado-actualizacion-icono').props.accessibilityHint).toBe(
+      'checkmark-circle',
+    );
+  });
+
+  it.each([
+    ['al_dia', 'El contenido está al día'],
+    ['sin_publicacion', 'Sin versión publicada'],
+    ['consultado_hace_poco', 'Consultado hace poco'],
+  ] as const)('sin novedad (%s): «%s»', async (motivo, texto) => {
+    mockActualizacion = {
+      ...mockActualizacion,
+      ultimoResultado: { estado: 'sin_novedad', motivo, numero_instalado: 1 },
+    };
+    await render(<Ajustes />);
+    expect(screen.getByText(texto)).toBeTruthy();
+    expect(screen.getByTestId('resultado-actualizacion').props.accessibilityRole).toBeUndefined();
+    expect(screen.getByTestId('resultado-actualizacion-icono').props.accessibilityHint).toBe(
+      'information-circle',
+    );
+  });
+
+  it('error: «No se pudo actualizar: <causa>» con rol alert', async () => {
+    mockActualizacion = {
+      ...mockActualizacion,
+      ultimoResultado: { estado: 'error', causa: 'red' },
+    };
+    await render(<Ajustes />);
+    const texto = 'No se pudo actualizar: no hay conexión con el servidor';
+    expect(screen.getByText(texto)).toBeTruthy();
+    const resultado = screen.getByTestId('resultado-actualizacion');
+    expect(resultado.props.accessibilityLabel).toBe(texto);
+    expect(resultado.props.accessibilityRole).toBe('alert');
+    expect(screen.getByTestId('resultado-actualizacion-icono').props.accessibilityHint).toBe(
+      'alert-circle',
+    );
+  });
+
+  it('en iOS anuncia el resultado nuevo al terminar la búsqueda (no al montar)', async () => {
+    const plataforma = Platform.OS;
+    Platform.OS = 'ios';
+    const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    try {
+      mockActualizacion = { ...mockActualizacion, buscando: true };
+      const vista = await render(<Ajustes />);
+      expect(anunciar).not.toHaveBeenCalled();
+      mockActualizacion = {
+        ...mockActualizacion,
+        buscando: false,
+        ultimoResultado: { estado: 'error', causa: 'tiempo' },
+      };
+      await vista.rerender(<Ajustes />);
+      expect(anunciar).toHaveBeenCalledWith(
+        'No se pudo actualizar: el servidor tardó demasiado en responder',
+      );
+    } finally {
+      anunciar.mockRestore();
+      Platform.OS = plataforma;
+    }
+  });
+});
+
+describe('textoResultadoActualizacion', () => {
+  const causas: CausaErrorActualizacion[] = [
+    'sin_configurar',
+    'red',
+    'tiempo',
+    'servidor',
+    'respuesta_invalida',
+    'paquete_demasiado_grande',
+    'tamano_incorrecto',
+    'huella_incorrecta',
+    'version_distinta',
+    'contenido_invalido',
+    'almacenamiento',
+    'interno',
+  ];
+
+  it.each(causas)('la causa %s tiene un texto legible en español', (causa) => {
+    const texto = TEXTO_CAUSA_ACTUALIZACION[causa];
+    expect(texto.length).toBeGreaterThan(0);
+    expect(textoResultadoActualizacion({ estado: 'error', causa })).toBe(
+      `No se pudo actualizar: ${texto}`,
+    );
+  });
+
+  it('agrega el estado HTTP del servidor y la cantidad de errores del contenido', () => {
+    expect(
+      textoResultadoActualizacion({ estado: 'error', causa: 'servidor', estado_http: 503 }),
+    ).toBe('No se pudo actualizar: el servidor respondió con un error (HTTP 503)');
+    expect(
+      textoResultadoActualizacion({ estado: 'error', causa: 'contenido_invalido', errores: ['a'] }),
+    ).toBe('No se pudo actualizar: el contenido del paquete no es válido (1 error)');
+    expect(
+      textoResultadoActualizacion({
+        estado: 'error',
+        causa: 'contenido_invalido',
+        errores: ['a', 'b'],
+      }),
+    ).toBe('No se pudo actualizar: el contenido del paquete no es válido (2 errores)');
+  });
+
+  it('sin búsqueda terminada no hay texto', () => {
+    expect(textoResultadoActualizacion(null)).toBeNull();
   });
 });
