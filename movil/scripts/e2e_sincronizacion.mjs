@@ -11,6 +11,11 @@
 //   4. ENVIO 2 del mismo contenido: todos los eventos vuelven a 'pendiente' y la sesion a "no
 //      registrada" (como si se hubieran perdido las respuestas) y se envia otra vez.
 //   5. Comprueba en PostgreSQL (docker compose exec bd psql) que no hay duplicados.
+//   6. LIMPIEZA: borra de PostgreSQL la sesion que creo (el borrado en cascada arrastra sus eventos
+//      y registros, como exige el modelo para HU14) y comprueba que no queda nada. Tambien se borra
+//      si la prueba falla o se interrumpe (evento 'exit'), asi la base de desarrollo no acumula
+//      sesiones de prueba. Se eligio limpiar en vez de usar otra base porque eso exigiria levantar
+//      una segunda API; la prueba solo toca la sesion con su UUID aleatorio.
 //
 // Uso (PowerShell, desde la raiz del repositorio, con el servidor arriba y el contenido cargado):
 //   docker compose -f infra/docker-compose.yml up -d --wait
@@ -109,6 +114,31 @@ function psql(sql) {
   return salida.trim();
 }
 
+/** Borra la sesion de la prueba (y por cascada sus eventos y registros). Idempotente. */
+let uuidSesionPrueba = null;
+function limpiarServidor() {
+  if (uuidSesionPrueba === null) return;
+  const u = uuidSesionPrueba; // UUID v4 generado por la app: seguro dentro del SQL.
+  uuidSesionPrueba = null;
+  psql(`DELETE FROM sesion_visita WHERE uuid_sesion = '${u}'`);
+}
+function restosEnServidor(u) {
+  return psql(
+    `SELECT (SELECT COUNT(*) FROM sesion_visita WHERE uuid_sesion = '${u}') +
+            (SELECT COUNT(*) FROM evento_sincronizacion WHERE uuid_sesion = '${u}') +
+            (SELECT COUNT(*) FROM visita_estacion WHERE uuid_sesion = '${u}') +
+            (SELECT COUNT(*) FROM respuesta_desafio WHERE uuid_sesion = '${u}') +
+            (SELECT COUNT(*) FROM insignia_obtenida WHERE uuid_sesion = '${u}')`,
+  );
+}
+process.on('exit', () => {
+  try {
+    limpiarServidor();
+  } catch (error) {
+    console.error(`No se pudo limpiar la sesion de prueba del servidor: ${error.message}`);
+  }
+});
+
 // 0. Servidor disponible.
 try {
   const salud = await fetch(`${URL_API}/api/v1/salud`);
@@ -137,6 +167,7 @@ comprobar(
 
 // 2. Recorrido de una sesion anonima con consentimiento.
 const { sesion } = await iniciarSesion(db, dependencias);
+uuidSesionPrueba = sesion.uuid_sesion;
 await guardarConsentimiento(db, sesion.uuid_sesion, 'aceptado');
 await registrarVisita(
   db,
@@ -255,6 +286,12 @@ comprobar(
 );
 comprobar(insignias === '2', `insignias = ${insignias} (esperado 2)`);
 comprobar(app === 'android,e2e', `plataforma y version_app registradas una vez (${app})`);
+
+// 6. Limpieza: se borra la sesion del servidor y se comprueba que la cascada no dejo restos.
+const uuidLimpiado = sesion.uuid_sesion;
+limpiarServidor();
+const restos = restosEnServidor(uuidLimpiado);
+comprobar(restos === '0', `limpieza: sin restos de la sesion de prueba en el servidor (${restos})`);
 
 await db.cerrar();
 console.log(
