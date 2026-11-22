@@ -27,7 +27,13 @@
     if (!aviso || !titulo || !manual) {
       return;
     }
-    titulo.textContent = 'Escaneaste el código ' + codigo;
+    // El código va en un span con la clase «codigo» (white-space: nowrap) para que no se parta en dos líneas.
+    // El texto completo sigue siendo «Escaneaste el código EST-NN» para el copiado y los lectores de pantalla.
+    titulo.textContent = 'Escaneaste el código ';
+    var envoltura = documento.createElement('span');
+    envoltura.className = 'codigo';
+    envoltura.textContent = codigo;
+    titulo.appendChild(envoltura);
     manual.textContent = codigo;
     aviso.removeAttribute('hidden');
   }

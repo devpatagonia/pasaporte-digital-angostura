@@ -60,6 +60,13 @@ test('EST-03 válido: muestra «Escaneaste el código EST-03»', () => {
   assert.equal(aviso.getAttribute('role'), 'status');
 });
 
+test('EST-03 válido: el código va en un span «codigo» (no se parte en dos líneas)', () => {
+  const { documento } = abrir('/e/EST-03');
+  const envoltura = documento.querySelector('#codigo-escaneado > span.codigo');
+  assert.ok(envoltura);
+  assert.equal(envoltura.textContent, 'EST-03');
+});
+
 test('Acepta la barra final y otras estaciones (EST-08/)', () => {
   const { documento } = abrir('/e/EST-08/');
   assert.equal(documento.getElementById('aviso-codigo').hasAttribute('hidden'), false);
