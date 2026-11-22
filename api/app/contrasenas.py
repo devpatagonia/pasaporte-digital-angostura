@@ -1,0 +1,73 @@
+"""Contrasenas del panel: Argon2id con los parametros por omision de argon2-cffi.
+
+- Politica: entre 12 y 128 caracteres (MINIMO, MAXIMO). La contrasena en claro nunca se guarda ni
+  se registra; tampoco viaja en mensajes de error ni excepciones.
+- `verificar` es costosa a proposito (Argon2id): quien la llama desde una ruta async la corre en un
+  hilo (anyio.to_thread), para no detener el bucle de eventos.
+- Con un correo que no existe se verifica contra `hash_ficticio()`, del mismo costo, para que el
+  tiempo de respuesta no revele si la cuenta existe.
+- `necesita_rehash`: en un ingreso correcto, si los parametros cambiaron, se rehace el hash.
+"""
+
+import secrets
+from functools import cache
+
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
+
+MINIMO = 12
+MAXIMO = 128
+MENSAJE_POLITICA = f"La contraseña debe tener entre {MINIMO} y {MAXIMO} caracteres."
+
+# Sin 0/O, 1/l/I: la contrasena temporal se lee en pantalla y se teclea a mano.
+ALFABETO_TEMPORAL = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+GRUPOS_TEMPORAL = 4
+LARGO_GRUPO = 4
+
+_hasheador = PasswordHasher()  # Argon2id, parametros por omision (RFC 9106, bajo uso de memoria)
+
+
+class ErrorPolitica(ValueError):
+    """La contrasena no cumple la politica. El mensaje no incluye la contrasena."""
+
+
+def validar_politica(contrasena: str) -> None:
+    if not isinstance(contrasena, str) or not MINIMO <= len(contrasena) <= MAXIMO:
+        raise ErrorPolitica(MENSAJE_POLITICA)
+
+
+def hashear(contrasena: str) -> str:
+    return _hasheador.hash(contrasena)
+
+
+def verificar(hash_guardado: str, contrasena: str) -> bool:
+    """True si la contrasena corresponde al hash. Un hash invalido cuenta como no coincidente."""
+    try:
+        return _hasheador.verify(hash_guardado, contrasena)
+    except (VerifyMismatchError, VerificationError, InvalidHashError):
+        return False
+
+
+def necesita_rehash(hash_guardado: str) -> bool:
+    try:
+        return _hasheador.check_needs_rehash(hash_guardado)
+    except InvalidHashError:
+        return True
+
+
+@cache
+def hash_ficticio() -> str:
+    """Hash de una contrasena aleatoria descartada, con los mismos parametros que los reales."""
+    return hashear(secrets.token_urlsafe(32))
+
+
+def generar_temporal() -> str:
+    """Contrasena temporal aleatoria (16 simbolos de 55, ~92 bits), p. ej. «abcd-EFGH-jk23-mnpq».
+
+    Se muestra una sola vez y obliga a cambiarla en el primer ingreso.
+    """
+    grupos = (
+        "".join(secrets.choice(ALFABETO_TEMPORAL) for _ in range(LARGO_GRUPO))
+        for _ in range(GRUPOS_TEMPORAL)
+    )
+    return "-".join(grupos)
