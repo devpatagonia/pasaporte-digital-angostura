@@ -1,0 +1,12 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Crear usuario{% endblock %}
+{% block contenido %}
+<h1>Crear usuario</h1>
+<p>El sistema genera una contraseña temporal y la muestra una sola vez. La persona debe cambiarla
+en su primer ingreso.</p>
+<form class="formulario" method="post" action="{{ url_for('admin:create', identity=model_view.identity) }}">
+  {% include "panel/_formulario_usuario.html" %}
+  <p><button type="submit" class="boton" name="save" value="Save">Crear usuario</button>
+     <a href="{{ url_for('admin:list', identity=model_view.identity) }}">Cancelar</a></p>
+</form>
+{% endblock %}

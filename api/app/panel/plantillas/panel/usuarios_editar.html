@@ -1,0 +1,12 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Editar usuario{% endblock %}
+{% block contenido %}
+<h1>Editar usuario {{ obj.id_usuario }}</h1>
+<p>Cada cambio de correo o de roles queda en la auditoría. Siempre debe quedar al menos un
+administrador activo.</p>
+<form class="formulario" method="post" action="{{ url_for('admin:edit', identity=model_view.identity, pk=obj.id_usuario) }}">
+  {% include "panel/_formulario_usuario.html" %}
+  <p><button type="submit" class="boton" name="save" value="Save">Guardar cambios</button>
+     <a href="{{ url_for('admin:details', identity=model_view.identity, pk=obj.id_usuario) }}">Cancelar</a></p>
+</form>
+{% endblock %}

@@ -3,11 +3,13 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from fastapi.testclient import TestClient
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app import contrasenas, reloj
 from app.modelos import RegistroAuditoria, UsuarioAdmin, UsuarioRol
+from app.panel.sesiones import NOMBRE_COOKIE
 
 CLAVE = "clave-correcta-de-prueba"
 INICIO = datetime(2026, 11, 22, 12, 0, tzinfo=UTC)
@@ -62,6 +64,15 @@ def crear_usuario(
         )
     bd.commit()
     return UsuarioPrueba(usuario.id_usuario, correo, clave)
+
+
+def ingresar(cliente: TestClient, correo: str, clave: str = CLAVE) -> str:
+    """Ingresa al panel; devuelve el valor de la cookie de sesion."""
+    respuesta = cliente.post("/admin/login", data={"correo": correo, "contrasena": clave})
+    assert respuesta.status_code == 303, respuesta.text
+    valor = cliente.cookies.get(NOMBRE_COOKIE)
+    assert valor
+    return valor
 
 
 def usuario(bd: Session, id_usuario: int) -> UsuarioAdmin:

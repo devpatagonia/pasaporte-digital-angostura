@@ -1,0 +1,19 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Ingresar{% endblock %}
+{% block contenido %}
+<h1>Ingresar al panel</h1>
+<p>Solo para personas autorizadas del centro. Tras cinco intentos fallidos seguidos, la cuenta se
+bloquea durante 15 minutos.</p>
+<form class="formulario" method="post" action="{{ url_for('admin:login') }}">
+  <p class="campo">
+    <label for="correo">Correo institucional</label>
+    <input id="correo" name="correo" type="email" autocomplete="username" maxlength="120" required>
+  </p>
+  <p class="campo">
+    <label for="contrasena">Contraseña</label>
+    <input id="contrasena" name="contrasena" type="password" autocomplete="current-password" maxlength="128" required>
+  </p>
+  <p><button type="submit" class="boton">Ingresar</button></p>
+</form>
+<p class="nota">Si olvidó su contraseña, pídale a un administrador que la restablezca.</p>
+{% endblock %}

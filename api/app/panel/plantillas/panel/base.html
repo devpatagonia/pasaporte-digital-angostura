@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block titulo %}Inicio{% endblock %} · {{ admin.title }}</title>
+  <link rel="stylesheet" href="{{ url_for('admin:statics', path='panel.css') }}">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+  <header class="cabecera">
+    <p class="marca">Pasaporte Digital Visitante Angostura · Panel de administración</p>
+    {% if request.state.usuario_panel %}
+    <nav aria-label="Secciones del panel">
+      <ul class="menu">
+        <li><a href="{{ url_for('admin:index') }}">Inicio</a></li>
+        {% for item in admin._menu.items %}
+          {% if item.is_visible(request) and item.is_accessible(request) %}
+          <li><a href="{{ item.url(request) }}"{% if item.is_active(request) %} aria-current="page"{% endif %}>{{ item.display_name }}</a></li>
+          {% endif %}
+        {% endfor %}
+      </ul>
+    </nav>
+    <form class="salir" method="post" action="{{ url_for('admin:logout') }}">
+      <button type="submit" class="boton secundario">Cerrar sesión</button>
+    </form>
+    {% endif %}
+  </header>
+  <main id="contenido" class="contenido">
+    {% if error %}
+    <p class="aviso error" role="alert"><strong>Error:</strong> {{ error }}</p>
+    {% endif %}
+    {% block contenido %}{% endblock %}
+  </main>
+</body>
+</html>

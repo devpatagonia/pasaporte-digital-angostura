@@ -1,0 +1,339 @@
+"""Vistas del panel (parte 6a): Usuarios, Roles, Auditoria y «Cambiar mi contrasena».
+
+Matriz por rol en app/panel/autorizacion.py. En todas: sin borrar, sin exportar, sin importar y
+sin @action de SQLAdmin (sus acciones son GET); las acciones que cambian algo son POST (con la
+verificacion de Origin) y se auditan en la MISMA transaccion que el cambio
+(app/servicio_usuarios.py). Las plantillas son propias, en espanol (app/panel/plantillas).
+"""
+
+import logging
+from collections.abc import Callable
+from dataclasses import replace
+from typing import Any
+
+import anyio.to_thread
+from sqladmin import BaseView, ModelView, expose
+from sqladmin.authorization import Action
+from sqlalchemy import Select
+from starlette.exceptions import HTTPException
+from starlette.requests import Request
+from starlette.responses import RedirectResponse, Response
+from wtforms import Form, SelectMultipleField, StringField, ValidationError
+
+from app.bd import fabrica_sesiones
+from app.modelos import ROLES, RegistroAuditoria, UsuarioAdmin
+from app.panel import autorizacion
+from app.panel.autorizacion import ETIQUETAS_ROL
+from app.panel.sesiones import poner_cookie
+from app.servicio_usuarios import (
+    MENSAJE_CORREO_INVALIDO,
+    ErrorUsuarios,
+    cambiar_contrasena_propia,
+    correo_valido,
+    crear_usuario,
+    desactivar_usuario,
+    desbloquear_usuario,
+    editar_usuario,
+    normalizar_correo,
+    reactivar_usuario,
+    restablecer_usuario,
+)
+
+registro = logging.getLogger("pasaporte.panel")
+MENSAJE_INTERNO = "No se pudo completar la acción por un error interno. Intente de nuevo."
+
+
+class ErrorPanel(Exception):
+    """Error que SQLAdmin muestra en el formulario: su texto es seguro (espanol, sin datos)."""
+
+
+async def ejecutar[T](funcion: Callable[..., T], *argumentos: Any) -> T:
+    """Corre un servicio sincrono (base de datos y Argon2id) en un hilo, con su propia sesion."""
+
+    def tarea() -> T:
+        with fabrica_sesiones()() as bd:
+            return funcion(bd, *argumentos)
+
+    return await anyio.to_thread.run_sync(tarea)
+
+
+async def ejecutar_para_formulario[T](funcion: Callable[..., T], *argumentos: Any) -> T:
+    """Como `ejecutar`, pero todo error sale como ErrorPanel con un texto seguro.
+
+    SQLAdmin muestra str(error) en la pagina: nunca debe llegarle el texto de un error de la base.
+    """
+    try:
+        return await ejecutar(funcion, *argumentos)
+    except ErrorUsuarios as error:
+        raise ErrorPanel(error.mensaje) from None
+    except Exception as error:
+        registro.error("Error al guardar en el panel: %s", type(error).__name__)
+        raise ErrorPanel(MENSAJE_INTERNO) from None
+
+
+def _usuario(request: Request) -> Any:
+    return request.state.usuario_panel
+
+
+def _contexto(request: Request) -> Any:
+    return request.app.state.panel
+
+
+# ---------------------------------------------------------------------------
+# Formulario de usuario: correo (normalizado antes de validar) y roles.
+# ---------------------------------------------------------------------------
+def _normalizar(valor: object) -> object:
+    return normalizar_correo(valor) if isinstance(valor, str) else valor
+
+
+def _validar_correo(_form: Form, campo: StringField) -> None:
+    if not correo_valido(campo.data or ""):
+        raise ValidationError(MENSAJE_CORREO_INVALIDO)
+
+
+def _validar_roles(_form: Form, campo: SelectMultipleField) -> None:
+    if not set(campo.data or []) <= set(ROLES):
+        raise ValidationError("Elija roles de la lista.")
+
+
+class FormularioUsuario(Form):
+    correo = StringField(
+        "Correo institucional", filters=[_normalizar], validators=[_validar_correo]
+    )
+    # validate_choice=False: el mensaje de WTForms esta en ingles y repite el valor recibido.
+    roles = SelectMultipleField(
+        "Roles",
+        choices=[(r, ETIQUETAS_ROL[r]) for r in ROLES],
+        validate_choice=False,
+        validators=[_validar_roles],
+    )
+
+
+class _SoloIdNumerico:
+    def _stmt_by_identifier(self, identifier: str) -> Select:
+        if not str(identifier).isdigit():
+            raise HTTPException(status_code=404)
+        return super()._stmt_by_identifier(identifier)  # type: ignore[misc]
+
+
+# ---------------------------------------------------------------------------
+# Usuarios (CU-17)
+# ---------------------------------------------------------------------------
+class VistaUsuarios(_SoloIdNumerico, ModelView, model=UsuarioAdmin):
+    name = "Usuario"
+    name_plural = "Usuarios"
+    can_create = True
+    can_edit = True
+    can_view_details = True
+    can_delete = False
+    can_export = False
+    can_import = False
+    page_size = 50
+    page_size_options = [50]
+    column_list = [UsuarioAdmin.id_usuario, UsuarioAdmin.correo, UsuarioAdmin.activo, "roles"]
+    column_details_list = [
+        UsuarioAdmin.id_usuario,
+        UsuarioAdmin.correo,
+        UsuarioAdmin.activo,
+        UsuarioAdmin.intentos_fallidos,
+        UsuarioAdmin.bloqueado_hasta,
+        UsuarioAdmin.debe_cambiar_contrasena,
+        "roles",
+    ]
+    column_sortable_list = [UsuarioAdmin.id_usuario, UsuarioAdmin.correo]
+    column_default_sort = [(UsuarioAdmin.id_usuario, False)]
+    form = FormularioUsuario
+    form_columns = [UsuarioAdmin.correo, "roles"]
+    list_template = "panel/usuarios_lista.html"
+    details_template = "panel/usuarios_detalle.html"
+    create_template = "panel/usuarios_crear.html"
+    edit_template = "panel/usuarios_editar.html"
+
+    async def get_form_data_for_edit(self, obj: Any) -> dict[str, Any]:
+        return {"correo": obj.correo, "roles": [r.rol for r in obj.roles]}
+
+    async def insert_model(self, request: Request, data: dict[str, Any]) -> Any:
+        actor = _usuario(request).id_usuario
+        creado = await ejecutar_para_formulario(
+            crear_usuario, actor, data.get("correo") or "", data.get("roles") or []
+        )
+        # La contrasena temporal se muestra una sola vez, en esta respuesta (no-store).
+        request.state._sqladmin_after_change_response = await self.templates.TemplateResponse(
+            request,
+            "panel/contrasena_temporal.html",
+            {"temporal": creado.temporal, "id_usuario": creado.id_usuario, "nuevo": True},
+        )
+        return UsuarioAdmin(id_usuario=creado.id_usuario)
+
+    async def update_model(self, request: Request, pk: str, data: dict[str, Any]) -> Any:
+        actor = _usuario(request).id_usuario
+        return await ejecutar_para_formulario(
+            editar_usuario, actor, int(pk), data.get("correo") or "", data.get("roles") or []
+        )
+
+    async def _accion(
+        self, request: Request, funcion: Callable[..., Any], cerrar_sesiones: bool
+    ) -> Response:
+        if not self.has_permission(request, Action.EDIT):
+            raise HTTPException(status_code=403)
+        pk = request.path_params["pk"]
+        if not pk.isdigit():
+            raise HTTPException(status_code=404)
+        try:
+            await ejecutar(funcion, _usuario(request).id_usuario, int(pk))
+        except ErrorUsuarios as error:
+            return await self._detalle(request, error.mensaje, error.codigo)
+        if cerrar_sesiones:
+            _contexto(request).registro.revocar_usuario(int(pk))
+        return RedirectResponse(
+            request.url_for("admin:details", identity=self.identity, pk=pk), status_code=303
+        )
+
+    async def _detalle(self, request: Request, error: str, codigo: int) -> Response:
+        modelo = await self.get_object_for_details(request)
+        if modelo is None:
+            raise HTTPException(status_code=404)
+        return await self.templates.TemplateResponse(
+            request,
+            self.details_template,
+            {"model_view": self, "model": modelo, "error": error},
+            status_code=codigo,
+        )
+
+    @expose("/desactivar/{pk}", methods=["POST"])
+    async def desactivar(self, request: Request) -> Response:
+        return await self._accion(request, desactivar_usuario, cerrar_sesiones=True)
+
+    @expose("/reactivar/{pk}", methods=["POST"])
+    async def reactivar(self, request: Request) -> Response:
+        return await self._accion(request, reactivar_usuario, cerrar_sesiones=False)
+
+    @expose("/desbloquear/{pk}", methods=["POST"])
+    async def desbloquear(self, request: Request) -> Response:
+        return await self._accion(request, desbloquear_usuario, cerrar_sesiones=False)
+
+    @expose("/restablecer/{pk}", methods=["POST"])
+    async def restablecer(self, request: Request) -> Response:
+        if not self.has_permission(request, Action.EDIT):
+            raise HTTPException(status_code=403)
+        pk = request.path_params["pk"]
+        if not pk.isdigit():
+            raise HTTPException(status_code=404)
+        try:
+            temporal = await ejecutar(restablecer_usuario, _usuario(request).id_usuario, int(pk))
+        except ErrorUsuarios as error:
+            return await self._detalle(request, error.mensaje, error.codigo)
+        # Todas las sesiones abiertas de ese usuario se cierran (decision P5).
+        _contexto(request).registro.revocar_usuario(int(pk))
+        return await self.templates.TemplateResponse(
+            request,
+            "panel/contrasena_temporal.html",
+            {"temporal": temporal, "id_usuario": int(pk), "nuevo": False},
+        )
+
+
+# ---------------------------------------------------------------------------
+# Auditoria (solo lectura)
+# ---------------------------------------------------------------------------
+class VistaAuditoria(_SoloIdNumerico, ModelView, model=RegistroAuditoria):
+    name = "Auditoría"
+    name_plural = "Auditoría"
+    can_create = False
+    can_edit = False
+    can_view_details = True
+    can_delete = False
+    can_export = False
+    can_import = False
+    page_size = 50
+    page_size_options = [50]
+    column_list = [
+        RegistroAuditoria.id_registro,
+        RegistroAuditoria.ocurrido_en,
+        "usuario",
+        RegistroAuditoria.accion,
+        RegistroAuditoria.entidad,
+        RegistroAuditoria.id_entidad,
+        RegistroAuditoria.resultado,
+    ]
+    column_details_list = column_list
+    column_sortable_list = [RegistroAuditoria.ocurrido_en, RegistroAuditoria.id_registro]
+    column_default_sort = [(RegistroAuditoria.id_registro, True)]
+    list_template = "panel/auditoria_lista.html"
+    details_template = "panel/auditoria_detalle.html"
+
+
+# La metaclase de SQLAdmin fija identity desde el nombre del modelo («usuario-admin»): se
+# reemplaza despues de crear la clase para que las rutas sean /admin/usuarios y /admin/auditoria.
+VistaUsuarios.identity = autorizacion.USUARIOS
+VistaAuditoria.identity = autorizacion.AUDITORIA
+
+
+# ---------------------------------------------------------------------------
+# Roles (solo lectura, generada de la matriz)
+# ---------------------------------------------------------------------------
+class VistaRoles(BaseView):
+    name = "Roles"
+
+    @expose("/roles", methods=["GET"], identity=autorizacion.ROLES)
+    async def roles(self, request: Request) -> Response:
+        return await self.templates.TemplateResponse(
+            request, "panel/roles.html", {"filas": autorizacion.tabla_de_roles()}
+        )
+
+
+# ---------------------------------------------------------------------------
+# Cambiar mi contrasena (todo usuario con sesion; obligatoria con contrasena temporal)
+# ---------------------------------------------------------------------------
+class VistaMiContrasena(BaseView):
+    name = "Cambiar mi contraseña"
+
+    async def _pagina(
+        self, request: Request, error: str | None = None, codigo: int = 200, hecho: bool = False
+    ) -> Response:
+        return await self.templates.TemplateResponse(
+            request,
+            "panel/mi_contrasena.html",
+            {
+                "error": error,
+                "hecho": hecho,
+                "obligatorio": _usuario(request).debe_cambiar_contrasena,
+            },
+            status_code=codigo,
+        )
+
+    @expose("/mi-contrasena", methods=["GET", "POST"], identity=autorizacion.MI_CONTRASENA)
+    async def mi_contrasena(self, request: Request) -> Response:
+        if request.method == "GET":
+            return await self._pagina(request)
+        formulario = await request.form()
+
+        def campo(nombre: str) -> str:
+            valor = formulario.get(nombre)
+            return valor if isinstance(valor, str) else ""
+
+        usuario = _usuario(request)
+        try:
+            huella = await ejecutar(
+                cambiar_contrasena_propia,
+                usuario.id_usuario,
+                campo("actual"),
+                campo("nueva"),
+                campo("confirmacion"),
+            )
+        except ErrorUsuarios as error:
+            return await self._pagina(request, error.mensaje, error.codigo)
+        contexto = _contexto(request)
+        # Se rota el sid de esta sesion y se cierran las demas del mismo usuario (P5).
+        nuevo_sid = contexto.registro.rotar(usuario.sid, huella)
+        contexto.registro.revocar_usuario(usuario.id_usuario, excepto=nuevo_sid)
+        # La pagina de respuesta ya muestra el menu completo de sus roles.
+        request.state.usuario_panel = replace(
+            usuario,
+            debe_cambiar_contrasena=False,
+            permisos=autorizacion.permisos(usuario.roles, False),
+            sid=nuevo_sid or "",
+        )
+        respuesta = await self._pagina(request, hecho=True)
+        if nuevo_sid:
+            poner_cookie(respuesta, contexto.firma.firmar(nuevo_sid))
+        return respuesta

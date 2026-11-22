@@ -1,0 +1,364 @@
+"""Gestion de usuarios en el panel (CU-17): crear con temporal, cambio obligatorio, editar roles,
+desactivar, reactivar, desbloquear, restablecer, cambiar mi contrasena, ultimo administrador y
+auditoria en la misma transaccion."""
+
+import re
+from datetime import timedelta
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
+
+from app import auditoria as modulo_auditoria
+from app import contrasenas, reloj, servicio_usuarios
+from app.bd import fabrica_sesiones
+from app.panel.sesiones import NOMBRE_COOKIE
+from pruebas.conftest import ORIGEN_PANEL
+from pruebas.panel_ayuda import (
+    CLAVE,
+    auditoria,
+    crear_usuario,
+    ingresar,
+    roles,
+    usuario,
+)
+
+PATRON_TEMPORAL = re.compile(r"<code>([A-Za-z0-9]{4}(?:-[A-Za-z0-9]{4}){3})</code>")
+
+
+def _temporal(html: str) -> str:
+    encontrada = PATRON_TEMPORAL.search(html)
+    assert encontrada, html
+    return encontrada.group(1)
+
+
+@pytest.fixture
+def admin(panel: TestClient, administracion_vacia: Session):  # -> UsuarioPrueba
+    u = crear_usuario(administracion_vacia, "admin@ejemplo.cl", ("administrador",))
+    ingresar(panel, u.correo)
+    return u
+
+
+def _nuevo_cliente() -> TestClient:
+    from app.principal import app
+
+    return TestClient(
+        app, base_url=ORIGEN_PANEL, follow_redirects=False, headers={"Origin": ORIGEN_PANEL}
+    )
+
+
+# ---------------------------------------------------------------------------
+# Crear con contrasena temporal y cambio obligatorio
+# ---------------------------------------------------------------------------
+def test_crear_usuario_muestra_la_temporal_una_vez_y_audita(
+    panel: TestClient, administracion_vacia: Session, admin, caplog: pytest.LogCaptureFixture
+) -> None:
+    with caplog.at_level("DEBUG"):
+        respuesta = panel.post(
+            "/admin/usuarios/create",
+            data={"correo": "  Nueva.Persona@Ejemplo.CL ", "roles": ["editor", "publicador"]},
+        )
+    assert respuesta.status_code == 200
+    assert respuesta.headers["cache-control"] == "no-store"
+    temporal = _temporal(respuesta.text)
+    contrasenas.validar_politica(temporal)
+    assert temporal not in caplog.text
+    nuevo = max(
+        (f for f in auditoria(administracion_vacia) if f[1] == "crear"), key=lambda f: int(f[2])
+    )
+    id_nuevo = int(nuevo[2])
+    fila = usuario(administracion_vacia, id_nuevo)
+    assert fila.correo == "nueva.persona@ejemplo.cl"
+    assert fila.debe_cambiar_contrasena and fila.activo
+    assert contrasenas.verificar(fila.hash_contrasena, temporal)
+    assert temporal not in fila.hash_contrasena
+    assert roles(administracion_vacia, id_nuevo) == {"editor", "publicador"}
+    assert auditoria(administracion_vacia)[1:] == [
+        (admin.id_usuario, "crear", str(id_nuevo), "exito"),
+        (admin.id_usuario, "asignar_rol", f"{id_nuevo}:editor", "exito"),
+        (admin.id_usuario, "asignar_rol", f"{id_nuevo}:publicador", "exito"),
+    ]
+    assert temporal not in repr(auditoria(administracion_vacia))
+    # Ver el usuario despues no vuelve a mostrar la temporal.
+    detalle = panel.get(f"/admin/usuarios/details/{id_nuevo}")
+    assert detalle.status_code == 200 and temporal not in detalle.text
+
+
+def test_correo_repetido_o_invalido_se_rechaza_en_espanol(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
+    r = panel.post("/admin/usuarios/create", data={"correo": "ADMIN@ejemplo.cl"})
+    assert r.status_code == 400 and "Ya existe un usuario con ese correo." in r.text
+    r = panel.post("/admin/usuarios/create", data={"correo": "sin-arroba"})
+    assert r.status_code == 400 and "Ingrese un correo válido" in r.text
+    r = panel.post("/admin/usuarios/create", data={"correo": "x@ejemplo.cl", "roles": ["dios"]})
+    assert r.status_code == 400 and "Elija roles de la lista." in r.text
+    assert "dios" not in r.text.replace("value=", "")  # el valor recibido no se repite
+    assert [f[1] for f in auditoria(administracion_vacia)] == ["acceder"]
+
+
+def test_carrera_del_correo_unico_se_traduce_sin_sql(
+    panel: TestClient,
+    administracion_vacia: Session,
+    admin,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """La comprobacion previa no ve el duplicado (otra peticion lo inserto entre medio): la
+    restriccion unica lo detiene y el mensaje sale en espanol, sin SQL ni el correo."""
+    monkeypatch.setattr(servicio_usuarios, "existe_correo", lambda _bd, _c: False)
+    with caplog.at_level("DEBUG"):
+        r = panel.post("/admin/usuarios/create", data={"correo": "admin@ejemplo.cl"})
+    assert r.status_code == 400
+    assert "Ya existe un usuario con ese correo." in r.text
+    for texto in (r.text, caplog.text):
+        assert "INSERT" not in texto and "DETAIL" not in texto and "Key (" not in texto
+    assert "admin@ejemplo.cl" not in caplog.text
+    assert [f[1] for f in auditoria(administracion_vacia)] == ["acceder"]
+
+
+def test_con_temporal_solo_puede_cambiar_su_contrasena(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
+    r = panel.post(
+        "/admin/usuarios/create", data={"correo": "temp@ejemplo.cl", "roles": "administrador"}
+    )
+    temporal = _temporal(r.text)
+    otro = _nuevo_cliente()
+    ingresar(otro, "temp@ejemplo.cl", temporal)
+    for ruta in ("/admin/", "/admin/usuarios/list", "/admin/roles", "/admin/auditoria/list"):
+        r = otro.get(ruta)
+        assert r.status_code == 303 and r.headers["location"].endswith("/admin/mi-contrasena")
+    r = otro.post("/admin/usuarios/create", data={"correo": "x@ejemplo.cl"})
+    assert r.status_code == 303
+    pagina = otro.get("/admin/mi-contrasena")
+    assert pagina.status_code == 200 and "contraseña temporal" in pagina.text
+    assert "Usuarios</a>" not in pagina.text  # el menu solo ofrece cambiar la contrasena
+
+    r = otro.post(
+        "/admin/mi-contrasena",
+        data={
+            "actual": temporal,
+            "nueva": "mi-clave-definitiva",
+            "confirmacion": "mi-clave-definitiva",
+        },
+    )
+    assert r.status_code == 200 and "su contraseña se cambió" in r.text
+    assert otro.get("/admin/usuarios/list").status_code == 200
+    otro.close()
+
+
+# ---------------------------------------------------------------------------
+# Cambiar mi contrasena
+# ---------------------------------------------------------------------------
+def test_cambiar_mi_contrasena_valida_audita_rota_y_cierra_otras_sesiones(
+    panel: TestClient, administracion_vacia: Session
+) -> None:
+    u = crear_usuario(administracion_vacia, "sinrol@ejemplo.cl")  # sin ningun rol
+    otra = _nuevo_cliente()
+    valor_otra = ingresar(otra, u.correo)
+    valor = ingresar(panel, u.correo)
+
+    def enviar(actual: str, nueva: str, confirmacion: str | None = None):
+        return panel.post(
+            "/admin/mi-contrasena",
+            data={"actual": actual, "nueva": nueva, "confirmacion": confirmacion or nueva},
+        )
+
+    r = enviar("incorrecta-xxxx", "nueva-clave-segura")
+    assert r.status_code == 400 and "La contraseña actual no es correcta." in r.text
+    r = enviar(CLAVE, "corta")
+    assert r.status_code == 422 and "entre 12 y 128 caracteres" in r.text
+    r = enviar(CLAVE, "x" * 129)
+    assert r.status_code == 422
+    r = enviar(CLAVE, "nueva-clave-segura", "otra-confirmacion")
+    assert r.status_code == 422 and "no coincide" in r.text
+    r = enviar(CLAVE, CLAVE)
+    assert r.status_code == 422 and "distinta de la actual" in r.text
+
+    r = enviar(CLAVE, "nueva-clave-segura")
+    assert r.status_code == 200
+    nuevo_valor = panel.cookies.get(NOMBRE_COOKIE)
+    assert nuevo_valor and nuevo_valor != valor  # sid rotado
+    assert contrasenas.verificar(
+        usuario(administracion_vacia, u.id_usuario).hash_contrasena, "nueva-clave-segura"
+    )
+    assert panel.get("/admin/").status_code == 200
+    # La otra sesion del mismo usuario quedo cerrada; y la cookie anterior de esta, tambien.
+    assert otra.get("/admin/").status_code == 302
+    otra.cookies.set(NOMBRE_COOKIE, valor, domain="pasaporte.prueba")
+    assert otra.get("/admin/").status_code == 302
+    del valor_otra
+    otra.close()
+    assert [f[1:] for f in auditoria(administracion_vacia, "cambiar_contrasena")] == [
+        ("cambiar_contrasena", str(u.id_usuario), "fallo"),
+        ("cambiar_contrasena", str(u.id_usuario), "exito"),
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Editar, desactivar, reactivar, desbloquear y restablecer
+# ---------------------------------------------------------------------------
+def test_editar_correo_y_roles_audita_cada_cambio(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
+    otro = crear_usuario(administracion_vacia, "otro@ejemplo.cl", ("editor",))
+    formulario = panel.get(f"/admin/usuarios/edit/{otro.id_usuario}")
+    assert formulario.status_code == 200 and 'value="otro@ejemplo.cl"' in formulario.text
+    r = panel.post(
+        f"/admin/usuarios/edit/{otro.id_usuario}",
+        data={"correo": "Cambiado@Ejemplo.cl", "roles": ["encargado"], "save": "Save"},
+    )
+    assert r.status_code == 302, r.text
+    assert usuario(administracion_vacia, otro.id_usuario).correo == "cambiado@ejemplo.cl"
+    assert roles(administracion_vacia, otro.id_usuario) == {"encargado"}
+    assert auditoria(administracion_vacia)[1:] == [
+        (admin.id_usuario, "editar", str(otro.id_usuario), "exito"),
+        (admin.id_usuario, "asignar_rol", f"{otro.id_usuario}:encargado", "exito"),
+        (admin.id_usuario, "quitar_rol", f"{otro.id_usuario}:editor", "exito"),
+    ]
+
+
+def test_desactivar_cierra_sesiones_reactivar_y_nunca_se_borra(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
+    otro = crear_usuario(administracion_vacia, "otro@ejemplo.cl", ("editor",))
+    cliente_otro = _nuevo_cliente()
+    ingresar(cliente_otro, otro.correo)
+    r = panel.post(f"/admin/usuarios/desactivar/{otro.id_usuario}")
+    assert r.status_code == 303
+    assert usuario(administracion_vacia, otro.id_usuario).activo is False
+    assert cliente_otro.get("/admin/").status_code == 302
+    r = panel.post(f"/admin/usuarios/desactivar/{otro.id_usuario}")
+    assert r.status_code == 409 and "ya está desactivado" in r.text
+    r = panel.post(f"/admin/usuarios/reactivar/{otro.id_usuario}")
+    assert r.status_code == 303 and usuario(administracion_vacia, otro.id_usuario).activo
+    cliente_otro.close()
+    # Ingreso del administrador, ingreso del otro, desactivar y reactivar.
+    assert [f[1] for f in auditoria(administracion_vacia)][2:] == ["desactivar", "reactivar"]
+    # No hay ninguna ruta para borrar usuarios.
+    assert panel.delete(f"/admin/usuarios/delete?pks={otro.id_usuario}").status_code == 404
+    assert usuario(administracion_vacia, otro.id_usuario) is not None
+
+
+def test_desbloquear_borra_el_bloqueo_y_el_contador(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
+    otro = crear_usuario(administracion_vacia, "bloqueado@ejemplo.cl")
+    fila = usuario(administracion_vacia, otro.id_usuario)
+    fila.intentos_fallidos = 5
+    fila.bloqueado_hasta = reloj.ahora() + timedelta(minutes=10)
+    administracion_vacia.commit()
+    r = panel.post(f"/admin/usuarios/desbloquear/{otro.id_usuario}")
+    assert r.status_code == 303
+    fila = usuario(administracion_vacia, otro.id_usuario)
+    assert (fila.intentos_fallidos, fila.bloqueado_hasta) == (0, None)
+    assert auditoria(administracion_vacia)[-1] == (
+        admin.id_usuario,
+        "desbloquear",
+        str(otro.id_usuario),
+        "exito",
+    )
+
+
+def test_restablecer_da_temporal_y_cierra_todas_las_sesiones_del_usuario(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
+    otro = crear_usuario(administracion_vacia, "olvido@ejemplo.cl", ("editor",))
+    sesiones = [_nuevo_cliente(), _nuevo_cliente()]
+    for c in sesiones:
+        ingresar(c, otro.correo)
+    r = panel.post(f"/admin/usuarios/restablecer/{otro.id_usuario}")
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+    temporal = _temporal(r.text)
+    for c in sesiones:
+        assert c.get("/admin/").status_code == 302
+        c.close()
+    fila = usuario(administracion_vacia, otro.id_usuario)
+    assert fila.debe_cambiar_contrasena
+    assert contrasenas.verificar(fila.hash_contrasena, temporal)
+    assert not contrasenas.verificar(fila.hash_contrasena, CLAVE)
+    assert auditoria(administracion_vacia)[-1] == (
+        admin.id_usuario,
+        "restablecer_contrasena",
+        str(otro.id_usuario),
+        "exito",
+    )
+    # A si mismo no: para eso esta «Cambiar mi contrasena».
+    r = panel.post(f"/admin/usuarios/restablecer/{admin.id_usuario}")
+    assert r.status_code == 409 and "Cambiar mi contraseña" in r.text
+
+
+def test_acciones_sobre_un_usuario_inexistente(panel: TestClient, admin) -> None:
+    assert panel.post("/admin/usuarios/desactivar/999999").status_code == 404
+    assert panel.post("/admin/usuarios/desactivar/abc").status_code == 404
+    assert panel.get("/admin/usuarios/details/abc").status_code == 404
+    assert panel.get("/admin/usuarios/details/999999").status_code == 404
+
+
+# ---------------------------------------------------------------------------
+# Ultimo administrador
+# ---------------------------------------------------------------------------
+def test_el_ultimo_administrador_no_puede_quitarse_el_rol_ni_desactivarse(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
+    r = panel.post(
+        f"/admin/usuarios/edit/{admin.id_usuario}",
+        data={"correo": admin.correo, "roles": ["editor"], "save": "Save"},
+    )
+    assert r.status_code == 400 and "Debe quedar al menos un administrador activo." in r.text
+    assert roles(administracion_vacia, admin.id_usuario) == {"administrador"}
+    r = panel.post(f"/admin/usuarios/desactivar/{admin.id_usuario}")
+    assert r.status_code == 409 and "Debe quedar al menos un administrador activo." in r.text
+    assert usuario(administracion_vacia, admin.id_usuario).activo
+    # Los intentos negados quedan auditados como «rechazado», sin el cambio.
+    assert auditoria(administracion_vacia)[1:] == [
+        (admin.id_usuario, "quitar_rol", f"{admin.id_usuario}:administrador", "rechazado"),
+        (admin.id_usuario, "desactivar", str(admin.id_usuario), "rechazado"),
+    ]
+
+
+def test_con_otro_administrador_si_puede_quitarse_el_rol(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
+    crear_usuario(administracion_vacia, "segundo@ejemplo.cl", ("administrador",))
+    r = panel.post(
+        f"/admin/usuarios/edit/{admin.id_usuario}",
+        data={"correo": admin.correo, "roles": [], "save": "Save"},
+    )
+    assert r.status_code == 302
+    assert roles(administracion_vacia, admin.id_usuario) == set()
+    # Ya no es administrador: el rol se relee en cada peticion.
+    assert panel.get("/admin/usuarios/list").status_code == 403
+
+
+# (El caso concurrente de dos administradores esta en test_servicio_usuarios.py.)
+
+
+# ---------------------------------------------------------------------------
+# Auditoria en la misma transaccion
+# ---------------------------------------------------------------------------
+def test_si_falla_la_auditoria_no_se_guarda_el_cambio(
+    panel: TestClient, administracion_vacia: Session, admin, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    otro = crear_usuario(administracion_vacia, "otro@ejemplo.cl", ("editor",))
+
+    def falla(*_a: object, **_k: object) -> None:
+        raise RuntimeError("auditoria caida: otro@ejemplo.cl")
+
+    monkeypatch.setattr(modulo_auditoria, "registrar", falla)
+    r = panel.post("/admin/usuarios/create", data={"correo": "nadie@ejemplo.cl"})
+    assert r.status_code == 400 and "error interno" in r.text
+    assert "auditoria caida" not in r.text
+    r = panel.post(
+        f"/admin/usuarios/edit/{otro.id_usuario}",
+        data={"correo": "otro@ejemplo.cl", "roles": [], "save": "Save"},
+    )
+    assert r.status_code == 400
+    r = panel.post(f"/admin/usuarios/desactivar/{otro.id_usuario}")
+    assert r.status_code == 500 and "error interno" in r.text
+    monkeypatch.undo()
+    assert roles(administracion_vacia, otro.id_usuario) == {"editor"}
+    assert usuario(administracion_vacia, otro.id_usuario).activo
+    with fabrica_sesiones()() as bd:
+        assert not servicio_usuarios.existe_correo(bd, "nadie@ejemplo.cl")

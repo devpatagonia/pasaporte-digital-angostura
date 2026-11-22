@@ -1,0 +1,7 @@
+{%- if status_code == 400 -%}Solicitud no válida
+{%- elif status_code == 403 -%}Sin permiso
+{%- elif status_code == 404 -%}No encontrado
+{%- elif status_code == 405 -%}Acción no permitida
+{%- elif status_code == 413 -%}Solicitud demasiado grande
+{%- else -%}Error
+{%- endif -%}

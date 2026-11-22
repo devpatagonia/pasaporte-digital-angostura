@@ -1,0 +1,30 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Cambiar mi contraseña{% endblock %}
+{% block contenido %}
+<h1>Cambiar mi contraseña</h1>
+{% if hecho %}
+<p class="aviso exito" role="status"><strong>Listo:</strong> su contraseña se cambió. Las demás
+sesiones abiertas con su cuenta se cerraron.</p>
+<p><a href="{{ url_for('admin:index') }}">Ir al inicio del panel</a></p>
+{% else %}
+{% if obligatorio %}
+<p class="aviso" role="status"><strong>Importante:</strong> está usando una contraseña temporal.
+Debe cambiarla antes de usar el panel.</p>
+{% endif %}
+<form class="formulario" method="post" action="{{ url_for('admin:view-mi-contrasena') }}">
+  <p class="campo">
+    <label for="actual">Contraseña actual</label>
+    <input id="actual" name="actual" type="password" autocomplete="current-password" maxlength="128" required>
+  </p>
+  <p class="campo">
+    <label for="nueva">Contraseña nueva (12 a 128 caracteres)</label>
+    <input id="nueva" name="nueva" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+  </p>
+  <p class="campo">
+    <label for="confirmacion">Repita la contraseña nueva</label>
+    <input id="confirmacion" name="confirmacion" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+  </p>
+  <p><button type="submit" class="boton">Cambiar contraseña</button></p>
+</form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,101 @@
+/* Panel de administracion: estilos propios, servidos desde /admin/statics (sin CDN ni estilos en
+   linea, por la CSP del panel). Colores neutros con contraste >= 4,5:1; el estado nunca va solo
+   por color (siempre con texto: «Error:», «Listo:»). */
+:root {
+  --texto: #1a1a1a;
+  --fondo: #ffffff;
+  --suave: #f2f2f2;
+  --borde: #6b6b6b;
+  --enlace: #0b4f8a;
+  --error: #8a1c1c;
+  --exito: #1d5c2e;
+  --foco: #0b4f8a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--texto);
+  background: var(--fondo);
+}
+a { color: var(--enlace); }
+a:focus-visible, button:focus-visible, input:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.saltar { position: absolute; left: -9999px; }
+.saltar:focus { left: 1rem; top: 1rem; background: var(--fondo); padding: 0.5rem; }
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 2px solid var(--borde);
+  background: var(--suave);
+}
+.marca { margin: 0; font-weight: 700; }
+.menu { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; list-style: none; margin: 0; padding: 0; }
+.menu a { display: inline-block; min-height: 44px; padding: 0.6rem 0.25rem; }
+.menu a[aria-current="page"] { font-weight: 700; text-decoration-thickness: 3px; }
+.salir { margin-left: auto; }
+.contenido { max-width: 60rem; margin: 0 auto; padding: 1rem; }
+.formulario { max-width: 32rem; }
+.campo label, legend { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+input[type="email"], input[type="password"], input[type="text"] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem;
+  font-size: 1rem;
+  border: 1px solid var(--borde);
+  border-radius: 4px;
+}
+fieldset { border: 1px solid var(--borde); border-radius: 4px; padding: 0.5rem 1rem; }
+.casilla { display: flex; align-items: center; gap: 0.5rem; margin: 0.25rem 0; }
+.casilla input { width: 1.5rem; height: 1.5rem; }
+.boton {
+  display: inline-block;
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: #1a1a1a;
+  border: 2px solid #1a1a1a;
+  border-radius: 4px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.boton.secundario { color: var(--texto); background: var(--fondo); }
+.acciones { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.acciones form { margin: 0; }
+.aviso { padding: 0.75rem 1rem; border: 2px solid var(--borde); border-radius: 4px; }
+.aviso.error, .error-campo { color: var(--error); border-color: var(--error); }
+.aviso.exito { color: var(--exito); border-color: var(--exito); }
+.error-campo { display: block; font-weight: 600; }
+.nota { color: #4a4a4a; }
+.temporal code {
+  display: inline-block;
+  padding: 0.75rem 1rem;
+  font-size: 1.5rem;
+  letter-spacing: 0.05em;
+  background: var(--suave);
+  border: 2px dashed var(--borde);
+}
+table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+caption { text-align: left; padding: 0.5rem 0; }
+th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--borde); vertical-align: top; }
+.ficha { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
+.ficha dt { font-weight: 600; }
+.ficha dd { margin: 0; }
+.paginas { display: flex; flex-wrap: wrap; gap: 0.75rem; list-style: none; padding: 0; }
+.lista-enlaces li { margin: 0.5rem 0; }
+@media (max-width: 40rem) {
+  .salir { margin-left: 0; }
+  table, thead, tbody, tr, th, td { display: block; }
+  thead { position: absolute; left: -9999px; }
+  td { border-bottom: none; }
+  tr { border-bottom: 1px solid var(--borde); padding: 0.5rem 0; }
+}

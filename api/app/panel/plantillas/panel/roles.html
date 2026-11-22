@@ -1,0 +1,20 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Roles{% endblock %}
+{% block contenido %}
+<h1>Roles</h1>
+<p>Los roles son fijos (Informe 2, CU-13 y CU-17). Se asignan o quitan al editar cada usuario.
+Ningún rol tiene permisos de más: lo que no figura aquí está negado.</p>
+<table>
+  <caption>Permisos de cada rol en esta versión del panel</caption>
+  <thead><tr><th scope="col">Rol</th><th scope="col">Para qué</th><th scope="col">Puede</th></tr></thead>
+  <tbody>
+    {% for fila in filas %}
+    <tr>
+      <th scope="row">{{ fila.etiqueta }} <span class="nota">({{ fila.rol }})</span></th>
+      <td>{{ fila.descripcion }}</td>
+      <td><ul>{% for p in fila.permitido %}<li>{{ p }}</li>{% endfor %}</ul></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

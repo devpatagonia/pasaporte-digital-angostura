@@ -1,0 +1,16 @@
+<p class="campo">
+  <label for="correo">Correo institucional</label>
+  <input id="correo" name="correo" type="email" maxlength="120" required value="{{ form.correo.data or '' }}"{% if form.correo.errors %} aria-invalid="true" aria-describedby="correo-error"{% endif %}>
+  {% for mensaje in form.correo.errors %}<span id="correo-error" class="error-campo">Error: {{ mensaje }}</span>{% endfor %}
+</p>
+<fieldset>
+  <legend>Roles</legend>
+  {% set elegidos = form.roles.data or [] %}
+  {% for valor, etiqueta in form.roles.choices %}
+  <p class="casilla">
+    <input id="rol-{{ valor }}" name="roles" type="checkbox" value="{{ valor }}"{% if valor in elegidos %} checked{% endif %}>
+    <label for="rol-{{ valor }}">{{ etiqueta }}</label>
+  </p>
+  {% endfor %}
+  {% for mensaje in form.roles.errors %}<span class="error-campo">Error: {{ mensaje }}</span>{% endfor %}
+</fieldset>

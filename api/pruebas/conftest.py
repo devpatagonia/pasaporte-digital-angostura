@@ -19,6 +19,10 @@ BASE_DESARROLLO = os.environ["POSTGRES_DB"]
 BASE_PRUEBAS = f"{BASE_DESARROLLO}_pruebas"
 # Antes de importar la app: toda conexion del codigo bajo prueba va a la base de pruebas.
 os.environ["POSTGRES_DB"] = BASE_PRUEBAS
+# Panel /admin: secreto aleatorio de esta ejecucion (nunca el de infra/.env) y direccion propia.
+os.environ["SECRETO_PANEL"] = secrets.token_urlsafe(48)
+os.environ["DIRECCION_SITIO"] = "pasaporte.prueba"
+ORIGEN_PANEL = "https://pasaporte.prueba"
 
 from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -154,6 +158,31 @@ def administracion_vacia(bd: Session) -> Iterator[Session]:
     vaciar_administracion(bd)
     yield bd
     vaciar_administracion(bd)
+
+
+@pytest.fixture
+def panel(administracion_vacia: Session) -> Iterator[TestClient]:
+    """Cliente HTTPS del panel (la cookie es Secure), sin seguir redirecciones y con Origin."""
+    contexto_panel = _contexto_panel()
+    contexto_panel.registro.vaciar()
+    cliente_panel = TestClient(
+        app, base_url=ORIGEN_PANEL, follow_redirects=False, headers={"Origin": ORIGEN_PANEL}
+    )
+    yield cliente_panel
+    cliente_panel.close()
+    contexto_panel.registro.vaciar()
+
+
+def _contexto_panel():  # -> ContextoPanel
+    for ruta in app.routes:
+        if getattr(ruta, "name", None) == "admin":
+            return ruta.app.state.panel  # type: ignore[attr-defined]
+    raise AssertionError("el panel no esta montado")
+
+
+@pytest.fixture
+def contexto_panel():  # -> ContextoPanel
+    return _contexto_panel()
 
 
 @pytest.fixture

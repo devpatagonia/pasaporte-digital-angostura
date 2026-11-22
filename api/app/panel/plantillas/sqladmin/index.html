@@ -1,0 +1,20 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+{% set usuario = request.state.usuario_panel %}
+<h1>Inicio</h1>
+<p>Sus roles:
+  {% if usuario.roles %}{{ usuario.roles | sort | join(", ") }}{% else %}ninguno{% endif %}.
+</p>
+<ul class="lista-enlaces">
+  {% for item in admin._menu.items %}
+    {% if item.is_visible(request) and item.is_accessible(request) %}
+    <li><a href="{{ item.url(request) }}">{{ item.display_name }}</a></li>
+    {% endif %}
+  {% endfor %}
+</ul>
+{% if "administrador" not in usuario.roles %}
+<p class="nota">Las secciones de contenido, publicación e indicadores llegan en las próximas partes
+de la etapa 6. Por ahora puede cambiar su contraseña.</p>
+{% endif %}
+{% endblock %}
