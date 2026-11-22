@@ -32,7 +32,7 @@ def ejecutar_sin_conexion() -> None:
 
 
 def ejecutar_con_conexion() -> None:
-    motor = create_engine(_url())
+    motor = create_engine(_url(), hide_parameters=True)
     with motor.connect() as conexion:
         context.configure(connection=conexion, target_metadata=target_metadata)
         with context.begin_transaction():

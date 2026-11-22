@@ -15,6 +15,9 @@ def obtener_motor() -> Engine:
     return create_engine(
         configuracion.url_bd(),
         pool_pre_ping=True,
+        # Un error de SQLAlchemy nunca muestra los parametros de la sentencia (correo, hash,
+        # token_hash...), ni en los registros ni en las excepciones (H4).
+        hide_parameters=True,
         # Si PostgreSQL no responde, /salud debe contestar 503 pronto, no colgarse.
         connect_args={"connect_timeout": 3},
     )
