@@ -47,8 +47,10 @@ se muestra como sin conexión y los eventos esperan en la cola local.
    ```
 
    (`--clear` hace que Expo vuelva a leer `.env`. El iPad no tiene `adb reverse`; en ese caso usa la
-   IP del PC en la red local, p. ej. `EXPO_PUBLIC_URL_API=http://192.168.1.20:8000`, y publica el
-   puerto de la API en esa interfaz.)
+   IP del PC en la red local con HTTPS a través de Caddy, p. ej.
+   `EXPO_PUBLIC_URL_API=https://192.168.1.20`, con el certificado raíz de Caddy instalado y de confianza
+   en el iPad. La API ya no se publica en la red local (solo en `127.0.0.1:8000`). Pasos en
+   `infra/README.md`.)
 
 Cómo funciona (detalle en `src/sincronizacion/sincronizador.ts`):
 

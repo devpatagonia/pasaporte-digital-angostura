@@ -41,6 +41,19 @@ React ni de SQLite.
 6. Sin datos personales; contenido provisional marcado `[PRUEBA]`.
 7. Commit con el código de la historia.
 
+## Despliegue (demostración en el PC del equipo)
+- Un solo comando levanta PostgreSQL, la API y Caddy: `docker compose -f infra/docker-compose.yml up -d --build --wait`
+  (detalle en `infra/README.md`; API en `api/README.md`).
+- **Puertos:** Caddy en 80 (solo redirige) y 443 en todas las interfaces; la API solo en `127.0.0.1:8000` (túnel USB
+  `adb reverse`); PostgreSQL sin publicar.
+- **HTTPS de demostración:** `tls internal` con `DIRECCION_SITIO` (en `infra/.env`) = la IP del PC en la LAN. El
+  certificado raíz de Caddy se exporta y se instala en el iPad y en Android (`infra/README.md`, sección 4); no cambia
+  con `down`/`up`, solo con `down -v`.
+- **Firewall:** abrir 80 y 443 solo en el perfil Privado durante la demostración y cerrarlos al terminar
+  (`New-NetFirewallRule` / `Remove-NetFirewallRule`, `infra/README.md`, sección 5). El 8000 nunca se abre.
+- **Verificación antes de la demostración:** `powershell -ExecutionPolicy Bypass -File infra\pruebas\verificar_stack.ps1 -Direccion <IP del PC>`.
+- **Piloto:** dominio de TI con certificado ACME o emitido por TI; bloque comentado en `infra/Caddyfile`.
+
 ## Pedidos sugeridos para Claude Code (uno por etapa)
 - **Etapa 0:** «Lee CLAUDE.md y docs/especificacion/06_flujo_trabajo.md. Inicializa git, crea el proyecto
   Expo con TypeScript en `movil/` con Expo SDK 58 y Expo Router (rutas en `movil/src/app`), TypeScript
@@ -92,6 +105,9 @@ React ni de SQLite.
 - **Lección (Expo Go):** cuando cambia `app.json` (por ejemplo la `version`), además de reiniciar Metro hay que cerrar
   Expo Go por completo (`adb shell am force-stop host.exp.exponent`), porque Expo Go conserva la configuración de la
   primera carga. Fue la causa de las sesiones con `version_app` 0.1.0 del 2026-11-21.
+- **Pendiente (parte 5d, HTTPS):** Verificar si Expo Go en Android confía en un certificado raíz instalado por el
+  usuario (Android 7+ no lo hace por defecto para apps; si no confía, la demo en Android usa el túnel USB
+  `adb reverse` por HTTP o un build de desarrollo).
 - **Pendiente (auditoría final):** configurar mypy en `api/` (dependencia de desarrollo y sección en `pyproject.toml`)
   y resolver los 19 errores que ya existían (`errores.py` líneas 108 y 117, `servicio_eventos.py:198` y
   `cargar_contenido.py`, donde se reutiliza la variable `e` en dos bucles y hay un tipo en `traducir_errores`).
