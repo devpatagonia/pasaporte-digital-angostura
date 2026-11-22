@@ -13,8 +13,9 @@
 //   buscando: hay una busqueda en curso (automatica o manual).
 //   ultimoResultado: ResultadoActualizacion de la ultima busqueda terminada, o null.
 //   buscarContenidoNuevo(opciones?): consulta e instala si hay una version mayor. Nunca rechaza:
-//     devuelve { estado: 'instalada' | 'sin_novedad' | 'error', ... }. Si ya hay una en curso,
-//     devuelve esa (no duplica descargas).
+//     devuelve { estado: 'instalada' | 'sin_novedad' | 'error', ... }. Si ya hay una en curso
+//     sobre la misma base (de cualquier disparo o montaje), devuelve esa: candado de modulo en
+//     actualizadorContenido, sin descargas ni instalaciones duplicadas.
 // Disparos automaticos (sin hacer nada en las pantallas): al abrir la app y al volver a primer
 // plano, como mucho una consulta por hora.
 import { createContext, useContext } from 'react';

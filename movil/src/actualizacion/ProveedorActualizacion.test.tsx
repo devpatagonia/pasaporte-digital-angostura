@@ -1,6 +1,7 @@
 // Proveedor y hook de la actualizacion de contenido: disparadores (apertura, primer plano con el
 // intervalo de 1 hora, boton con ignorarIntervalo) y estado para la interfaz. SQLite real.
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { StrictMode } from 'react';
 import { AppState, Pressable, Text } from 'react-native';
 
 import type { BaseDatos } from '@/datos/baseDatos';
@@ -145,6 +146,53 @@ describe('ProveedorActualizacion + useActualizacionContenido', () => {
     // El error no consumio el intervalo: el siguiente primer plano reintenta e instala.
     await act(async () => alCambiarAppState?.('active'));
     expect(await screen.findByText('v4|quieto|instalada:4')).toBeTruthy();
+  });
+
+  /** Mensajes «Contenido vN instalado desde el servidor» enviados a la consola. */
+  const avisosInstalado = () =>
+    (console.info as jest.Mock).mock.calls.filter(([mensaje]) =>
+      String(mensaje).includes('instalado desde el servidor'),
+    );
+
+  // Caso del emulador (captura 11d): al recargar, la apertura y el 'active' de Android
+  // (onHostResume) llegan mientras la primera busqueda descarga.
+  it('apertura y vuelta a primer plano a la vez: una descarga, una instalacion y UN aviso', async () => {
+    servidor.publicar(4, paquete(4));
+    let soltar: () => void = () => undefined;
+    const espera = new Promise<void>((resolver) => {
+      soltar = resolver;
+    });
+    dependencias.fetch = async (url, opciones) => {
+      const respuesta = await servidor.fetch(url, opciones);
+      if (url.endsWith('/paquete')) await espera;
+      return respuesta;
+    };
+    await montar();
+    await waitFor(() => expect(servidor.llamadasA('paquete')).toHaveLength(1));
+
+    await act(async () => alCambiarAppState?.('active'));
+    await act(async () => soltar());
+    expect(await screen.findByText('v4|quieto|instalada:4')).toBeTruthy();
+
+    expect(servidor.llamadasA('version')).toHaveLength(1);
+    expect(servidor.llamadasA('paquete')).toHaveLength(1);
+    expect(avisosInstalado()).toEqual([['Contenido v4 instalado desde el servidor']]);
+  });
+
+  it('doble montaje de desarrollo (StrictMode): una sola descarga y un solo aviso', async () => {
+    servidor.publicar(4, paquete(4));
+    await render(
+      <StrictMode>
+        <ProveedorActualizacion db={db} dependencias={dependencias}>
+          <Estado />
+        </ProveedorActualizacion>
+      </StrictMode>,
+    );
+    // «quieto» solo aparece cuando termino la busqueda del montaje vigente.
+    expect(await screen.findByText('v4|quieto|instalada:4')).toBeTruthy();
+    expect(servidor.llamadasA('version')).toHaveLength(1);
+    expect(servidor.llamadasA('paquete')).toHaveLength(1);
+    expect(avisosInstalado()).toHaveLength(1);
   });
 
   it('el hook fuera del proveedor lanza un error claro', async () => {

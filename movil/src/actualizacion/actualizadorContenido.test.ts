@@ -548,4 +548,153 @@ describe('buscarContenidoNuevo', () => {
       expect(manual).toMatchObject({ estado: 'instalada', numero: 4 });
     });
   });
+
+  // Candado de MODULO por base (no por instancia): todas las busquedas sobre la misma base
+  // comparten una sola en curso, aunque vengan de actualizadores o proveedores distintos.
+  describe('candado de busqueda (una sola descarga e instalacion)', () => {
+    /**
+     * Retiene la respuesta del paquete hasta `soltar()`: deja la busqueda «en curso» con la
+     * descarga ya pedida (la llamada queda registrada en el servidor falso).
+     */
+    function retenerPaquete() {
+      let soltar: () => void = () => undefined;
+      const espera = new Promise<void>((resolver) => {
+        soltar = resolver;
+      });
+      const fetchOriginal = actualizacion.fetch;
+      actualizacion.fetch = async (url, opciones) => {
+        const respuesta = await fetchOriginal(url, opciones);
+        if (url.endsWith('/paquete')) await espera;
+        return respuesta;
+      };
+      return { soltar: () => soltar() };
+    }
+
+    const versionesInstaladas = () =>
+      db.consultar<{ numero: number }>('SELECT numero FROM version_recorrido ORDER BY numero');
+
+    it('dos llamadas simultaneas a buscarContenidoNuevo: un fetch del paquete, una instalacion', async () => {
+      servidor.publicar(4, paquete(4));
+      const [a, b] = await Promise.all([buscar(), buscar()]);
+      expect(a).toEqual({ estado: 'instalada', numero: 4, numero_anterior: 3, conservadas: [] });
+      // El MISMO resultado (mismo objeto): quien lo muestre lo anuncia una vez.
+      expect(b).toBe(a);
+      expect(servidor.llamadasA('version')).toHaveLength(1);
+      expect(servidor.llamadasA('paquete')).toHaveLength(1);
+      expect(await versionesInstaladas()).toEqual([{ numero: 4 }]);
+    });
+
+    it('dos instancias del actualizador con la misma base, a la vez: una sola descarga', async () => {
+      servidor.publicar(4, paquete(4));
+      // Como el doble montaje de desarrollo (StrictMode) o dos proveedores montados.
+      const primero = crearActualizadorContenido(db, actualizacion);
+      const segundo = crearActualizadorContenido(db, actualizacion);
+      const [a, b] = await Promise.all([
+        primero.buscarContenidoNuevo(),
+        segundo.buscarContenidoNuevo(),
+      ]);
+      expect(a).toMatchObject({ estado: 'instalada', numero: 4 });
+      expect(b).toBe(a);
+      expect(servidor.llamadasA('version')).toHaveLength(1);
+      expect(servidor.llamadasA('paquete')).toHaveLength(1);
+    });
+
+    it('el boton (ignorarIntervalo) durante una automatica que descarga: no duplica la descarga', async () => {
+      servidor.publicar(4, paquete(4));
+      const retenido = retenerPaquete();
+      const actualizador = crearActualizadorContenido(db, actualizacion);
+      const automatica = actualizador.buscarContenidoNuevo();
+      await esperarHasta(() => servidor.llamadasA('paquete').length === 1);
+
+      const manual = crearActualizadorContenido(db, actualizacion).buscarContenidoNuevo({
+        ignorarIntervalo: true,
+      });
+      retenido.soltar();
+      const [a, m] = await Promise.all([automatica, manual]);
+      expect(a).toMatchObject({ estado: 'instalada', numero: 4 });
+      expect(m).toBe(a);
+      expect(servidor.llamadasA('version')).toHaveLength(1);
+      expect(servidor.llamadasA('paquete')).toHaveLength(1);
+    });
+
+    it('una llamada secuencial inmediata tras instalar no descarga de nuevo', async () => {
+      servidor.publicar(4, paquete(4));
+      const actualizador = crearActualizadorContenido(db, actualizacion);
+      expect(await actualizador.buscarContenidoNuevo()).toMatchObject({ estado: 'instalada' });
+
+      // Automatica: el intervalo se guardo DENTRO de la seccion critica, antes de soltar el candado.
+      expect(await actualizador.buscarContenidoNuevo()).toEqual({
+        estado: 'sin_novedad',
+        motivo: 'consultado_hace_poco',
+        numero_instalado: 4,
+      });
+      // Manual: consulta version-vigente, pero la v4 ya esta instalada.
+      expect(await actualizador.buscarContenidoNuevo({ ignorarIntervalo: true })).toEqual({
+        estado: 'sin_novedad',
+        motivo: 'al_dia',
+        numero_instalado: 4,
+      });
+      expect(servidor.llamadasA('version')).toHaveLength(2);
+      expect(servidor.llamadasA('paquete')).toHaveLength(1);
+      expect(await versionesInstaladas()).toEqual([{ numero: 4 }]);
+    });
+
+    it('comprobacion doble: si otro camino instalo la version mientras se consultaba, no descarga', async () => {
+      const texto = paquete(4);
+      servidor.publicar(4, texto);
+      // Un escritor fuera del candado (p. ej. un modulo reevaluado por Fast Refresh) instala la v4
+      // justo despues de que esta busqueda leyo la version instalada.
+      const fetchOriginal = actualizacion.fetch;
+      actualizacion.fetch = async (url, opciones) => {
+        const respuesta = await fetchOriginal(url, opciones);
+        if (url.endsWith('/version-vigente')) {
+          await cargarContenido(db, JSON.parse(texto), deps, { huella: sha256Node(texto) });
+        }
+        return respuesta;
+      };
+      expect(await buscar()).toEqual({
+        estado: 'sin_novedad',
+        motivo: 'al_dia',
+        numero_instalado: 4,
+      });
+      expect(servidor.llamadasA('paquete')).toHaveLength(0);
+      expect(await versionesInstaladas()).toEqual([{ numero: 4 }]);
+    });
+
+    it('instalacion idempotente: la misma version con la misma huella no se reinstala', async () => {
+      const texto = paquete(4);
+      const datos = JSON.parse(texto);
+      const huella = sha256Node(texto);
+      expect(await cargarContenido(db, datos, deps, { huella })).toMatchObject({
+        estado: 'instalada',
+      });
+      const antes = await fotografia(db, TABLAS_CONTENIDO);
+      expect(await cargarContenido(db, datos, deps, { huella })).toMatchObject({
+        estado: 'ya_instalada',
+        numero: 4,
+      });
+      expect(await fotografia(db, TABLAS_CONTENIDO)).toEqual(antes);
+    });
+
+    it('bases distintas no se bloquean entre si y el candado se libera tras un error', async () => {
+      servidor.publicar(3, paquete(3));
+      servidor.forzar('red');
+      expect(await buscar()).toEqual({ estado: 'error', causa: 'red' });
+      // Liberado: la siguiente consulta corre (no se queda con el error anterior).
+      expect(await buscar()).toMatchObject({ motivo: 'al_dia' });
+
+      const otra = await crearBaseDePrueba();
+      try {
+        await cargarContenido(otra.db, leerContenidoPrueba(), deps);
+        const [a, b] = await Promise.all([
+          buscar({ ignorarIntervalo: true }),
+          buscarContenidoNuevo(otra.db, actualizacion),
+        ]);
+        expect(a).not.toBe(b);
+        expect(servidor.llamadasA('version')).toHaveLength(4);
+      } finally {
+        await otra.limpiar();
+      }
+    });
+  });
 });

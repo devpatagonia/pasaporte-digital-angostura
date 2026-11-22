@@ -1,16 +1,19 @@
 // Actualizacion del contenido desde el servicio central (etapa 5c; Informe 2, SP2.4; RN01).
 //
-// Flujo de buscarContenidoNuevo:
+// Flujo de buscarContenidoNuevo (todo dentro del candado de modulo por base, ver mas abajo):
 //   1. Sin URL configurada -> error 'sin_configurar' (sin red). Si no se pidio ignorarIntervalo y
 //      la ultima consulta terminada fue hace < 1 h -> sin_novedad 'consultado_hace_poco'.
-//   2. GET version-vigente. 404 -> sin_novedad 'sin_publicacion'. numero <= instalado ->
-//      sin_novedad 'al_dia' (nunca se descarga una version igual o menor).
+//   2. GET version-vigente. 404 -> sin_novedad 'sin_publicacion'. Se vuelve a leer la version
+//      instalada (comprobacion doble) y si numero <= instalado -> sin_novedad 'al_dia' (nunca se
+//      descarga una version igual o menor).
 //   3. Si es mayor: tamano declarado <= 80 MB (RNF12); descarga; bytes UTF-8 del texto recibido =
 //      tamano_bytes; SHA-256 del texto EXACTO (sin re-serializar) = sha256; JSON; numero del
 //      paquete = numero anunciado.
 //   4. cargarContenido (el MISMO validador y la misma regla de recarga por version que el
 //      contenido empaquetado): una transaccion; la sesion en curso sigue con su version y las
 //      nuevas toman la mas alta (RN01). Se guarda la huella en version_recorrido.huella.
+//      Idempotente: si la version ya esta (misma version, misma huella), la transaccion responde
+//      'ya_instalada' sin escribir y aqui se devuelve sin_novedad 'al_dia'.
 // Cualquier fallo (red, tiempo, servidor, tamano, huella, validacion, SQLite) deja la base como
 // estaba y devuelve { estado: 'error', causa }. NUNCA lanza hacia la interfaz.
 //
@@ -163,6 +166,14 @@ async function nucleo(
       break;
   }
   const publicada = consulta.version;
+  // Comprobacion doble (dentro del candado, tras la espera de red): si otro camino instalo una
+  // version mientras se consultaba (el arranque con el JSON empaquetado, o un modulo reevaluado
+  // por Fast Refresh, que tiene otro candado), no se descarga lo que ya esta instalado.
+  try {
+    instalado = await versionContenidoInstalada(db);
+  } catch {
+    return error('almacenamiento');
+  }
   if (instalado !== null && publicada.numero <= instalado) {
     await registrarConsulta(db, instante);
     return { estado: 'sin_novedad', motivo: 'al_dia', numero_instalado: instalado };
@@ -249,14 +260,22 @@ async function nucleo(
   }
 }
 
-/**
- * Busca e instala una version de contenido mas reciente (ver encabezado). Nunca lanza.
- * Para la app usar `crearActualizadorContenido` (evita consultas simultaneas).
- */
-export async function buscarContenidoNuevo(
+// Candado de MODULO, una entrada por base abierta (no por instancia del actualizador).
+// Antes era una variable dentro de crearActualizadorContenido: cada montaje del proveedor creaba
+// su propio candado, asi el doble montaje de desarrollo (StrictMode) o dos proveedores sobre la
+// misma base descargaban dos veces (la segunda terminaba en 'ya_instalada'). Ahora cualquier
+// llamada sobre la misma BaseDatos, venga de donde venga, se une a la busqueda en curso y recibe
+// el MISMO objeto resultado. Clave = la base: tras reiniciarla (otra conexion) no se mezcla con
+// una busqueda sobre la base cerrada. WeakMap: no retiene bases cerradas.
+// Limite conocido: una recarga completa de Metro reinicia el proceso JS (no hay busqueda vieja
+// viva); Fast Refresh de ESTE archivo crea otro mapa: lo cubren la comprobacion doble de `nucleo`
+// y la transaccion de cargarContenido ('ya_instalada'), que nunca instala dos veces.
+const busquedasEnCurso = new WeakMap<BaseDatos, Promise<ResultadoActualizacion>>();
+
+async function buscarSinCandado(
   db: BaseDatos,
   deps: DependenciasActualizacion,
-  opciones: OpcionesBusqueda = {},
+  opciones: OpcionesBusqueda,
 ): Promise<ResultadoActualizacion> {
   try {
     return await nucleo(db, deps, opciones);
@@ -265,32 +284,50 @@ export async function buscarContenidoNuevo(
   }
 }
 
+/**
+ * Busca e instala una version de contenido mas reciente (ver encabezado). Nunca lanza.
+ * Una sola busqueda a la vez por base: si ya hay una en curso, devuelve esa misma promesa (sin
+ * otra consulta ni descarga). El intervalo y la version instalada se leen DENTRO de la seccion
+ * critica, y la hora de la consulta se guarda antes de soltarla: una llamada secuencial inmediata
+ * ve el estado ya instalado y no vuelve a descargar.
+ */
+export function buscarContenidoNuevo(
+  db: BaseDatos,
+  deps: DependenciasActualizacion,
+  opciones: OpcionesBusqueda = {},
+): Promise<ResultadoActualizacion> {
+  const enCurso = busquedasEnCurso.get(db);
+  if (enCurso !== undefined) {
+    // Un pedido manual que llega mientras corre uno automatico frenado por el intervalo no debe
+    // quedarse con «consultado hace poco»: al terminar, consulta de verdad (otra vez con candado).
+    if (opciones.ignorarIntervalo !== true) return enCurso;
+    return enCurso.then((previo) =>
+      previo.estado === 'sin_novedad' && previo.motivo === 'consultado_hace_poco'
+        ? buscarContenidoNuevo(db, deps, opciones)
+        : previo,
+    );
+  }
+  // El candado se toma de forma SINCRONA (sin await entre get y set): dos llamadas en el mismo
+  // tick no pueden pasar ambas. `finally` lo suelta antes de que los llamadores reciban el valor.
+  const busqueda = buscarSinCandado(db, deps, opciones).finally(() => {
+    if (busquedasEnCurso.get(db) === busqueda) busquedasEnCurso.delete(db);
+  });
+  busquedasEnCurso.set(db, busqueda);
+  return busqueda;
+}
+
 export interface ActualizadorContenido {
-  /** Si ya hay una busqueda en curso, devuelve esa misma (no duplica descargas). */
+  /** Si ya hay una busqueda en curso sobre la misma base, devuelve esa misma (no duplica descargas). */
   buscarContenidoNuevo(opciones?: OpcionesBusqueda): Promise<ResultadoActualizacion>;
 }
 
+/** Atajo con la base y las dependencias fijas. El candado es del modulo (compartido por base). */
 export function crearActualizadorContenido(
   db: BaseDatos,
   deps: DependenciasActualizacion,
 ): ActualizadorContenido {
-  let enCurso: Promise<ResultadoActualizacion> | null = null;
-  const buscar = (opciones: OpcionesBusqueda = {}): Promise<ResultadoActualizacion> => {
-    if (enCurso !== null) {
-      // Un pedido manual que llega mientras corre uno automatico frenado por el intervalo no
-      // debe quedarse con «consultado hace poco»: al terminar, consulta de verdad.
-      if (opciones.ignorarIntervalo !== true) return enCurso;
-      return enCurso.then((previo) =>
-        previo.estado === 'sin_novedad' && previo.motivo === 'consultado_hace_poco'
-          ? buscar(opciones)
-          : previo,
-      );
-    }
-    const busqueda = buscarContenidoNuevo(db, deps, opciones).finally(() => {
-      if (enCurso === busqueda) enCurso = null;
-    });
-    enCurso = busqueda;
-    return busqueda;
+  return {
+    buscarContenidoNuevo: (opciones: OpcionesBusqueda = {}) =>
+      buscarContenidoNuevo(db, deps, opciones),
   };
-  return { buscarContenidoNuevo: buscar };
 }

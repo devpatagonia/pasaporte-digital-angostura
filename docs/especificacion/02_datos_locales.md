@@ -191,8 +191,30 @@ recientes publicadas en el servicio central (`src/actualizacion/actualizadorCont
 
 - **Cuándo:** al abrir la app y al volver a primer plano (`AppState` 'active'), como mucho **una consulta por hora**
   (`ProveedorActualizacion`, montado por `ProveedorDatos`). La interfaz puede forzarla con
-  `buscarContenidoNuevo({ ignorarIntervalo: true })`. Dos búsquedas simultáneas comparten la misma (sin descargas
-  duplicadas).
+  `buscarContenidoNuevo({ ignorarIntervalo: true })`.
+- **Una sola búsqueda a la vez (candado de módulo, corrección 21/11/2026):** `buscarContenidoNuevo` guarda la búsqueda
+  en curso en un `WeakMap` **del módulo** con la `BaseDatos` como clave (no en cada instancia del actualizador). Toda
+  llamada sobre la misma base —apertura, `AppState` 'active', el botón, otro montaje del proveedor— se une a esa
+  promesa y recibe el **mismo objeto** resultado: una consulta, una descarga, una instalación. El candado se toma de
+  forma síncrona y se suelta en `finally`, antes de que los llamadores reciban el valor. Un pedido con
+  `ignorarIntervalo` que se une a uno automático frenado por el intervalo (`consultado_hace_poco`) vuelve a buscar al
+  terminar, otra vez con candado. Dentro de la sección crítica: se leen el intervalo y la versión instalada, y tras
+  `version-vigente` se **vuelve a leer** la versión instalada (comprobación doble) antes de descargar; la hora de la
+  consulta se guarda antes de soltar el candado, así que una llamada secuencial inmediata responde
+  `consultado_hace_poco` (automática) o `al_dia` (manual) sin descargar. La instalación es idempotente: la misma
+  versión ya instalada da `ya_instalada` en la transacción de `cargarContenido`, sin escribir, y se devuelve
+  `sin_novedad`/`al_dia`.
+  - *Causa del aviso doble en el emulador (captura `11d`):* al recargar, la apertura y el 'active' que Android emite en
+    `onHostResume` (aunque la app ya estuviera activa) llegaban mientras corría la primera búsqueda. Ya compartían una
+    sola descarga e instalación, pero el `console.info` estaba en el envoltorio del proveedor y se ejecutaba **una vez
+    por llamador**: dos mensajes «Contenido v4 instalado desde el servidor» para una sola instalación. Ahora el
+    proveedor anuncia cada resultado una sola vez (`WeakSet` de resultados ya anunciados).
+  - *Defecto aparte encontrado al investigar:* el candado era por instancia, así que el doble montaje de desarrollo
+    (StrictMode) o dos proveedores sobre la misma base **sí** descargaban dos veces (la segunda terminaba en
+    `ya_instalada`, sin instalar de nuevo). Lo corrige el candado de módulo.
+  - *Límite:* una recarga completa de Metro reinicia el proceso JS (no queda búsqueda vieja viva). Fast Refresh de
+    `actualizadorContenido.ts` crea otro mapa; ese caso solo de desarrollo lo cubren la comprobación doble y
+    `ya_instalada` (nunca se instala dos veces).
 - **Contrato:** `GET {URL_BASE}/api/v1/version-vigente` → `{numero, tamano_bytes, sha256}` (404 = sin publicación) y
   `GET {URL_BASE}/api/v1/versiones/{numero}/paquete` → el JSON con el mismo esquema que `contenido_prueba.json`. La
   URL base es la de la sincronización (`EXPO_PUBLIC_URL_API`); sin ella no se llama a la red (`sin_configurar`).
@@ -383,8 +405,13 @@ respuesta. El servidor resuelve los códigos dentro de la versión de la sesión
   `ignorarIntervalo`; red caída, cuerpo cortado, tiempo agotado, 5xx, respuesta sin la forma del contrato y fallo de
   SQLite a mitad (rollback); sesión en curso conserva su versión y la nueva usa la nueva (RN01); sin token, sesión ni
   `Authorization` en las peticiones; intervalo de 1 hora con reloj inyectable, `ignorarIntervalo`, fallo que no
-  consume, reloj que retrocede y hora que sobrevive a reabrir; búsquedas simultáneas sin duplicar; disparadores del
-  proveedor (apertura, primer plano, botón).
+  consume, reloj que retrocede y hora que sobrevive a reabrir; disparadores del proveedor (apertura, primer plano,
+  botón). Candado: dos llamadas simultáneas, dos instancias del actualizador sobre la misma base, y el botón
+  (`ignorarIntervalo`) durante una automática que descarga → un solo fetch del paquete y una sola instalación (mismo
+  objeto resultado); llamada secuencial inmediata tras instalar sin nueva descarga; comprobación doble (otro camino
+  instala mientras se consulta → sin descarga); instalación idempotente (`ya_instalada` sin escribir); bases
+  distintas no se bloquean y el candado se suelta tras un error; en el proveedor, apertura + 'active' durante la
+  descarga y doble montaje con `StrictMode` → una descarga y **un** aviso «Contenido vN instalado desde el servidor».
 - Extremo a extremo contra el servidor real en Docker (no Jest): `npm run e2e:sincronizacion` (ver
   `movil/README.md`).
 - La lógica de dominio (validar código, porcentaje, insignias) se prueba como funciones puras, sin SQLite.

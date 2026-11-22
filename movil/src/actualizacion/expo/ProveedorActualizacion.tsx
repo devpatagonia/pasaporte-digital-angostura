@@ -4,6 +4,8 @@
 //   - el boton de la interfaz (buscarContenidoNuevo del hook, con ignorarIntervalo).
 // Las consultas automaticas respetan el minimo de 1 hora. Todo es asincrono, nunca bloquea ni
 // rompe la interfaz (el actualizador no lanza). No envia nada del visitante.
+// Disparos que coinciden (apertura + 'active', doble montaje de StrictMode, boton) se unen a la
+// busqueda en curso por el candado de modulo del actualizador: una consulta, una descarga.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AppState } from 'react-native';
@@ -28,6 +30,23 @@ export interface PropsProveedorActualizacion {
 }
 
 const SIN_ACTUALIZADOR: ResultadoActualizacion = { estado: 'error', causa: 'interno' };
+
+// Resultados ya anunciados en la consola de Metro. Causa del aviso doble visto en el emulador
+// (captura 11d): al recargar, la apertura y el 'active' de Android (onHostResume emite 'active'
+// aunque ya lo estuviera) llamaban a `buscar` mientras corria la primera busqueda; ambas se unian
+// a la MISMA descarga e instalacion, pero cada llamador imprimia el resultado. Todas las llamadas
+// unidas a una busqueda (de este u otro montaje) reciben el mismo objeto: se anuncia una sola vez.
+const anunciados = new WeakSet<ResultadoActualizacion>();
+
+function anunciar(resultado: ResultadoActualizacion): void {
+  if (!__DEV__ || resultado.estado === 'sin_novedad' || anunciados.has(resultado)) return;
+  anunciados.add(resultado);
+  console.info(
+    resultado.estado === 'instalada'
+      ? `Contenido v${resultado.numero} instalado desde el servidor`
+      : `Actualizacion de contenido: ${resultado.causa}`,
+  );
+}
 
 export function ProveedorActualizacion({
   db,
@@ -67,13 +86,7 @@ export function ProveedorActualizacion({
         setUltimoResultado(resultado);
         setBuscando(enCurso > 0);
       }
-      if (__DEV__ && resultado.estado !== 'sin_novedad') {
-        console.info(
-          resultado.estado === 'instalada'
-            ? `Contenido v${resultado.numero} instalado desde el servidor`
-            : `Actualizacion de contenido: ${resultado.causa}`,
-        );
-      }
+      anunciar(resultado);
       await leerVersion();
       return resultado;
     };
