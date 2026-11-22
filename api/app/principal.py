@@ -4,14 +4,17 @@
 (app/panel/aplicacion.py). El panel no figura en el contrato OpenAPI.
 """
 
+import asyncio
 import logging
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager, suppress
 from typing import Any
 
 from fastapi import FastAPI, Request, Response
 from fastapi.openapi.utils import get_openapi
 from pydantic import TypeAdapter
 
+from app import auditoria
 from app.config import obtener_configuracion
 from app.errores import registrar_manejadores
 from app.esquemas import LoteEventos
@@ -68,8 +71,22 @@ def _instalar_openapi(app: FastAPI) -> None:
     app.openapi = _openapi  # type: ignore[method-assign]
 
 
+@asynccontextmanager
+async def _ciclo_de_vida(_app: FastAPI) -> AsyncIterator[None]:
+    """Al arrancar purga la auditoria de mas de 90 dias y deja la purga diaria en marcha."""
+    await auditoria.purgar_sin_fallar()
+    tarea = asyncio.create_task(auditoria.purga_diaria())
+    try:
+        yield
+    finally:
+        tarea.cancel()
+        with suppress(asyncio.CancelledError):
+            await tarea
+
+
 def crear_app() -> FastAPI:
     app = FastAPI(
+        lifespan=_ciclo_de_vida,
         title=TITULO,
         version=VERSION_API,
         description=DESCRIPCION,
