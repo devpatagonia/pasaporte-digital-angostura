@@ -4,6 +4,9 @@ Uso autorizado de logo y colores de Colbún: ver `docs/fuentes/marca/autorizacio
 (autorización verbal, 17/09/2026). Paleta tomada del Manual de Normas Gráficas de Colbún (secciones 1.9 y 1.10).
 Logo: `docs/fuentes/marca/COLBUN_logo.png` (PNG con transparencia, 1552 × 448 px). En la etapa 0 se copia a
 `movil/assets/marca/logo.png`. No descargar otros logos ni inventar colores.
+La página informativa `/e` (`infra/sitio/e/logo-colbun.png`, 384 × 111 px, 19 KB) es una copia reducida del mismo
+`COLBUN_logo.png`, sin otro cambio que el tamaño (se generó con System.Drawing de Windows, a 2 veces el ancho de
+mostrado, para pesar poco); no es un logo distinto.
 
 ## Paleta oficial y contraste medido (WCAG, mínimo 4,5:1 para texto)
 
