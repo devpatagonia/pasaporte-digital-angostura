@@ -157,8 +157,18 @@ Las etapas 1 a 3 son el mínimo de la demostración sin conexión.
 - **Sesión principal:** Sonnet (`.claude/settings.json` → `"model": "sonnet"`). Hace pantallas,
   componentes, navegación, estilos, contenido de prueba y tareas generales.
 - **Subagente `especialista-datos`** (`.claude/agents/especialista-datos.md`, modelo Opus):
-  delega en él TODO lo que toque esquema SQLite, transacciones con su evento, cola de eventos,
-  sincronización, endpoint de eventos, SQLAlchemy o Alembic.
+  delega en él TODO lo que toque la app móvil en `movil/` y sus datos: esquema SQLite local y
+  migraciones, transacciones con su evento, cola de eventos, motor de progreso e insignias, cliente de
+  sincronización y de actualización de contenido (reintentos, candados, verificación de tamaño y SHA-256).
+  No toca `api/` ni `infra/`.
+- **Subagente `especialista-api`** (`.claude/agents/especialista-api.md`, modelo Opus):
+  delega en él TODO lo que viva en `api/` e `infra/`: rutas FastAPI y `openapi.json`, modelos SQLAlchemy,
+  migraciones Alembic y su correspondencia con el DBML, el endpoint de eventos idempotente
+  (`ON CONFLICT DO NOTHING`), publicación y distribución de versiones del contenido, autenticación por
+  token (solo SHA-256), pruebas pytest, Caddy, Docker Compose y su verificación. No toca `movil/`.
+- **Frontera:** el contrato HTTP (`docs/especificacion/05_api.md` y `api/openapi.json`) lo define
+  `especialista-api`; el cliente que lo consume en la app es de `especialista-datos`. Si un cambio toca
+  ambos lados, se hace en dos pasos con el contrato primero, y la sesión principal integra y hace los commits.
 - **Subagente `disenador-ui`** (`.claude/agents/disenador-ui.md`, modelo Opus): delega en él los
   componentes de `src/ui/`, el aspecto visual de cada pantalla, los tokens del tema y las animaciones.
   No toca datos ni sincronización.
