@@ -70,7 +70,7 @@ function contenidoVersion(numero: number, cambiar: (c: Json) => void = () => und
 function paquete(numero: number, cambiar: (c: Json) => void = () => undefined): string {
   return JSON.stringify(
     contenidoVersion(numero, (c) => {
-      c.estaciones[0].nombre = `[PRUEBA] Ciclo de la vida v${numero} — ñandú 🌿`;
+      c.estaciones[0].nombre = `[PRUEBA] Ciclo de la vida v${numero} — ñandú \u{1F33F}`;
       cambiar(c);
     }),
     null,
@@ -129,6 +129,12 @@ describe('buscarContenidoNuevo', () => {
     buscarContenidoNuevo(db, actualizacion, opciones);
 
   describe('version nueva', () => {
+    it('el paquete de prueba trae un caracter de 4 bytes UTF-8 (par sustituto)', () => {
+      // Resguardo: las pruebas de tamano solo cubren el par sustituto si el paquete lo contiene.
+      const caracteres = Array.from(paquete(4));
+      expect(caracteres.some((c) => Buffer.byteLength(c, 'utf8') === 4)).toBe(true);
+    });
+
     it('descarga, verifica e instala una version mayor y guarda su huella', async () => {
       const texto = paquete(4);
       servidor.publicar(4, texto);
@@ -156,7 +162,7 @@ describe('buscarContenidoNuevo', () => {
         { numero: 4 },
       ]);
       expect(await db.primero('SELECT nombre FROM estacion WHERE codigo = ? ', ['EST-01'])).toEqual(
-        { nombre: '[PRUEBA] Ciclo de la vida v4 — ñandú 🌿' },
+        { nombre: '[PRUEBA] Ciclo de la vida v4 — ñandú \u{1F33F}' },
       );
       // Consulta terminada: consume el intervalo.
       expect(await leerAjuste(db, CLAVE_ULTIMA_CONSULTA)).toBe('2026-11-21T10:00:00.000Z');
@@ -223,7 +229,7 @@ describe('buscarContenidoNuevo', () => {
       expect((await coleccionSesion(db, nueva)).conteo).toEqual({ descubiertas: 0, total: 13 });
       await visitar('1');
       expect((await detalleEstacion(db, nueva, 'EST-01'))?.nombre).toBe(
-        '[PRUEBA] Ciclo de la vida v4 — ñandú 🌿',
+        '[PRUEBA] Ciclo de la vida v4 — ñandú \u{1F33F}',
       );
       // La v3 se conserva: la sesion cerrada puede tener eventos por enviar.
       expect(await db.consultar('SELECT numero FROM version_recorrido ORDER BY numero')).toEqual([

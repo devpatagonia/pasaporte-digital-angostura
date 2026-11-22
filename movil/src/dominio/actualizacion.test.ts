@@ -47,10 +47,17 @@ describe('bytesUtf8', () => {
     'EST-03',
     'Ñandú, coigüe y pehuén',
     '€ 3 ° — “citas”',
-    'emoji 🌿🦅 y más',
+    'emoji \u{1F33F}\u{1F985} y más',
     '\u0000\u007f\u0080߿ࠀ￿',
   ])('coincide con Buffer.byteLength para %p', (texto) => {
     expect(bytesUtf8(texto)).toBe(Buffer.byteLength(texto, 'utf8'));
+  });
+
+  it('un caracter fuera del plano basico (par sustituto) cuenta 4 bytes', () => {
+    // Valor fijo, no comparado con Buffer: si el caracter dejara de ser de 4 bytes, falla.
+    expect(bytesUtf8('\u{1F33F}')).toBe(4);
+    expect(bytesUtf8('\u{1F985}')).toBe(4);
+    expect(bytesUtf8('emoji \u{1F33F}\u{1F985} y más')).toBe(21);
   });
 
   it('un sustituto suelto cuenta 3 bytes (como U+FFFD)', () => {
