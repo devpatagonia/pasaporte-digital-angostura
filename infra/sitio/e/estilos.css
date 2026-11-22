@@ -1,0 +1,510 @@
+/*
+ * Página informativa del Pasaporte Digital Angostura (/e/<código>).
+ * Se abre cuando alguien escanea el QR de una estación con la cámara del sistema, sin la app.
+ *
+ * Tokens: copia de movil/src/tema/ (colores.ts, espaciado.ts, tipografia.ts, duracion.ts) con los mismos
+ * valores; los px se escriben en rem (1rem = 16px) para que el texto se pueda ampliar. Si cambia un token
+ * de la app, se cambia aquí también. Nada de colores fuera de la paleta de Colbún (04_marca.md).
+ * Nunca texto blanco sobre verde, naranja, celeste, lima o amarillo.
+ * Sin recursos externos: CSP «style-src 'self'», sin estilos en línea.
+ */
+
+:root {
+  /* colores.ts · marca Colbún */
+  --color-azul: #3c6cb1;
+  --color-verde: #8cb740;
+  --color-naranja: #e09b2d;
+  --color-gris: #505259;
+  --color-celeste: #48abda;
+  --color-verde-comp: #479e50;
+  --color-verde-lima: #c4cf30;
+  --color-amarillo: #f2cb27;
+
+  /* colores.ts · roles de interfaz */
+  --color-primario: #3c6cb1;
+  --color-primario-texto: #ffffff;
+  --color-fondo: #ffffff;
+  --color-superficie: #f3f6f8;
+  --color-texto: #1a1a1a;
+  --color-texto-suave: #505259;
+  --color-borde: #c9d1d8;
+  --color-acento: #e09b2d;
+  --color-agua: #48abda;
+  --color-completada: #479e50;
+  --color-cielo: #bfe3f5;
+  --color-cielo-claro: #e8f4fb;
+  --color-cerro1: #8cb740a6;
+  --color-cerro2: #479e50bf;
+  --color-oscuro-escaner: #1a1a1a;
+
+  /* Roles fijos de esta página (alias de tokens; no cambian con el tema del sistema). */
+  --color-sobre-acento: #1a1a1a; /* texto: siempre oscuro sobre naranja y verde (7,37:1 y 5,20:1) */
+  --color-banda-logo: #ffffff; /* fondo: el logo va siempre sobre blanco (04_marca.md) */
+  --color-foco: #3c6cb1; /* primario: 5,29:1 sobre blanco */
+  --color-borde-tarjeta: #c9d1d8; /* borde (decorativo: la tarjeta no es un control) */
+
+  /* espaciado.ts */
+  --espaciado-xs: 0.25rem; /* 4 */
+  --espaciado-sm: 0.5rem; /* 8 */
+  --espaciado-md: 1rem; /* 16 */
+  --espaciado-lg: 1.5rem; /* 24 */
+  --espaciado-xl: 2rem; /* 32 */
+  --espaciado-xxl: 3rem; /* 48 */
+  --tactil-minimo: 2.75rem; /* 44 */
+  --ancho-maximo-contenido: 40rem; /* 640 */
+  --ancho-logo: 12rem; /* anchoLogo 192 */
+  --alto-minimo-ilustracion: 4rem; /* 64 */
+  --alto-maximo-ilustracion: 10rem; /* solo de esta página: la banda no crece más en tablet */
+  --tamano-icono-normal: 1.5rem; /* tamanoIcono.normal 24 */
+  /* Solo de esta página: ancho mínimo de una columna de texto junto a un ícono. En rem, crece con la
+     letra: con texto grande ya no cabe al lado del ícono y pasa debajo (flex-wrap), sin partir palabras. */
+  --ancho-minimo-texto: 12rem;
+  --hexagono-pequeno: 3rem; /* 48 */
+  --proporcion-hexagono: 1.1547; /* 2 ÷ √3 */
+  --grosor-borde-fino: 0.0625rem; /* 1 */
+  --grosor-borde-grueso: 0.125rem; /* 2 */
+  --grosor-borde-destacado: 0.25rem; /* 4 */
+  --radio-sm: 0.5rem; /* 8 */
+  --radio-md: 0.75rem; /* 12 */
+  --radio-lg: 1.25rem; /* 20 */
+  --radio-completo: 999px;
+
+  /* tipografia.ts (Oswald no se carga: sin fuentes externas; queda la fuente del sistema) */
+  --tipografia-titulo: 1.75rem; /* 28, peso 700 */
+  --tipografia-subtitulo: 1.25rem; /* 20, peso 600 */
+  --tipografia-cuerpo: 1rem; /* 16 */
+  --tipografia-pequeno: 0.875rem; /* 14 */
+  --tipografia-etiqueta: 0.8125rem; /* 13, peso 600, espaciado 0.3 */
+  --tipografia-cifra: 1.25rem; /* número dentro del hexágono pequeño */
+  --interlineado-display: 1.15;
+  --interlineado-cuerpo: 1.5;
+  --interlineado-encabezado: 1.3; /* títulos de sección (fuente del sistema) */
+  --fuente-sistema:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+
+  /* elevacion.ts · tarjeta (sombra suave, solo en tema claro) */
+  --sombra-tarjeta: 0 0.125rem 0.5rem rgba(0, 0, 0, 0.08);
+
+  /* duracion.ts */
+  --duracion-rapida: 150ms;
+
+  color-scheme: light dark;
+}
+
+/*
+ * Tema oscuro del sistema. Solo colores del tema: fondo = oscuroEscaner (#1A1A1A), texto blanco (17,4:1),
+ * texto suave = borde #C9D1D8 (11,3:1), foco = celeste (6,72:1). Las tarjetas no cambian de relleno: se
+ * separan con borde gris. La banda del logo sigue blanca y el texto sobre naranja sigue oscuro.
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-fondo: #1a1a1a;
+    --color-superficie: #1a1a1a;
+    --color-texto: #ffffff;
+    --color-texto-suave: #c9d1d8;
+    --color-foco: #48abda;
+    --color-borde-tarjeta: #505259;
+    --sombra-tarjeta: none;
+  }
+}
+
+/* Base */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-fondo);
+  color: var(--color-texto);
+  font-family: var(--fuente-sistema);
+  font-size: var(--tipografia-cuerpo);
+  line-height: var(--interlineado-cuerpo);
+  overflow-wrap: break-word;
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul {
+  margin: 0;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: var(--grosor-borde-destacado) solid var(--color-foco);
+  outline-offset: var(--grosor-borde-grueso);
+}
+
+/* El destino del salto recibe el foco por código; no es un control, no necesita contorno. */
+main:focus {
+  outline: none;
+}
+
+.contenedor {
+  width: 100%;
+  max-width: var(--ancho-maximo-contenido);
+  margin: 0 auto;
+  padding: 0 var(--espaciado-md);
+}
+
+/* Enlace de salto: visible solo con el foco del teclado. Texto blanco sobre azul (5,29:1). */
+.saltar {
+  position: absolute;
+  top: var(--espaciado-sm);
+  left: var(--espaciado-sm);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tactil-minimo);
+  padding: var(--espaciado-sm) var(--espaciado-md);
+  border-radius: var(--radio-md);
+  background-color: var(--color-primario);
+  color: var(--color-primario-texto);
+  font-weight: 600;
+  text-decoration: underline;
+  transform: translateY(-200%);
+}
+
+.saltar:focus {
+  transform: none;
+  outline-color: var(--color-texto);
+}
+
+/* Cabecera: banda blanca con el logo autorizado de Colbún y margen libre. */
+.cabecera {
+  background-color: var(--color-banda-logo);
+  border-bottom: var(--grosor-borde-fino) solid var(--color-borde);
+}
+
+.cabecera .contenedor {
+  padding-top: var(--espaciado-md);
+  padding-bottom: var(--espaciado-md);
+}
+
+.logo {
+  width: var(--ancho-logo);
+  height: auto;
+}
+
+/* Ilustración decorativa (cielo, cordillera, cerros y embalse) en colores de la paleta. */
+.ilustracion {
+  margin: 0;
+  background-color: var(--color-cielo-claro);
+}
+
+.ilustracion svg {
+  width: 100%;
+  height: auto;
+  min-height: var(--alto-minimo-ilustracion);
+  max-height: var(--alto-maximo-ilustracion);
+}
+
+.ilustracion figcaption {
+  padding: var(--espaciado-xs) var(--espaciado-md);
+  background-color: var(--color-fondo);
+  color: var(--color-texto-suave);
+  font-size: var(--tipografia-etiqueta);
+  text-align: right;
+}
+
+.il-cielo {
+  fill: var(--color-cielo-claro);
+}
+.il-sol {
+  fill: var(--color-amarillo);
+}
+.il-cordillera {
+  fill: var(--color-cielo);
+}
+.il-cerro1 {
+  fill: var(--color-cerro1);
+}
+.il-cerro2 {
+  fill: var(--color-cerro2);
+}
+.il-agua {
+  fill: var(--color-agua);
+}
+.il-sello {
+  fill: var(--color-acento);
+}
+
+/* Portada */
+
+.portada {
+  padding-top: var(--espaciado-lg);
+  padding-bottom: var(--espaciado-lg);
+}
+
+.antetitulo {
+  color: var(--color-texto-suave);
+  font-size: var(--tipografia-pequeno);
+  font-weight: 600;
+}
+
+h1 {
+  margin-top: var(--espaciado-xs);
+  font-size: var(--tipografia-titulo);
+  font-weight: 700;
+  line-height: var(--interlineado-display);
+  -webkit-hyphens: auto;
+  hyphens: auto;
+}
+
+/* Subrayado naranja bajo el título (el naranja no se usa como color de texto: 2,36:1). */
+h1::after {
+  content: '';
+  display: block;
+  width: var(--hexagono-pequeno);
+  height: var(--grosor-borde-destacado);
+  margin-top: var(--espaciado-sm);
+  border-radius: var(--radio-completo);
+  background-color: var(--color-acento);
+}
+
+.bajada {
+  margin-top: var(--espaciado-md);
+  font-size: var(--tipografia-subtitulo);
+  font-weight: 400;
+  line-height: var(--interlineado-encabezado);
+}
+
+/* Aviso del código escaneado (lo muestra codigo.js solo si el formato es válido). */
+.aviso-codigo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--espaciado-md);
+  margin-top: var(--espaciado-lg);
+  padding: var(--espaciado-md);
+  border: var(--grosor-borde-grueso) solid var(--color-borde-tarjeta);
+  border-left: var(--grosor-borde-destacado) solid var(--color-acento);
+  border-radius: var(--radio-lg);
+  background-color: var(--color-superficie);
+}
+
+.aviso-codigo__titulo {
+  font-size: var(--tipografia-subtitulo);
+  font-weight: 700;
+  line-height: var(--interlineado-encabezado);
+}
+
+.aviso-codigo__texto {
+  margin-top: var(--espaciado-xs);
+}
+
+.codigo {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* Secciones */
+
+.seccion {
+  padding-top: var(--espaciado-lg);
+  padding-bottom: var(--espaciado-lg);
+  border-top: var(--grosor-borde-fino) solid var(--color-borde-tarjeta);
+}
+
+h2 {
+  font-size: var(--tipografia-subtitulo);
+  font-weight: 700;
+  line-height: var(--interlineado-encabezado);
+}
+
+h3 {
+  font-size: var(--tipografia-cuerpo);
+  font-weight: 700;
+  line-height: var(--interlineado-encabezado);
+}
+
+.seccion__intro {
+  margin-top: var(--espaciado-sm);
+  color: var(--color-texto-suave);
+}
+
+/* Listas con hexágono (el hexágono es el sello de la app). */
+.lista {
+  margin-top: var(--espaciado-md);
+  padding: 0;
+  list-style: none;
+}
+
+.lista__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaciado-md);
+}
+
+.lista__item + .lista__item {
+  margin-top: var(--espaciado-md);
+}
+
+.lista__texto {
+  flex: 1 1 var(--ancho-minimo-texto);
+  min-width: 0;
+}
+
+/* Hexágono punta arriba, ancho hexagono.pequeno (48) × 2/√3. Sin clip-path queda un cuadro redondeado. */
+.hex {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hexagono-pequeno);
+  height: calc(var(--hexagono-pequeno) * var(--proporcion-hexagono));
+  border-radius: var(--radio-sm);
+  background-color: var(--color-acento);
+  color: var(--color-sobre-acento);
+  font-size: var(--tipografia-cifra);
+  font-weight: 700;
+  line-height: 1;
+  -webkit-clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+}
+
+/* Verde complementario: «hecho / garantía», con ícono oscuro (5,20:1), igual que «Completada». */
+.hex--verde {
+  background-color: var(--color-completada);
+}
+
+.hex svg {
+  width: 60%;
+  height: auto;
+}
+
+.icono-trazo {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2; /* grosorBorde.grueso, en unidades del ícono (24) */
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Tarjetas «Cómo obtenerlo» */
+
+.opciones {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--espaciado-md);
+  margin-top: var(--espaciado-md);
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 40rem) {
+  .opciones {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espaciado-sm);
+  padding: var(--espaciado-md);
+  border: var(--grosor-borde-fino) solid var(--color-borde-tarjeta);
+  border-radius: var(--radio-lg);
+  background-color: var(--color-fondo);
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.tarjeta__cabeza {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--espaciado-md);
+}
+
+.tarjeta__cabeza h3 {
+  flex: 1 1 var(--ancho-minimo-texto);
+  min-width: 0;
+}
+
+.prueba {
+  color: var(--color-texto-suave);
+}
+
+/* Nota destacada (cámara del sistema vs. app). */
+.nota {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--espaciado-sm);
+  margin-top: var(--espaciado-lg);
+  padding: var(--espaciado-md);
+  border-radius: var(--radio-md);
+  background-color: var(--color-superficie);
+  border: var(--grosor-borde-fino) solid var(--color-borde-tarjeta);
+}
+
+.nota__texto {
+  flex: 1 1 var(--ancho-minimo-texto);
+  min-width: 0;
+}
+
+.nota__icono {
+  flex: 0 0 auto;
+  width: var(--tamano-icono-normal);
+  height: var(--tamano-icono-normal);
+  color: var(--color-foco);
+}
+
+/* Pie */
+
+.pie {
+  margin-top: var(--espaciado-lg);
+  padding-top: var(--espaciado-lg);
+  padding-bottom: var(--espaciado-xxl);
+  background-color: var(--color-superficie);
+  border-top: var(--grosor-borde-fino) solid var(--color-borde-tarjeta);
+  color: var(--color-texto-suave);
+  font-size: var(--tipografia-pequeno);
+}
+
+.pie p + p {
+  margin-top: var(--espaciado-sm);
+}
+
+.pie__nombre {
+  color: var(--color-texto);
+  font-weight: 700;
+}
+
+/* Transiciones mínimas (enlace de salto); nada en bucle. */
+@media (prefers-reduced-motion: no-preference) {
+  .saltar {
+    transition: transform var(--duracion-rapida) ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

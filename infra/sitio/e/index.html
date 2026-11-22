@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <meta
+      name="description"
+      content="Qué es el Pasaporte Digital del Centro de Visitantes Angostura (Colbún) y cómo obtenerlo."
+    />
+    <title>Pasaporte Digital Angostura · Centro de Visitantes Angostura</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/e/estilos.css" />
+  </head>
+  <body>
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+    <header class="cabecera">
+      <div class="contenedor">
+        <img class="logo" src="/e/logo-colbun.png" width="192" height="55" alt="Colbún" />
+      </div>
+    </header>
+
+    <main id="contenido" tabindex="-1">
+      <figure class="ilustracion" aria-hidden="true">
+        <svg viewBox="0 0 360 120" preserveAspectRatio="xMidYMax slice" focusable="false">
+          <rect class="il-cielo" x="0" y="0" width="360" height="120" />
+          <circle class="il-sol" cx="300" cy="30" r="14" />
+          <path
+            class="il-cordillera"
+            d="M0 78 L48 44 L84 66 L132 30 L180 62 L222 38 L270 64 L318 40 L360 60 L360 120 L0 120 Z"
+          />
+          <path
+            class="il-cerro1"
+            d="M0 88 C60 64 120 70 180 86 C230 98 290 70 360 80 L360 120 L0 120 Z"
+          />
+          <path class="il-agua" d="M70 104 C130 92 230 92 300 104 C230 114 130 114 70 104 Z" />
+          <path
+            class="il-cerro2"
+            d="M0 104 C40 96 70 100 96 112 L0 120 Z M264 112 C290 98 330 96 360 102 L360 120 L250 120 Z"
+          />
+          <path class="il-sello" d="M180 58 L192 65 L192 79 L180 86 L168 79 L168 65 Z" />
+        </svg>
+        <figcaption>Ilustración provisional</figcaption>
+      </figure>
+
+      <div class="contenedor">
+        <section class="portada" aria-labelledby="titulo">
+          <p class="antetitulo">Centro de Visitantes Angostura · Colbún</p>
+          <h1 id="titulo">Pasaporte Digital Angostura</h1>
+          <p class="bajada">
+            Una app para recorrer el centro estación por estación: escaneas el código de cada
+            estación, descubres especies, respondes desafíos y juntas sellos en tu pasaporte.
+          </p>
+
+          <div class="aviso-codigo" id="aviso-codigo" role="status" hidden>
+            <span class="hex" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path
+                  class="icono-trazo"
+                  d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M7 12h10"
+                />
+              </svg>
+            </span>
+            <div class="lista__texto">
+              <p class="aviso-codigo__titulo" id="codigo-escaneado"></p>
+              <p class="aviso-codigo__texto">
+                La cámara del teléfono solo abre esta página. Para obtener el sello de esta
+                estación, escanea el código desde la app o toca «Ingresar código» y escribe
+                <span class="codigo" id="codigo-manual"></span>.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="seccion" aria-labelledby="titulo-funciona">
+          <h2 id="titulo-funciona">Así funciona</h2>
+          <ol class="lista">
+            <li class="lista__item">
+              <span class="hex" aria-hidden="true">1</span>
+              <p class="lista__texto">Escanea el código QR de cada estación desde la app.</p>
+            </li>
+            <li class="lista__item">
+              <span class="hex" aria-hidden="true">2</span>
+              <p class="lista__texto">Mira el contenido y descubre las especies del lugar.</p>
+            </li>
+            <li class="lista__item">
+              <span class="hex" aria-hidden="true">3</span>
+              <p class="lista__texto">Responde el desafío de la estación.</p>
+            </li>
+            <li class="lista__item">
+              <span class="hex" aria-hidden="true">4</span>
+              <p class="lista__texto">Junta sellos e insignias en tu pasaporte.</p>
+            </li>
+          </ol>
+        </section>
+
+        <section class="seccion" aria-labelledby="titulo-obtener">
+          <h2 id="titulo-obtener">Cómo obtenerlo</h2>
+          <p class="seccion__intro">Tienes dos formas de usar el Pasaporte.</p>
+          <ul class="opciones">
+            <li class="tarjeta">
+              <div class="tarjeta__cabeza">
+                <span class="hex" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <circle class="icono-trazo" cx="12" cy="8" r="3.5" />
+                    <path class="icono-trazo" d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7" />
+                  </svg>
+                </span>
+                <h3>Pide un equipo al guía</h3>
+              </div>
+              <p>En el Centro de Visitantes puedes pedir al guía un equipo con la app instalada.</p>
+            </li>
+            <li class="tarjeta">
+              <div class="tarjeta__cabeza">
+                <span class="hex" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <rect class="icono-trazo" x="7" y="3" width="10" height="18" rx="2" />
+                    <path class="icono-trazo" d="M11 17.5h2" />
+                  </svg>
+                </span>
+                <h3>Instala la app en tu teléfono</h3>
+              </div>
+              <p>[PRUEBA] La aplicación aún no está disponible en las tiendas.</p>
+              <p class="prueba">Mientras tanto, pide un equipo al guía.</p>
+            </li>
+          </ul>
+        </section>
+
+        <section class="seccion" aria-labelledby="titulo-escanear">
+          <h2 id="titulo-escanear">Escanea desde la app</h2>
+          <ol class="lista">
+            <li class="lista__item">
+              <span class="hex" aria-hidden="true">1</span>
+              <p class="lista__texto">Abre la app Pasaporte Digital Angostura.</p>
+            </li>
+            <li class="lista__item">
+              <span class="hex" aria-hidden="true">2</span>
+              <p class="lista__texto">
+                Toca «Escanear» y apunta la cámara al código QR de la estación.
+              </p>
+            </li>
+            <li class="lista__item">
+              <span class="hex" aria-hidden="true">3</span>
+              <p class="lista__texto">
+                Si la cámara no lee el código, toca «Ingresar código» y escribe el código impreso en
+                la estación, por ejemplo <span class="codigo">EST-03</span> o
+                <span class="codigo">3</span>.
+              </p>
+            </li>
+          </ol>
+          <p class="nota">
+            <svg class="nota__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+              <circle class="icono-trazo" cx="12" cy="12" r="9" />
+              <path class="icono-trazo" d="M12 11v6M12 7.5v.01" />
+            </svg>
+            <span class="nota__texto">
+              Si escaneas con la cámara del teléfono, solo se abre esta página. El sello se obtiene
+              en la app.
+            </span>
+          </p>
+        </section>
+
+        <section class="seccion" aria-labelledby="titulo-saber">
+          <h2 id="titulo-saber">Bueno saber</h2>
+          <ul class="lista">
+            <li class="lista__item">
+              <span class="hex hex--verde" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                  <path class="icono-trazo" d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+              </span>
+              <p class="lista__texto">
+                Es gratis y opcional. La visita presencial y el guía se mantienen igual, uses o no
+                la app.
+              </p>
+            </li>
+            <li class="lista__item">
+              <span class="hex hex--verde" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                  <path class="icono-trazo" d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+              </span>
+              <p class="lista__texto">Funciona sin internet durante el recorrido.</p>
+            </li>
+            <li class="lista__item">
+              <span class="hex hex--verde" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                  <path class="icono-trazo" d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+              </span>
+              <p class="lista__texto">
+                No te pide cuenta ni datos personales. Los datos de la visita son anónimos y solo se
+                envían al centro si aceptas.
+              </p>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </main>
+
+    <footer class="pie">
+      <div class="contenedor">
+        <p class="pie__nombre">Pasaporte Digital Angostura</p>
+        <p>
+          Centro de Visitantes Angostura, Colbún S.A. Santa Bárbara y Quilaco, región del Biobío.
+        </p>
+        <p>[PRUEBA] Horarios y contacto del centro: por confirmar.</p>
+        <p>Esta página no usa cookies ni seguimiento.</p>
+      </div>
+    </footer>
+
+    <script src="/e/codigo.js"></script>
+  </body>
+</html>
