@@ -92,14 +92,45 @@ describe('validarContenido (03_contenido.md)', () => {
       expect(
         errores((c) =>
           c.estaciones[0].desafio.opciones.push(
-            { texto: 'D', es_correcta: false },
-            { texto: 'E', es_correcta: false },
+            { orden: 4, texto: 'D', es_correcta: false },
+            { orden: 5, texto: 'E', es_correcta: false },
           ),
         ),
       ).toEqual(['Estacion 1 desafio: debe tener entre 3 y 4 opciones (tiene 5)']);
       expect(
-        errores((c) => c.estaciones[0].desafio.opciones.push({ texto: 'D', es_correcta: false })),
+        errores((c) =>
+          c.estaciones[0].desafio.opciones.push({ orden: 4, texto: 'D', es_correcta: false }),
+        ),
       ).toEqual([]);
+    });
+
+    describe('orden de las opciones (clave estable de los eventos, parte 5b)', () => {
+      it('falta orden → no se instala', () => {
+        expect(errores((c) => delete c.estaciones[0].desafio.opciones[1].orden)).toEqual([
+          'Estacion 1 desafio opcion 2: "orden" debe ser un entero mayor que 0',
+        ]);
+        expect(errores((c) => (c.estaciones[0].desafio.opciones[1].orden = '2'))).toEqual([
+          'Estacion 1 desafio opcion 2: "orden" debe ser un entero mayor que 0',
+        ]);
+      });
+
+      it('orden repetido o fuera de 1..N → no se instala', () => {
+        expect(errores((c) => (c.estaciones[2].desafio.opciones[2].orden = 1))).toEqual([
+          'Estacion 3 desafio: los "orden" de las opciones deben ser 1..3 sin repetir',
+        ]);
+        expect(errores((c) => (c.estaciones[2].desafio.opciones[2].orden = 7))).toEqual([
+          'Estacion 3 desafio: los "orden" de las opciones deben ser 1..3 sin repetir',
+        ]);
+      });
+
+      it('el orden no tiene que coincidir con la posicion en la lista', () => {
+        expect(
+          errores((c) => {
+            const [a, b] = c.estaciones[0].desafio.opciones;
+            [a.orden, b.orden] = [b.orden, a.orden];
+          }),
+        ).toEqual([]);
+      });
     });
 
     it('exactamente una correcta', () => {
@@ -336,6 +367,24 @@ describe('validarContenido (03_contenido.md)', () => {
     it('recorrido_completo con umbral = total de estaciones', () => {
       expect(errores((c) => (c.insignias[3].umbral = 7))).toEqual([
         'Insignia 4: "recorrido_completo" debe tener umbral igual al total de estaciones (8)',
+      ]);
+    });
+
+    it('codigo INS-NN obligatorio (clave estable de los eventos, parte 5b)', () => {
+      expect(errores((c) => delete c.insignias[1].codigo)).toEqual([
+        'Insignia 2: "codigo" debe tener formato INS-NN',
+      ]);
+      expect(errores((c) => (c.insignias[1].codigo = 'INS-2'))).toEqual([
+        'Insignia 2: "codigo" debe tener formato INS-NN',
+      ]);
+      expect(errores((c) => (c.insignias[1].codigo = 'ins-02'))).toEqual([
+        'Insignia 2: "codigo" debe tener formato INS-NN',
+      ]);
+    });
+
+    it('codigo unico en la version', () => {
+      expect(errores((c) => (c.insignias[3].codigo = 'INS-01'))).toEqual([
+        'Insignia 4: codigo "INS-01" repetido',
       ]);
     });
   });

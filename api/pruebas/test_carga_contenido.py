@@ -1,0 +1,284 @@
+"""Comando de carga de contenido (decision C3): idempotente por numero; retira la anterior.
+
+Estas pruebas vacian las tablas al empezar para controlar que versiones existen. Las demas pruebas
+vuelven a cargar la v3 real con la fixture `contenido`, asi que el orden no importa.
+"""
+
+import copy
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session
+
+from app import cargar_contenido
+from app.cargar_contenido import ErrorContenido, cargar_archivo, cargar_paquete, main
+from app.config import obtener_configuracion
+from app.modelos import Estacion, Insignia, Opcion, RegistroAuditoria, VersionRecorrido
+
+RUTA = Path(obtener_configuracion().ruta_contenido)
+TABLAS_CONTENIDO = (
+    "version_recorrido",
+    "estacion",
+    "especie",
+    "estacion_especie",
+    "desafio",
+    "opcion",
+    "insignia",
+)
+
+
+def _vaciar(bd: Session) -> None:
+    bd.rollback()
+    bd.execute(
+        text(f"TRUNCATE {', '.join(TABLAS_CONTENIDO)}, sesion_visita, registro_auditoria CASCADE")
+    )
+    bd.commit()
+
+
+def _auditoria(bd: Session) -> list[RegistroAuditoria]:
+    bd.rollback()
+    return list(bd.scalars(select(RegistroAuditoria).order_by(RegistroAuditoria.id_registro)))
+
+
+def _json_real() -> dict[str, Any]:
+    return json.loads(RUTA.read_bytes())
+
+
+def _datos(numero: int) -> dict[str, Any]:
+    datos = copy.deepcopy(_json_real())
+    datos["version"]["numero"] = numero
+    return datos
+
+
+def _sintetico(numero: int) -> bytes:
+    """El JSON real con otro numero de version, como bytes (lo que lee el comando)."""
+    return json.dumps(_datos(numero), ensure_ascii=False).encode("utf-8")
+
+
+def _conteos(bd: Session) -> dict[str, int]:
+    bd.rollback()
+    return {t: bd.execute(text(f"SELECT count(*) FROM {t}")).scalar_one() for t in TABLAS_CONTENIDO}
+
+
+def _versiones(bd: Session) -> dict[int, tuple[str, str]]:
+    bd.rollback()
+    return {v.numero: (v.estado, v.origen) for v in bd.scalars(select(VersionRecorrido))}
+
+
+@pytest.fixture
+def vacia(bd: Session) -> Session:
+    _vaciar(bd)
+    return bd
+
+
+def test_carga_el_contenido_real_con_su_numero_y_campos(vacia: Session) -> None:
+    bd = vacia
+    resultado = cargar_archivo(bd, RUTA)
+    assert resultado.resultado == "cargada"
+    assert resultado.numero == _json_real()["version"]["numero"] == 3
+
+    assert _conteos(bd) == {
+        "version_recorrido": 1,
+        "estacion": 8,
+        "especie": 14,
+        "estacion_especie": 14,
+        "desafio": 7,
+        "opcion": 21,
+        "insignia": 4,
+    }
+    version = bd.scalars(select(VersionRecorrido)).one()
+    assert (version.estado, version.origen) == ("publicada", "archivo")
+    assert version.id_creador is None and version.id_publicador is None
+    assert version.huella_sha256 == hashlib.sha256(RUTA.read_bytes()).hexdigest()
+    assert version.publicada_en is not None
+
+    est08 = bd.scalars(select(Estacion).where(Estacion.codigo == "EST-08")).one()
+    assert est08.autoguiada is False
+    assert est08.imagen_ruta is None and est08.licencia_imagen is None
+    assert sorted(bd.scalars(select(Insignia.codigo))) == ["INS-01", "INS-02", "INS-03", "INS-04"]
+    assert sorted(set(bd.scalars(select(Opcion.orden)))) == [1, 2, 3]
+
+
+def test_cargar_dos_veces_la_misma_version_no_hace_nada(vacia: Session) -> None:
+    bd = vacia
+    assert cargar_archivo(bd, RUTA).resultado == "cargada"
+    antes = _conteos(bd)
+    huella_antes = bd.scalars(select(VersionRecorrido.huella_sha256)).one()
+
+    segunda = cargar_archivo(bd, RUTA)
+    assert segunda.resultado == "ya_cargada"
+    assert segunda.mensaje() == "La versión 3 ya estaba cargada; no se hizo nada."
+    assert _conteos(bd) == antes
+    assert bd.scalars(select(VersionRecorrido.huella_sha256)).one() == huella_antes
+
+
+def test_la_version_3_retira_la_2_en_la_misma_transaccion(vacia: Session) -> None:
+    bd = vacia
+    v2 = cargar_paquete(bd, _sintetico(2))
+    assert (v2.resultado, v2.retirada) == ("cargada", None)
+    assert _versiones(bd) == {2: ("publicada", "archivo")}
+
+    v3 = cargar_archivo(bd, RUTA)
+    assert (v3.resultado, v3.numero, v3.retirada) == ("cargada", 3, 2)
+    assert v3.mensaje() == "Versión 3 cargada y publicada. La versión 2 quedó retirada."
+    assert _versiones(bd) == {2: ("retirada", "archivo"), 3: ("publicada", "archivo")}
+    # Cada version conserva su propio contenido (RN01).
+    assert _conteos(bd)["estacion"] == 16
+
+    # Repetir no hace nada, ni con la 3 ni con la 2 ya existente.
+    antes = _conteos(bd)
+    assert cargar_archivo(bd, RUTA).resultado == "ya_cargada"
+    assert cargar_paquete(bd, _sintetico(2)).resultado == "ya_cargada"
+    assert _conteos(bd) == antes
+    assert _versiones(bd) == {2: ("retirada", "archivo"), 3: ("publicada", "archivo")}
+
+
+def test_una_sesion_puede_ligarse_a_una_version_retirada(vacia: Session, cliente) -> None:
+    from pruebas.conftest import cuerpo_sesion
+
+    cargar_paquete(vacia, _sintetico(2))
+    cargar_archivo(vacia, RUTA)
+    respuesta = cliente.post("/api/v1/sesiones", json=cuerpo_sesion(2))
+    assert respuesta.status_code == 201
+    assert respuesta.json()["numero_version"] == 2
+
+
+def test_version_menor_que_la_publicada_no_se_carga(vacia: Session) -> None:
+    bd = vacia
+    cargar_archivo(bd, RUTA)
+    antes = _conteos(bd)
+    with pytest.raises(ErrorContenido, match="menor que la publicada"):
+        cargar_paquete(bd, _sintetico(1))
+    assert _conteos(bd) == antes
+    assert _versiones(bd) == {3: ("publicada", "archivo")}
+
+
+@pytest.mark.parametrize(
+    ("alterar", "mensaje"),
+    [
+        (lambda d: d["estaciones"][0]["desafio"]["opciones"][1].update(es_correcta=True), "una"),
+        (lambda d: d["estaciones"][0]["desafio"]["opciones"][1].update(orden=1), "orden"),
+        (lambda d: d["estaciones"][0]["desafio"]["opciones"][2].pop("orden"), "falta el campo"),
+        (lambda d: d["insignias"][1].update(codigo="INS-01"), "insignia deben ser únicos"),
+        (lambda d: d["insignias"][0].pop("codigo"), "falta el campo"),
+        (lambda d: d["estaciones"][1].update(codigo="EST-01"), "estación deben ser únicos"),
+        (lambda d: d["estaciones"][1].update(orden=1), "orden"),
+        (lambda d: d["especies"][0].update(grupo="hongo"), "valor no permitido"),
+        (lambda d: d["estaciones"][0].update(imagen="a.webp"), "licencia_imagen"),
+        (lambda d: d["estaciones"][0]["especies"].append("ESP-99"), "no existen"),
+        (lambda d: d["insignias"][3].update(umbral=5), "umbral 8"),
+    ],
+)
+def test_contenido_invalido_no_escribe_nada(vacia: Session, alterar, mensaje: str) -> None:
+    bd = vacia
+    datos = _datos(5)
+    alterar(datos)
+    with pytest.raises(ErrorContenido, match=mensaje):
+        cargar_paquete(bd, json.dumps(datos).encode())
+    assert _conteos(bd) == dict.fromkeys(TABLAS_CONTENIDO, 0)
+
+
+def test_comando_de_carga(vacia: Session, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([]) == 0
+    assert capsys.readouterr().out.strip() == "Versión 3 cargada y publicada."
+    assert main(["--ruta", str(RUTA)]) == 0
+    assert capsys.readouterr().out.strip() == "La versión 3 ya estaba cargada; no se hizo nada."
+    # --archivo se mantiene como sinonimo de --ruta.
+    assert main(["--archivo", str(RUTA)]) == 0
+    assert capsys.readouterr().out.strip() == "La versión 3 ya estaba cargada; no se hizo nada."
+    assert main(["--ruta", "/no/existe.json"]) == 1
+    assert "No se pudo leer" in capsys.readouterr().err
+
+
+def test_guarda_los_bytes_exactos_del_archivo_como_paquete(vacia: Session) -> None:
+    bd = vacia
+    cargar_archivo(bd, RUTA)
+    bd.rollback()
+    crudo = RUTA.read_bytes()
+    fila = bd.execute(
+        select(
+            VersionRecorrido.paquete, VersionRecorrido.tamano_bytes, VersionRecorrido.huella_sha256
+        )
+    ).one()
+    assert fila.paquete == crudo
+    assert fila.tamano_bytes == len(crudo)
+    assert fila.huella_sha256 == hashlib.sha256(crudo).hexdigest()
+
+
+def test_mismo_numero_con_otro_contenido_avisa_y_no_hace_nada(vacia: Session) -> None:
+    bd = vacia
+    cargar_archivo(bd, RUTA)
+    antes = _conteos(bd)
+    resultado = cargar_paquete(bd, _sintetico(3))  # mismo numero, otros bytes
+    assert (resultado.resultado, resultado.huella_distinta) == ("ya_cargada", True)
+    assert "huella distinta" in resultado.mensaje()
+    assert _conteos(bd) == antes
+
+
+# ---------------------------------------------------------------------------
+# RN10: la publicacion por archivo queda auditada en la misma transaccion
+# ---------------------------------------------------------------------------
+def test_publicar_queda_auditado_sin_usuario_en_la_misma_transaccion(vacia: Session) -> None:
+    bd = vacia
+    cargar_paquete(bd, _sintetico(2))
+    cargar_archivo(bd, RUTA)
+    registros = _auditoria(bd)
+    versiones = {v.id_version: v for v in bd.scalars(select(VersionRecorrido))}
+    assert [(r.accion, r.entidad, r.id_usuario) for r in registros] == [
+        ("publicar", "version_recorrido", None),
+        ("publicar", "version_recorrido", None),
+    ]
+    numeros = [versiones[int(r.id_entidad)].numero for r in registros]
+    assert numeros == [2, 3]
+    # now() es la hora de inicio de la transaccion: igualdad exacta = misma transaccion.
+    for r in registros:
+        assert r.ocurrido_en == versiones[int(r.id_entidad)].publicada_en
+
+    # Repetir una carga ya hecha no publica nada, asi que no audita nada.
+    assert cargar_archivo(bd, RUTA).resultado == "ya_cargada"
+    assert len(_auditoria(bd)) == 2
+
+
+def test_si_la_publicacion_falla_no_queda_auditoria(
+    vacia: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bd = vacia
+
+    def fallar(**_: Any) -> Insignia:
+        # Ocurre despues de insertar (flush) la version, la auditoria y las estaciones.
+        raise RuntimeError("falla simulada al guardar las insignias")
+
+    monkeypatch.setattr(cargar_contenido, "Insignia", fallar)
+    with pytest.raises(RuntimeError, match="falla simulada"):
+        cargar_archivo(bd, RUTA)
+    assert _auditoria(bd) == []
+    assert _conteos(bd) == dict.fromkeys(TABLAS_CONTENIDO, 0)
+
+    # Una version rechazada por la regla de negocio tampoco deja auditoria.
+    monkeypatch.undo()
+    cargar_archivo(bd, RUTA)
+    with pytest.raises(ErrorContenido, match="menor que la publicada"):
+        cargar_paquete(bd, _sintetico(1))
+    assert len(_auditoria(bd)) == 1
+
+
+# Una version sin paquete (cargada antes de la migracion 0002) solo puede existir con la base en
+# 0002: su recarga se prueba en pruebas/test_migraciones.py.
+
+
+@pytest.mark.parametrize(
+    ("crudo", "mensaje"),
+    [
+        (b"\xef\xbb\xbf" + RUTA.read_bytes(), "BOM"),
+        ('{"version": "ñ"}'.encode("latin-1"), "UTF-8"),
+        (b'{"version": ', "no es JSON válido"),
+    ],
+)
+def test_archivo_que_no_es_json_utf8_no_se_carga(vacia: Session, crudo: bytes, mensaje: str):
+    with pytest.raises(ErrorContenido, match=mensaje):
+        cargar_paquete(vacia, crudo)
+    assert _conteos(vacia) == dict.fromkeys(TABLAS_CONTENIDO, 0)

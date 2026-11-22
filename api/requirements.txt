@@ -1,0 +1,9 @@
+# Dependencias de ejecucion del servicio central (versiones fijas).
+fastapi==0.162.7
+# Base de FastAPI; se fija para que no cambie entre construcciones.
+starlette==1.10.0
+uvicorn==0.53.0
+sqlalchemy==2.0.58
+psycopg[binary]==3.3.8
+alembic==1.19.2
+pydantic==2.13.5

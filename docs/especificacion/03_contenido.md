@@ -8,7 +8,9 @@ instalado. Con el mismo número no recarga nada, aunque el JSON haya cambiado. U
 contenido por versión». En la etapa 5 el mismo formato se descarga desde la API como paquete versionado con huella
 SHA-256.
 
-Versión actual del contenido de prueba: **2** (etapa 4: se agregó `grupo` a las especies).
+Versión actual del contenido de prueba: **3** (etapa 5: `orden` en cada opción y `codigo` en cada insignia, para que
+los eventos identifiquen el contenido por claves estables; antes, versión 2 con `grupo` en las especies).
+El servidor carga este mismo archivo con el mismo número de versión (comando de carga; idempotente por número).
 
 ## Alcance acordado para la demostración
 - 8 estaciones. Las 7 autoguiadas tienen **1 desafío** (3–4 opciones, exactamente una correcta)
@@ -35,9 +37,9 @@ Versión actual del contenido de prueba: **2** (etapa 4: se agregó `grupo` a la
         "enunciado": "[PRUEBA] …",
         "retroalimentacion": "[PRUEBA] …",
         "opciones": [
-          { "texto": "…", "es_correcta": true },
-          { "texto": "…", "es_correcta": false },
-          { "texto": "…", "es_correcta": false }
+          { "orden": 1, "texto": "…", "es_correcta": true },
+          { "orden": 2, "texto": "…", "es_correcta": false },
+          { "orden": 3, "texto": "…", "es_correcta": false }
         ]
       }
     }
@@ -48,14 +50,23 @@ Versión actual del contenido de prueba: **2** (etapa 4: se agregó `grupo` a la
       "imagen": null, "licencia_imagen": null }
   ],
   "insignias": [
-    { "nombre": "…", "descripcion": "…", "tipo_regla": "estaciones_visitadas", "umbral": 3 }
+    { "codigo": "INS-01", "nombre": "…", "descripcion": "…", "tipo_regla": "estaciones_visitadas", "umbral": 3 }
   ]
 }
 ```
 
 ## Validaciones al cargar (si falla, no se instala y se informa el error)
 - Códigos únicos con formato `EST-NN`; órdenes 1..N sin repetir.
-- Cada desafío con 3–4 opciones y exactamente una correcta.
+- Cada desafío con 3–4 opciones y exactamente una correcta. Cada opción lleva `orden` (1..N, sin repetir dentro del
+  desafío); los eventos de respuesta la identifican por ese número. Cada estación tiene a lo sumo un desafío.
+- Cada insignia lleva `codigo` (`INS-NN`, único en la versión); los eventos de insignia la identifican por él.
+  La app (`src/dominio/contenido.ts`, parte 5b) y el servidor validan ambas al cargar. Si falta un `orden` o un
+  `codigo`, o se repite, la versión no se instala y se informa el error, p. ej. «Estacion 3 desafio: los "orden" de
+  las opciones deben ser 1..3 sin repetir» o «Insignia 2: "codigo" debe tener formato INS-NN». La app guarda ambos
+  en SQLite (`opcion.orden`, `insignia.codigo`; migración 003). El `orden` no tiene que coincidir con la posición
+  en la lista.
+- `"estado": "PRUEBA"` en `version` **no es un estado del servidor**: el servidor guarda las versiones cargadas desde
+  archivo con `origen = 'archivo'` y `estado = 'publicada'` (retira la publicada anterior en la misma transacción).
 - Toda especie referenciada existe; toda imagen (de estación o de especie) tiene `licencia_imagen`. Sin imagen,
   la licencia puede ser `null`.
 - Una especie no se repite dentro de la misma estación (sí puede estar en dos estaciones: en la colección cuenta una vez).
@@ -85,7 +96,7 @@ especie de cada grupo, para dejar 7 de flora y 7 de fauna. Es provisional, como 
 
 | Nombre | Regla | Umbral | Cubre |
 |---|---|---|---|
-| Primeros pasos | estaciones_visitadas | 3 | CP-08 |
-| Naturalista | especies_descubiertas | 6 | HU06, HU10 |
-| Mente curiosa | desafios_respondidos | 4 | HU08, HU10 |
-| Pasaporte completo | recorrido_completo | 8 | KPI-01 |
+| Primeros pasos (INS-01) | estaciones_visitadas | 3 | CP-08 |
+| Naturalista (INS-02) | especies_descubiertas | 6 | HU06, HU10 |
+| Mente curiosa (INS-03) | desafios_respondidos | 4 | HU08, HU10 |
+| Pasaporte completo (INS-04) | recorrido_completo | 8 | KPI-01 |

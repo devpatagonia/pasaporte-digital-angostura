@@ -327,7 +327,7 @@ describe('contenido instalado antes de la migracion 002 (grupo NULL)', () => {
 
       expect(await cargarContenido(base.db, leerContenidoPrueba(), deps)).toMatchObject({
         estado: 'instalada',
-        numero: 2,
+        numero: 3,
         conservadas: [1],
       });
       const coleccion = await coleccionSesion(base.db, sesion);

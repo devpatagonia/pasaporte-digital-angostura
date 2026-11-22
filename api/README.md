@@ -1,0 +1,235 @@
+# Servicio central · Pasaporte Digital Visitante Angostura
+
+API FastAPI (etapa 5): registro de sesiones anónimas y recepción idempotente de eventos (parte 5a), y entrega de
+la versión vigente y del paquete de contenido por número (parte 5c).
+Contrato: `docs/especificacion/05_api.md` y `api/openapi.json`. Modelo: `docs/Modelo_datos_Pasaporte_Digital.dbml`.
+
+| Pieza | Versión |
+|---|---|
+| Python | 3.13 (imagen `python:3.13.18-slim-trixie`) |
+| PostgreSQL | 18 (imagen `postgres:18.7-trixie`) |
+| FastAPI · Starlette · Uvicorn | 0.162.7 · 1.10.0 · 0.53.0 |
+| SQLAlchemy · psycopg · Alembic · Pydantic | 2.0.58 · 3.3.8 · 1.19.2 · 2.13.5 |
+| pytest · httpx2 · ruff (solo desarrollo) | 9.1.1 · 2.16.0 · 0.16.10 |
+
+Todo corre en Docker; no hace falta instalar Python en Windows. Los comandos son para **PowerShell**
+y se ejecutan desde la raíz del repositorio (`C:\proyecto_titulo`).
+
+## Primera vez: credenciales locales
+
+```powershell
+Copy-Item infra\.env.ejemplo infra\.env
+notepad infra\.env    # cambia POSTGRES_PASSWORD por una contraseña propia
+```
+
+`infra/.env` está en `.gitignore`: **nunca** se sube al repositorio. Solo `infra/.env.ejemplo` (valores ficticios)
+está versionado.
+
+> Si Docker responde `docker-credential-desktop: executable file not found`, agrega la carpeta de Docker Desktop
+> al PATH de la consola: `$env:PATH = "$env:LOCALAPPDATA\Programs\DockerDesktop\resources\bin;" + $env:PATH`
+> (o `C:\Program Files\Docker\Docker\resources\bin`, según dónde esté instalado).
+
+## Levantar
+
+```powershell
+docker compose -f infra/docker-compose.yml up -d --build --wait
+docker compose -f infra/docker-compose.yml ps
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/salud
+```
+
+- Al arrancar, la API aplica las migraciones (`alembic upgrade head`).
+- Puertos: la API solo en `127.0.0.1:8000` (este PC y el túnel USB `adb reverse`); PostgreSQL **no** se publica
+  (solo la API llega a él).
+- El mismo `up` levanta también **Caddy** (`caddy:2.11.9-alpine`) en 80 y 443: HTTPS para los dispositivos de la
+  LAN (`https://<DIRECCION_SITIO>/api/v1/...`) y la página informativa `/e/{código}`. Certificado raíz, firewall
+  y verificación: `infra/README.md`.
+- Documentación interactiva: http://127.0.0.1:8000/api/v1/docs (a través de Caddy no se ve: su CSP bloquea los
+  scripts externos de la página de documentación).
+
+## Cargar el contenido
+
+Carga en PostgreSQL el mismo `contenido/contenido_prueba.json` que usa la app, con su mismo número de versión.
+El archivo se monta solo lectura en el contenedor (`/contenido`); no se copia al repositorio.
+
+```powershell
+docker compose -f infra/docker-compose.yml exec api python -m app.cargar_contenido
+# Otro archivo (ruta dentro del contenedor; relativa a /srv/api, donde se monta api/):
+docker compose -f infra/docker-compose.yml exec api python -m app.cargar_contenido --ruta herramientas_dev/contenido_prueba_v4.json
+```
+
+- Primera vez: `Versión 3 cargada y publicada.` Si había otra publicada, queda `retirada` en la misma transacción
+  y sigue descargable por su número.
+- Repetir con la misma versión: `La versión 3 ya estaba cargada; no se hizo nada.` Con el mismo número pero otro
+  contenido, avisa «huella distinta» y tampoco hace nada: para publicar cambios hay que subir el número.
+- Un JSON inválido (o no UTF-8, o con BOM) o una versión menor que la publicada no escribe nada y sale con código 1.
+- La versión se guarda con `origen = 'archivo'` (sin creador ni publicador). El «PRUEBA» del JSON no es un estado
+  del servidor.
+- Los bytes exactos del archivo quedan como paquete descargable (`version_recorrido.paquete`, con su SHA-256 y su
+  tamaño). Desde la migración 0003 la base **exige** paquete, huella y tamaño en toda versión `publicada` o
+  `retirada` (`ck_version_recorrido_paquete_publicada`); solo un `borrador` puede no tenerlos.
+- Una versión cargada **antes de la migración 0002** no tiene paquete, y la 0003 no se aplica mientras exista
+  alguna así: la API no arranca y el error dice cuáles son, sin cambiar nada. Se arregla con la base todavía en
+  0002, cargando de nuevo el mismo archivo con `run` (no pasa por `alembic upgrade`), y luego levantando la API:
+
+  ```powershell
+  docker compose -f infra/docker-compose.yml run --rm api python -m app.cargar_contenido
+  # → La versión 3 ya estaba cargada; se guardó su paquete para descarga.
+  docker compose -f infra/docker-compose.yml up -d --build --wait
+  ```
+- `--archivo` sigue funcionando como sinónimo de `--ruta`.
+
+## Versión 4 de prueba (solo desarrollo)
+
+`api/herramientas_dev/contenido_prueba_v4.json` es la v3 con `version.numero = 4` y el texto de EST-01 cambiado
+(empieza con `[PRUEBA v4]`). Sirve para comprobar que la app descarga una versión nueva. **No** reemplaza
+`contenido/contenido_prueba.json` ni la copia de `movil/`. En el contenedor está en
+`/srv/api/herramientas_dev/` (Compose monta `api/` ahí; la imagen también lo copia).
+
+Cargarla en el servidor que ya está corriendo con la v3 (si la v3 se cargó antes de la migración 0002, primero
+guarde su paquete como se explica en «Cargar el contenido»):
+
+```powershell
+# Publicar la v4 (la v3 queda retirada y sigue disponible por su número)
+docker compose -f infra/docker-compose.yml exec api python -m app.cargar_contenido --ruta herramientas_dev/contenido_prueba_v4.json
+Invoke-RestMethod http://127.0.0.1:8000/api/v1/version-vigente
+```
+
+Volver a dejar solo la v3: el comando no publica un número menor que el publicado (igual que la app), así que hay
+que recrear la base de desarrollo. **Borra toda la base** (también las sesiones y eventos de prueba recibidos), pero
+conserva la raíz de Caddy (`down -v` también la borraría y habría que reinstalarla en los dispositivos):
+
+```powershell
+docker compose -f infra/docker-compose.yml down
+docker volume rm pasaporte_datos_pg
+docker compose -f infra/docker-compose.yml up -d --build --wait
+docker compose -f infra/docker-compose.yml exec api python -m app.cargar_contenido
+```
+
+La app que ya instaló la v4 la conserva (nunca instala un número menor); para verla con la v3 hay que borrar sus
+datos o reinstalarla en Expo Go.
+
+Si cambia la v3, se regenera la v4 (una prueba falla si quedó desactualizada):
+
+```powershell
+docker compose -f infra/docker-compose.yml run --rm --no-deps api python -m herramientas_dev.generar_contenido_v4
+```
+
+## Probar a mano (PowerShell)
+
+```powershell
+# Token como lo generará la app: 32 bytes aleatorios en base64url sin relleno (43 caracteres)
+$b = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+$token = [Convert]::ToBase64String($b).TrimEnd('=').Replace('+','-').Replace('/','_')
+$sesion = [guid]::NewGuid().ToString()
+
+$cuerpo = @{ uuid_sesion=$sesion; numero_version=3; plataforma='android'; version_app='0.5.0';
+             version_aviso='v1'; token=$token } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/sesiones -ContentType 'application/json' -Body $cuerpo
+
+$lote = @{ eventos = @(@{ uuid_evento=[guid]::NewGuid().ToString(); uuid_sesion=$sesion; tipo='visita_estacion';
+           carga=@{ tipo='visita_estacion'; codigo_estacion='EST-03'; metodo='qr' };
+           ocurrido_en='2026-11-17T12:00:00.000Z' }) } | ConvertTo-Json -Depth 5
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/eventos -ContentType 'application/json' `
+  -Headers @{ Authorization = "Bearer $token" } -Body $lote | ConvertTo-Json -Depth 5
+```
+
+Enviar el mismo `$lote` otra vez devuelve exactamente lo mismo y no crea filas.
+
+Versión vigente y paquete (sin token):
+
+```powershell
+$v = Invoke-RestMethod http://127.0.0.1:8000/api/v1/version-vigente; $v
+$r = Invoke-WebRequest -UseBasicParsing "http://127.0.0.1:8000/api/v1/versiones/$($v.numero)/paquete"
+$r.RawContentLength -eq $v.tamano_bytes                       # True
+$sha = [Security.Cryptography.SHA256]::Create().ComputeHash($r.RawContentStream.ToArray())
+(-join ($sha | ForEach-Object { $_.ToString('x2') })) -eq $v.sha256   # True
+# Con el ETag: 304 sin cuerpo (Windows PowerShell lo informa como error con código 304)
+try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8000/api/v1/version-vigente -Headers @{ 'If-None-Match' = $r.Headers.ETag } }
+catch { $_.Exception.Response.StatusCode.value__ }            # 304
+```
+
+## Correr las pruebas
+
+Corren **dentro de Docker contra PostgreSQL real**, en una base aparte (`<POSTGRES_DB>_pruebas`) que se recrea y
+migra en cada ejecución; los datos de desarrollo no se tocan.
+
+```powershell
+docker compose -f infra/docker-compose.yml run --rm api pytest
+docker compose -f infra/docker-compose.yml run --rm api pytest -v pruebas/test_eventos.py   # un archivo
+```
+
+## Lint y formato (ruff)
+
+```powershell
+docker compose -f infra/docker-compose.yml run --rm --no-deps api ruff check .
+docker compose -f infra/docker-compose.yml run --rm --no-deps api ruff format --check .
+```
+
+## Regenerar `openapi.json`
+
+Si cambia el contrato, regenera el archivo y actualiza `docs/especificacion/05_api.md` **en el mismo commit**.
+La prueba `pruebas/test_openapi.py` falla si el archivo quedó desactualizado.
+
+```powershell
+docker compose -f infra/docker-compose.yml run --rm --no-deps api python -m app.generar_openapi
+```
+
+## Migraciones (Alembic)
+
+```powershell
+# Tras cambiar app/modelos.py: generar una migración nueva (nunca editar una ya publicada) y revisarla a mano
+docker compose -f infra/docker-compose.yml run --rm api alembic revision --autogenerate -m "descripcion" --rev-id 0004
+docker compose -f infra/docker-compose.yml run --rm api alembic upgrade head
+docker compose -f infra/docker-compose.yml exec api alembic current    # revisión aplicada (hoy: 0003)
+```
+
+`pruebas/test_migraciones.py` baja la base de pruebas a 0002 y la vuelve a subir (upgrade/downgrade/upgrade).
+
+## Apagar
+
+```powershell
+docker compose -f infra/docker-compose.yml down       # conserva los datos (pasaporte_datos_pg) y la raíz de Caddy
+docker compose -f infra/docker-compose.yml down -v    # BORRA los volúmenes: base vacía y raíz de Caddy NUEVA
+```
+
+`down -v` también borra `pasaporte_datos_caddy`: Caddy crea otra autoridad raíz y hay que reinstalarla en el iPad y
+en Android (`infra/README.md`). Para vaciar solo la base, conservando la raíz:
+
+```powershell
+docker compose -f infra/docker-compose.yml down
+docker volume rm pasaporte_datos_pg
+docker compose -f infra/docker-compose.yml up -d --build --wait
+```
+
+## Privacidad (RNF09)
+
+- La sesión es un UUID anónimo. Del token solo se guarda su SHA-256; el token nunca se devuelve ni se registra.
+- No se guarda IP ni agente de usuario; Uvicorn corre sin registro de accesos (`--no-access-log`). Caddy tampoco
+  registra accesos, borra la IP del cliente de su registro de errores y no reenvía `X-Forwarded-For` a la API.
+- `version-vigente` y `versiones/{numero}/paquete` no piden token ni consentimiento (no reciben datos del
+  visitante) y no escriben nada en la base ni en los registros.
+- Los esquemas rechazan cualquier campo no declarado, así que ningún dato extra entra a la base.
+
+## Estructura
+
+```
+api/
+├── app/
+│   ├── principal.py         aplicación FastAPI, OpenAPI
+│   ├── rutas.py             /api/v1/salud, /version-vigente, /versiones/{n}/paquete, /sesiones, /eventos
+│   ├── servicio_versiones.py versión vigente, paquete por número, ETag
+│   ├── servicio_sesiones.py registro idempotente de sesiones
+│   ├── servicio_eventos.py  lote en una transacción, SAVEPOINT por evento, ON CONFLICT DO NOTHING
+│   ├── seguridad.py         hash del token y autenticación Bearer
+│   ├── esquemas.py          Pydantic v2 (contrato)
+│   ├── errores.py           errores en español, sin trazas
+│   ├── modelos.py           SQLAlchemy 2 (DBML)
+│   ├── cargar_contenido.py  comando de carga del JSON de contenido
+│   └── generar_openapi.py   regenera openapi.json
+├── alembic/                 migraciones
+├── herramientas_dev/        solo desarrollo: contenido_prueba_v4.json y su generador
+├── pruebas/                 pytest (PostgreSQL real)
+├── openapi.json             contrato generado
+├── Dockerfile               etapas base y desarrollo
+└── requirements*.txt        versiones fijas
+```

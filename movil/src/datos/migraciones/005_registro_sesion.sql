@@ -1,0 +1,11 @@
+-- Migracion 005 (etapa 5, parte 5b): registro de la sesion en el servicio central.
+-- Tras editar: `npm run migraciones:generar`.
+--
+-- registrada_en: hora del dispositivo en que POST /api/v1/sesiones respondio 201 o 200. NULL = la
+-- sesion aun no esta registrada (o hay que volver a registrarla: tras un 401 se vuelve a NULL para
+-- reintentar el registro en la siguiente apertura de la app).
+--
+-- La columna sesion.token queda EN DESUSO y no se lee ni se escribe: el token vive solo en el
+-- almacen seguro del dispositivo (expo-secure-store), con una clave por uuid_sesion. No se elimina
+-- (SQLite no lo permite sin reconstruir la tabla) y siempre queda NULL.
+ALTER TABLE sesion ADD COLUMN registrada_en TEXT;

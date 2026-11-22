@@ -15,11 +15,13 @@ __pycache__/
 .env
 .env.*
 !.env.example
+!.env.ejemplo
 # Sistema
 .DS_Store
 Thumbs.db
 # Llaves y credenciales
 *.pem
+*.crt
 *.key
 *.p12
 *.p8

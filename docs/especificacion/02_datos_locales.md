@@ -13,7 +13,7 @@ Migraciones versionadas con `PRAGMA user_version`.
 CREATE TABLE version_recorrido (
   id_version   INTEGER PRIMARY KEY,
   numero       INTEGER NOT NULL UNIQUE,
-  huella       TEXT,                  -- SHA-256 del paquete (etapa 5)
+  huella       TEXT,                  -- SHA-256 del paquete descargado (5c); NULL = empaquetado
   instalada_en TEXT NOT NULL          -- ISO 8601
 );
 CREATE TABLE estacion (
@@ -63,8 +63,10 @@ CREATE TABLE opcion (
   id_opcion   INTEGER PRIMARY KEY,
   id_desafio  INTEGER NOT NULL REFERENCES desafio(id_desafio),
   texto       TEXT NOT NULL,
-  es_correcta INTEGER NOT NULL        -- exactamente una por desafío (se valida al cargar)
+  es_correcta INTEGER NOT NULL,       -- exactamente una por desafío (se valida al cargar)
+  orden       INTEGER                 -- migración 003: 1..N en su desafío; clave estable de los eventos
 );
+CREATE UNIQUE INDEX uq_opcion_orden ON opcion (id_desafio, orden);        -- migración 003
 CREATE TABLE insignia (
   id_insignia INTEGER PRIMARY KEY,
   id_version  INTEGER NOT NULL REFERENCES version_recorrido(id_version),
@@ -72,8 +74,12 @@ CREATE TABLE insignia (
   descripcion TEXT NOT NULL,
   tipo_regla  TEXT NOT NULL CHECK (tipo_regla IN
               ('estaciones_visitadas','recorrido_completo','especies_descubiertas','desafios_respondidos')),
-  umbral      INTEGER NOT NULL CHECK (umbral > 0)
+  umbral      INTEGER NOT NULL CHECK (umbral > 0),
+  codigo      TEXT                    -- migración 003: 'INS-NN', único en su versión; clave estable
 );
+CREATE UNIQUE INDEX uq_insignia_codigo ON insignia (id_version, codigo); -- migración 003
+-- Migración 003: triggers tr_opcion_orden_obligatorio y tr_insignia_codigo_obligatorio exigen
+-- orden y codigo en toda fila nueva.
 
 -- VISITA (anónima; nace en el dispositivo)
 CREATE TABLE sesion (
@@ -82,8 +88,9 @@ CREATE TABLE sesion (
   creada_en      TEXT NOT NULL,
   consentimiento TEXT CHECK (consentimiento IN ('aceptado','rechazado')),     -- NULL = aún no decide
   version_aviso  TEXT,                 -- 'v1'
-  token          TEXT,                 -- credencial del servidor (etapa 5); nunca se registra en logs
-  cerrada_en     TEXT                  -- NULL = sesión activa (solo una activa a la vez)
+  token          TEXT,                 -- EN DESUSO (5b): siempre NULL; el token vive en expo-secure-store
+  cerrada_en     TEXT,                 -- NULL = sesión activa (solo una activa a la vez)
+  registrada_en  TEXT                  -- migración 005: registro en el servidor (NULL = falta)
 );
 CREATE UNIQUE INDEX uq_sesion_activa                       -- la base garantiza una sola sesión activa
   ON sesion ((cerrada_en IS NULL)) WHERE cerrada_en IS NULL;
@@ -131,7 +138,7 @@ CREATE INDEX ix_evento_pendiente ON evento (estado, ocurrido_en);
 
 -- AJUSTES LOCALES
 CREATE TABLE ajuste (
-  clave TEXT PRIMARY KEY,              -- 'pin_hash', 'pin_sal', 'pin_bloqueado_hasta', ...
+  clave TEXT PRIMARY KEY,              -- 'pin_hash', 'pin_sal', 'contenido.ultima_consulta', ...
   valor TEXT NOT NULL
 );
 ```
@@ -171,7 +178,77 @@ Decisión aprobada por el usuario (17/11/2026): `especie.grupo` se agrega al mod
 - Nunca se tocan `sesion`, `visita_estacion`, `respuesta_desafio`, `insignia_obtenida` ni `evento`.
 - Un fallo a mitad (insertar o purgar) revierte todo: queda la versión anterior completa.
 - Para recargar el contenido de prueba hay que **subir `version.numero`** en el JSON.
-- `abrirYCargar` avisa un paquete descartado por `alDescartar` (en desarrollo, `console.warn`).
+- `abrirYCargar` avisa un paquete descartado por `alDescartar` (en desarrollo: `console.warn` si es inválido;
+  `console.info` si es más antiguo, que es lo normal tras descargar una versión del servidor).
+- `cargarContenido(db, datos, dependencias, { huella })` es el **único** cargador: lo usan el arranque (JSON
+  empaquetado, sin huella) y la actualización desde el servidor (parte 5c, con el SHA-256 verificado en `huella`).
+
+## Actualización de contenido desde el servidor (parte 5c)
+
+El contenido empaquetado sigue siendo el punto de partida sin conexión. Sobre él, la app busca versiones más
+recientes publicadas en el servicio central (`src/actualizacion/actualizadorContenido.ts`; lógica pura en
+`src/dominio/actualizacion.ts`; red inyectable para pruebas).
+
+- **Cuándo:** al abrir la app y al volver a primer plano (`AppState` 'active'), como mucho **una consulta por hora**
+  (`ProveedorActualizacion`, montado por `ProveedorDatos`). La interfaz puede forzarla con
+  `buscarContenidoNuevo({ ignorarIntervalo: true })`.
+- **Una sola búsqueda a la vez (candado de módulo, corrección 21/11/2026):** `buscarContenidoNuevo` guarda la búsqueda
+  en curso en un `WeakMap` **del módulo** con la `BaseDatos` como clave (no en cada instancia del actualizador). Toda
+  llamada sobre la misma base —apertura, `AppState` 'active', el botón, otro montaje del proveedor— se une a esa
+  promesa y recibe el **mismo objeto** resultado: una consulta, una descarga, una instalación. El candado se toma de
+  forma síncrona y se suelta en `finally`, antes de que los llamadores reciban el valor. Un pedido con
+  `ignorarIntervalo` que se une a uno automático frenado por el intervalo (`consultado_hace_poco`) vuelve a buscar al
+  terminar, otra vez con candado. Dentro de la sección crítica: se leen el intervalo y la versión instalada, y tras
+  `version-vigente` se **vuelve a leer** la versión instalada (comprobación doble) antes de descargar; la hora de la
+  consulta se guarda antes de soltar el candado, así que una llamada secuencial inmediata responde
+  `consultado_hace_poco` (automática) o `al_dia` (manual) sin descargar. La instalación es idempotente: la misma
+  versión ya instalada da `ya_instalada` en la transacción de `cargarContenido`, sin escribir, y se devuelve
+  `sin_novedad`/`al_dia`.
+  - *Causa del aviso doble en el emulador (captura `11d`):* al recargar, la apertura y el 'active' que Android emite en
+    `onHostResume` (aunque la app ya estuviera activa) llegaban mientras corría la primera búsqueda. Ya compartían una
+    sola descarga e instalación, pero el `console.info` estaba en el envoltorio del proveedor y se ejecutaba **una vez
+    por llamador**: dos mensajes «Contenido v4 instalado desde el servidor» para una sola instalación. Ahora el
+    proveedor anuncia cada resultado una sola vez (`WeakSet` de resultados ya anunciados).
+  - *Defecto aparte encontrado al investigar:* el candado era por instancia, así que el doble montaje de desarrollo
+    (StrictMode) o dos proveedores sobre la misma base **sí** descargaban dos veces (la segunda terminaba en
+    `ya_instalada`, sin instalar de nuevo). Lo corrige el candado de módulo.
+  - *Límite:* una recarga completa de Metro reinicia el proceso JS (no queda búsqueda vieja viva). Fast Refresh de
+    `actualizadorContenido.ts` crea otro mapa; ese caso solo de desarrollo lo cubren la comprobación doble y
+    `ya_instalada` (nunca se instala dos veces).
+- **Contrato:** `GET {URL_BASE}/api/v1/version-vigente` → `{numero, tamano_bytes, sha256}` (404 = sin publicación) y
+  `GET {URL_BASE}/api/v1/versiones/{numero}/paquete` → el JSON con el mismo esquema que `contenido_prueba.json`. La
+  URL base es la de la sincronización (`EXPO_PUBLIC_URL_API`); sin ella no se llama a la red (`sin_configurar`).
+- **Pasos:** si `numero` > versión más alta instalada → tamaño declarado ≤ 80 MB (RNF12) → descarga → bytes UTF-8 del
+  texto recibido = `tamano_bytes` → SHA-256 (expo-crypto `digestStringAsync`) del **texto exacto, sin re-serializar**
+  = `sha256` → JSON → `version.numero` del paquete = el anunciado → `cargarContenido` (mismo validador y misma recarga
+  por versión, en una transacción; se guarda la huella). Nunca se descarga una versión igual o menor.
+- **Fallos:** red caída, tiempo agotado (15 s la consulta, 300 s la descarga), 5xx, respuesta sin la forma del
+  contrato, tamaño, huella, versión distinta, contenido inválido o error de SQLite → **no se instala nada**, la base
+  queda como estaba y se devuelve `{ estado: 'error', causa }`. Nada se lanza hacia la interfaz.
+- **Resultado tipado** (`ResultadoActualizacion`): `instalada` (`numero`, `numero_anterior`, `conservadas`),
+  `sin_novedad` (`motivo`: `al_dia` | `sin_publicacion` | `consultado_hace_poco`) o `error` (`causa`; `errores` del
+  validador con `contenido_invalido`; `estado_http` con `servidor`).
+- **Intervalo (decisión 5c):** la hora se guarda en `ajuste` (`contenido.ultima_consulta`) solo cuando la consulta
+  **termina** (`instalada`, `al_dia` o `sin_publicacion`). Una consulta fallida **no consume** el intervalo: se
+  reintenta en la próxima apertura o vuelta a primer plano. Si el reloj del dispositivo retrocede (última consulta
+  «en el futuro»), se vuelve a consultar. Motivo: un fallo de red en el centro no debe dejar la app una hora sin
+  buscar contenido.
+- **Paquete inválido ya revisado:** si la huella coincide pero el contenido no pasa la validación (o no es JSON, o
+  declara otra versión), el resultado se repetiría igual. Se guarda `numero:sha256` en `ajuste`
+  (`contenido.paquete_descartado`) y las consultas automáticas responden el error **sin volver a descargarlo**, para
+  no bajar hasta 80 MB en cada vuelta a primer plano. `ignorarIntervalo` también salta este recuerdo. Una publicación
+  con otra huella se descarga normalmente; al instalar se borra el recuerdo.
+- **RN01:** la sesión en curso sigue con su `id_version` (y sus visitas, respuestas e insignias apuntan a esas
+  filas); la versión anterior se conserva mientras alguna sesión la use. Las sesiones nuevas usan la versión de mayor
+  número (`iniciarSesion` → `versionVigente`). El código existente ya lo resolvía; la parte 5c agrega la prueba por
+  el camino de descarga. Tras reiniciar, el JSON empaquetado (más antiguo) queda `descartada` / `version_anterior`
+  y no reemplaza lo descargado.
+- **Sin consentimiento y sin datos del visitante (RN09, RNF09):** estas peticiones no envían datos del visitante,
+  así que no requieren consentimiento y funcionan igual si lo rechazó. No llevan cabecera `Authorization`, token,
+  `uuid_sesion`, plataforma ni versión de la app; solo `Accept` y `Cache-Control: no-cache` (el sistema puede guardar el paquete, pero lo revalida con el ETag).
+- **Interfaz:** `useActualizacionContenido()` (`src/actualizacion/useActualizacionContenido.ts`) devuelve
+  `versionInstalada` (número más alto instalado), `buscando`, `ultimoResultado` y `buscarContenidoNuevo(opciones?)`
+  (nunca rechaza). `VALOR_SIN_ACTUALIZADOR` sirve de valor neutro para simular el hook en pruebas de pantallas.
 
 ## Datos derivados (no se guardan, se calculan)
 - **Colección (RN06, `src/datos/coleccion.ts`):** una especie está descubierta si alguna estación de la versión de
@@ -230,18 +307,60 @@ Reglas adicionales (decididas en la etapa 1):
 - Toda UUID de evento o sesión se valida como v4 antes de insertarla; las cargas se arman campo por campo.
 - Todo acceso a la base pasa por una sola conexión con cola de exclusividad y `BEGIN IMMEDIATE`; no usar
   `withExclusiveTransactionAsync` (abre otra conexión sin `foreign_keys`).
-- El esquema vive solo en `src/datos/migraciones/NNN_*.sql` (`001_inicial.sql`, `002_grupo_especie.sql`). Un cambio
+- El esquema vive solo en `src/datos/migraciones/NNN_*.sql` (`001_inicial.sql`, `002_grupo_especie.sql`,
+  `003_claves_estables.sql`, `004_traducir_cola.sql`, `005_registro_sesion.sql`). Un cambio
   de esquema es una migración nueva (nunca se edita una ya publicada); tras agregarla, `npm run migraciones:generar`.
 
 ## Carga del evento (`carga`, JSON)
 
 ```json
 { "tipo": "visita_estacion",   "codigo_estacion": "EST-03", "metodo": "qr" }
-{ "tipo": "respuesta_desafio", "id_desafio": 3, "id_opcion": 11, "es_primer_intento": true }
-{ "tipo": "insignia_obtenida", "id_insignia": 1 }
+{ "tipo": "respuesta_desafio", "codigo_estacion": "EST-03", "orden_opcion": 2, "es_primer_intento": true }
+{ "tipo": "insignia_obtenida", "codigo_insignia": "INS-01" }
 { "tipo": "cierre_sesion" }
 ```
 `es_correcta` no viaja: el servidor la recalcula (Tabla 26). Ninguna carga lleva datos personales (RNF09).
+
+**Decisión aprobada (17/11/2026, etapa 5):** los eventos identifican el contenido por **claves estables**
+(`codigo_estacion`, `orden_opcion`, `codigo_insignia`), nunca por los ids autoincrementales de SQLite
+(`id_desafio`, `id_opcion`, `id_insignia`), que dependen del historial de cada dispositivo y no coinciden con los
+`identity` del servidor. Hay un desafío por estación, así que `codigo_estacion` + `orden_opcion` identifican la
+respuesta. El servidor resuelve los códigos dentro de la versión de la sesión y rechaza el evento si no existen.
+**Implementado (parte 5b):** la app arma la carga con claves estables (`src/dominio/eventos.ts`,
+`repoDesafios.ts`, `repoInsignias.ts`). `tipo` va también dentro de la carga, porque el servidor exige que
+`carga.tipo` sea igual al tipo del evento. La carga de `cierre_sesion` es `{ "tipo": "cierre_sesion" }`.
+- **Migración 003 (`003_claves_estables.sql`):** agrega `opcion.orden` e `insignia.codigo`, con índices únicos
+  `(id_desafio, orden)` y `(id_version, codigo)`, y triggers que los exigen en toda fila nueva. Las versiones
+  instaladas antes de la migración se rellenan **por posición**: `cargarContenido` inserta opciones e insignias en
+  el orden del arreglo JSON, en una transacción, y los `INTEGER PRIMARY KEY` crecen, así que el puesto por id es el
+  puesto en el arreglo. En el contenido de prueba v3 los arreglos ya vienen en orden (opciones 1, 2, 3; insignias
+  INS-01…INS-04), así que el relleno coincide exactamente con el JSON. En las versiones 1 y 2, que no traían `orden`
+  ni `codigo`, la posición es la única identidad disponible.
+- **Migración 004 (`004_traducir_cola.sql`):** traduce los eventos `pendiente` con formato antiguo
+  (`id_desafio`/`id_opcion`, `id_insignia`) usando el contenido de la **versión de su sesión** (RN01). El desafío,
+  la opción y la insignia deben pertenecer a esa versión. Si no se puede traducir (id de otra versión, opción de otro
+  desafío, carga ilegible o sin `es_primer_intento`), el evento queda `rechazado` con el motivo «No se pudo traducir a
+  claves estables…» y conserva su carga original. Nunca se borra. Los `confirmado` y `rechazado` no se tocan.
+  Prueba: `migraciones/traduccionCola.test.ts`, con dos versiones que conviven.
+
+## Sincronización (parte 5b, HU13)
+
+- **Migración 005 (`005_registro_sesion.sql`):** `sesion.registrada_en` (hora en que `POST /sesiones` respondió
+  201 o 200; NULL = falta registrarla; vuelve a NULL tras un 401 para reintentar el registro).
+- **Columna `sesion.token`: en desuso.** No se lee ni se escribe y siempre queda NULL; no se elimina porque SQLite no
+  lo permite sin reconstruir la tabla. El token lo genera la app (32 bytes de expo-crypto, base64url sin relleno,
+  43 caracteres) solo si la sesión tiene consentimiento. Se guarda únicamente en `expo-secure-store`, con la clave
+  `pasaporte.token.<uuid_sesion>`, y nunca va a logs, errores, pantallas ni a la base (`src/sincronizacion/token.ts`).
+- **Cola (`src/datos/repoSincronizacion.ts`):** solo sesiones con consentimiento `aceptado`. Lotes de hasta 200
+  eventos `pendiente` por sesión, ordenados por `ocurrido_en`. La respuesta se aplica en **una transacción**:
+  aceptado → `confirmado`, rechazado → `rechazado` con su motivo (≤ 200 caracteres) y lo no mencionado sigue
+  `pendiente`. Cada evento del lote suma un `intentos`. Nunca se borra un evento. La hora del último envío correcto
+  se guarda en `ajuste` (`sincronizacion.ultimo_envio_correcto`).
+- **Aviso tras el COMMIT:** `Dependencias.alRegistrarEvento` se llama **después** de confirmar la transacción de una
+  visita, respuesta o cierre (`src/datos/avisosCola.ts`). Nunca se llama dentro de la transacción y, si falla, no
+  afecta la acción. El sincronizador lo usa para enviar unos 2 s después.
+- Cliente, estados, errores y disparadores: `src/sincronizacion/sincronizador.ts`. Hook para la interfaz:
+  `useSincronizacion()`. Uso y prueba extremo a extremo: `movil/README.md`.
 
 ## Pruebas que deben existir (Jest)
 - Visitar dos veces la misma estación → 1 visita, 1 evento (RN02).
@@ -268,4 +387,31 @@ Reglas adicionales (decididas en la etapa 1):
   estaciones); coincide con `avanceSesion.insignias`; solo datos de la sesión y de su versión; igual tras reabrir
   la base (CP-09).
 - Migración 002 sobre una base existente: filas previas con `grupo` NULL; toda fila nueva exige grupo válido.
+- Migración 003: relleno por posición de `orden` y `codigo` en versiones ya instaladas; contenido sin `orden` o
+  `codigo`, o con valores repetidos, no se instala (`cargaContenido.test.ts`, `contenido.test.ts`).
+- Migración 004 (`traduccionCola.test.ts`): traducción de la cola antigua con dos versiones que conviven; lo
+  intraducible queda rechazado con motivo; confirmados y rechazados intactos; nada se borra.
+- Sincronización (`src/sincronizacion/*.test.ts*`, SQLite real y fetch falso): sin consentimiento no hay llamadas
+  ni token; 201 eventos → lotes de 200 + 1; reenvío idempotente (respuesta perdida y reenvío completo); rechazos
+  parciales; red caída y tiempo agotado (siguen pendientes, espera 5 s → 10 s → 20 s, se reinicia tras el éxito);
+  401, 409, 413 y 422 (error permanente sin bucle); dos envíos simultáneos → uno; el token no aparece en logs,
+  errores, estados ni tablas; token de 43 caracteres base64url, uno por sesión; debounce tras el COMMIT;
+  disparadores del proveedor (apertura, primer plano, consentimiento, «Enviar ahora»).
+- Actualización de contenido (`src/actualizacion/*.test.ts*`, `src/dominio/actualizacion.test.ts`; SQLite real y
+  fetch falso): versión mayor instalada con su huella; igual o menor sin descarga; 404 sin publicación; sin URL sin
+  red; huella incorrecta (también un byte cambiado con el mismo tamaño), tamaño incorrecto (bytes UTF-8 con acentos y
+  emoji), descarga incompleta, más de 80 MB, paquete inválido, no JSON y versión distinta sin instalar (contenido y
+  datos del visitante idénticos); el paquete inválido ya revisado no se vuelve a descargar salvo con
+  `ignorarIntervalo`; red caída, cuerpo cortado, tiempo agotado, 5xx, respuesta sin la forma del contrato y fallo de
+  SQLite a mitad (rollback); sesión en curso conserva su versión y la nueva usa la nueva (RN01); sin token, sesión ni
+  `Authorization` en las peticiones; intervalo de 1 hora con reloj inyectable, `ignorarIntervalo`, fallo que no
+  consume, reloj que retrocede y hora que sobrevive a reabrir; disparadores del proveedor (apertura, primer plano,
+  botón). Candado: dos llamadas simultáneas, dos instancias del actualizador sobre la misma base, y el botón
+  (`ignorarIntervalo`) durante una automática que descarga → un solo fetch del paquete y una sola instalación (mismo
+  objeto resultado); llamada secuencial inmediata tras instalar sin nueva descarga; comprobación doble (otro camino
+  instala mientras se consulta → sin descarga); instalación idempotente (`ya_instalada` sin escribir); bases
+  distintas no se bloquean y el candado se suelta tras un error; en el proveedor, apertura + 'active' durante la
+  descarga y doble montaje con `StrictMode` → una descarga y **un** aviso «Contenido vN instalado desde el servidor».
+- Extremo a extremo contra el servidor real en Docker (no Jest): `npm run e2e:sincronizacion` (ver
+  `movil/README.md`).
 - La lógica de dominio (validar código, porcentaje, insignias) se prueba como funciones puras, sin SQLite.

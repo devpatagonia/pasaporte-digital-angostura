@@ -1,0 +1,392 @@
+// Cliente de sincronizacion (ISincronizacion, Informe 2 Tabla 25; HU13, RN09, RNF04).
+// TypeScript sin React ni expo: lo usan la app (ProveedorSincronizacion), Jest y el script
+// extremo a extremo con el MISMO codigo. Todas las dependencias se inyectan.
+//
+// Ciclo de envio (uno a la vez: candado `enCurso`):
+//   1. Sin URL valida o sin plataforma soportada -> "sin configurar": no se llama a la red.
+//   2. Por cada sesion con consentimiento 'aceptado' y eventos pendientes (RN09):
+//      a. token del almacen seguro (se genera aqui la primera vez, nunca sin consentimiento);
+//      b. si la sesion no esta registrada: POST /sesiones (201/200 -> registrada_en);
+//      c. lotes de hasta 200 pendientes por ocurrido_en: POST /eventos y la respuesta se aplica en
+//         una transaccion (confirmado / rechazado con motivo; nunca se borra); se repite mientras
+//         queden pendientes y el lote avance. Se revisa el consentimiento antes de cada lote.
+//   3. Errores:
+//      - Transitorios (red caida, tiempo agotado, 5xx, 408/429, 200 ilegible, lote sin avance):
+//        los eventos siguen pendientes, se suma un intento y se reintenta tras 5 s, 10 s, 20 s...
+//        hasta 5 min (esperaReintento). Tras un ciclo sin fallos el contador vuelve a 0.
+//      - Permanentes (409/422 al registrar; 401/413/422 u otro 4xx al enviar): el lote queda
+//        pendiente y la SESION queda bloqueada en memoria (estado 'error_permanente') hasta que
+//        cambie algo: abrir la app de nuevo (instancia nueva) o «Enviar ahora». No se reintenta en
+//        bucle. Un 401 ademas desmarca registrada_en: en el proximo intento se vuelve a registrar
+//        la sesion con su token (si el servidor perdio la sesion, eso la recupera; si la tiene con
+//        otra credencial respondera 409 y queda bloqueada).
+// Disparadores (los conecta ProveedorSincronizacion): apertura, vuelta a primer plano, cambio de
+// sesion o consentimiento, ~2 s despues de un evento nuevo (debounce) y «Enviar ahora».
+// Nunca lanza hacia la interfaz y nunca expone el token (ni en estado, ni en errores, ni en logs).
+import type { BaseDatos } from '@/datos/baseDatos';
+import type { DependenciasSincronizacion } from '@/datos/dependencias';
+import {
+  aplicarResultadoLote,
+  consentimientoAceptado,
+  lotePendiente,
+  marcarSesionRegistrada,
+  resumenCola,
+  sesionesPorEnviar,
+  sumarIntento,
+  type RechazoEvento,
+  type ResumenCola,
+  type SesionPorEnviar,
+} from '@/datos/repoSincronizacion';
+import { VERSION_AVISO } from '@/datos/repoSesion';
+
+import { enviarLote, eventoParaEnvio, registrarSesion, type EventoEnvio } from './clienteApi';
+import { esperaReintento } from './espera';
+import { obtenerOCrearToken } from './token';
+
+/** Espera tras un evento nuevo antes de enviar (agrupa la visita con sus insignias, etc.). */
+export const ESPERA_TRAS_EVENTO_MS = 2_000;
+/** Tope de lotes por sesion en un ciclo (200 x 100 = 20 000 eventos); evita bucles. */
+const MAXIMO_LOTES_POR_CICLO = 100;
+
+/**
+ * Estado que ve la interfaz (Ajustes):
+ * - 'desactivado': la sesion actual no tiene consentimiento aceptado (o no hay sesion). Los
+ *   eventos quedan solo en el dispositivo; no se usa la red (RN09).
+ * - 'enviando': hay un envio en curso, o hay pendientes y el envio esta programado.
+ * - 'al_dia': no quedan eventos pendientes de la sesion actual.
+ * - 'sin_conexion': quedan pendientes y el ultimo intento fallo por red, tiempo o servidor, o la
+ *   URL del servidor no esta configurada. Se reintenta solo, con espera creciente.
+ * - 'error_permanente': el servidor rechazo la sesion o el lote (ver `causaError`); no se
+ *   reintenta solo hasta reabrir la app o tocar «Enviar ahora».
+ */
+export type EstadoEnvio =
+  'al_dia' | 'enviando' | 'sin_conexion' | 'desactivado' | 'error_permanente';
+
+/**
+ * Causa de 'error_permanente' (para elegir el texto en la interfaz):
+ * - 'credencial_rechazada': 401, el servidor no reconoce el token de la sesion.
+ * - 'sesion_en_conflicto': 409, la sesion ya esta registrada con otra credencial.
+ * - 'sesion_rechazada': 422 u otro 4xx al registrar (p. ej. version de contenido que el
+ *   servidor no tiene).
+ * - 'lote_rechazado': 413, 422 u otro 4xx al enviar eventos.
+ */
+export type CausaErrorPermanente =
+  'credencial_rechazada' | 'sesion_en_conflicto' | 'sesion_rechazada' | 'lote_rechazado';
+
+export interface EstadoSincronizacion {
+  estado: EstadoEnvio;
+  /** Eventos de la sesion actual que aun no confirma el servidor. */
+  pendientes: number;
+  /** Eventos de la sesion actual confirmados por el servidor. */
+  enviados: number;
+  /** Eventos de la sesion actual rechazados (por el servidor o por la traduccion local). */
+  rechazados: number;
+  /** ISO 8601 del ultimo POST /eventos respondido con 200 (persistente); null si nunca. */
+  ultimoEnvioCorrecto: string | null;
+  /** Solo con estado 'error_permanente'; null en los demas. */
+  causaError: CausaErrorPermanente | null;
+}
+
+export const ESTADO_INICIAL: EstadoSincronizacion = {
+  estado: 'desactivado',
+  pendientes: 0,
+  enviados: 0,
+  rechazados: 0,
+  ultimoEnvioCorrecto: null,
+  causaError: null,
+};
+
+export type OrigenDisparo =
+  'apertura' | 'primer_plano' | 'sesion' | 'evento' | 'reintento' | 'manual';
+
+export interface Sincronizador {
+  /**
+   * Ejecuta un ciclo de envio. Si ya hay uno en curso, devuelve ESE (un solo envio a la vez).
+   * Nunca rechaza. Con origen 'evento' respeta la espera creciente si hay un reintento programado.
+   */
+  sincronizar(origen?: OrigenDisparo): Promise<void>;
+  /** «Enviar ahora»: olvida bloqueos y la espera de reintento, y envia (o espera el en curso). */
+  enviarAhora(): Promise<void>;
+  /** Hay eventos nuevos en la cola: refresca contadores y programa un envio en ~2 s (debounce). */
+  avisarEventoNuevo(): void;
+  /** Vuelve a leer los contadores y notifica a los oyentes. Nunca rechaza. */
+  refrescar(): Promise<void>;
+  obtenerEstado(): EstadoSincronizacion;
+  /** El oyente recibe cada estado nuevo. Devuelve como quitarlo. */
+  suscribir(oyente: (estado: EstadoSincronizacion) => void): () => void;
+  /** Cancela temporizadores y deja de notificar (al desmontar o cerrar la base). */
+  detener(): void;
+}
+
+type ResultadoSesion = 'ok' | 'transitorio' | 'permanente' | 'omitida';
+
+export function crearSincronizador(
+  db: BaseDatos,
+  deps: DependenciasSincronizacion & { registrar?: (mensaje: string) => void },
+): Sincronizador {
+  const configurado = deps.urlBase !== null && deps.plataforma !== null;
+  const oyentes = new Set<(estado: EstadoSincronizacion) => void>();
+  const bloqueadas = new Map<string, CausaErrorPermanente>();
+  let estado: EstadoSincronizacion = ESTADO_INICIAL;
+  let resumen: ResumenCola | null = null;
+  let enCurso: Promise<void> | null = null;
+  let enRed = false;
+  let fallosSeguidos = 0;
+  let cancelarReintento: (() => void) | null = null;
+  let cancelarDebounce: (() => void) | null = null;
+  let eventoDuranteCiclo = false;
+  let detenido = false;
+
+  const registrar = (mensaje: string) => {
+    try {
+      deps.registrar?.(mensaje);
+    } catch {
+      // Un registro que falla no afecta el envio.
+    }
+  };
+
+  function calcularEstado(r: ResumenCola | null): EstadoSincronizacion {
+    const base = {
+      pendientes: r?.pendientes ?? 0,
+      enviados: r?.confirmados ?? 0,
+      rechazados: r?.rechazados ?? 0,
+      ultimoEnvioCorrecto: r?.ultimoEnvioCorrecto ?? null,
+      causaError: null,
+    };
+    if (r === null || r.uuid_sesion === null || r.consentimiento !== 'aceptado') {
+      return { ...base, estado: 'desactivado' };
+    }
+    if (enRed) return { ...base, estado: 'enviando' };
+    const causa = bloqueadas.get(r.uuid_sesion);
+    if (causa !== undefined) return { ...base, estado: 'error_permanente', causaError: causa };
+    if (base.pendientes === 0) return { ...base, estado: 'al_dia' };
+    if (!configurado || fallosSeguidos > 0) return { ...base, estado: 'sin_conexion' };
+    return { ...base, estado: 'enviando' };
+  }
+
+  function publicar() {
+    if (detenido) return;
+    const nuevo = calcularEstado(resumen);
+    const cambio = (Object.keys(nuevo) as (keyof EstadoSincronizacion)[]).some(
+      (clave) => nuevo[clave] !== estado[clave],
+    );
+    estado = nuevo;
+    if (!cambio) return;
+    for (const oyente of [...oyentes]) {
+      try {
+        oyente(estado);
+      } catch {
+        // Un oyente que falla no detiene a los demas.
+      }
+    }
+  }
+
+  async function refrescar(): Promise<void> {
+    if (detenido) return;
+    try {
+      resumen = await resumenCola(db);
+    } catch {
+      // Base cerrada o reiniciandose: se conserva el ultimo resumen.
+    }
+    publicar();
+  }
+
+  function marcarEnRed(valor: boolean) {
+    enRed = valor;
+    publicar();
+  }
+
+  function bloquear(uuidSesion: string, causa: CausaErrorPermanente, estadoHttp: number) {
+    bloqueadas.set(uuidSesion, causa);
+    registrar(`Sincronizacion detenida para la sesion (${causa}, HTTP ${estadoHttp}).`);
+  }
+
+  async function enviarSesion(sesion: SesionPorEnviar): Promise<ResultadoSesion> {
+    const urlBase = deps.urlBase;
+    const plataforma = deps.plataforma;
+    if (urlBase === null || plataforma === null) return 'omitida';
+    const cfg = { ...deps, urlBase };
+    // RN09: sin consentimiento no se genera token ni se usa la red.
+    if (!(await consentimientoAceptado(db, sesion.uuid_sesion))) return 'omitida';
+    const token = await obtenerOCrearToken(
+      deps.almacenTokens,
+      sesion.uuid_sesion,
+      deps.bytesAleatorios,
+    );
+
+    if (sesion.registrada_en === null) {
+      marcarEnRed(true);
+      const r = await registrarSesion(cfg, {
+        uuid_sesion: sesion.uuid_sesion,
+        numero_version: sesion.numero_version,
+        plataforma,
+        version_app: deps.versionApp,
+        version_aviso: sesion.version_aviso ?? VERSION_AVISO,
+        token,
+      }).finally(() => marcarEnRed(false));
+      if (r.tipo === 'transitorio') return 'transitorio';
+      if (r.tipo === 'permanente') {
+        bloquear(
+          sesion.uuid_sesion,
+          r.estadoHttp === 409 ? 'sesion_en_conflicto' : 'sesion_rechazada',
+          r.estadoHttp,
+        );
+        return 'permanente';
+      }
+      await marcarSesionRegistrada(db, sesion.uuid_sesion, deps.ahora());
+    }
+
+    for (let vuelta = 0; vuelta < MAXIMO_LOTES_POR_CICLO; vuelta += 1) {
+      if (detenido || !(await consentimientoAceptado(db, sesion.uuid_sesion))) return 'omitida';
+      const lote = await lotePendiente(db, sesion.uuid_sesion);
+      if (lote.length === 0) return 'ok';
+      const uuids = lote.map((fila) => fila.uuid_evento);
+
+      // Una carga local ilegible no se puede enviar: se rechaza localmente, sin borrarla.
+      const envio: EventoEnvio[] = [];
+      const ilegibles: RechazoEvento[] = [];
+      for (const fila of lote) {
+        const evento = eventoParaEnvio(fila);
+        if (evento === null) {
+          ilegibles.push({ uuid: fila.uuid_evento, motivo: 'Carga local ilegible.' });
+        } else {
+          envio.push(evento);
+        }
+      }
+      if (envio.length === 0) {
+        await aplicarResultadoLote(db, uuids, { aceptados: [], rechazados: ilegibles }, null);
+        continue;
+      }
+
+      marcarEnRed(true);
+      const r = await enviarLote(cfg, token, envio).finally(() => marcarEnRed(false));
+      if (r.tipo === 'transitorio') {
+        await sumarIntento(db, uuids);
+        return 'transitorio';
+      }
+      if (r.tipo === 'permanente') {
+        await sumarIntento(db, uuids);
+        if (r.estadoHttp === 401) {
+          await marcarSesionRegistrada(db, sesion.uuid_sesion, null);
+          bloquear(sesion.uuid_sesion, 'credencial_rechazada', r.estadoHttp);
+        } else {
+          bloquear(sesion.uuid_sesion, 'lote_rechazado', r.estadoHttp);
+        }
+        return 'permanente';
+      }
+      const aplicado = await aplicarResultadoLote(
+        db,
+        uuids,
+        { aceptados: r.cuerpo.aceptados, rechazados: [...r.cuerpo.rechazados, ...ilegibles] },
+        deps.ahora(),
+      );
+      await refrescar();
+      if (aplicado.confirmados + aplicado.rechazados === 0) {
+        // El servidor respondio sin decidir nada del lote: no se insiste en este ciclo.
+        return 'transitorio';
+      }
+    }
+    return 'ok';
+  }
+
+  function programarReintento() {
+    cancelarReintento?.();
+    const espera = esperaReintento(fallosSeguidos);
+    cancelarReintento = deps.programar(() => {
+      cancelarReintento = null;
+      void sincronizar('reintento');
+    }, espera);
+  }
+
+  async function ciclo(): Promise<void> {
+    if (!configurado) return; // "sin configurar": nunca se llama a la red.
+    let transitorio = false;
+    for (const sesion of await sesionesPorEnviar(db)) {
+      if (detenido) return;
+      if (bloqueadas.has(sesion.uuid_sesion)) continue;
+      const resultado = await enviarSesion(sesion);
+      if (resultado === 'transitorio') {
+        transitorio = true;
+        break; // Sin red para una sesion, sin red para todas: se espera.
+      }
+    }
+    if (transitorio) {
+      fallosSeguidos += 1;
+      registrar(`Sincronizacion sin conexion; reintento en ${esperaReintento(fallosSeguidos)} ms.`);
+      programarReintento();
+    } else {
+      fallosSeguidos = 0;
+      cancelarReintento?.();
+      cancelarReintento = null;
+    }
+  }
+
+  function sincronizar(origen: OrigenDisparo = 'manual'): Promise<void> {
+    if (detenido) return Promise.resolve();
+    if (enCurso !== null) {
+      if (origen === 'evento') eventoDuranteCiclo = true;
+      return enCurso;
+    }
+    // Un evento nuevo no adelanta un reintento programado (respeta la espera creciente).
+    if (origen === 'evento' && cancelarReintento !== null) {
+      return refrescar();
+    }
+    const actual = (async () => {
+      try {
+        await ciclo();
+      } catch {
+        // Error local inesperado (p. ej. la base se cerro): se trata como transitorio.
+        fallosSeguidos += 1;
+        if (!detenido) programarReintento();
+      } finally {
+        enRed = false;
+        enCurso = null;
+        await refrescar();
+        if (eventoDuranteCiclo && !detenido) {
+          eventoDuranteCiclo = false;
+          avisarEventoNuevo();
+        }
+      }
+    })();
+    enCurso = actual;
+    return actual;
+  }
+
+  function avisarEventoNuevo() {
+    if (detenido) return;
+    void refrescar();
+    cancelarDebounce?.();
+    cancelarDebounce = deps.programar(() => {
+      cancelarDebounce = null;
+      void sincronizar('evento');
+    }, ESPERA_TRAS_EVENTO_MS);
+  }
+
+  return {
+    sincronizar,
+    enviarAhora() {
+      if (enCurso !== null) return enCurso;
+      bloqueadas.clear();
+      cancelarReintento?.();
+      cancelarReintento = null;
+      return sincronizar('manual');
+    },
+    avisarEventoNuevo,
+    refrescar,
+    obtenerEstado: () => estado,
+    suscribir(oyente) {
+      oyentes.add(oyente);
+      return () => {
+        oyentes.delete(oyente);
+      };
+    },
+    detener() {
+      detenido = true;
+      cancelarReintento?.();
+      cancelarDebounce?.();
+      cancelarReintento = null;
+      cancelarDebounce = null;
+      oyentes.clear();
+    },
+  };
+}

@@ -1,0 +1,1285 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Pasaporte Digital Visitante Angostura · Servicio central",
+    "description": "API del servicio central (etapa 5). Datos de visita anónimos: sin IP, sin agente de usuario y sin el token en claro (RNF09). Contrato: docs/especificacion/05_api.md.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/salud": {
+      "get": {
+        "tags": [
+          "salud"
+        ],
+        "summary": "Estado del servicio (KPI-10)",
+        "operationId": "salud_api_v1_salud_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaSalud"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "PostgreSQL no responde",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaSalud"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/version-vigente": {
+      "get": {
+        "tags": [
+          "contenido"
+        ],
+        "summary": "Número, tamaño y SHA-256 del paquete de la versión publicada",
+        "description": "No requiere token ni consentimiento: no recibe datos del visitante y no registra nada. ETag = `\"<sha256>\"` del paquete; con `If-None-Match` igual responde 304 sin cuerpo. 404 si no hay ninguna versión publicada.",
+        "operationId": "obtener_version_vigente_api_v1_version_vigente_get",
+        "parameters": [
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag recibido antes (`\"<sha256>\"`). Si coincide, la respuesta es 304 sin cuerpo.",
+              "title": "If-None-Match"
+            },
+            "description": "ETag recibido antes (`\"<sha256>\"`). Si coincide, la respuesta es 304 sin cuerpo."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionVigente"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Sin cambios: If-None-Match coincide con el ETag"
+          },
+          "404": {
+            "description": "Recurso no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/versiones/{numero}/paquete": {
+      "get": {
+        "tags": [
+          "contenido"
+        ],
+        "summary": "Paquete de contenido de una versión publicada o retirada",
+        "description": "Mismo formato que `contenido/contenido_prueba.json` (03_contenido.md). El cuerpo son los bytes exactos guardados al cargar la versión: su SHA-256 y su tamaño coinciden con `/version-vigente`. No requiere token ni consentimiento y no registra nada. ETag = `\"<sha256>\"`; con `If-None-Match` igual responde 304 sin cuerpo. 404 si el número no existe o es un borrador.",
+        "operationId": "obtener_paquete_api_v1_versiones__numero__paquete_get",
+        "parameters": [
+          {
+            "name": "numero",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Numero"
+            }
+          },
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag recibido antes (`\"<sha256>\"`). Si coincide, la respuesta es 304 sin cuerpo.",
+              "title": "If-None-Match"
+            },
+            "description": "ETag recibido antes (`\"<sha256>\"`). Si coincide, la respuesta es 304 sin cuerpo."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paquete (application/json; charset=utf-8)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Paquete"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Sin cambios: If-None-Match coincide con el ETag"
+          },
+          "404": {
+            "description": "Recurso no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos de entrada inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sesiones": {
+      "post": {
+        "tags": [
+          "sesiones"
+        ],
+        "summary": "Registra una sesión anónima con la credencial generada por la app",
+        "description": "Guarda solo el SHA-256 del token; la respuesta nunca lo incluye. 201 si la sesión se crea; 200 si ya existía con el mismo token (sin cambios); 409 si ya existía con otro token o si el token ya lo usa otra sesión; 422 si la versión no existe o el formato es inválido.",
+        "operationId": "crear_sesion_api_v1_sesiones_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SesionEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SesionRegistrada"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Ya registrada con el mismo token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SesionRegistrada"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicto con el estado actual del recurso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos de entrada inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/eventos": {
+      "post": {
+        "tags": [
+          "eventos"
+        ],
+        "summary": "Recibe un lote de 1 a 200 eventos (idempotente)",
+        "description": "Requiere `Authorization: Bearer <token>`. Todo el lote va en una transacción; cada evento se acepta o se rechaza por separado. Un uuid_evento ya aceptado cuenta como aceptado; un reenvío de uno rechazado devuelve el mismo motivo.",
+        "operationId": "recibir_eventos_api_v1_eventos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoteEventos"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultadoLote"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credencial de sesión inválida o ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "La solicitud es demasiado grande.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos de entrada inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "tokenSesion": []
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorCampo": {
+        "properties": {
+          "campo": {
+            "type": "string",
+            "title": "Campo",
+            "description": "Ruta del campo con problema, p. ej. «cuerpo.token»"
+          },
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          }
+        },
+        "type": "object",
+        "required": [
+          "campo",
+          "mensaje"
+        ],
+        "title": "ErrorCampo"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Paquete": {
+        "properties": {
+          "version": {
+            "$ref": "#/components/schemas/PaqueteVersion"
+          },
+          "estaciones": {
+            "items": {
+              "$ref": "#/components/schemas/PaqueteEstacion"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Estaciones"
+          },
+          "especies": {
+            "items": {
+              "$ref": "#/components/schemas/PaqueteEspecie"
+            },
+            "type": "array",
+            "title": "Especies"
+          },
+          "insignias": {
+            "items": {
+              "$ref": "#/components/schemas/PaqueteInsignia"
+            },
+            "type": "array",
+            "title": "Insignias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "estaciones",
+          "especies",
+          "insignias"
+        ],
+        "title": "Paquete"
+      },
+      "PaqueteDesafio": {
+        "properties": {
+          "enunciado": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Enunciado"
+          },
+          "retroalimentacion": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Retroalimentacion"
+          },
+          "opciones": {
+            "items": {
+              "$ref": "#/components/schemas/PaqueteOpcion"
+            },
+            "type": "array",
+            "title": "Opciones"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enunciado",
+          "retroalimentacion",
+          "opciones"
+        ],
+        "title": "PaqueteDesafio"
+      },
+      "PaqueteEspecie": {
+        "properties": {
+          "clave": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Clave"
+          },
+          "nombre_comun": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Nombre Comun"
+          },
+          "nombre_cientifico": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nombre Cientifico"
+          },
+          "grupo": {
+            "type": "string",
+            "enum": [
+              "flora",
+              "fauna"
+            ],
+            "title": "Grupo"
+          },
+          "estado_conservacion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado Conservacion"
+          },
+          "descripcion": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Descripcion"
+          },
+          "lugar_observacion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lugar Observacion"
+          },
+          "imagen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imagen"
+          },
+          "licencia_imagen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licencia Imagen"
+          }
+        },
+        "type": "object",
+        "required": [
+          "clave",
+          "nombre_comun",
+          "nombre_cientifico",
+          "grupo",
+          "descripcion"
+        ],
+        "title": "PaqueteEspecie"
+      },
+      "PaqueteEstacion": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 12,
+            "pattern": "^EST-\\d{2}$",
+            "title": "Codigo"
+          },
+          "orden": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Orden"
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "tema": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Tema"
+          },
+          "autoguiada": {
+            "type": "boolean",
+            "title": "Autoguiada"
+          },
+          "pos_x": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Pos X"
+          },
+          "pos_y": {
+            "type": "number",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Pos Y"
+          },
+          "texto": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Texto"
+          },
+          "fuente": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Fuente"
+          },
+          "imagen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Imagen"
+          },
+          "licencia_imagen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licencia Imagen"
+          },
+          "especies": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Especies"
+          },
+          "desafio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaqueteDesafio"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "orden",
+          "nombre",
+          "tema",
+          "autoguiada",
+          "pos_x",
+          "pos_y",
+          "texto",
+          "fuente",
+          "especies"
+        ],
+        "title": "PaqueteEstacion"
+      },
+      "PaqueteInsignia": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 12,
+            "pattern": "^INS-\\d{2}$",
+            "title": "Codigo"
+          },
+          "nombre": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Nombre"
+          },
+          "descripcion": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Descripcion"
+          },
+          "tipo_regla": {
+            "type": "string",
+            "enum": [
+              "estaciones_visitadas",
+              "recorrido_completo",
+              "especies_descubiertas",
+              "desafios_respondidos"
+            ],
+            "title": "Tipo Regla"
+          },
+          "umbral": {
+            "type": "integer",
+            "maximum": 32767.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Umbral"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "nombre",
+          "descripcion",
+          "tipo_regla",
+          "umbral"
+        ],
+        "title": "PaqueteInsignia"
+      },
+      "PaqueteOpcion": {
+        "properties": {
+          "orden": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Orden"
+          },
+          "texto": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Texto"
+          },
+          "es_correcta": {
+            "type": "boolean",
+            "title": "Es Correcta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "orden",
+          "texto",
+          "es_correcta"
+        ],
+        "title": "PaqueteOpcion"
+      },
+      "PaqueteVersion": {
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Numero"
+          },
+          "estado": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "numero"
+        ],
+        "title": "PaqueteVersion"
+      },
+      "Rechazo": {
+        "properties": {
+          "uuid": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uuid",
+            "description": "uuid_evento tal como llegó (null si no venía)"
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uuid",
+          "motivo"
+        ],
+        "title": "Rechazo"
+      },
+      "RespuestaError": {
+        "properties": {
+          "detalle": {
+            "type": "string",
+            "title": "Detalle",
+            "description": "Mensaje en español para mostrar en el panel o registrar"
+          },
+          "errores": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ErrorCampo"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Errores"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detalle"
+        ],
+        "title": "RespuestaError"
+      },
+      "RespuestaSalud": {
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "error"
+            ],
+            "title": "Estado"
+          },
+          "base_datos": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "sin_conexion"
+            ],
+            "title": "Base Datos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "estado",
+          "base_datos"
+        ],
+        "title": "RespuestaSalud"
+      },
+      "ResultadoLote": {
+        "properties": {
+          "aceptados": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Aceptados"
+          },
+          "rechazados": {
+            "items": {
+              "$ref": "#/components/schemas/Rechazo"
+            },
+            "type": "array",
+            "title": "Rechazados"
+          }
+        },
+        "type": "object",
+        "required": [
+          "aceptados",
+          "rechazados"
+        ],
+        "title": "ResultadoLote"
+      },
+      "SesionEntrada": {
+        "properties": {
+          "uuid_sesion": {
+            "type": "string",
+            "format": "uuid4",
+            "title": "Uuid Sesion",
+            "description": "UUID v4 de la sesión, generado en el dispositivo"
+          },
+          "numero_version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Numero Version",
+            "description": "Número de la versión de contenido (RN01)"
+          },
+          "plataforma": {
+            "type": "string",
+            "enum": [
+              "android",
+              "ios"
+            ],
+            "title": "Plataforma"
+          },
+          "version_app": {
+            "type": "string",
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Version App"
+          },
+          "version_aviso": {
+            "type": "string",
+            "maxLength": 10,
+            "minLength": 1,
+            "title": "Version Aviso",
+            "description": "Aviso aceptado (RN09)"
+          },
+          "token": {
+            "type": "string",
+            "maxLength": 43,
+            "minLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$",
+            "title": "Token",
+            "description": "Credencial generada por la app: 32 bytes aleatorios en base64url sin relleno (43 caracteres). El servidor guarda solo su SHA-256 y nunca la devuelve."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "uuid_sesion",
+          "numero_version",
+          "plataforma",
+          "version_app",
+          "version_aviso",
+          "token"
+        ],
+        "title": "SesionEntrada"
+      },
+      "SesionRegistrada": {
+        "properties": {
+          "uuid_sesion": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Uuid Sesion"
+          },
+          "numero_version": {
+            "type": "integer",
+            "title": "Numero Version"
+          },
+          "plataforma": {
+            "type": "string",
+            "title": "Plataforma"
+          },
+          "version_app": {
+            "type": "string",
+            "title": "Version App"
+          },
+          "version_aviso": {
+            "type": "string",
+            "title": "Version Aviso"
+          },
+          "nueva": {
+            "type": "boolean",
+            "title": "Nueva",
+            "description": "true si se creó ahora; false si ya estaba registrada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "uuid_sesion",
+          "numero_version",
+          "plataforma",
+          "version_app",
+          "version_aviso",
+          "nueva"
+        ],
+        "title": "SesionRegistrada",
+        "description": "Lo que el servidor confirma. Nunca incluye el token."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VersionVigente": {
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "title": "Numero",
+            "description": "Número de la versión publicada"
+          },
+          "tamano_bytes": {
+            "type": "integer",
+            "title": "Tamano Bytes",
+            "description": "Bytes exactos del cuerpo de su paquete"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "description": "SHA-256 (hex, minúsculas) del cuerpo exacto de su paquete; es también su ETag"
+          }
+        },
+        "type": "object",
+        "required": [
+          "numero",
+          "tamano_bytes",
+          "sha256"
+        ],
+        "title": "VersionVigente"
+      },
+      "CargaCierre": {
+        "additionalProperties": false,
+        "properties": {
+          "tipo": {
+            "const": "cierre_sesion",
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo"
+        ],
+        "title": "CargaCierre",
+        "type": "object"
+      },
+      "CargaInsignia": {
+        "additionalProperties": false,
+        "properties": {
+          "tipo": {
+            "const": "insignia_obtenida",
+            "title": "Tipo",
+            "type": "string"
+          },
+          "codigo_insignia": {
+            "maxLength": 12,
+            "minLength": 1,
+            "title": "Codigo Insignia",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo",
+          "codigo_insignia"
+        ],
+        "title": "CargaInsignia",
+        "type": "object"
+      },
+      "CargaRespuesta": {
+        "additionalProperties": false,
+        "properties": {
+          "tipo": {
+            "const": "respuesta_desafio",
+            "title": "Tipo",
+            "type": "string"
+          },
+          "codigo_estacion": {
+            "maxLength": 12,
+            "minLength": 1,
+            "title": "Codigo Estacion",
+            "type": "string"
+          },
+          "orden_opcion": {
+            "maximum": 32767,
+            "minimum": 1,
+            "title": "Orden Opcion",
+            "type": "integer"
+          },
+          "es_primer_intento": {
+            "title": "Es Primer Intento",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "tipo",
+          "codigo_estacion",
+          "orden_opcion",
+          "es_primer_intento"
+        ],
+        "title": "CargaRespuesta",
+        "type": "object"
+      },
+      "CargaVisita": {
+        "additionalProperties": false,
+        "properties": {
+          "tipo": {
+            "const": "visita_estacion",
+            "title": "Tipo",
+            "type": "string"
+          },
+          "codigo_estacion": {
+            "maxLength": 12,
+            "minLength": 1,
+            "title": "Codigo Estacion",
+            "type": "string"
+          },
+          "metodo": {
+            "enum": [
+              "qr",
+              "manual"
+            ],
+            "title": "Metodo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tipo",
+          "codigo_estacion",
+          "metodo"
+        ],
+        "title": "CargaVisita",
+        "type": "object"
+      },
+      "EventoCierre": {
+        "additionalProperties": false,
+        "properties": {
+          "uuid_evento": {
+            "description": "UUID v4 del dispositivo; clave de idempotencia",
+            "format": "uuid4",
+            "title": "Uuid Evento",
+            "type": "string"
+          },
+          "uuid_sesion": {
+            "format": "uuid4",
+            "title": "Uuid Sesion",
+            "type": "string"
+          },
+          "ocurrido_en": {
+            "description": "Hora del dispositivo, ISO 8601 con zona",
+            "format": "date-time",
+            "title": "Ocurrido En",
+            "type": "string"
+          },
+          "tipo": {
+            "const": "cierre_sesion",
+            "title": "Tipo",
+            "type": "string"
+          },
+          "carga": {
+            "$ref": "#/components/schemas/CargaCierre"
+          }
+        },
+        "required": [
+          "uuid_evento",
+          "uuid_sesion",
+          "ocurrido_en",
+          "tipo",
+          "carga"
+        ],
+        "title": "EventoCierre",
+        "type": "object"
+      },
+      "EventoInsignia": {
+        "additionalProperties": false,
+        "properties": {
+          "uuid_evento": {
+            "description": "UUID v4 del dispositivo; clave de idempotencia",
+            "format": "uuid4",
+            "title": "Uuid Evento",
+            "type": "string"
+          },
+          "uuid_sesion": {
+            "format": "uuid4",
+            "title": "Uuid Sesion",
+            "type": "string"
+          },
+          "ocurrido_en": {
+            "description": "Hora del dispositivo, ISO 8601 con zona",
+            "format": "date-time",
+            "title": "Ocurrido En",
+            "type": "string"
+          },
+          "tipo": {
+            "const": "insignia_obtenida",
+            "title": "Tipo",
+            "type": "string"
+          },
+          "carga": {
+            "$ref": "#/components/schemas/CargaInsignia"
+          }
+        },
+        "required": [
+          "uuid_evento",
+          "uuid_sesion",
+          "ocurrido_en",
+          "tipo",
+          "carga"
+        ],
+        "title": "EventoInsignia",
+        "type": "object"
+      },
+      "EventoRespuesta": {
+        "additionalProperties": false,
+        "properties": {
+          "uuid_evento": {
+            "description": "UUID v4 del dispositivo; clave de idempotencia",
+            "format": "uuid4",
+            "title": "Uuid Evento",
+            "type": "string"
+          },
+          "uuid_sesion": {
+            "format": "uuid4",
+            "title": "Uuid Sesion",
+            "type": "string"
+          },
+          "ocurrido_en": {
+            "description": "Hora del dispositivo, ISO 8601 con zona",
+            "format": "date-time",
+            "title": "Ocurrido En",
+            "type": "string"
+          },
+          "tipo": {
+            "const": "respuesta_desafio",
+            "title": "Tipo",
+            "type": "string"
+          },
+          "carga": {
+            "$ref": "#/components/schemas/CargaRespuesta"
+          }
+        },
+        "required": [
+          "uuid_evento",
+          "uuid_sesion",
+          "ocurrido_en",
+          "tipo",
+          "carga"
+        ],
+        "title": "EventoRespuesta",
+        "type": "object"
+      },
+      "EventoVisita": {
+        "additionalProperties": false,
+        "properties": {
+          "uuid_evento": {
+            "description": "UUID v4 del dispositivo; clave de idempotencia",
+            "format": "uuid4",
+            "title": "Uuid Evento",
+            "type": "string"
+          },
+          "uuid_sesion": {
+            "format": "uuid4",
+            "title": "Uuid Sesion",
+            "type": "string"
+          },
+          "ocurrido_en": {
+            "description": "Hora del dispositivo, ISO 8601 con zona",
+            "format": "date-time",
+            "title": "Ocurrido En",
+            "type": "string"
+          },
+          "tipo": {
+            "const": "visita_estacion",
+            "title": "Tipo",
+            "type": "string"
+          },
+          "carga": {
+            "$ref": "#/components/schemas/CargaVisita"
+          }
+        },
+        "required": [
+          "uuid_evento",
+          "uuid_sesion",
+          "ocurrido_en",
+          "tipo",
+          "carga"
+        ],
+        "title": "EventoVisita",
+        "type": "object"
+      },
+      "LoteEventos": {
+        "additionalProperties": false,
+        "description": "Esquema documentado del cuerpo de POST /eventos.\n\nEl servidor valida cada evento por separado: uno invalido se rechaza solo, sin tumbar el lote.",
+        "properties": {
+          "eventos": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "cierre_sesion": "#/components/schemas/EventoCierre",
+                  "insignia_obtenida": "#/components/schemas/EventoInsignia",
+                  "respuesta_desafio": "#/components/schemas/EventoRespuesta",
+                  "visita_estacion": "#/components/schemas/EventoVisita"
+                },
+                "propertyName": "tipo"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/EventoVisita"
+                },
+                {
+                  "$ref": "#/components/schemas/EventoRespuesta"
+                },
+                {
+                  "$ref": "#/components/schemas/EventoInsignia"
+                },
+                {
+                  "$ref": "#/components/schemas/EventoCierre"
+                }
+              ]
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Eventos",
+            "type": "array"
+          }
+        },
+        "required": [
+          "eventos"
+        ],
+        "title": "LoteEventos",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "tokenSesion": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Token de la sesión (43 caracteres base64url) generado por la app."
+      }
+    }
+  }
+}

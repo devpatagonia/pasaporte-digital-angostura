@@ -146,4 +146,34 @@ export { ModalInsignia, fechaLarga, textoObtenidaEl } from './ModalInsignia';
 export type { PropsModalInsignia } from './ModalInsignia';
 export { SeccionInsignias, tituloInsignias } from './SeccionInsignias';
 export type { PropsSeccionInsignias } from './SeccionInsignias';
+export {
+  SeccionEnvioDatos,
+  aparienciaEnvio,
+  textoUltimoEnvio,
+  textoRechazados,
+  TEXTO_ESTADO_ENVIO,
+  TEXTO_ENVIAR_AHORA,
+  TEXTO_SIN_ENVIOS,
+  MOTIVO_BOTON_DESACTIVADO,
+  MOTIVO_BOTON_ENVIANDO,
+} from './SeccionEnvioDatos';
+export type {
+  PropsSeccionEnvioDatos,
+  EstadoEnvioVista,
+  CausaErrorVista,
+} from './SeccionEnvioDatos';
+export {
+  BloqueActualizacionContenido,
+  textoVersionInstalada,
+  textoResultadoActualizacion,
+  TEXTO_CAUSA_ACTUALIZACION,
+  TEXTO_SIN_NOVEDAD,
+  TEXTO_BUSCAR_CONTENIDO,
+  TEXTO_BUSCANDO,
+} from './BloqueActualizacionContenido';
+export type {
+  PropsBloqueActualizacionContenido,
+  ResultadoActualizacionVista,
+  CausaActualizacionVista,
+} from './BloqueActualizacionContenido';
 export { useReducirMovimiento } from './useReducirMovimiento';

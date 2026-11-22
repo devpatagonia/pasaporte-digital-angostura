@@ -1,56 +1,97 @@
-# Welcome to your Expo app 👋
+# Pasaporte Digital Visitante Angostura · app móvil
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App Expo (SDK 58, Expo Router, TypeScript estricto) para Android e iPad. Funciona sin conexión
+(local-first) y sincroniza los eventos anónimos con el servicio central solo si el visitante acepta
+el aviso de datos (RN09). Especificación en `../docs/especificacion/` y reglas de trabajo en
+`../CLAUDE.md`.
 
-## Get started
+Comandos para PowerShell, desde `movil/`:
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```powershell
+npm install
+npx expo start            # abrir con Expo Go (Android o iPad)
+npx tsc --noEmit          # tipos
+npm run lint              # ESLint
+npm run format:check      # Prettier
+npm test                  # Jest (SQLite real con node:sqlite; Node 22.13 o superior)
+npm run test:cobertura    # Jest con cobertura (umbral 60 % en src/dominio)
+npm run migraciones:generar   # tras agregar un src/datos/migraciones/NNN_*.sql
+npm run contenido:copiar      # copia contenido/contenido_prueba.json a assets/
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## Sincronización con el servicio central (HU13)
 
-### Other setup steps
+La URL del servidor sale de la variable **`EXPO_PUBLIC_URL_API`** (Expo la incorpora al iniciar
+`npx expo start`). Sin ella, o con una URL no válida, la app no usa la red: queda «sin configurar»,
+se muestra como sin conexión y los eventos esperan en la cola local.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+1. Copia `.env.ejemplo` a `.env` (el `.env` no se sube a git):
 
-## Learn more
+   ```powershell
+   Copy-Item .env.ejemplo .env
+   ```
 
-To learn more about developing your project with Expo, look at the following resources:
+2. En desarrollo, con el servidor en Docker en este PC (ver `../api/README.md`):
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+   ```powershell
+   docker compose -f ..\infra\docker-compose.yml up -d --wait
+   docker compose -f ..\infra\docker-compose.yml exec api python -m app.cargar_contenido
+   ```
 
-## Join the community
+3. Con el teléfono Android conectado por USB, redirige su puerto 8000 al del PC. Así el teléfono
+   llega al servidor en `http://127.0.0.1:8000`, que es el valor de `.env.ejemplo`:
 
-Join our community of developers creating universal apps.
+   ```powershell
+   adb reverse tcp:8000 tcp:8000
+   npx expo start --clear
+   ```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+   (`--clear` hace que Expo vuelva a leer `.env`. El iPad no tiene `adb reverse`; en ese caso usa la
+   IP del PC en la red local con HTTPS a través de Caddy, p. ej.
+   `EXPO_PUBLIC_URL_API=https://192.168.1.20`, con el certificado raíz de Caddy instalado y de confianza
+   en el iPad. La API ya no se publica en la red local (solo en `127.0.0.1:8000`). Pasos en
+   `infra/README.md`.)
+
+Cómo funciona (detalle en `src/sincronizacion/sincronizador.ts`):
+
+- Solo se envían eventos de sesiones con consentimiento aceptado. Sin consentimiento no hay
+  ninguna llamada de red ni se genera token.
+- El token de la sesión (32 bytes aleatorios en base64url, 43 caracteres) se genera en la app y se
+  guarda solo en `expo-secure-store`. Nunca va a SQLite, a logs ni a pantallas.
+- La sesión se registra una vez (`POST /api/v1/sesiones`, con plataforma y versión de la app). Luego
+  se envían lotes de hasta 200 eventos (`POST /api/v1/eventos`). Cada evento queda `confirmado` o
+  `rechazado` según la respuesta, y nunca se borra.
+- Ante una red caída, un tiempo agotado o un 5xx, se reintenta con espera creciente: 5 s, 10 s,
+  20 s… hasta 5 min. Ante 401, 409, 413 o 422 la sincronización se detiene (estado
+  `error_permanente`) hasta reabrir la app o tocar «Enviar ahora».
+- Disparadores: al abrir la app, al volver a primer plano, ~2 s después de cada acción y «Enviar
+  ahora».
+- La interfaz lee el estado con `useSincronizacion()` (`src/sincronizacion/useSincronizacion.ts`).
+
+### Prueba extremo a extremo (contra el servidor real)
+
+Usa el mismo código de la app (Node con TypeScript nativo, Node 23.6 o superior; sin dependencias
+extra). Arma una sesión con eventos, los envía **dos veces** y comprueba en PostgreSQL que no se
+duplicaron:
+
+```powershell
+docker compose -f ..\infra\docker-compose.yml up -d --wait
+docker compose -f ..\infra\docker-compose.yml exec api python -m app.cargar_contenido
+npm run e2e:sincronizacion
+```
+
+Termina con `E2E sincronizacion: TODO OK` (código de salida 0). Opcionales: `$env:E2E_URL_API`
+(por omisión `http://127.0.0.1:8000`) y `$env:E2E_DOCKER` (ruta de `docker.exe` si no está en el
+PATH).
+
+## Contenido nuevo desde el servicio central (parte 5c)
+
+Con la misma `EXPO_PUBLIC_URL_API`, la app consulta `GET /api/v1/version-vigente` al abrirse y al
+volver a primer plano (como mucho una vez por hora). Si el servidor publica un número mayor que el
+instalado, descarga el paquete, comprueba tamaño y SHA-256, lo valida igual que el contenido
+empaquetado y lo instala en una transacción. La sesión en curso sigue con su versión (RN01); la
+siguiente sesión usa la nueva. Si algo falla, no se instala nada y se reintenta en la próxima
+apertura o vuelta a primer plano. Estas peticiones no llevan token ni datos del visitante, así que
+no requieren consentimiento. La interfaz usa `useActualizacionContenido()`
+(`src/actualizacion/useActualizacionContenido.ts`). Detalle en
+`../docs/especificacion/02_datos_locales.md`, «Actualización de contenido desde el servidor».

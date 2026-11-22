@@ -1,0 +1,184 @@
+"""Rutas /api/v1."""
+
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Body, Depends, Header, Response
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session
+
+from app.bd import obtener_sesion_bd
+from app.cargar_contenido import Paquete
+from app.errores import MENSAJES_HTTP
+from app.esquemas import (
+    MAXIMO_LOTE,
+    RespuestaError,
+    RespuestaSalud,
+    ResultadoLote,
+    SesionEntrada,
+    SesionRegistrada,
+    VersionVigente,
+)
+from app.modelos import SesionVisita
+from app.seguridad import sesion_autenticada
+from app.servicio_eventos import procesar_lote
+from app.servicio_sesiones import registrar_sesion
+from app.servicio_versiones import bytes_paquete, coincide_etag, datos_paquete, version_vigente
+
+router = APIRouter(prefix="/api/v1")
+
+TIPO_PAQUETE = "application/json; charset=utf-8"
+
+BaseDatos = Annotated[Session, Depends(obtener_sesion_bd)]
+
+
+def _errores(*codigos: int) -> dict[int | str, dict[str, Any]]:
+    return {c: {"model": RespuestaError, "description": MENSAJES_HTTP[c]} for c in codigos}
+
+
+@router.get(
+    "/salud",
+    response_model=RespuestaSalud,
+    summary="Estado del servicio (KPI-10)",
+    responses={503: {"model": RespuestaSalud, "description": "PostgreSQL no responde"}},
+    tags=["salud"],
+)
+def salud(bd: BaseDatos) -> JSONResponse:
+    try:
+        bd.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        return JSONResponse(
+            status_code=503, content={"estado": "error", "base_datos": "sin_conexion"}
+        )
+    return JSONResponse(status_code=200, content={"estado": "ok", "base_datos": "ok"})
+
+
+# ---------------------------------------------------------------------------
+# Contenido versionado. Sin token ni consentimiento: no envian datos del visitante, y no se
+# registra nada de quien pide (ni IP, ni cabeceras, ni en la base ni en los logs).
+# ---------------------------------------------------------------------------
+CACHE_REVALIDAR = "no-cache"
+SinCambios = Annotated[
+    str | None,
+    Header(
+        description=(
+            'ETag recibido antes (`"<sha256>"`). Si coincide, la respuesta es 304 sin cuerpo.'
+        ),
+    ),
+]
+RESPUESTA_304: dict[int | str, dict[str, Any]] = {
+    304: {"description": "Sin cambios: If-None-Match coincide con el ETag"}
+}
+
+
+def _sin_cambios(etag: str) -> Response:
+    return Response(status_code=304, headers={"ETag": etag, "Cache-Control": CACHE_REVALIDAR})
+
+
+@router.get(
+    "/version-vigente",
+    response_model=VersionVigente,
+    summary="Número, tamaño y SHA-256 del paquete de la versión publicada",
+    description=(
+        "No requiere token ni consentimiento: no recibe datos del visitante y no registra nada. "
+        'ETag = `"<sha256>"` del paquete; con `If-None-Match` igual responde 304 sin cuerpo. '
+        "404 si no hay ninguna versión publicada."
+    ),
+    responses={**RESPUESTA_304, **_errores(404)},
+    tags=["contenido"],
+)
+def obtener_version_vigente(bd: BaseDatos, if_none_match: SinCambios = None) -> Response:
+    vigente = version_vigente(bd)
+    if coincide_etag(if_none_match, vigente.etag):
+        return _sin_cambios(vigente.etag)
+    return JSONResponse(
+        content=VersionVigente(
+            numero=vigente.numero, tamano_bytes=vigente.tamano_bytes, sha256=vigente.sha256
+        ).model_dump(),
+        headers={"ETag": vigente.etag, "Cache-Control": CACHE_REVALIDAR},
+    )
+
+
+@router.get(
+    "/versiones/{numero}/paquete",
+    response_model=None,
+    summary="Paquete de contenido de una versión publicada o retirada",
+    description=(
+        "Mismo formato que `contenido/contenido_prueba.json` (03_contenido.md). El cuerpo son los "
+        "bytes exactos guardados al cargar la versión: su SHA-256 y su tamaño coinciden con "
+        "`/version-vigente`. No requiere token ni consentimiento y no registra nada. "
+        'ETag = `"<sha256>"`; con `If-None-Match` igual responde 304 sin cuerpo. '
+        "404 si el número no existe o es un borrador."
+    ),
+    responses={
+        200: {"model": Paquete, "description": "Paquete (application/json; charset=utf-8)"},
+        **RESPUESTA_304,
+        **_errores(404, 422),
+    },
+    tags=["contenido"],
+)
+def obtener_paquete(numero: int, bd: BaseDatos, if_none_match: SinCambios = None) -> Response:
+    datos = datos_paquete(bd, numero)
+    if coincide_etag(if_none_match, datos.etag):
+        return _sin_cambios(datos.etag)
+    return Response(
+        content=bytes_paquete(bd, numero),
+        media_type=TIPO_PAQUETE,
+        headers={"ETag": datos.etag, "Cache-Control": CACHE_REVALIDAR},
+    )
+
+
+@router.post(
+    "/sesiones",
+    response_model=SesionRegistrada,
+    status_code=201,
+    summary="Registra una sesión anónima con la credencial generada por la app",
+    description=(
+        "Guarda solo el SHA-256 del token; la respuesta nunca lo incluye. "
+        "201 si la sesión se crea; 200 si ya existía con el mismo token (sin cambios); "
+        "409 si ya existía con otro token o si el token ya lo usa otra sesión; "
+        "422 si la versión no existe o el formato es inválido."
+    ),
+    responses={
+        200: {"model": SesionRegistrada, "description": "Ya registrada con el mismo token"},
+        **_errores(409, 422),
+    },
+    tags=["sesiones"],
+)
+def crear_sesion(entrada: SesionEntrada, bd: BaseDatos) -> JSONResponse:
+    registrada = registrar_sesion(bd, entrada)
+    return JSONResponse(
+        status_code=201 if registrada.nueva else 200,
+        content=registrada.model_dump(mode="json"),
+    )
+
+
+@router.post(
+    "/eventos",
+    response_model=ResultadoLote,
+    summary=f"Recibe un lote de 1 a {MAXIMO_LOTE} eventos (idempotente)",
+    description=(
+        "Requiere `Authorization: Bearer <token>`. Todo el lote va en una transacción; cada "
+        "evento se acepta o se rechaza por separado. Un uuid_evento ya aceptado cuenta como "
+        "aceptado; un reenvío de uno rechazado devuelve el mismo motivo."
+    ),
+    responses=_errores(401, 413, 422),
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "application/json": {"schema": {"$ref": "#/components/schemas/LoteEventos"}}
+            },
+        },
+        "security": [{"tokenSesion": []}],
+    },
+    tags=["eventos"],
+)
+def recibir_eventos(
+    bd: BaseDatos,
+    sesion: Annotated[SesionVisita, Depends(sesion_autenticada)],
+    cuerpo: Annotated[Any, Body()],
+) -> ResultadoLote:
+    # El cuerpo llega sin validar a proposito: un evento invalido no debe tumbar el lote.
+    return procesar_lote(bd, sesion, cuerpo)

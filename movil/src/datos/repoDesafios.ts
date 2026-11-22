@@ -1,6 +1,7 @@
 // Respuesta a un desafio (HU08, RN03, RN05). Una sola transaccion: calcular es_primer_intento ->
 // evento(respuesta_desafio) -> respuesta_desafio -> evaluar insignias.
 // Se adelanta de la etapa 4 porque 02_datos_locales.md exige su prueba (CP-07).
+import { avisarEventoRegistrado } from './avisosCola';
 import { ErrorDatos, type BaseDatos } from './baseDatos';
 import type { Dependencias } from './dependencias';
 import { insertarEvento } from './eventos';
@@ -26,17 +27,20 @@ export function responderDesafio(
   { id_desafio, id_opcion }: { id_desafio: number; id_opcion: number },
   dependencias: Dependencias,
 ): Promise<ResultadoRespuesta> {
-  return db.transaccion<ResultadoRespuesta>(async (tx) => {
+  const registro = db.transaccion<ResultadoRespuesta>(async (tx) => {
     const sesion = await sesionActiva(tx);
     if (sesion === null) {
       throw new ErrorDatos('sin_sesion_activa', 'No hay una sesion activa');
     }
     const datos = await tx.primero<{
       id_estacion: number;
+      codigo_estacion: string;
+      orden_opcion: number;
       es_correcta: number;
       retroalimentacion: string;
     }>(
-      `SELECT e.id_estacion, o.es_correcta, d.retroalimentacion
+      `SELECT e.id_estacion, e.codigo AS codigo_estacion, o.orden AS orden_opcion, o.es_correcta,
+              d.retroalimentacion
          FROM opcion o
          JOIN desafio d ON d.id_desafio = o.id_desafio
          JOIN estacion e ON e.id_estacion = d.id_estacion
@@ -65,10 +69,11 @@ export function responderDesafio(
     await insertarEvento(tx, {
       uuid_evento: uuidEvento,
       uuid_sesion: sesion.uuid_sesion,
+      // Claves estables (C1): un desafio por estacion, asi codigo + orden identifican la opcion.
       carga: {
         tipo: 'respuesta_desafio',
-        id_desafio,
-        id_opcion,
+        codigo_estacion: datos.codigo_estacion,
+        orden_opcion: datos.orden_opcion,
         es_primer_intento: esPrimerIntento,
       },
       ocurrido_en: ocurridoEn,
@@ -95,5 +100,10 @@ export function responderDesafio(
       retroalimentacion: datos.retroalimentacion,
       insigniasNuevas,
     };
+  });
+  // Fuera de la transaccion, ya confirmada: avisa que hay eventos nuevos en la cola.
+  return registro.then((resultado) => {
+    if (resultado.estado === 'registrada') avisarEventoRegistrado(dependencias);
+    return resultado;
   });
 }

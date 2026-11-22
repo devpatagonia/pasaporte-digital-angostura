@@ -111,7 +111,7 @@ export function HexagonoInsignia({ obtenida, posicion, tamano, testID }: PropsHe
 
 export type PropsEstadoInsignia = { insignia: InsigniaTarjetaVista; centrado?: boolean };
 
-/** Estado en ícono + texto: «✓ Obtenida» o «🔒 Por obtener · 2 de 3» (nunca solo color). */
+/** Estado en ícono + texto: «✓ Obtenida» o «(candado) Por obtener · 2 de 3» (nunca solo color). */
 export function EstadoInsignia({ insignia, centrado = false }: PropsEstadoInsignia) {
   return (
     <View style={[estilos.estado, centrado && estilos.estadoCentrado]}>

@@ -1,6 +1,6 @@
 {
   "version": {
-    "numero": 2,
+    "numero": 3,
     "estado": "PRUEBA"
   },
   "aviso": "[PRUEBA] Contenido de prueba. No corresponde a información validada por el Centro de Visitantes.",
@@ -26,14 +26,17 @@
         "retroalimentacion": "[PRUEBA] Explicación de la respuesta correcta.",
         "opciones": [
           {
+            "orden": 1,
             "texto": "[PRUEBA] Opción A (correcta)",
             "es_correcta": true
           },
           {
+            "orden": 2,
             "texto": "[PRUEBA] Opción B",
             "es_correcta": false
           },
           {
+            "orden": 3,
             "texto": "[PRUEBA] Opción C",
             "es_correcta": false
           }
@@ -61,14 +64,17 @@
         "retroalimentacion": "[PRUEBA] Explicación de la respuesta correcta.",
         "opciones": [
           {
+            "orden": 1,
             "texto": "[PRUEBA] Opción A (correcta)",
             "es_correcta": true
           },
           {
+            "orden": 2,
             "texto": "[PRUEBA] Opción B",
             "es_correcta": false
           },
           {
+            "orden": 3,
             "texto": "[PRUEBA] Opción C",
             "es_correcta": false
           }
@@ -96,14 +102,17 @@
         "retroalimentacion": "[PRUEBA] Explicación de la respuesta correcta.",
         "opciones": [
           {
+            "orden": 1,
             "texto": "[PRUEBA] Opción A (correcta)",
             "es_correcta": true
           },
           {
+            "orden": 2,
             "texto": "[PRUEBA] Opción B",
             "es_correcta": false
           },
           {
+            "orden": 3,
             "texto": "[PRUEBA] Opción C",
             "es_correcta": false
           }
@@ -131,14 +140,17 @@
         "retroalimentacion": "[PRUEBA] Explicación de la respuesta correcta.",
         "opciones": [
           {
+            "orden": 1,
             "texto": "[PRUEBA] Opción A (correcta)",
             "es_correcta": true
           },
           {
+            "orden": 2,
             "texto": "[PRUEBA] Opción B",
             "es_correcta": false
           },
           {
+            "orden": 3,
             "texto": "[PRUEBA] Opción C",
             "es_correcta": false
           }
@@ -166,14 +178,17 @@
         "retroalimentacion": "[PRUEBA] Explicación de la respuesta correcta.",
         "opciones": [
           {
+            "orden": 1,
             "texto": "[PRUEBA] Opción A (correcta)",
             "es_correcta": true
           },
           {
+            "orden": 2,
             "texto": "[PRUEBA] Opción B",
             "es_correcta": false
           },
           {
+            "orden": 3,
             "texto": "[PRUEBA] Opción C",
             "es_correcta": false
           }
@@ -201,14 +216,17 @@
         "retroalimentacion": "[PRUEBA] Explicación de la respuesta correcta.",
         "opciones": [
           {
+            "orden": 1,
             "texto": "[PRUEBA] Opción A (correcta)",
             "es_correcta": true
           },
           {
+            "orden": 2,
             "texto": "[PRUEBA] Opción B",
             "es_correcta": false
           },
           {
+            "orden": 3,
             "texto": "[PRUEBA] Opción C",
             "es_correcta": false
           }
@@ -236,14 +254,17 @@
         "retroalimentacion": "[PRUEBA] Explicación de la respuesta correcta.",
         "opciones": [
           {
+            "orden": 1,
             "texto": "[PRUEBA] Opción A (correcta)",
             "es_correcta": true
           },
           {
+            "orden": 2,
             "texto": "[PRUEBA] Opción B",
             "es_correcta": false
           },
           {
+            "orden": 3,
             "texto": "[PRUEBA] Opción C",
             "es_correcta": false
           }
@@ -424,24 +445,28 @@
   ],
   "insignias": [
     {
+      "codigo": "INS-01",
       "nombre": "Primeros pasos",
       "descripcion": "Visita 3 estaciones",
       "tipo_regla": "estaciones_visitadas",
       "umbral": 3
     },
     {
+      "codigo": "INS-02",
       "nombre": "Naturalista",
       "descripcion": "Descubre 6 especies",
       "tipo_regla": "especies_descubiertas",
       "umbral": 6
     },
     {
+      "codigo": "INS-03",
       "nombre": "Mente curiosa",
       "descripcion": "Responde 4 desafíos",
       "tipo_regla": "desafios_respondidos",
       "umbral": 4
     },
     {
+      "codigo": "INS-04",
       "nombre": "Pasaporte completo",
       "descripcion": "Visita las 8 estaciones",
       "tipo_regla": "recorrido_completo",

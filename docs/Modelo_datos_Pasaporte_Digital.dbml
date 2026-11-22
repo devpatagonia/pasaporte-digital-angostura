@@ -17,13 +17,23 @@ Table version_recorrido {
   id_version integer [pk, increment, note: 'Identificador de la versión']
   numero integer [unique, not null, note: 'Número correlativo visible']
   estado varchar(10) [not null, note: 'CHECK: borrador, publicada o retirada']
-  huella_sha256 char(64) [note: 'Huella del paquete; se calcula al publicar']
-  id_creador integer [not null, note: 'Usuario que creó el borrador']
-  id_publicador integer [note: 'Nulo en borrador. CHECK (id_publicador <> id_creador)']
+  huella_sha256 char(64) [note: 'Huella del paquete; se calcula al publicar. SHA-256 (hex) de los bytes exactos de «paquete»; es también el ETag de su descarga']
+  paquete bytea [note: 'Bytes exactos del JSON de contenido (mismo formato que contenido_prueba.json) que entrega GET /api/v1/versiones/{numero}/paquete, sin regenerarlo. Nulo solo en borrador (CHECK paquete_publicada). Agregado en la etapa 5c; no figura en la Tabla 26 del Informe 2 v4']
+  tamano_bytes integer [note: 'octet_length(paquete): bytes del cuerpo servido. Agregado en la etapa 5c']
+  origen varchar(7) [not null, note: 'CHECK: panel o archivo. «archivo» = cargada por el comando de carga del servidor desde contenido_prueba.json (etapa 5); «panel» = creada en el panel (etapa 6). Agregado en la etapa 5 (decisión del guía, 17/11/2026); no figura en la Tabla 26 del Informe 2 v4']
+  id_creador integer [note: 'Usuario que creó el borrador. Nulo solo si origen = archivo']
+  id_publicador integer [note: 'Nulo en borrador. Nulo también si origen = archivo. Con origen = panel: CHECK (id_publicador <> id_creador)']
   publicada_en timestamptz
   Note: '''
-  Separación de funciones: CHECK (id_publicador <> id_creador).
+  Separación de funciones (origen = panel): CHECK (id_publicador <> id_creador).
+  CHECK: id_creador e id_publicador pueden ser nulos solo si origen = 'archivo'.
+  El «PRUEBA» del JSON de contenido NO es un estado del servidor: una versión cargada desde archivo queda
+  estado = 'publicada' (y retira la publicada anterior en la misma transacción).
   Solo una versión publicada a la vez: índice único parcial sobre estado WHERE estado = 'publicada'.
+  CHECK (paquete): sin paquete, tamano_bytes también es nulo; con paquete, tamano_bytes = octet_length(paquete)
+  y huella_sha256 = encode(sha256(paquete), 'hex').
+  CHECK (paquete_publicada, migración 0003): estado = 'borrador' OR (paquete, huella_sha256 y tamano_bytes no nulos).
+  Solo un borrador puede no tener paquete; toda versión publicada o retirada se puede descargar.
   '''
 }
 
@@ -36,12 +46,20 @@ Table estacion {
   orden smallint [not null, note: 'Posición en el recorrido (1 a 8)']
   pos_x "numeric(5,2)" [not null, note: '% del ancho del mapa']
   pos_y "numeric(5,2)" [not null, note: '% del alto del mapa']
+  autoguiada boolean [not null, note: 'false en la estación guiada (la 8). Agregado en la etapa 5; la app ya la usa (Informe 2 v4 no la trae)']
   texto text [not null]
   fuente varchar(300) [not null]
+  imagen_ruta varchar(200) [note: 'Imagen de la estación (opcional, <= 300 KB). Agregado en la etapa 5']
+  licencia_imagen varchar(200) [note: 'Obligatoria si hay imagen. Agregado en la etapa 5']
   indexes {
     (id_version, codigo) [unique]
     (id_version, orden) [unique]
   }
+  Note: '''
+  ck_estacion_orden: CHECK (orden > 0).
+  ck_estacion_posicion: CHECK (pos_x BETWEEN 0 AND 100 AND pos_y BETWEEN 0 AND 100).
+  ck_estacion_licencia: CHECK (imagen_ruta IS NULL OR licencia_imagen IS NOT NULL): una imagen exige su licencia.
+  '''
 }
 
 Table especie {
@@ -54,7 +72,11 @@ Table especie {
   descripcion text [not null]
   lugar_observacion varchar(200)
   imagen_ruta varchar(200) [note: 'Imagen optimizada (<= 300 KB)']
-  licencia_imagen varchar(200)
+  licencia_imagen varchar(200) [note: 'Obligatoria si hay imagen (ck_especie_licencia)']
+  indexes {
+    id_version [name: 'ix_especie_id_version']
+  }
+  Note: 'ck_especie_licencia: CHECK (imagen_ruta IS NULL OR licencia_imagen IS NOT NULL). ix_especie_id_version: índice (no único) para leer las especies de una versión.'
 }
 
 Table estacion_especie {
@@ -68,7 +90,7 @@ Table estacion_especie {
 
 Table desafio {
   id_desafio integer [pk, increment]
-  id_estacion integer [not null]
+  id_estacion integer [unique, not null, note: 'UNIQUE(id_estacion): un desafío por estación; los eventos lo identifican por el código de su estación']
   enunciado varchar(300) [not null]
   retroalimentacion text [not null]
 }
@@ -76,17 +98,29 @@ Table desafio {
 Table opcion {
   id_opcion integer [pk, increment]
   id_desafio integer [not null]
+  orden smallint [not null, note: 'Posición de la opción en el desafío (1..4); los eventos la identifican por este número. Agregado en la etapa 5']
   texto varchar(200) [not null]
-  es_correcta boolean [not null, note: 'Una sola correcta por desafío (validado al publicar)']
+  es_correcta boolean [not null, note: 'Una sola correcta por desafío: que haya exactamente una se valida al publicar; que no haya dos lo garantiza la base (uq_opcion_correcta)']
+  indexes {
+    (id_desafio, orden) [unique]
+  }
+  Note: '''
+  ck_opcion_orden: CHECK (orden > 0).
+  uq_opcion_correcta: índice único parcial (id_desafio) WHERE es_correcta (a lo sumo una opción correcta por desafío).
+  '''
 }
 
 Table insignia {
   id_insignia integer [pk, increment]
   id_version integer [not null]
+  codigo varchar(12) [not null, note: 'Clave estable (INS-01…); los eventos identifican la insignia por este código. Agregado en la etapa 5']
   nombre varchar(80) [not null]
   descripcion varchar(200) [not null]
   tipo_regla varchar(30) [not null, note: 'CHECK: estaciones_visitadas, recorrido_completo, especies_descubiertas o desafios_respondidos (RN07)']
   umbral smallint [not null, note: 'CHECK (umbral > 0)']
+  indexes {
+    (id_version, codigo) [unique]
+  }
 }
 
 // ---------------------------------------------------------------------
@@ -95,8 +129,9 @@ Table insignia {
 Table sesion_visita {
   uuid_sesion uuid [pk, note: 'UUID v4 generado en el dispositivo; sin datos personales']
   id_version integer [not null, note: 'Versión usada por la sesión (RN01)']
-  token_hash char(64) [unique, not null, note: 'SHA-256 de la credencial; el token no se almacena']
-  plataforma varchar(10) [not null, note: 'CHECK: android o ios']
+  token_hash char(64) [unique, not null, note: 'SHA-256 de la credencial; el token no se almacena. El token lo genera la app (32 bytes aleatorios en base64url, 43 caracteres) y viaja en POST /sesiones; el servidor nunca lo devuelve']
+  plataforma varchar(10) [not null, note: 'CHECK: android o ios. Viaja una sola vez, al registrar la sesión']
+  version_app varchar(20) [not null, note: 'Versión de la app. Viaja una sola vez, al registrar la sesión. Agregado en la etapa 5']
   version_aviso varchar(10) [not null, note: 'Versión del aviso de datos aceptado (RN09)']
   creada_en timestamptz [not null]
 }
@@ -108,8 +143,16 @@ Table evento_sincronizacion {
   carga jsonb [not null]
   ocurrido_en timestamptz [not null, note: 'Hora del dispositivo']
   recibido_en timestamptz [not null, default: `now()`]
-  estado varchar(10) [not null, note: 'CHECK: aceptado o rechazado']
-  motivo_rechazo varchar(200)
+  estado varchar(10) [not null, note: 'CHECK: aceptado o rechazado. Se guardan como rechazado los eventos de la propia sesión que fallan una regla (con su motivo); un reenvío devuelve lo guardado']
+  motivo_rechazo varchar(200) [note: 'Obligatorio si estado = rechazado y nulo si aceptado (ck_evento_sincronizacion_motivo)']
+  indexes {
+    uuid_sesion [name: 'ix_evento_sincronizacion_uuid_sesion']
+  }
+  Note: '''
+  No se guardan los eventos con tipo desconocido o carga inválida (el CHECK de tipo no los admite): se rechazan solo en la respuesta. Un uuid_evento que ya existe en otra sesión se rechaza sin escribir nada.
+  ck_evento_sincronizacion_motivo: CHECK ((estado = 'aceptado' AND motivo_rechazo IS NULL) OR (estado = 'rechazado' AND motivo_rechazo IS NOT NULL)).
+  ix_evento_sincronizacion_uuid_sesion: índice (no único) para leer y borrar en cascada los eventos de una sesión (HU14).
+  '''
 }
 
 Table visita_estacion {
@@ -166,7 +209,7 @@ Table usuario_rol {
 
 Table registro_auditoria {
   id_registro bigint [pk, increment]
-  id_usuario integer
+  id_usuario integer [note: 'Nulo cuando la acción no la hace un usuario del panel: la carga por archivo (python -m app.cargar_contenido, etapa 5) registra «publicar» con id_usuario nulo, en la misma transacción que la publicación']
   accion varchar [not null, note: 'crear, editar, publicar, exportar, acceder']
   entidad varchar [not null]
   id_entidad varchar [not null]

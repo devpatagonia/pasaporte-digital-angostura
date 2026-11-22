@@ -1,0 +1,159 @@
+"""Fixtures comunes. Las pruebas corren contra PostgreSQL real (en Docker), en una base aparte.
+
+Al iniciar se recrea la base <POSTGRES_DB>_pruebas y se migra con Alembic: los datos de
+desarrollo no se tocan. Cada prueba crea sus propias sesiones (UUID nuevos) y asegura el contenido
+que necesita, asi que no dependen del orden de ejecucion.
+"""
+
+import base64
+import os
+import secrets
+import uuid
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+BASE_DESARROLLO = os.environ["POSTGRES_DB"]
+BASE_PRUEBAS = f"{BASE_DESARROLLO}_pruebas"
+# Antes de importar la app: toda conexion del codigo bajo prueba va a la base de pruebas.
+os.environ["POSTGRES_DB"] = BASE_PRUEBAS
+
+from alembic.config import Config  # noqa: E402
+from fastapi.testclient import TestClient  # noqa: E402
+from sqlalchemy import create_engine, text  # noqa: E402
+from sqlalchemy.orm import Session  # noqa: E402
+
+from alembic import command  # noqa: E402
+from app.bd import fabrica_sesiones, obtener_motor  # noqa: E402
+from app.cargar_contenido import cargar_archivo  # noqa: E402
+from app.config import obtener_configuracion  # noqa: E402
+from app.principal import app  # noqa: E402
+
+RAIZ_API = Path(__file__).resolve().parent.parent
+OCURRIDO_EN = "2026-11-17T12:00:00.000Z"
+
+
+@pytest.fixture(scope="session", autouse=True)
+def base_pruebas() -> Iterator[None]:
+    configuracion = obtener_configuracion()
+    administracion = create_engine(
+        configuracion.url_bd(BASE_DESARROLLO), isolation_level="AUTOCOMMIT"
+    )
+    with administracion.connect() as conexion:
+        conexion.execute(text(f'DROP DATABASE IF EXISTS "{BASE_PRUEBAS}" WITH (FORCE)'))
+        conexion.execute(text(f'CREATE DATABASE "{BASE_PRUEBAS}"'))
+    administracion.dispose()
+
+    alembic_cfg = Config(str(RAIZ_API / "alembic.ini"))
+    alembic_cfg.attributes["url"] = configuracion.url_bd()
+    command.upgrade(alembic_cfg, "head")
+    yield
+    obtener_motor().dispose()
+
+
+@pytest.fixture
+def bd() -> Iterator[Session]:
+    with fabrica_sesiones()() as sesion:
+        yield sesion
+
+
+@pytest.fixture
+def cliente() -> TestClient:
+    return TestClient(app)
+
+
+@pytest.fixture
+def contenido(bd: Session) -> int:
+    """Asegura que el contenido de prueba real (v3) este cargado; devuelve su numero."""
+    resultado = cargar_archivo(bd, Path(obtener_configuracion().ruta_contenido))
+    return resultado.numero
+
+
+# ---------------------------------------------------------------------------
+# Ayudantes
+# ---------------------------------------------------------------------------
+def nuevo_token() -> str:
+    return base64.urlsafe_b64encode(secrets.token_bytes(32)).rstrip(b"=").decode()
+
+
+def cuerpo_sesion(numero: int, **cambios: Any) -> dict[str, Any]:
+    cuerpo = {
+        "uuid_sesion": str(uuid.uuid4()),
+        "numero_version": numero,
+        "plataforma": "android",
+        "version_app": "0.5.0",
+        "version_aviso": "v1",
+        "token": nuevo_token(),
+    }
+    cuerpo.update(cambios)
+    return cuerpo
+
+
+class SesionPrueba:
+    def __init__(self, cliente: TestClient, numero: int):
+        self.cliente = cliente
+        self.cuerpo = cuerpo_sesion(numero)
+        respuesta = cliente.post("/api/v1/sesiones", json=self.cuerpo)
+        assert respuesta.status_code == 201, respuesta.text
+        self.uuid = self.cuerpo["uuid_sesion"]
+        self.token = self.cuerpo["token"]
+
+    def enviar(self, eventos: list[Any], token: str | None = None):
+        return self.cliente.post(
+            "/api/v1/eventos",
+            json={"eventos": eventos},
+            headers={"Authorization": f"Bearer {token or self.token}"},
+        )
+
+    def evento(self, tipo: str, carga: dict[str, Any], uuid_evento: str | None = None):
+        return {
+            "uuid_evento": uuid_evento or str(uuid.uuid4()),
+            "uuid_sesion": self.uuid,
+            "tipo": tipo,
+            "carga": {"tipo": tipo, **carga},
+            "ocurrido_en": OCURRIDO_EN,
+        }
+
+    def visita(self, codigo: str = "EST-01", metodo: str = "qr", **kw: Any):
+        return self.evento("visita_estacion", {"codigo_estacion": codigo, "metodo": metodo}, **kw)
+
+    def respuesta(self, codigo: str, orden: int, primer: bool, **kw: Any):
+        carga = {"codigo_estacion": codigo, "orden_opcion": orden, "es_primer_intento": primer}
+        return self.evento("respuesta_desafio", carga, **kw)
+
+    def insignia(self, codigo: str = "INS-01", **kw: Any):
+        return self.evento("insignia_obtenida", {"codigo_insignia": codigo}, **kw)
+
+    def cierre(self, **kw: Any):
+        return self.evento("cierre_sesion", {}, **kw)
+
+
+@pytest.fixture
+def sesion(cliente: TestClient, contenido: int) -> SesionPrueba:
+    return SesionPrueba(cliente, contenido)
+
+
+@pytest.fixture
+def otra_sesion(cliente: TestClient, contenido: int) -> SesionPrueba:
+    return SesionPrueba(cliente, contenido)
+
+
+TABLAS_VISITA = (
+    "evento_sincronizacion",
+    "visita_estacion",
+    "respuesta_desafio",
+    "insignia_obtenida",
+)
+
+
+def conteos(bd: Session, uuid_sesion: str) -> dict[str, int]:
+    """Filas por tabla de visita para una sesion."""
+    bd.rollback()  # lectura fresca
+    return {
+        tabla: bd.execute(
+            text(f"SELECT count(*) FROM {tabla} WHERE uuid_sesion = :u"), {"u": uuid_sesion}
+        ).scalar_one()
+        for tabla in TABLAS_VISITA
+    }

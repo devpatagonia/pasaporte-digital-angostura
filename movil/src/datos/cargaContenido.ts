@@ -65,10 +65,11 @@ async function insertarContenido(
   tx: Ejecutor,
   contenido: ContenidoRecorrido,
   instaladaEn: string,
+  huella: string | null,
 ): Promise<number> {
   const { ultimoId: idVersion } = await tx.ejecutar(
-    'INSERT INTO version_recorrido (numero, huella, instalada_en) VALUES (?, NULL, ?)',
-    [contenido.version.numero, instaladaEn],
+    'INSERT INTO version_recorrido (numero, huella, instalada_en) VALUES (?, ?, ?)',
+    [contenido.version.numero, huella, instaladaEn],
   );
 
   const idPorClave = new Map<string, number>();
@@ -125,20 +126,26 @@ async function insertarContenido(
         [idEstacion, estacion.desafio.enunciado, estacion.desafio.retroalimentacion],
       );
       for (const opcion of estacion.desafio.opciones) {
-        await tx.ejecutar('INSERT INTO opcion (id_desafio, texto, es_correcta) VALUES (?, ?, ?)', [
-          idDesafio,
-          opcion.texto,
-          aEntero(opcion.es_correcta),
-        ]);
+        await tx.ejecutar(
+          'INSERT INTO opcion (id_desafio, orden, texto, es_correcta) VALUES (?, ?, ?, ?)',
+          [idDesafio, opcion.orden, opcion.texto, aEntero(opcion.es_correcta)],
+        );
       }
     }
   }
 
   for (const insignia of contenido.insignias) {
     await tx.ejecutar(
-      `INSERT INTO insignia (id_version, nombre, descripcion, tipo_regla, umbral)
-       VALUES (?, ?, ?, ?, ?)`,
-      [idVersion, insignia.nombre, insignia.descripcion, insignia.tipo_regla, insignia.umbral],
+      `INSERT INTO insignia (id_version, codigo, nombre, descripcion, tipo_regla, umbral)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        idVersion,
+        insignia.codigo,
+        insignia.nombre,
+        insignia.descripcion,
+        insignia.tipo_regla,
+        insignia.umbral,
+      ],
     );
   }
   return idVersion;
@@ -201,17 +208,27 @@ export async function purgarVersionesSinUso(tx: Ejecutor, idVigente: number): Pr
   return purgables.map((version) => version.numero);
 }
 
+export interface OpcionesCarga {
+  /**
+   * SHA-256 (hex) del paquete descargado del servidor, ya verificado (etapa 5c). Se guarda en
+   * version_recorrido.huella; el contenido empaquetado en la app no tiene huella (NULL).
+   */
+  huella?: string | null;
+}
+
 /**
  * Instala el contenido si no hay version instalada o si el paquete es MAS RECIENTE que la
  * vigente (ver encabezado). Misma version: no escribe nada. Paquete mas antiguo o invalido con
  * algo instalado: lo descarta y conserva lo instalado. Invalido sin nada instalado: 'invalido'.
  * Un error de SQLite a mitad revierte la transaccion completa (queda la version anterior
- * intacta) y se propaga.
+ * intacta) y se propaga. Es el UNICO cargador: lo usan el arranque (JSON empaquetado) y la
+ * actualizacion desde el servidor (src/actualizacion), con la misma validacion y las mismas reglas.
  */
 export async function cargarContenido(
   db: BaseDatos,
   datos: unknown,
   dependencias: Pick<Dependencias, 'ahora'>,
+  opciones: OpcionesCarga = {},
 ): Promise<ResultadoCarga> {
   const validacion = validarContenido(datos);
   return db.transaccion<ResultadoCarga>(async (tx) => {
@@ -238,7 +255,12 @@ export async function cargarContenido(
         numero_paquete: numero,
       };
     }
-    const idVersion = await insertarContenido(tx, validacion.contenido, dependencias.ahora());
+    const idVersion = await insertarContenido(
+      tx,
+      validacion.contenido,
+      dependencias.ahora(),
+      opciones.huella ?? null,
+    );
     await purgarVersionesSinUso(tx, idVersion);
     const conservadas = await tx.consultar<{ numero: number }>(
       'SELECT numero FROM version_recorrido WHERE id_version <> ? ORDER BY numero',

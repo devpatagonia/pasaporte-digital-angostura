@@ -1,0 +1,91 @@
+# Servicio central en el PC del equipo: PostgreSQL 18 + API FastAPI + Caddy (HTTPS y pagina informativa).
+# Uso (desde la raiz del repositorio):  docker compose -f infra/docker-compose.yml up -d --build --wait
+# Las credenciales y DIRECCION_SITIO salen de infra/.env (no versionado; copiar desde infra/.env.ejemplo).
+# Guia de HTTPS, certificado raiz y firewall: infra/README.md.
+name: pasaporte
+
+services:
+  bd:
+    image: postgres:18.7-trixie
+    env_file: .env
+    volumes:
+      # PostgreSQL 18 guarda los datos bajo /var/lib/postgresql/18/docker.
+      - datos_pg:/var/lib/postgresql
+    # RNF09: el registro de errores no lleva la sentencia (STATEMENT) ni el detalle con los valores
+    # (DETAIL: Key (token_hash)=(...)); queda solo la linea ERROR con el nombre de la restriccion.
+    command: ["postgres", "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
+    # Sin puertos publicados: solo la API (red interna de Compose) llega a la base.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ../api
+      target: desarrollo
+    env_file: .env
+    environment:
+      POSTGRES_HOST: bd
+      POSTGRES_PORT: "5432"
+      RUTA_CONTENIDO: /contenido/contenido_prueba.json
+    depends_on:
+      bd:
+        condition: service_healthy
+    ports:
+      # Solo en la maquina local (tunel USB de desarrollo, adb reverse). Desde la LAN se entra por Caddy (443).
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # Codigo montado para desarrollo (pruebas y openapi.json sin reconstruir la imagen).
+      - ../api:/srv/api
+      # El mismo contenido que usa la app, solo lectura (no se duplica en el repositorio).
+      - ../contenido:/contenido:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/salud', timeout=3)"
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    restart: unless-stopped
+
+  caddy:
+    # Version fija (no "latest" ni "2"): cambiarla solo a proposito.
+    image: caddy:2.11.9-alpine
+    environment:
+      # localhost por defecto; en la demostracion, la IP del PC en la LAN (infra/.env).
+      DIRECCION_SITIO: ${DIRECCION_SITIO:-localhost}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      # Todas las interfaces: el 80 solo redirige a https; el 443 sirve /api y /e. Solo TCP (sin HTTP/3).
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # La pagina informativa (index.html, estilos.css, codigo.js en sitio/e/), solo lectura.
+      - ./sitio:/srv/sitio:ro
+      # Autoridad local (raiz e intermedia) y certificados: con volumen con nombre la raiz no cambia al
+      # recrear el contenedor. Solo "down -v" la borra (y hay que reinstalarla en los dispositivos).
+      - datos_caddy:/data
+      - config_caddy:/config
+    healthcheck:
+      # Sitio interno en el loopback del contenedor (puerto 2020, sin publicar); wget viene en la imagen alpine.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2020/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+
+volumes:
+  datos_pg:
+  datos_caddy:
+  config_caddy:

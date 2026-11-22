@@ -127,7 +127,9 @@ src/app/
   (`orden`) donde aparece la especie y luego por `id_especie`. «Visita la estación 0N» usa un espacio sin corte
   (U+00A0) para que el número no quede solo en otra línea.
 - Ajustes → Desarrollo (solo `__DEV__`) muestra la escala de letra actual (`fontScale`, 4 decimales, en vivo):
-  la Colección pasa a 1 columna desde 1,25 (Android entrega 1,3 como 1,2999999).
+  la Colección pasa a 1 columna desde 1,25 (Android entrega 1,3 como 1,2999999). También muestra «Contenido
+  instalado: versión N» y el botón «Buscar contenido nuevo», que ignora el intervalo de 1 hora y deja el resultado
+  en texto con ícono (instalada, al día o error con su causa); ver `02_datos_locales.md` (actualización de contenido).
 
 ### Ficha de especie (HU07) — `/especie/[id]`
 - Se abre desde la Colección (tarjetas descubiertas) o desde una Estación (tarjetas de especies). `id` es el

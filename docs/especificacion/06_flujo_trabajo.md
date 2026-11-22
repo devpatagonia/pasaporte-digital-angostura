@@ -27,6 +27,9 @@ React ni de SQLite.
 - Commits pequeños en español con la historia: `HU04: ingreso manual de código`.
 - Al cerrar la etapa: subagente `revisor` → correcciones → merge a `main` → etiqueta `v0.N`.
 - Etiquetas anotadas: cada etapa cerrada → `v0.N` (`v0.1` = etapa 1); la versión candidata del 19/11/2026 → `v1.0`.
+  **`v0.4` cubre las etapas 3 y 4** (una sola rama, `etapa-3-4-pasaporte-coleccion`, y un solo merge); **no existe `v0.3`**.
+- **Versión de la app:** `version` de `movil/app.json` (y `movil/package.json`) sube junto con cada etiqueta `v0.N`
+  (etapa 5 → `0.5.0`; `v1.0` → `1.0.0`). Esa versión es la que llega al servidor como `version_app`.
 - Repositorio remoto: GitHub `devpatagonia/pasaporte-digital-angostura` (privado). Nunca subir `.env`.
 
 ## Definición de terminado (cada historia)
@@ -37,6 +40,19 @@ React ni de SQLite.
 5. Accesibilidad básica: etiquetas, contraste, texto al 200 %, estado no solo por color.
 6. Sin datos personales; contenido provisional marcado `[PRUEBA]`.
 7. Commit con el código de la historia.
+
+## Despliegue (demostración en el PC del equipo)
+- Un solo comando levanta PostgreSQL, la API y Caddy: `docker compose -f infra/docker-compose.yml up -d --build --wait`
+  (detalle en `infra/README.md`; API en `api/README.md`).
+- **Puertos:** Caddy en 80 (solo redirige) y 443 en todas las interfaces; la API solo en `127.0.0.1:8000` (túnel USB
+  `adb reverse`); PostgreSQL sin publicar.
+- **HTTPS de demostración:** `tls internal` con `DIRECCION_SITIO` (en `infra/.env`) = la IP del PC en la LAN. El
+  certificado raíz de Caddy se exporta y se instala en el iPad y en Android (`infra/README.md`, sección 4); no cambia
+  con `down`/`up`, solo con `down -v`.
+- **Firewall:** abrir 80 y 443 solo en el perfil Privado durante la demostración y cerrarlos al terminar
+  (`New-NetFirewallRule` / `Remove-NetFirewallRule`, `infra/README.md`, sección 5). El 8000 nunca se abre.
+- **Verificación antes de la demostración:** `powershell -ExecutionPolicy Bypass -File infra\pruebas\verificar_stack.ps1 -Direccion <IP del PC>`.
+- **Piloto:** dominio de TI con certificado ACME o emitido por TI; bloque comentado en `infra/Caddyfile`.
 
 ## Pedidos sugeridos para Claude Code (uno por etapa)
 - **Etapa 0:** «Lee CLAUDE.md y docs/especificacion/06_flujo_trabajo.md. Inicializa git, crea el proyecto
@@ -68,17 +84,92 @@ React ni de SQLite.
   una (devuelve `ya_instalada` aunque cambie `version.numero`), y para ver cambios hay que borrar los datos de Expo Go.
   Hay que cargar una versión nueva cuando cambie la versión del JSON, **sin afectar la sesión activa**: RN01 mantiene
   la sesión asociada a la versión con la que empezó hasta su cierre (convivencia de versiones en SQLite).
-- **Etapa 5:** los eventos y/o la sesión deben llevar la **plataforma** (Android o iOS) y la **versión de la app**,
-  como promete el aviso de datos (`aviso-datos.tsx`). Hoy ninguna carga de evento los incluye. Decidir si viajan en el
-  registro de sesión (`POST /api/v1/sesiones` ya recibe `plataforma`) o en cada lote, y reflejarlo en `05_api.md` y en
-  el aviso si cambia lo que se envía.
-- **Etapa 5:** `ON DELETE CASCADE` desde `evento` hacia `visita_estacion`, `respuesta_desafio` e `insignia_obtenida`:
-  purgar eventos confirmados de la cola borraría el avance; no purgar, o cambiar la regla antes de implementarlo.
-- **Etapa 5:** agregar `imagen` y `licencia_imagen` a `estacion` en `Modelo_datos_Pasaporte_Digital.dbml` si las
-  imágenes de estación se publican desde el panel.
+- **Cerrado (decisión aprobada, etapa 5):** `plataforma` y `version_app` viajan **una sola vez**, en
+  `POST /api/v1/sesiones`; ningún lote de eventos los lleva. El aviso de datos sigue diciendo la verdad («La
+  plataforma (Android o iOS) y la versión de la app» se envían, una vez, al registrar la sesión). La app (`movil/`)
+  deberá enviarlos en la parte 5b. Ver `05_api.md`.
+- **Cerrado (decisión aprobada, etapa 5):** la app **nunca borra eventos confirmados**; solo cambia su estado
+  (`pendiente` → `confirmado`/`rechazado`). Así el `ON DELETE CASCADE` de `evento` hacia `visita_estacion`,
+  `respuesta_desafio` e `insignia_obtenida` nunca se dispara por purga y el avance no se pierde.
+- **Cerrado (etapa 5):** `estacion.imagen_ruta`, `licencia_imagen` (opcionales) y `estacion.autoguiada` ya están
+  en el DBML y el servidor los carga.
+- **Hecho (etapa 5b, capa de datos y estado de la app):** carga de eventos con claves estables y traducción de la
+  cola antigua (migraciones 003 y 004); validación y guardado de `opcion.orden` e `insignia.codigo`; token generado
+  en la app y guardado en `expo-secure-store` (la columna `sesion.token` queda en desuso); registro de la sesión con
+  `plataforma` y `version_app` una sola vez (migración 005, `registrada_en`); envío idempotente en lotes de 200 con
+  espera creciente; hook `useSincronizacion()`; prueba extremo a extremo contra el servidor en Docker
+  (`npm run e2e:sincronizacion`). Ver `02_datos_locales.md` y `movil/README.md`.
+- **Hecho (etapa 5b, interfaz):** el estado de la sincronización se muestra en Ajustes con `useSincronizacion()`
+  (estado, pendientes, enviados, rechazados, último envío correcto, causa del error permanente y botón «Enviar
+  ahora»; `desactivado` sin consentimiento). Verificado en el emulador (ver tabla de casos verificados).
+- **Lección (Expo Go):** cuando cambia `app.json` (por ejemplo la `version`), además de reiniciar Metro hay que cerrar
+  Expo Go por completo (`adb shell am force-stop host.exp.exponent`), porque Expo Go conserva la configuración de la
+  primera carga. Fue la causa de las sesiones con `version_app` 0.1.0 del 2026-11-21.
+- **Resuelto (parte 5d, HTTPS):** se verificó en el emulador que Expo Go en Android **no** sincroniza por HTTPS con la
+  CA local instalada como credencial de usuario (ver «Limitaciones conocidas» y la tabla de casos verificados). La demo
+  en Android usa HTTP por el túnel `adb reverse`.
+- **Lección (variables EXPO_PUBLIC_*):** `EXPO_PUBLIC_URL_API` se fija al arrancar Metro. Tras cambiarla hay que
+  verificarla con `echo`, detener Metro, cerrar Expo Go con `adb shell am force-stop host.exp.exponent` y arrancar con
+  `npx expo start -c`.
+- **Pregunta abierta al centro (página `/e` y entrega de equipos):** ¿el centro puede facilitar equipos con la app
+  instalada a visitantes sin la aplicación (Informe 1, línea 1376; Informe 2, línea 617 y Anexo D)? Mientras no se
+  responda, la página `/e` lo redacta en condicional y marcado `[PRUEBA]`.
+- **Pendiente (etapa 6, HU14 y HU20):** los tokens huérfanos de `expo-secure-store` (`pasaporte.token.<uuid>`):
+  `AlmacenTokens` no tiene operación de borrado y SecureStore no permite listar claves; el borrado de datos y el
+  reinicio con PIN deben eliminarlos por uuid de sesión.
+- **Pendiente (auditoría final):** `npm audit` reporta 25 vulnerabilidades moderadas transitivas (expo, jest, glob,
+  minimatch, node-forge), sin altas ni críticas y anteriores a la etapa 5; revisar y, si corresponde, ejecutar
+  `pip-audit`.
+- **Nota de historia (sin reescribir):** el commit `c290d29` no lleva prefijo HU y `7b640b0` contiene solo capturas pero
+  se titula «HU13: capturas…» en vez de «Capturas de …».
+- **Pruebas que la revisión de la etapa 5 no pudo hacer (quedan para la auditoría final):** CP-02 (estación abierta en
+  2 s o menos) en teléfono real; modo avión y cierre forzado en Expo Go real (RNF01, CP-09); HTTPS con la CA local en el
+  iPad; TalkBack y VoiceOver sobre las pantallas y la página nuevas; texto al 200 % en las pantallas nuevas; HTTP/2 (el
+  `curl.exe` de Windows no lo soporta).
+- **Pendiente (etapa 6, HU15-HU18, RN10):** la carga por archivo audita «publicar» (con `id_usuario` nulo) pero no el
+  retiro de la versión anterior. Al implementar publicar y retirar desde la administración, auditar **ambas** acciones.
+- **Pendiente (auditoría final):** configurar mypy en `api/` (dependencia de desarrollo y sección en `pyproject.toml`)
+  y resolver los 19 errores que ya existían (`errores.py` líneas 108 y 117, `servicio_eventos.py:198` y
+  `cargar_contenido.py`, donde se reutiliza la variable `e` en dos bucles y hay un tipo en `traducir_errores`).
+- **Pendientes del Informe 2 (los actualiza el usuario):** (a) Tabla 26 y Anexo A con `especie.grupo`,
+  `opcion.orden`, `insignia.codigo`, `estacion.autoguiada`, `estacion.imagen_ruta`, `estacion.licencia_imagen`,
+  `sesion_visita.version_app` y `version_recorrido.origen` (y `id_creador`/`id_publicador` nulos solo si origen =
+  archivo); (b) la redacción del CU de sincronización: la app genera la credencial (token), no el servidor;
+  (c) el responsable de la API es Gerald, no Daniel; (d) parte 5b: el formato de la carga de eventos con claves
+  estables (`codigo_estacion`, `orden_opcion`, `codigo_insignia`, con `tipo` dentro de la carga), la columna
+  `token` de la sesión local en desuso (el token vive en el almacén seguro del dispositivo) y `registrada_en` en la
+  sesión local; (e) parte 5d: la página `/e/{código}` corresponde a HU04 (escaneo del QR); y la sección de despliegue
+  debe mencionar Caddy con autoridad certificadora local (`tls internal`) en la demostración y la limitación de Android
+  descrita en «Limitaciones conocidas» (la demo en Android usa HTTP por el túnel `adb reverse`).
+
+## Regla de emojis
+No se usan emojis en código, pruebas, documentación ni páginas. Los símbolos ★ ✓ ✕ en comentarios y documentación
+describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06) y no son emojis; se mantienen.
+
+## Limitaciones conocidas
+- **Android:** la demostración usa **HTTP por el túnel `adb reverse`** (`EXPO_PUBLIC_URL_API=http://127.0.0.1:8000`).
+  Expo Go no sincronizó por HTTPS con la CA local instalada como credencial de usuario (causa no confirmada; ver la
+  tabla de casos verificados).
+- **HTTPS con CA propia:** queda para el iPad (pendiente de probar, RNF07) y para el piloto con dominio real y
+  certificado público.
+- **Opción futura, solo si se necesita:** un development build que declare la CA en su configuración de seguridad de red.
 
 ## Casos de prueba verificados en el teléfono
 | Caso | Qué se verificó | Dispositivo | Fecha |
 |---|---|---|---|
 | CP-09 | Avance en cuatro estaciones → cierre forzado → avance recuperado | Android, Expo Go | 2026-11-15 |
 | CP-07 (parte) | El primer intento de un desafío no muestra «Práctica»; los siguientes sí | Android, Expo Go | 2026-11-15 |
+| HU13 envío | Sesión `ec68c341`: 8 eventos aceptados por el servidor, sin duplicados | Emulador Pixel 4 (Android), Expo Go, servidor en Docker | 2026-11-21 |
+| HU13 sin conexión | Con `adb reverse --remove`, 3 eventos quedan pendientes; al reconectar pasan a 11 enviados («Al día») | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
+| HU13 sin consentimiento | Ninguna sesión llega al servidor; el envío queda desactivado y la app funciona igual | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
+| HU13 letra máxima | Sección «Envío de datos» con la letra al máximo, sin cortes | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
+| HU13 distribución de contenido | v4 descargada e instalada con verificación de tamaño y SHA-256 | Emulador Pixel 4 (Android), Expo Go, servidor en Docker | 2026-11-21 |
+| RN01 (versiones) | La sesión iniciada en la v3 conserva su contenido tras instalar la v4; una sesión nueva usa la v4 | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
+| HU13 búsqueda sin conexión | Al buscar contenido nuevo sin conexión, error en texto y la app sigue con su contenido | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
+| HU04 página `/e` en PC | `https://<IP>/e/EST-03` en Chrome del PC con la CA local instalada: sin advertencia (capturas 13a, 13b, 13c) | Chrome de PC, Windows 11 | 2026-11-22 |
+| HU04 página `/e` en Android | `https://<IP>/e/EST-03` en Chrome del emulador con la CA instalada como credencial de usuario: sin advertencia (14a, 14b) | Emulador Pixel 4 (Android), Chrome | 2026-11-22 |
+| HU13 HTTPS en Expo Go (Android) | Con `EXPO_PUBLIC_URL_API=https://<IP del PC>` y la CA instalada, la app queda en «Sin conexión, se reintentará»; el backoff llega a 300 s y no se crean sesiones en el servidor (el conteo se mantiene en 8) (15a, 15b, 15c). Causa no confirmada: el logcat completo no muestra error de certificado. Hipótesis consistente: Android 7 o superior no confía en CA de usuario en apps que no lo declaran, y Expo Go es precompilado. | Emulador Pixel 4 (Android), Expo Go | 2026-11-22 |
+| HU13 vuelta a HTTP | Con `EXPO_PUBLIC_URL_API=http://127.0.0.1:8000` por `adb reverse` y force-stop de Expo Go, los 2 pendientes se enviaron, Ajustes volvió a «Al día» y las sesiones pasaron de 8 a 9 (15d, 15e) | Emulador Pixel 4 (Android), Expo Go | 2026-11-22 |
+
+**Pendiente de la parte 5b:** revisión con TalkBack (lectura del estado, contadores y «Enviar ahora») y prueba en el
+teléfono real (Android e iPad).

@@ -2,6 +2,7 @@
 // la sesion es solo un UUID v4 asociado a la version de contenido instalada.
 import { esUuidV4 } from '@/dominio/uuid';
 
+import { avisarEventoRegistrado } from './avisosCola';
 import { ErrorDatos, type BaseDatos, type Ejecutor } from './baseDatos';
 import { versionVigente } from './cargaContenido';
 import type { Dependencias } from './dependencias';
@@ -12,7 +13,10 @@ export const VERSION_AVISO = 'v1';
 
 export type Consentimiento = 'aceptado' | 'rechazado';
 
-/** Vista de la sesion para la app. El token (etapa 5) nunca se expone ni se registra. */
+/**
+ * Vista de la sesion para la app. El token no esta aqui: vive solo en expo-secure-store
+ * (src/sincronizacion/token.ts) y la columna sesion.token queda en desuso (siempre NULL).
+ */
 export interface Sesion {
   uuid_sesion: string;
   id_version: number;
@@ -102,7 +106,7 @@ export function cerrarSesion(
   uuidSesion: string,
   dependencias: Dependencias,
 ): Promise<boolean> {
-  return db.transaccion(async (tx) => {
+  const cierre = db.transaccion(async (tx) => {
     const sesion = await tx.primero<{ uuid_sesion: string }>(
       'SELECT uuid_sesion FROM sesion WHERE uuid_sesion = ? AND cerrada_en IS NULL',
       [uuidSesion],
@@ -122,5 +126,10 @@ export function cerrarSesion(
       uuidSesion,
     ]);
     return true;
+  });
+  // Fuera de la transaccion, ya confirmada: avisa que hay un evento nuevo en la cola.
+  return cierre.then((cerrada) => {
+    if (cerrada) avisarEventoRegistrado(dependencias);
+    return cerrada;
   });
 }

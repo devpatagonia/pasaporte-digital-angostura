@@ -38,7 +38,8 @@ describe('CP-01 (datos): sesion anonima sin datos personales', () => {
           'consentimiento',
           'creada_en',
           'id_version',
-          'token',
+          'registrada_en', // migracion 005: hora del registro en el servidor (HU13)
+          'token', // en desuso desde la 5b: siempre NULL (el token vive en SecureStore)
           'uuid_sesion',
           'version_aviso',
         ].sort(),
@@ -52,6 +53,7 @@ describe('CP-01 (datos): sesion anonima sin datos personales', () => {
         version_aviso: null,
         token: null,
         cerrada_en: null,
+        registrada_en: null,
       });
 
       const estaciones = await estadoEstaciones(base.db, sesion);
