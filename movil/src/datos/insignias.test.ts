@@ -1,5 +1,5 @@
 // HU10 / RN07 / CP-08: insignias de la sesion para el Pasaporte, contra SQLite real.
-import type { BaseDatos } from './baseDatos';
+import { ErrorDatos, type BaseDatos } from './baseDatos';
 import { cargarContenido } from './cargaContenido';
 import { avanceSesion, type SesionConsulta } from './consultas';
 import type { Dependencias } from './dependencias';
@@ -283,6 +283,94 @@ describe('insigniasSesion (HU10, RN07, CP-08)', () => {
         insignias: [],
         obtenidas: 0,
         total: 0,
+      });
+    });
+
+    describe('insignia sin codigo valido: ErrorDatos y transaccion revertida', () => {
+      const TABLAS_VISITANTE = [
+        'sesion',
+        'visita_estacion',
+        'respuesta_desafio',
+        'insignia_obtenida',
+        'evento',
+      ];
+      const fotografia = async () => {
+        const resultado: Record<string, unknown[]> = {};
+        for (const tabla of TABLAS_VISITANTE) {
+          resultado[tabla] = await db.consultar(`SELECT * FROM ${tabla} ORDER BY rowid`);
+        }
+        return resultado;
+      };
+      // El trigger de la 003 solo actua al insertar: un UPDATE posterior simula la fila danada.
+      const danarCodigo = (nombre: string, codigo: string | null) =>
+        db.ejecutar('UPDATE insignia SET codigo = ? WHERE nombre = ? AND id_version = ?', [
+          codigo,
+          nombre,
+          sesion.id_version,
+        ]);
+      const esperarErrorDatos = async (promesa: Promise<unknown>) => {
+        const error = await promesa.then(
+          () => null,
+          (e: unknown) => e,
+        );
+        expect(error).toBeInstanceOf(ErrorDatos);
+        expect(error).toMatchObject({ codigo: 'contenido_invalido' });
+        expect((error as ErrorDatos).message).toMatch(/no tiene un codigo valido/);
+      };
+
+      it.each([
+        ['nulo', null],
+        ['vacio', ''],
+        ['con otro formato', 'PRIMEROS'],
+      ])(
+        'codigo %s: la visita que la gatilla falla y no queda visita, insignia ni evento',
+        async (_caso, codigo) => {
+          await visitar('EST-08');
+          await visitar('EST-01');
+          await danarCodigo('Primeros pasos', codigo);
+          const antes = await fotografia();
+
+          // La 3.ª visita gatilla «Primeros pasos».
+          await esperarErrorDatos(visitar('EST-02'));
+
+          expect(await fotografia()).toEqual(antes);
+          expect(await registrosDe('Primeros pasos')).toEqual({ filas: 0, eventos: 0 });
+          expect(
+            (await eventosDeSesion(db, sesion.uuid_sesion)).filter(
+              (e) => e.tipo === 'insignia_obtenida',
+            ),
+          ).toEqual([]);
+
+          // Reparado el contenido, la misma visita se registra una vez con su insignia (sin restos).
+          await danarCodigo('Primeros pasos', 'INS-01');
+          const resultado = await visitar('EST-02');
+          expect(resultado).toMatchObject({
+            estado: 'registrada',
+            insigniasNuevas: [expect.objectContaining({ nombre: 'Primeros pasos' })],
+          });
+          expect(await registrosDe('Primeros pasos')).toEqual({ filas: 1, eventos: 1 });
+        },
+      );
+
+      it('desde una respuesta: la respuesta que la gatilla falla y no queda nada', async () => {
+        for (const codigo of ['EST-01', 'EST-02', 'EST-03', 'EST-04']) await visitar(codigo);
+        for (const codigo of ['EST-01', 'EST-02', 'EST-03']) await responder(codigo, true);
+        await danarCodigo('Mente curiosa', null);
+        const antes = await fotografia();
+
+        // La 4.ª respuesta gatilla «Mente curiosa».
+        const fila = await db.primero<{ id_desafio: number; id_opcion: number }>(
+          `SELECT d.id_desafio, o.id_opcion FROM desafio d
+             JOIN estacion e ON e.id_estacion = d.id_estacion
+             JOIN opcion o ON o.id_desafio = d.id_desafio
+            WHERE e.codigo = 'EST-04' AND e.id_version = ? ORDER BY o.id_opcion LIMIT 1`,
+          [sesion.id_version],
+        );
+        if (fila === null) throw new Error('sin desafio en EST-04');
+        await esperarErrorDatos(responderDesafio(db, fila, deps));
+
+        expect(await fotografia()).toEqual(antes);
+        expect(await registrosDe('Mente curiosa')).toEqual({ filas: 0, eventos: 0 });
       });
     });
 

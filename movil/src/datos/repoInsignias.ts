@@ -1,7 +1,8 @@
 // Evaluacion y otorgamiento de insignias (RN07) dentro de la transaccion de la accion que las gatilla.
+import { PATRON_CODIGO_INSIGNIA } from '@/dominio/contenido';
 import { insigniasPorOtorgar, type ConteosProgreso, type TipoRegla } from '@/dominio/insignias';
 
-import type { Ejecutor } from './baseDatos';
+import { ErrorDatos, type Ejecutor } from './baseDatos';
 import type { Dependencias } from './dependencias';
 import { insertarEvento } from './eventos';
 
@@ -46,6 +47,7 @@ export async function conteosProgreso(
 /**
  * Otorga las insignias recien cumplidas: por cada una, evento(insignia_obtenida) y luego
  * insignia_obtenida. Debe llamarse con el `tx` de la accion que las gatilla.
+ * Lanza ErrorDatos 'contenido_invalido' si una insignia por otorgar no tiene codigo INS-NN.
  */
 export async function otorgarInsigniasNuevas(
   tx: Ejecutor,
@@ -54,18 +56,11 @@ export async function otorgarInsigniasNuevas(
   dependencias: Dependencias,
 ): Promise<InsigniaOtorgada[]> {
   const conteos = await conteosProgreso(tx, sesion.uuid_sesion, sesion.id_version);
-  const reglas = await tx.consultar<InsigniaOtorgada>(
-    `SELECT id_insignia, nombre, descripcion, tipo_regla, umbral
+  // Una sola lectura: la regla y su clave estable (C1) vienen de la misma fila.
+  const reglas = await tx.consultar<InsigniaOtorgada & { codigo: string | null }>(
+    `SELECT id_insignia, codigo, nombre, descripcion, tipo_regla, umbral
        FROM insignia WHERE id_version = ? ORDER BY id_insignia`,
     [sesion.id_version],
-  );
-  const codigos = new Map(
-    (
-      await tx.consultar<{ id_insignia: number; codigo: string }>(
-        'SELECT id_insignia, codigo FROM insignia WHERE id_version = ?',
-        [sesion.id_version],
-      )
-    ).map((fila) => [fila.id_insignia, fila.codigo]),
   );
   const obtenidas = await tx.consultar<{ id_insignia: number }>(
     'SELECT id_insignia FROM insignia_obtenida WHERE uuid_sesion = ?',
@@ -76,10 +71,21 @@ export async function otorgarInsigniasNuevas(
     conteos,
     obtenidas.map((fila) => fila.id_insignia),
   );
-  for (const insignia of nuevas) {
+  // Se revisan todas antes de escribir. La migracion 003 y validarContenido exigen el codigo al
+  // insertar, pero una fila danada (p. ej. un UPDATE posterior) no debe producir un evento que el
+  // servidor rechazaria: se lanza y la transaccion de la accion que la gatilla se revierte entera.
+  const porOtorgar: { insignia: InsigniaOtorgada; codigo: string }[] = [];
+  for (const { codigo, ...insignia } of nuevas) {
+    if (codigo === null || !PATRON_CODIGO_INSIGNIA.test(codigo)) {
+      throw new ErrorDatos(
+        'contenido_invalido',
+        `La insignia ${insignia.id_insignia} no tiene un codigo valido (formato INS-NN)`,
+      );
+    }
+    porOtorgar.push({ insignia, codigo });
+  }
+  for (const { insignia, codigo } of porOtorgar) {
     const uuidEvento = dependencias.generarUuid();
-    // Clave estable (C1). La migracion 003 garantiza codigo en toda insignia instalada.
-    const codigo = codigos.get(insignia.id_insignia) ?? '';
     await insertarEvento(tx, {
       uuid_evento: uuidEvento,
       uuid_sesion: sesion.uuid_sesion,
@@ -92,7 +98,8 @@ export async function otorgarInsigniasNuevas(
       [uuidEvento, sesion.uuid_sesion, insignia.id_insignia, ocurridoEn],
     );
   }
-  return nuevas;
+  // Sin `codigo`: los llamadores reciben la misma forma de siempre.
+  return porOtorgar.map(({ insignia }) => insignia);
 }
 
 /** Insignias ya obtenidas por la sesion, en orden de obtencion. */
