@@ -111,6 +111,21 @@ React ni de SQLite.
 - **Lección (variables EXPO_PUBLIC_*):** `EXPO_PUBLIC_URL_API` se fija al arrancar Metro. Tras cambiarla hay que
   verificarla con `echo`, detener Metro, cerrar Expo Go con `adb shell am force-stop host.exp.exponent` y arrancar con
   `npx expo start -c`.
+- **Pregunta abierta al centro (página `/e` y entrega de equipos):** ¿el centro puede facilitar equipos con la app
+  instalada a visitantes sin la aplicación (Informe 1, línea 1376; Informe 2, línea 617 y Anexo D)? Mientras no se
+  responda, la página `/e` lo redacta en condicional y marcado `[PRUEBA]`.
+- **Pendiente (etapa 6, HU14 y HU20):** los tokens huérfanos de `expo-secure-store` (`pasaporte.token.<uuid>`):
+  `AlmacenTokens` no tiene operación de borrado y SecureStore no permite listar claves; el borrado de datos y el
+  reinicio con PIN deben eliminarlos por uuid de sesión.
+- **Pendiente (auditoría final):** `npm audit` reporta 25 vulnerabilidades moderadas transitivas (expo, jest, glob,
+  minimatch, node-forge), sin altas ni críticas y anteriores a la etapa 5; revisar y, si corresponde, ejecutar
+  `pip-audit`.
+- **Nota de historia (sin reescribir):** el commit `c290d29` no lleva prefijo HU y `7b640b0` contiene solo capturas pero
+  se titula «HU13: capturas…» en vez de «Capturas de …».
+- **Pruebas que la revisión de la etapa 5 no pudo hacer (quedan para la auditoría final):** CP-02 (estación abierta en
+  2 s o menos) en teléfono real; modo avión y cierre forzado en Expo Go real (RNF01, CP-09); HTTPS con la CA local en el
+  iPad; TalkBack y VoiceOver sobre las pantallas y la página nuevas; texto al 200 % en las pantallas nuevas; HTTP/2 (el
+  `curl.exe` de Windows no lo soporta).
 - **Pendiente (auditoría final):** configurar mypy en `api/` (dependencia de desarrollo y sección en `pyproject.toml`)
   y resolver los 19 errores que ya existían (`errores.py` líneas 108 y 117, `servicio_eventos.py:198` y
   `cargar_contenido.py`, donde se reutiliza la variable `e` en dos bucles y hay un tipo en `traducir_errores`).
@@ -147,7 +162,7 @@ React ni de SQLite.
 | HU13 búsqueda sin conexión | Al buscar contenido nuevo sin conexión, error en texto y la app sigue con su contenido | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
 | HU04 página `/e` en PC | `https://<IP>/e/EST-03` en Chrome del PC con la CA local instalada: sin advertencia (capturas 13a, 13b, 13c) | Chrome de PC, Windows 11 | 2026-11-22 |
 | HU04 página `/e` en Android | `https://<IP>/e/EST-03` en Chrome del emulador con la CA instalada como credencial de usuario: sin advertencia (14a, 14b) | Emulador Pixel 4 (Android), Chrome | 2026-11-22 |
-| HU13 HTTPS en Expo Go (Android) | Con `EXPO_PUBLIC_URL_API=https://192.168.18.109` y la CA instalada, la app queda en «Sin conexión, se reintentará»; el backoff llega a 300 s y no se crean sesiones en el servidor (el conteo se mantiene en 8) (15a, 15b, 15c). Causa no confirmada: el logcat completo no muestra error de certificado. Hipótesis consistente: Android 7 o superior no confía en CA de usuario en apps que no lo declaran, y Expo Go es precompilado. | Emulador Pixel 4 (Android), Expo Go | 2026-11-22 |
+| HU13 HTTPS en Expo Go (Android) | Con `EXPO_PUBLIC_URL_API=https://<IP del PC>` y la CA instalada, la app queda en «Sin conexión, se reintentará»; el backoff llega a 300 s y no se crean sesiones en el servidor (el conteo se mantiene en 8) (15a, 15b, 15c). Causa no confirmada: el logcat completo no muestra error de certificado. Hipótesis consistente: Android 7 o superior no confía en CA de usuario en apps que no lo declaran, y Expo Go es precompilado. | Emulador Pixel 4 (Android), Expo Go | 2026-11-22 |
 | HU13 vuelta a HTTP | Con `EXPO_PUBLIC_URL_API=http://127.0.0.1:8000` por `adb reverse` y force-stop de Expo Go, los 2 pendientes se enviaron, Ajustes volvió a «Al día» y las sesiones pasaron de 8 a 9 (15d, 15e) | Emulador Pixel 4 (Android), Expo Go | 2026-11-22 |
 
 **Pendiente de la parte 5b:** revisión con TalkBack (lectura del estado, contadores y «Enviar ahora») y prueba en el
