@@ -1,6 +1,7 @@
-# Servicio central en el PC del equipo: PostgreSQL 18 + API FastAPI.
-# Uso (desde la raiz del repositorio):  docker compose -f infra/docker-compose.yml up -d --build
-# Las credenciales salen de infra/.env (no versionado; copiar desde infra/.env.ejemplo).
+# Servicio central en el PC del equipo: PostgreSQL 18 + API FastAPI + Caddy (HTTPS y pagina informativa).
+# Uso (desde la raiz del repositorio):  docker compose -f infra/docker-compose.yml up -d --build --wait
+# Las credenciales y DIRECCION_SITIO salen de infra/.env (no versionado; copiar desde infra/.env.ejemplo).
+# Guia de HTTPS, certificado raiz y firewall: infra/README.md.
 name: pasaporte
 
 services:
@@ -32,7 +33,7 @@ services:
       bd:
         condition: service_healthy
     ports:
-      # Solo en la maquina local.
+      # Solo en la maquina local (tunel USB de desarrollo, adb reverse). Desde la LAN se entra por Caddy (443).
       - "127.0.0.1:8000:8000"
     volumes:
       # Codigo montado para desarrollo (pruebas y openapi.json sin reconstruir la imagen).
@@ -51,5 +52,37 @@ services:
       start_period: 15s
     restart: unless-stopped
 
+  caddy:
+    # Version fija (no "latest" ni "2"): cambiarla solo a proposito.
+    image: caddy:2.11.9-alpine
+    environment:
+      # localhost por defecto; en la demostracion, la IP del PC en la LAN (infra/.env).
+      DIRECCION_SITIO: ${DIRECCION_SITIO:-localhost}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      # Todas las interfaces: el 80 solo redirige a https; el 443 sirve /api y /e. Solo TCP (sin HTTP/3).
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # La pagina informativa (index.html, estilos.css, codigo.js en sitio/e/), solo lectura.
+      - ./sitio:/srv/sitio:ro
+      # Autoridad local (raiz e intermedia) y certificados: con volumen con nombre la raiz no cambia al
+      # recrear el contenedor. Solo "down -v" la borra (y hay que reinstalarla en los dispositivos).
+      - datos_caddy:/data
+      - config_caddy:/config
+    healthcheck:
+      # Sitio interno en el loopback del contenedor (puerto 2020, sin publicar); wget viene en la imagen alpine.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2020/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+    restart: unless-stopped
+
 volumes:
   datos_pg:
+  datos_caddy:
+  config_caddy:

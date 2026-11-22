@@ -38,8 +38,13 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/salud
 ```
 
 - Al arrancar, la API aplica las migraciones (`alembic upgrade head`).
-- Puertos: la API solo en `127.0.0.1:8000`; PostgreSQL **no** se publica (solo la API llega a él).
-- Documentación interactiva: http://127.0.0.1:8000/api/v1/docs
+- Puertos: la API solo en `127.0.0.1:8000` (este PC y el túnel USB `adb reverse`); PostgreSQL **no** se publica
+  (solo la API llega a él).
+- El mismo `up` levanta también **Caddy** (`caddy:2.11.9-alpine`) en 80 y 443: HTTPS para los dispositivos de la
+  LAN (`https://<DIRECCION_SITIO>/api/v1/...`) y la página informativa `/e/{código}`. Certificado raíz, firewall
+  y verificación: `infra/README.md`.
+- Documentación interactiva: http://127.0.0.1:8000/api/v1/docs (a través de Caddy no se ve: su CSP bloquea los
+  scripts externos de la página de documentación).
 
 ## Cargar el contenido
 
@@ -90,10 +95,12 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/version-vigente
 ```
 
 Volver a dejar solo la v3: el comando no publica un número menor que el publicado (igual que la app), así que hay
-que recrear la base de desarrollo. **Borra todo** (también las sesiones y eventos de prueba recibidos):
+que recrear la base de desarrollo. **Borra toda la base** (también las sesiones y eventos de prueba recibidos), pero
+conserva la raíz de Caddy (`down -v` también la borraría y habría que reinstalarla en los dispositivos):
 
 ```powershell
-docker compose -f infra/docker-compose.yml down -v
+docker compose -f infra/docker-compose.yml down
+docker volume rm pasaporte_datos_pg
 docker compose -f infra/docker-compose.yml up -d --build --wait
 docker compose -f infra/docker-compose.yml exec api python -m app.cargar_contenido
 ```
@@ -181,14 +188,24 @@ docker compose -f infra/docker-compose.yml exec api alembic current    # revisi�
 ## Apagar
 
 ```powershell
-docker compose -f infra/docker-compose.yml down       # conserva los datos (volumen pasaporte_datos_pg)
-docker compose -f infra/docker-compose.yml down -v    # BORRA el volumen: base de datos vacía al volver a levantar
+docker compose -f infra/docker-compose.yml down       # conserva los datos (pasaporte_datos_pg) y la raíz de Caddy
+docker compose -f infra/docker-compose.yml down -v    # BORRA los volúmenes: base vacía y raíz de Caddy NUEVA
+```
+
+`down -v` también borra `pasaporte_datos_caddy`: Caddy crea otra autoridad raíz y hay que reinstalarla en el iPad y
+en Android (`infra/README.md`). Para vaciar solo la base, conservando la raíz:
+
+```powershell
+docker compose -f infra/docker-compose.yml down
+docker volume rm pasaporte_datos_pg
+docker compose -f infra/docker-compose.yml up -d --build --wait
 ```
 
 ## Privacidad (RNF09)
 
 - La sesión es un UUID anónimo. Del token solo se guarda su SHA-256; el token nunca se devuelve ni se registra.
-- No se guarda IP ni agente de usuario; Uvicorn corre sin registro de accesos (`--no-access-log`).
+- No se guarda IP ni agente de usuario; Uvicorn corre sin registro de accesos (`--no-access-log`). Caddy tampoco
+  registra accesos, borra la IP del cliente de su registro de errores y no reenvía `X-Forwarded-For` a la API.
 - `version-vigente` y `versiones/{numero}/paquete` no piden token ni consentimiento (no reciben datos del
   visitante) y no escriben nada en la base ni en los registros.
 - Los esquemas rechazan cualquier campo no declarado, así que ningún dato extra entra a la base.

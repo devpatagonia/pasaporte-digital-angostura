@@ -18,8 +18,8 @@ de la app; se envían al registrar la sesión). **La app nunca borra eventos con
 | `POST /api/v1/sesiones` | Registra una sesión anónima con la credencial que genera la app | Body: uuid_sesion, numero_version, plataforma, version_app, version_aviso, **token** (32 bytes aleatorios en base64url, 43 caracteres; lo genera la app). El servidor valida el formato y guarda solo su SHA-256; **la respuesta nunca devuelve el token**. Sesión nueva → 201; mismo uuid_sesion con el mismo token → 200 sin cambios (idempotente); con otro token → 409. Versión inexistente → 422 |
 | `POST /api/v1/eventos` | Recibe un lote (≤ 200) | `Authorization: Bearer <token>` (401 si no coincide); 201 eventos → 413. `INSERT … ON CONFLICT (uuid_evento) DO NOTHING`; responde `{aceptados: [uuid], rechazados: [{uuid, motivo}]}`. Un UUID ya aceptado cuenta como aceptado. Los eventos identifican el contenido por claves estables (ver abajo) |
 | `DELETE /api/v1/sesiones/{uuid}` | Borrado a solicitud (HU14) | Cascada; ≤ 7 días (RNF09) |
-| `GET /e/{codigo}` | Página informativa estática (sin la app) | Servida por Caddy |
-| `/admin` | Panel SQLAdmin con roles (HU15–HU18) | Solo red interna |
+| `GET /e/{codigo}` | Página informativa estática (sin la app) | Servida por Caddy desde `infra/sitio/e/` (parte 5d): un solo `index.html` para todos los códigos |
+| `/admin` | Panel SQLAdmin con roles (HU15–HU18) | Solo red interna. Hasta la etapa 6, Caddy responde 404 |
 
 
 ## Decisiones de la etapa 5 (guía, 17/11/2026)
@@ -148,3 +148,40 @@ migración 0003 no se aplica si queda alguna así: falla con la lista de version
 **Versión 4 de prueba.** `api/herramientas_dev/contenido_prueba_v4.json` es la v3 con `version.numero = 4` y el
 texto de EST-01 cambiado (marcador `[PRUEBA v4]`). Solo sirve para probar la actualización en desarrollo; no
 reemplaza `contenido/contenido_prueba.json` ni la copia de `movil/`. Se carga con `--ruta` (ver `api/README.md`).
+
+## Proxy inverso y HTTPS (parte 5d)
+
+Caddy (`caddy:2.11.9-alpine`, `infra/Caddyfile`) termina TLS y enruta, como piden la Tabla 25 y la sección 3.4 del
+Informe 2 (RNF08: HTTPS también en la demostración). El contrato de la API **no cambia** (mismas rutas `/api/v1`,
+mismo `openapi.json`); HTTPS es una vía de acceso adicional. Uso, certificado y firewall: `infra/README.md`.
+
+**Direcciones.** Desde la LAN: `https://<DIRECCION_SITIO>/api/v1/...` (variable de `infra/.env`; `localhost` por
+defecto, la IP del PC en la demostración, `pasaporte.<dominio>` en el piloto). La API directa sigue publicada **solo**
+en `http://127.0.0.1:8000` (túnel USB `adb reverse` de desarrollo); no es alcanzable desde la LAN. El puerto 80 solo
+redirige (308) a `https://`.
+
+**TLS.** Demostración: `tls internal`, autoridad local de Caddy. Los dispositivos de prueba instalan su **certificado
+raíz** (Informe 2, R4 de la comparación del entorno de despliegue); la raíz vive en el volumen `pasaporte_datos_caddy`
+y no cambia con `down`/`up` ni al cambiar la dirección (solo con `down -v`). Piloto (documentado, no activo): dominio
+de TI con certificado ACME automático o emitido por TI. TLS 1.2 o 1.3; HTTP/1.1 o HTTP/2 (sin HTTP/3).
+
+**Rutas del proxy.**
+
+| Ruta | Respuesta |
+|---|---|
+| `/api/*` | API (`api:8000`) |
+| `/e/<código>` (sin punto ni barra; una barra final se admite) y `/e/` | `infra/sitio/e/index.html`, el mismo archivo para todo código, válido o no. El código **nunca** se inserta en la respuesta: lo lee `codigo.js` en el navegador (RN04: la URL no lleva secretos) |
+| `/e/estilos.css`, `/e/codigo.js` y demás archivos de `infra/sitio/e/` | El archivo tal cual |
+| `/admin`, `/admin/*` | 404 (panel en la etapa 6) |
+| cualquier otra | 404 «No encontrado.» (texto) |
+
+**Cabeceras (todas las respuestas HTTPS).** `Strict-Transport-Security: max-age=86400` (sin `preload`; en el piloto
+`31536000`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, sin
+`Server`. `Content-Security-Policy`: en `/e/*` `default-src 'none'; style-src 'self'; script-src 'self'; img-src
+'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` (y `Permissions-Policy` que niega cámara,
+micrófono, ubicación, pagos y USB); en `/api/*` y los 404 `default-src 'none'; frame-ancestors 'none'`. Por esa CSP
+`/api/v1/docs` solo se usa en `127.0.0.1:8000`.
+
+**No se registran accesos (RNF09).** Caddy no tiene registro de accesos; su registro de errores y arranque pasa por un
+filtro que borra IP, puerto y cabeceras del cliente (un 502 queda con método, ruta y estado). Caddy no reenvía
+`X-Forwarded-For` a la API, que tampoco registra accesos. Lo comprueba `infra/pruebas/verificar_stack.ps1`.
