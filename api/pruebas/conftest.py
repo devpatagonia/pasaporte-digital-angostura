@@ -149,6 +149,23 @@ def vaciar_administracion(bd: Session) -> None:
     bd.commit()
 
 
+@pytest.fixture
+def administracion_vacia(bd: Session) -> Iterator[Session]:
+    vaciar_administracion(bd)
+    yield bd
+    vaciar_administracion(bd)
+
+
+@pytest.fixture
+def reloj_falso(monkeypatch: pytest.MonkeyPatch):  # -> RelojFalso
+    from app import reloj
+    from pruebas.panel_ayuda import RelojFalso
+
+    falso = RelojFalso()
+    monkeypatch.setattr(reloj, "ahora", falso)
+    return falso
+
+
 TABLAS_VISITA = (
     "evento_sincronizacion",
     "visita_estacion",
