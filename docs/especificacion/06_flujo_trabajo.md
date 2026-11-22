@@ -126,6 +126,8 @@ React ni de SQLite.
   2 s o menos) en teléfono real; modo avión y cierre forzado en Expo Go real (RNF01, CP-09); HTTPS con la CA local en el
   iPad; TalkBack y VoiceOver sobre las pantallas y la página nuevas; texto al 200 % en las pantallas nuevas; HTTP/2 (el
   `curl.exe` de Windows no lo soporta).
+- **Pendiente (etapa 6, HU15-HU18, RN10):** la carga por archivo audita «publicar» (con `id_usuario` nulo) pero no el
+  retiro de la versión anterior. Al implementar publicar y retirar desde la administración, auditar **ambas** acciones.
 - **Pendiente (auditoría final):** configurar mypy en `api/` (dependencia de desarrollo y sección en `pyproject.toml`)
   y resolver los 19 errores que ya existían (`errores.py` líneas 108 y 117, `servicio_eventos.py:198` y
   `cargar_contenido.py`, donde se reutiliza la variable `e` en dos bucles y hay un tipo en `traducir_errores`).
@@ -139,6 +141,10 @@ React ni de SQLite.
   sesión local; (e) parte 5d: la página `/e/{código}` corresponde a HU04 (escaneo del QR); y la sección de despliegue
   debe mencionar Caddy con autoridad certificadora local (`tls internal`) en la demostración y la limitación de Android
   descrita en «Limitaciones conocidas» (la demo en Android usa HTTP por el túnel `adb reverse`).
+
+## Regla de emojis
+No se usan emojis en código, pruebas, documentación ni páginas. Los símbolos ★ ✓ ✕ en comentarios y documentación
+describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06) y no son emojis; se mantienen.
 
 ## Limitaciones conocidas
 - **Android:** la demostración usa **HTTP por el túnel `adb reverse`** (`EXPO_PUBLIC_URL_API=http://127.0.0.1:8000`).
