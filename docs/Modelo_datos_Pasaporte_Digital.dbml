@@ -55,6 +55,11 @@ Table estacion {
     (id_version, codigo) [unique]
     (id_version, orden) [unique]
   }
+  Note: '''
+  ck_estacion_orden: CHECK (orden > 0).
+  ck_estacion_posicion: CHECK (pos_x BETWEEN 0 AND 100 AND pos_y BETWEEN 0 AND 100).
+  ck_estacion_licencia: CHECK (imagen_ruta IS NULL OR licencia_imagen IS NOT NULL): una imagen exige su licencia.
+  '''
 }
 
 Table especie {
@@ -67,7 +72,11 @@ Table especie {
   descripcion text [not null]
   lugar_observacion varchar(200)
   imagen_ruta varchar(200) [note: 'Imagen optimizada (<= 300 KB)']
-  licencia_imagen varchar(200)
+  licencia_imagen varchar(200) [note: 'Obligatoria si hay imagen (ck_especie_licencia)']
+  indexes {
+    id_version [name: 'ix_especie_id_version']
+  }
+  Note: 'ck_especie_licencia: CHECK (imagen_ruta IS NULL OR licencia_imagen IS NOT NULL). ix_especie_id_version: índice (no único) para leer las especies de una versión.'
 }
 
 Table estacion_especie {
@@ -91,10 +100,14 @@ Table opcion {
   id_desafio integer [not null]
   orden smallint [not null, note: 'Posición de la opción en el desafío (1..4); los eventos la identifican por este número. Agregado en la etapa 5']
   texto varchar(200) [not null]
-  es_correcta boolean [not null, note: 'Una sola correcta por desafío (validado al publicar)']
+  es_correcta boolean [not null, note: 'Una sola correcta por desafío: que haya exactamente una se valida al publicar; que no haya dos lo garantiza la base (uq_opcion_correcta)']
   indexes {
     (id_desafio, orden) [unique]
   }
+  Note: '''
+  ck_opcion_orden: CHECK (orden > 0).
+  uq_opcion_correcta: índice único parcial (id_desafio) WHERE es_correcta (a lo sumo una opción correcta por desafío).
+  '''
 }
 
 Table insignia {
@@ -131,8 +144,15 @@ Table evento_sincronizacion {
   ocurrido_en timestamptz [not null, note: 'Hora del dispositivo']
   recibido_en timestamptz [not null, default: `now()`]
   estado varchar(10) [not null, note: 'CHECK: aceptado o rechazado. Se guardan como rechazado los eventos de la propia sesión que fallan una regla (con su motivo); un reenvío devuelve lo guardado']
-  motivo_rechazo varchar(200)
-  Note: 'No se guardan los eventos con tipo desconocido o carga inválida (el CHECK de tipo no los admite): se rechazan solo en la respuesta. Un uuid_evento que ya existe en otra sesión se rechaza sin escribir nada.'
+  motivo_rechazo varchar(200) [note: 'Obligatorio si estado = rechazado y nulo si aceptado (ck_evento_sincronizacion_motivo)']
+  indexes {
+    uuid_sesion [name: 'ix_evento_sincronizacion_uuid_sesion']
+  }
+  Note: '''
+  No se guardan los eventos con tipo desconocido o carga inválida (el CHECK de tipo no los admite): se rechazan solo en la respuesta. Un uuid_evento que ya existe en otra sesión se rechaza sin escribir nada.
+  ck_evento_sincronizacion_motivo: CHECK ((estado = 'aceptado' AND motivo_rechazo IS NULL) OR (estado = 'rechazado' AND motivo_rechazo IS NOT NULL)).
+  ix_evento_sincronizacion_uuid_sesion: índice (no único) para leer y borrar en cascada los eventos de una sesión (HU14).
+  '''
 }
 
 Table visita_estacion {
@@ -189,7 +209,7 @@ Table usuario_rol {
 
 Table registro_auditoria {
   id_registro bigint [pk, increment]
-  id_usuario integer
+  id_usuario integer [note: 'Nulo cuando la acción no la hace un usuario del panel: la carga por archivo (python -m app.cargar_contenido, etapa 5) registra «publicar» con id_usuario nulo, en la misma transacción que la publicación']
   accion varchar [not null, note: 'crear, editar, publicar, exportar, acceder']
   entidad varchar [not null]
   id_entidad varchar [not null]

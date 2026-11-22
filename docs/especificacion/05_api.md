@@ -53,6 +53,13 @@ sin trazas internas y sin repetir el valor recibido (un token mal formado nunca 
 Códigos: 401 credencial ausente o inválida (con `WWW-Authenticate: Bearer`), 404 ruta inexistente, 409 conflicto,
 413 lote de más de 200 eventos, 422 datos inválidos. Las respuestas JSON declaran `charset=utf-8`.
 
+**Tope del cuerpo en Caddy.** A través de Caddy (`https://…/api/*`) ningún cuerpo puede superar **1 MB
+(1 000 000 bytes)**: Caddy responde 413 `{"detalle": "El cuerpo de la petición supera el máximo de 1 MB.",
+"errores": null}` sin reenviarlo a la API (con `Content-Length` o fragmentado). El lote máximo legítimo
+(200 eventos con los campos al máximo, JSON compacto como lo envía la app) pesa unos 60 KB, así que el tope no lo
+afecta; el 413 por más de 200 eventos lo sigue dando la API. El acceso directo `http://127.0.0.1:8000` (túnel USB)
+no pasa por Caddy ni tiene este tope (`infra/README.md`).
+
 **`GET /api/v1/salud`.** 200 `{"estado": "ok", "base_datos": "ok"}`; 503 `{"estado": "error", "base_datos": "sin_conexion"}`
 si PostgreSQL no responde.
 
@@ -105,6 +112,10 @@ RN02, RN05 y la insignia única los decide la base (índices únicos); el servid
 
 **Carga de contenido.** `python -m app.cargar_contenido [--ruta RUTA]` (ver `api/README.md`). Además de lo acordado
 en C3, una versión con número menor que la publicada no se carga (igual que en la app, `03_contenido.md`).
+RN10: la carga por archivo es una herramienta de despliegue sin usuario del panel, así que registra la acción
+`publicar` en `registro_auditoria` con `id_usuario` nulo (`entidad = 'version_recorrido'`, `id_entidad` = su
+`id_version`), en la **misma transacción** que la publicación: si la carga falla o no publica nada (versión ya
+cargada), no queda auditoría. La auditoría con usuario llega en la etapa 6 con el panel.
 
 ## Contrato implementado (parte 5c): versiones de contenido
 
