@@ -189,11 +189,12 @@ Table insignia_obtenida {
 // ---------------------------------------------------------------------
 Table usuario_admin {
   id_usuario integer [pk, increment]
-  correo varchar(120) [unique, not null, note: 'Correo institucional']
-  hash_contrasena varchar(200) [not null, note: 'Argon2id; la contraseña no se almacena']
-  activo boolean [not null]
-  intentos_fallidos smallint
-  bloqueado_hasta timestamptz [note: 'Bloqueo tras cinco intentos fallidos']
+  correo varchar(120) [unique, not null, note: 'Correo institucional. Se guarda normalizado: CHECK ck_usuario_admin_correo_normalizado (correo = lower(btrim(correo))); el panel y el comando normalizan (strip + minúsculas) antes de validar. Migración 0004']
+  hash_contrasena varchar(200) [not null, note: 'Argon2id (parámetros por omisión de argon2-cffi); la contraseña no se almacena. Se rehace (rehash) en un ingreso correcto si cambian los parámetros']
+  activo boolean [not null, note: 'Una cuenta nunca se borra: se desactiva y se reactiva (auditado)']
+  intentos_fallidos smallint [note: 'Fallos seguidos; vuelve a 0 con un ingreso correcto o al vencer el bloqueo']
+  bloqueado_hasta timestamptz [note: 'Bloqueo de 15 minutos tras cinco intentos fallidos seguidos; los intentos durante el bloqueo no lo extienden']
+  debe_cambiar_contrasena boolean [not null, default: false, note: 'true tras crear la cuenta o restablecer su contraseña (contraseña temporal mostrada una sola vez); mientras sea true, el usuario solo puede usar «Cambiar mi contraseña». Agregado en la migración 0004 (etapa 6); no figura en la Tabla A1 del Informe 2 v4']
 }
 
 Table usuario_rol {
@@ -204,16 +205,33 @@ Table usuario_rol {
   indexes {
     (id_usuario, rol) [pk]
   }
-  Note: 'Resuelve la relación N:M entre cuentas y roles; una cuenta puede tener varios roles'
+  Note: '''
+  Resuelve la relación N:M entre cuentas y roles; una cuenta puede tener varios roles. No figura en la
+  Tabla 26 del Informe 2 v4 (corrección pendiente). Los roles se asignan y quitan en el formulario de
+  Usuarios del panel (auditado: asignar_rol, quitar_rol). Siempre queda al menos un administrador activo:
+  todo cambio que lo afecte toma pg_advisory_xact_lock y se niega si no quedaría ninguno.
+  El primer administrador (comando crear_administrador) tiene asignado_por = su propio id.
+  '''
 }
 
 Table registro_auditoria {
   id_registro bigint [pk, increment]
-  id_usuario integer [note: 'Nulo cuando la acción no la hace un usuario del panel: la carga por archivo (python -m app.cargar_contenido, etapa 5) registra «publicar» con id_usuario nulo, en la misma transacción que la publicación']
-  accion varchar [not null, note: 'crear, editar, publicar, exportar, acceder']
-  entidad varchar [not null]
-  id_entidad varchar [not null]
-  ocurrido_en timestamptz [not null, note: 'Conservación de 90 días (RN10)']
+  id_usuario integer [note: 'Nulo cuando la acción no la hace un usuario del panel: la carga por archivo (python -m app.cargar_contenido, etapa 5) registra «publicar» con id_usuario nulo, en la misma transacción que la publicación; el comando crear_administrador registra crear, asignar_rol y restablecer_contrasena con id_usuario nulo; un ingreso con un correo que no existe registra «acceder» con id_usuario nulo']
+  accion varchar [not null, note: 'CHECK ck_registro_auditoria_accion: crear, editar, publicar, retirar, exportar, acceder, desactivar, reactivar, desbloquear, asignar_rol, quitar_rol, restablecer_contrasena, cambiar_contrasena o cambiar_pin (migración 0004)']
+  entidad varchar [not null, note: 'usuario_admin, usuario_rol o version_recorrido']
+  id_entidad varchar [not null, note: 'Id del objeto; en usuario_rol, «<id_usuario>:<rol>»; en un ingreso con correo inexistente, «-»']
+  ocurrido_en timestamptz [not null, note: 'Conservación de 90 días (Informe 2, Anexo A, Tabla A1): la API purga lo más antiguo al arrancar y una vez al día. Índice ix_registro_auditoria_ocurrido_en']
+  resultado varchar(10) [not null, default: 'exito', note: 'CHECK ck_registro_auditoria_resultado: exito, fallo, bloqueado o rechazado. Las filas anteriores a la migración 0004 (y la carga por archivo) quedan en exito. Agregado en la etapa 6; no figura en la Tabla A1 del Informe 2 v4']
+  indexes {
+    ocurrido_en [name: 'ix_registro_auditoria_ocurrido_en']
+  }
+  Note: '''
+  RN10. Nunca guarda el correo tecleado, la contraseña, la IP ni el agente de usuario (RNF09).
+  La auditoría de un cambio va en la MISMA transacción que el cambio: si falla una, no queda ninguna.
+  acceder: exito (ingreso correcto), fallo (contraseña incorrecta o correo inexistente),
+  bloqueado (intento durante el bloqueo, que no lo extiende) o rechazado (contraseña correcta de una
+  cuenta desactivada). rechazado también registra un cambio negado por la regla del último administrador.
+  '''
 }
 
 Table configuracion_centro {

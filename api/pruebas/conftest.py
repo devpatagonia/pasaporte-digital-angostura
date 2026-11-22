@@ -140,6 +140,15 @@ def otra_sesion(cliente: TestClient, contenido: int) -> SesionPrueba:
     return SesionPrueba(cliente, contenido)
 
 
+def vaciar_administracion(bd: Session) -> None:
+    """Deja sin usuarios del panel, roles ni auditoria (solo en la base de pruebas)."""
+    bd.rollback()
+    bd.execute(text("DELETE FROM usuario_rol"))
+    bd.execute(text("DELETE FROM registro_auditoria"))
+    bd.execute(text("DELETE FROM usuario_admin"))
+    bd.commit()
+
+
 TABLAS_VISITA = (
     "evento_sincronizacion",
     "visita_estacion",

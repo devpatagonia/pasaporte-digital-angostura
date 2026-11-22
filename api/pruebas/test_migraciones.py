@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -42,6 +43,10 @@ def _config_alembic() -> Config:
     configuracion = Config(str(RAIZ_API / "alembic.ini"))
     configuracion.attributes["url"] = obtener_configuracion().url_bd()
     return configuracion
+
+
+# Ultima migracion (hoy 0004): «head» ya no es 0003.
+HEAD = ScriptDirectory.from_config(_config_alembic()).get_current_head()
 
 
 def _revision(bd: Session) -> str:
@@ -146,13 +151,13 @@ def test_upgrade_downgrade_upgrade(en_0002: Session) -> None:
     assert _revision(bd) == "0002"
     assert not _existe_check(bd)
     command.upgrade(_config_alembic(), "head")
-    assert _revision(bd) == "0003"
+    assert _revision(bd) == HEAD
     assert _existe_check(bd)
     command.downgrade(_config_alembic(), "0002")
     assert _revision(bd) == "0002"
     assert not _existe_check(bd)
     command.upgrade(_config_alembic(), "head")
-    assert (_revision(bd), _existe_check(bd)) == ("0003", True)
+    assert (_revision(bd), _existe_check(bd)) == (HEAD, True)
 
 
 def test_0003_no_se_aplica_si_hay_una_publicada_sin_paquete(en_0002: Session) -> None:
@@ -187,7 +192,7 @@ def test_en_0002_recargar_el_mismo_archivo_guarda_el_paquete_y_permite_la_0003(
 
     bd.rollback()
     command.upgrade(_config_alembic(), "head")
-    assert (_revision(bd), _existe_check(bd)) == ("0003", True)
+    assert (_revision(bd), _existe_check(bd)) == (HEAD, True)
 
 
 def test_recargar_no_toca_un_borrador_con_el_mismo_numero(vacia: Session) -> None:

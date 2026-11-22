@@ -4,14 +4,15 @@ Fuente de verdad: docs/Modelo_datos_Pasaporte_Digital.dbml. Las reglas de negoci
 puede garantizar van como restricciones con nombre: RN01 (sesion ligada a su version), RN02 (una
 visita por sesion y estacion), RN05 (un primer intento por sesion y desafio) y una sola version
 publicada. La migracion alembic/versions/0001_esquema_inicial_segun_el_dbml.py crea este esquema;
-0002_paquete_de_la_version.py agrega el paquete descargable de cada version y
-0003_paquete_obligatorio_al_publicar.py exige que toda version publicada o retirada lo tenga.
+0002_paquete_de_la_version.py agrega el paquete descargable de cada version,
+0003_paquete_obligatorio_al_publicar.py exige que toda version publicada o retirada lo tenga y
+0004_administracion_del_panel.py prepara la administracion del panel (etapa 6).
 """
 
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, ClassVar
 
 from sqlalchemy import (
     CHAR,
@@ -34,7 +35,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 CONVENCION_NOMBRES = {
     "ix": "ix_%(table_name)s_%(column_0_N_name)s",
@@ -50,10 +51,42 @@ class Base(DeclarativeBase):
 
 
 # ---------------------------------------------------------------------------
-# ADMINISTRACION (se usa desde la etapa 6; aqui solo para las claves foraneas)
+# ADMINISTRACION (panel /admin, etapa 6). La migracion 0004 agrega debe_cambiar_contrasena,
+# registro_auditoria.resultado, los CHECK de correo, accion y resultado, y el indice por fecha.
 # ---------------------------------------------------------------------------
+ROLES = ("administrador", "editor", "publicador", "encargado")
+
+# Acciones que admite registro_auditoria.accion (CHECK ck_registro_auditoria_accion).
+ACCIONES_AUDITORIA = (
+    "crear",
+    "editar",
+    "publicar",
+    "retirar",
+    "exportar",
+    "acceder",
+    "desactivar",
+    "reactivar",
+    "desbloquear",
+    "asignar_rol",
+    "quitar_rol",
+    "restablecer_contrasena",
+    "cambiar_contrasena",
+    "cambiar_pin",
+)
+RESULTADOS_AUDITORIA = ("exito", "fallo", "bloqueado", "rechazado")
+
+
+def _lista_sql(valores: tuple[str, ...]) -> str:
+    return ", ".join(f"'{v}'" for v in valores)
+
+
 class UsuarioAdmin(Base):
     __tablename__ = "usuario_admin"
+    __table_args__ = (
+        # El correo se guarda normalizado (sin espacios a los lados y en minusculas): asi la
+        # unicidad no depende de como se tecleo. El panel y el comando normalizan antes de validar.
+        CheckConstraint("correo = lower(btrim(correo))", name="correo_normalizado"),
+    )
 
     id_usuario: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     correo: Mapped[str] = mapped_column(String(120), unique=True)
@@ -61,6 +94,14 @@ class UsuarioAdmin(Base):
     activo: Mapped[bool] = mapped_column(Boolean)
     intentos_fallidos: Mapped[int | None] = mapped_column(SmallInteger)
     bloqueado_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # true tras crear la cuenta o restablecer su contrasena: hasta cambiarla, el usuario solo
+    # puede usar «Cambiar mi contrasena».
+    debe_cambiar_contrasena: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+
+    # Solo lectura: los roles se asignan y quitan con filas de usuario_rol (y su auditoria).
+    roles: Mapped[list["UsuarioRol"]] = relationship(
+        foreign_keys="UsuarioRol.id_usuario", viewonly=True, order_by="UsuarioRol.rol"
+    )
 
 
 class UsuarioRol(Base):
@@ -80,7 +121,20 @@ class UsuarioRol(Base):
 
 
 class RegistroAuditoria(Base):
+    """RN10. Nunca guarda el correo tecleado, la contrasena, la IP ni el agente de usuario.
+
+    Se conserva 90 dias (Informe 2, Anexo A): app/auditoria.py purga lo mas antiguo.
+    """
+
     __tablename__ = "registro_auditoria"
+    __table_args__ = (
+        CheckConstraint(f"accion IN ({_lista_sql(ACCIONES_AUDITORIA)})", name="accion"),
+        CheckConstraint(f"resultado IN ({_lista_sql(RESULTADOS_AUDITORIA)})", name="resultado"),
+        Index("ix_registro_auditoria_ocurrido_en", "ocurrido_en"),
+    )
+    # Sin RETURNING de «resultado» al insertar: la carga por archivo sigue funcionando con la base
+    # en 0002 o 0003 (paso previo a la 0003, ver api/README.md), donde esa columna no existe.
+    __mapper_args__: ClassVar[dict[str, Any]] = {"eager_defaults": False}
 
     id_registro: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     id_usuario: Mapped[int | None] = mapped_column(ForeignKey("usuario_admin.id_usuario"))
@@ -88,6 +142,9 @@ class RegistroAuditoria(Base):
     entidad: Mapped[str] = mapped_column(String)
     id_entidad: Mapped[str] = mapped_column(String)
     ocurrido_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    resultado: Mapped[str] = mapped_column(String(10), server_default="exito")
+
+    usuario: Mapped[UsuarioAdmin | None] = relationship(viewonly=True)
 
 
 class ConfiguracionCentro(Base):
