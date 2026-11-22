@@ -243,6 +243,10 @@ def test_las_rutas_no_registran_nada_del_visitante(
         tablas = ("sesion_visita", *TABLAS_VISITA, "registro_auditoria")
         return {t: bd.execute(text(f"SELECT count(*) FROM {t}")).scalar_one() for t in tablas}
 
+    # TestClient llama a la aplicacion ASGI directamente, sin pasar por Uvicorn: esta prueba cubre
+    # los registros de la app (y que no escriba en la base), no el registro de accesos de Uvicorn.
+    # La garantia real de que Uvicorn no anota IP ni ruta es --no-access-log en el CMD del
+    # Dockerfile (test_el_dockerfile_arranca_uvicorn_sin_registro_de_accesos).
     antes = filas()
     cabeceras = {"User-Agent": "agente-prueba", "X-Forwarded-For": "203.0.113.9"}
     with caplog.at_level(logging.DEBUG):
@@ -256,6 +260,19 @@ def test_las_rutas_no_registran_nada_del_visitante(
         if r.name.split(".")[0] in {"pasaporte", "app", "uvicorn", "fastapi", "starlette"}
     ]
     assert propios == []
+
+
+def test_el_dockerfile_arranca_uvicorn_sin_registro_de_accesos() -> None:
+    """RNF09: todo CMD del Dockerfile usa --no-access-log (desarrollo hereda el de base)."""
+    dockerfile = Path(__file__).resolve().parent.parent / "Dockerfile"
+    comandos = [
+        linea
+        for linea in dockerfile.read_text(encoding="utf-8").splitlines()
+        if linea.lstrip().upper().startswith("CMD")
+    ]
+    assert comandos, "el Dockerfile no tiene CMD"
+    for linea in comandos:
+        assert "uvicorn" in linea and "--no-access-log" in linea, linea
 
 
 @pytest.mark.parametrize(

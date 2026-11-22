@@ -35,6 +35,10 @@ def sesion_autenticada(
     token = token.strip()
     if esquema.lower() != "bearer" or not token_valido(token):
         raise _no_autorizado()
+    # Buscar por igualdad del hash en SQL (indice unico) es aceptable: lo que se compara es el
+    # SHA-256 de un token aleatorio de 256 bits, no el secreto, que nunca se almacena. Medir el
+    # tiempo de la busqueda solo revelaria prefijos del hash, y con ellos no se puede construir un
+    # token que lo produzca (preimagen de SHA-256), asi que no hay ataque de temporizacion util.
     sesion = bd.scalar(select(SesionVisita).where(SesionVisita.token_hash == hash_token(token)))
     if sesion is None:
         raise _no_autorizado()
