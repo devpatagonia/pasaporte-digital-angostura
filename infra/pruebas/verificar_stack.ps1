@@ -5,13 +5,21 @@
 .DESCRIPTION
   Exporta la raiz de la autoridad local de Caddy y usa curl.exe --cacert (nunca -k) para comprobar rutas,
   redireccion 80 -> 443, cabeceras de seguridad, que la pagina /e/ no refleja lo recibido, que /admin da 404,
-  que la API sigue en 127.0.0.1:8000 y no se alcanza por la IP de la LAN, y que el log de Caddy no tiene IP
-  de clientes (RNF09). Imprime PASA/FALLA por comprobacion y termina con codigo 1 si algo falla.
+  el tope de 1 MB del cuerpo en /api/* (413 de Caddy), que la API sigue en 127.0.0.1:8000 y no se alcanza por
+  la IP de la LAN, que el log de Caddy no tiene IP de clientes y que el de PostgreSQL no guarda la sentencia ni
+  los valores de un error (RNF09). Imprime PASA/FALLA por comprobacion y termina con codigo 1 si algo falla.
 
   Si infra/sitio/e/index.html todavia no existe, usa un marcador temporal FUERA del repositorio.
 
+  La comprobacion del registro de PostgreSQL crea UNA sesion de prueba en la base de desarrollo (UUID y token
+  aleatorios, version_app 0.0.0-verificacion) y la borra al terminar solo si este script la creo.
+
 .PARAMETER Direccion
-  DIRECCION_SITIO con que se levanta Caddy (por defecto localhost). Por ejemplo la IP del PC en la LAN.
+  DIRECCION_SITIO con que se verifica (y, si hace falta, se levanta) Caddy. Por omision, el valor de
+  DIRECCION_SITIO en infra/.env; si no existe o esta vacio, localhost. Por ejemplo la IP del PC en la LAN.
+.PARAMETER ForzarRecreacion
+  Si Caddy ya corre con otra DIRECCION_SITIO, el script se detiene sin tocar nada. Con este parametro, en
+  cambio, lo recrea con la nueva (cambia el certificado del sitio; la raiz no cambia).
 .PARAMETER IpLan
   IP del PC en la LAN para comprobar que el puerto 8000 no es accesible por ella (se detecta si se omite).
 .PARAMETER ProbarPersistencia
@@ -25,14 +33,17 @@
   powershell -ExecutionPolicy Bypass -File infra\pruebas\verificar_stack.ps1
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File infra\pruebas\verificar_stack.ps1 -Direccion 192.168.1.50 -ProbarPersistencia
+.EXAMPLE
+  powershell -ExecutionPolicy Bypass -File infra\pruebas\verificar_stack.ps1 -Direccion localhost -ForzarRecreacion
 #>
 [CmdletBinding()]
 param(
-    [string]$Direccion = 'localhost',
+    [string]$Direccion = '',
     [string]$IpLan = '',
     [switch]$ProbarPersistencia,
     [switch]$ProbarCaidaApi,
-    [switch]$SinLevantar
+    [switch]$SinLevantar,
+    [switch]$ForzarRecreacion
 )
 
 $ErrorActionPreference = 'Continue'
@@ -56,8 +67,63 @@ if (-not (Get-Command curl.exe -ErrorAction SilentlyContinue)) { Write-Host 'FAL
 
 $script:curlHttp2 = ((& curl.exe --version) -join ' ') -match 'HTTP2'
 
-$env:DIRECCION_SITIO = $Direccion
 $argumentosCompose = @('compose', '-f', $archivoCompose)
+
+# --- DIRECCION_SITIO -----------------------------------------------------------------------------------------
+# Solo se lee la linea DIRECCION_SITIO de infra/.env (el resto, con la contrasena, ni se guarda ni se muestra).
+# Como Compose: la ultima asignacion manda, y vacia equivale a localhost (${DIRECCION_SITIO:-localhost}).
+function Get-DireccionEnv {
+    $archivoEnv = Join-Path $raizRepo 'infra\.env'
+    if (-not (Test-Path $archivoEnv)) { return '' }
+    $valor = ''
+    foreach ($l in [IO.File]::ReadAllLines($archivoEnv)) {
+        if ($l -match '^\s*DIRECCION_SITIO\s*=(.*)$') {
+            $v = $Matches[1].Trim()
+            if ($v -match '^"(.*)"$' -or $v -match "^'(.*)'$") { $v = $Matches[1] } else { $v = ($v -replace '\s+#.*$', '').Trim() }
+            $valor = $v
+        }
+    }
+    return $valor
+}
+
+# Valor con que corre el contenedor de Caddy ($null si no esta en marcha).
+function Get-DireccionCaddy {
+    $id = (& docker @($argumentosCompose + @('ps', '-q', 'caddy')) 2>$null) | Select-Object -First 1
+    if (-not $id) { return $null }
+    foreach ($e in (& docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' $id)) {
+        if ($e -like 'DIRECCION_SITIO=*') { return $e.Substring('DIRECCION_SITIO='.Length) }
+    }
+    return ''
+}
+
+$direccionEnv = Get-DireccionEnv
+$origenDireccion = 'parametro -Direccion'
+if (-not $Direccion) {
+    if ($direccionEnv) { $Direccion = $direccionEnv; $origenDireccion = 'infra/.env' }
+    else { $Direccion = 'localhost'; $origenDireccion = 'valor por omision (infra/.env no la define)' }
+}
+$direccionHabitual = 'localhost'
+if ($direccionEnv) { $direccionHabitual = $direccionEnv }
+
+$direccionEnMarcha = Get-DireccionCaddy
+if (($null -ne $direccionEnMarcha) -and ($direccionEnMarcha -ne $Direccion)) {
+    $explicacion = "Caddy esta corriendo con DIRECCION_SITIO=$direccionEnMarcha y la verificacion usaria $Direccion ($origenDireccion)."
+    if ($SinLevantar) {
+        Write-Host "FALLA  $explicacion Con -SinLevantar no se recrea nada: use -Direccion $direccionEnMarcha." -ForegroundColor Red
+        exit 1
+    }
+    if (-not $ForzarRecreacion) {
+        Write-Host "FALLA  $explicacion" -ForegroundColor Red
+        Write-Host "       No se toco nada. Recrear Caddy cambiaria el certificado del sitio y los dispositivos que usan"
+        Write-Host "       https://$direccionEnMarcha dejarian de conectar. Opciones:"
+        Write-Host "         -Direccion $direccionEnMarcha      verifica sin recrear Caddy"
+        Write-Host "         -ForzarRecreacion           lo recrea con DIRECCION_SITIO=$Direccion (la raiz no cambia)"
+        exit 1
+    }
+    Write-Host "AVISO  -ForzarRecreacion: Caddy se recrea y pasa de DIRECCION_SITIO=$direccionEnMarcha a $Direccion" -ForegroundColor Yellow
+}
+# Solo para los comandos de Compose de este proceso (no cambia la consola desde la que se llamo).
+$env:DIRECCION_SITIO = $Direccion
 
 # Pagina: la del repositorio o un marcador temporal fuera del repo (nunca se escribe en infra/sitio).
 $paginaReferencia = $paginaRepo
@@ -98,13 +164,21 @@ function Write-Resultado {
 }
 
 # Peticion con curl.exe. Devuelve codigo HTTP, codigo de salida de curl, cuerpo (bytes) y cabeceras.
+# Con -Enviar, hace POST con el contenido de ese archivo como application/json (-Fragmentado: sin
+# Content-Length, Transfer-Encoding: chunked). -Cabecera agrega cabeceras "Nombre: valor".
 function Invoke-Peticion {
-    param([string]$Url, [switch]$SinRaiz, [switch]$RutaLiteral, [int]$Espera = 15)
+    param([string]$Url, [switch]$SinRaiz, [switch]$RutaLiteral, [int]$Espera = 15,
+        [string]$Enviar = '', [switch]$Fragmentado, [string[]]$Cabecera = @())
     $archivoCuerpo = Join-Path $temporal 'cuerpo.bin'
     $archivoCabeceras = Join-Path $temporal 'cabeceras.txt'
     Remove-Item $archivoCuerpo, $archivoCabeceras -ErrorAction SilentlyContinue
     $argumentos = @('-s', '-g', '--max-time', "$Espera", '-o', $archivoCuerpo, '-D', $archivoCabeceras,
         '-w', '%{http_code} %{http_version}')
+    if ($Enviar) {
+        $argumentos += @('-X', 'POST', '--data-binary', "@$Enviar", '-H', 'Content-Type: application/json')
+        if ($Fragmentado) { $argumentos += @('-H', 'Transfer-Encoding: chunked') }
+    }
+    foreach ($c in $Cabecera) { $argumentos += @('-H', $c) }
     # Con Schannel (curl.exe de Windows) se omite solo la consulta de revocacion: la autoridad local de Caddy
     # no publica CRL ni OCSP. La cadena, la raiz y el nombre del certificado SI se verifican (nunca -k).
     $argumentos += '--ssl-no-revoke'
@@ -183,7 +257,7 @@ function Wait-Saludable {
 }
 
 $base = "https://$Direccion"
-Write-Host "Verificando el stack con DIRECCION_SITIO=$Direccion"
+Write-Host "Verificando el stack con DIRECCION_SITIO=$Direccion ($origenDireccion)"
 
 # --- Levantar ------------------------------------------------------------------------------------------------
 if (-not $SinLevantar) {
@@ -302,6 +376,54 @@ foreach ($caso in @(@{ Nombre = '/e/EST-03'; R = $pagina; Csp = $cspPagina },
 }
 Write-Resultado ($null -ne (Get-Cabecera $pagina 'permissions-policy')) '/e/EST-03: Permissions-Policy' "$(Get-Cabecera $pagina 'permissions-policy')"
 
+# --- Tope del cuerpo en /api/* (1 MB = 1 000 000 bytes) -------------------------------------------------------
+function New-Relleno {
+    param([string]$Nombre, [int]$Bytes)
+    # JSON valido de exactamente $Bytes bytes ASCII: {"relleno":"aaa..."}
+    $ruta = Join-Path $temporal $Nombre
+    $prefijo = '{"relleno":"'; $sufijo = '"}'
+    [IO.File]::WriteAllText($ruta, $prefijo + ('a' * ($Bytes - $prefijo.Length - $sufijo.Length)) + $sufijo)
+    return $ruta
+}
+function New-TokenPrueba {
+    $b = New-Object byte[] 32
+    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+    return [Convert]::ToBase64String($b).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+}
+# Token con formato valido que no pertenece a ninguna sesion: la API responde 401 sin escribir nada.
+$autorizacionFalsa = "Authorization: Bearer $(New-TokenPrueba)"
+$eventosUrl = "$base/api/v1/eventos"
+
+foreach ($caso in @(@{ Bytes = 2000000; Fragmentado = $false; Nombre = '2 MB con Content-Length' },
+        @{ Bytes = 2000000; Fragmentado = $true; Nombre = '2 MB fragmentado (chunked)' },
+        @{ Bytes = 1000001; Fragmentado = $false; Nombre = '1 000 001 bytes' })) {
+    $archivo = New-Relleno 'cuerpo_grande.json' $caso.Bytes
+    $r = Invoke-Peticion $eventosUrl -Enviar $archivo -Fragmentado:($caso.Fragmentado) -Cabecera $autorizacionFalsa
+    $deCaddy = ($r.Codigo -eq 413) -and ($r.Texto -match 'supera el m.ximo de 1 MB') -and
+        ((Get-Cabecera $r 'content-type') -like 'application/json*')
+    Write-Resultado $deCaddy "POST /api/v1/eventos $($caso.Nombre) -> 413 JSON de Caddy" "HTTP $($r.Codigo), curl $($r.Salida)"
+}
+$r413 = $r
+Write-Resultado (((Get-Cabecera $r413 'strict-transport-security') -match '^max-age=') -and
+    ($null -eq (Get-Cabecera $r413 'server'))) '413 de Caddy con cabeceras comunes y sin Server'
+
+# Un cuerpo bajo el tope llega a la API (401 JSON por el token falso), no lo corta Caddy.
+$archivo = New-Relleno 'cuerpo_bajo_tope.json' 999000
+$r = Invoke-Peticion $eventosUrl -Enviar $archivo -Cabecera $autorizacionFalsa
+Write-Resultado (($r.Codigo -eq 401) -and ($r.Texto -notmatch 'supera el m.ximo')) 'POST de 999 000 bytes pasa Caddy y lo responde la API' "HTTP $($r.Codigo)"
+
+# El lote maximo legitimo: 200 eventos del tipo mas largo (respuesta_desafio) con campos al maximo.
+$eventos = for ($i = 0; $i -lt 200; $i++) {
+    '{"uuid_evento":"' + [guid]::NewGuid() + '","uuid_sesion":"' + [guid]::NewGuid() +
+    '","tipo":"respuesta_desafio","carga":{"tipo":"respuesta_desafio","codigo_estacion":"EST-01-XXXXX",' +
+    '"orden_opcion":32767,"es_primer_intento":false},"ocurrido_en":"2026-11-17T12:00:00.000+00:00"}'
+}
+$archivoLote = Join-Path $temporal 'lote_200.json'
+[IO.File]::WriteAllText($archivoLote, '{"eventos":[' + ($eventos -join ',') + ']}')
+$bytesLote = (Get-Item $archivoLote).Length
+$r = Invoke-Peticion $eventosUrl -Enviar $archivoLote -Cabecera $autorizacionFalsa
+Write-Resultado (($r.Codigo -eq 401) -and ($bytesLote -lt 250000)) 'lote de 200 eventos pasa Caddy (holgado bajo 1 MB)' "$bytesLote bytes, HTTP $($r.Codigo)"
+
 # --- Puertos --------------------------------------------------------------------------------------------------
 $local = Invoke-Peticion 'http://127.0.0.1:8000/api/v1/salud'
 Write-Resultado ($local.Codigo -eq 200) 'la API sigue en http://127.0.0.1:8000 (tunel USB)' "HTTP $($local.Codigo)"
@@ -343,11 +465,61 @@ $ips = @([regex]::Matches($registro, '(?<![\d.])(\d{1,3}(\.\d{1,3}){3})(?![\d.])
         Sort-Object -Unique | Where-Object { $permitidas -notcontains $_ })
 Write-Resultado ($ips.Count -eq 0) 'el log de Caddy no contiene IP de clientes' ("IP ajenas: " + ($ips -join ', '))
 
+# --- Registro de PostgreSQL sin sentencia ni valores (RNF09) -------------------------------------------------
+# Las variables van sin comillas dentro de sh -c (PowerShell 5.1 no escapa bien comillas internas).
+function Invoke-Psql {
+    param([string]$Sql)
+    return ($Sql | & docker @($argumentosCompose + @('exec', '-T', 'bd', 'sh', '-c',
+                'psql -tA -q -v ON_ERROR_STOP=1 -U $POSTGRES_USER -d $POSTGRES_DB')))
+}
+$ajustes = @(Invoke-Psql 'SHOW log_error_verbosity; SHOW log_min_error_statement;')
+Write-Resultado (($ajustes -join ',') -eq 'terse,panic') 'PostgreSQL: log_error_verbosity=terse y log_min_error_statement=panic' ($ajustes -join ', ')
+
+# 409 por violacion unica (mismo token en otra sesion): PostgreSQL registra el ERROR. Se comprueba que sin
+# DETAIL ni STATEMENT no aparecen el token_hash ni los uuid_sesion. Solo se borra lo que este script creo.
+$vigente = Invoke-Peticion "$base/api/v1/version-vigente"
+if ($vigente.Codigo -ne 200) {
+    Write-Host "OMITE  registro de PostgreSQL: no hay version publicada (HTTP $($vigente.Codigo))" -ForegroundColor Yellow
+} else {
+    $numero = ($vigente.Texto | ConvertFrom-Json).numero
+    $tokenPrueba = New-TokenPrueba
+    $hashPrueba = (([Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::ASCII.GetBytes($tokenPrueba))) |
+            ForEach-Object { $_.ToString('x2') }) -join ''
+    $creadas = @()
+    try {
+        $codigos = @()
+        $uuids = @([guid]::NewGuid().ToString(), [guid]::NewGuid().ToString())
+        foreach ($u in $uuids) {
+            $archivoSesion = Join-Path $temporal 'sesion.json'
+            [IO.File]::WriteAllText($archivoSesion, '{"uuid_sesion":"' + $u + '","numero_version":' + $numero +
+                ',"plataforma":"android","version_app":"0.0.0-verificacion","version_aviso":"v1","token":"' + $tokenPrueba + '"}')
+            $r = Invoke-Peticion "$base/api/v1/sesiones" -Enviar $archivoSesion
+            $codigos += $r.Codigo
+            if (($r.Codigo -eq 201) -and ($r.Texto -match '"nueva"\s*:\s*true')) { $creadas += $u }
+        }
+        Write-Resultado (($codigos -join ',') -eq '201,409') 'mismo token en otra sesion -> 201 y luego 409' ($codigos -join ', ')
+        Start-Sleep -Seconds 1
+        $registroBd = ((& docker @($argumentosCompose + @('logs', '--no-log-prefix', 'bd'))) -join "`n")
+        Write-Resultado ($registroBd.Contains('uq_sesion_visita_token_hash')) 'PostgreSQL registro el error (nombre de la restriccion)'
+        Write-Resultado ((-not $registroBd.Contains($hashPrueba)) -and (-not $registroBd.Contains($uuids[0])) -and
+            (-not $registroBd.Contains($uuids[1]))) 'el log de PostgreSQL no tiene el token_hash ni los uuid_sesion'
+        Write-Resultado ($registroBd -notmatch '(STATEMENT|DETAIL):') 'el log de PostgreSQL no tiene STATEMENT ni DETAIL'
+    } finally {
+        foreach ($u in $creadas) {
+            # version_app de la verificacion: nunca borra una sesion real aunque coincidiera el UUID.
+            $n = Invoke-Psql ("WITH b AS (DELETE FROM sesion_visita WHERE uuid_sesion = '$u' AND " +
+                "version_app = '0.0.0-verificacion' RETURNING 1) SELECT count(*) FROM b;")
+            Write-Resultado ("$n".Trim() -eq '1') 'sesion de prueba borrada (solo la que creo el script)' $u
+        }
+    }
+}
+
 # --- Resumen --------------------------------------------------------------------------------------------------
 Write-Host ''
 Write-Host "Resumen: $($script:pasan) pasan, $($script:fallas) fallan. Raiz exportada en $archivoRaiz"
-if ($Direccion -ne 'localhost') {
-    Write-Host "Caddy quedo con DIRECCION_SITIO=$Direccion. Para volver a la de infra/.env: docker compose -f infra/docker-compose.yml up -d"
+if ((-not $SinLevantar) -and ($Direccion -ne $direccionHabitual)) {
+    Write-Host "Caddy quedo con DIRECCION_SITIO=$Direccion; infra/.env dice $direccionHabitual. Para volver:" -ForegroundColor Yellow
+    Write-Host "  docker compose -f infra/docker-compose.yml up -d --force-recreate caddy"
 }
 if ($script:fallas -gt 0) { exit 1 }
 exit 0

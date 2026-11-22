@@ -61,6 +61,12 @@
 
 	handle /api/* {
 		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		# Tope de 1 MB (1 000 000 bytes) por cuerpo: un lote legitimo de 200 eventos pesa ~60 KB.
+		# Con Content-Length mayor, Caddy responde 413 sin leer ni reenviar el cuerpo; sin
+		# Content-Length (chunked), corta la lectura al pasar el tope y tambien responde 413.
+		request_body {
+			max_size 1MB
+		}
 		reverse_proxy api:8000 {
 			# RNF09: la API no recibe la IP del cliente.
 			header_up -X-Forwarded-For
@@ -89,6 +95,14 @@
 	handle {
 		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
 		respond "No encontrado." 404
+	}
+
+	# Cuerpo sobre el tope de /api/*: el mismo formato de error que la API (RespuestaError), en espanol.
+	handle_errors 413 {
+		import cabeceras_comunes
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		header Content-Type "application/json; charset=utf-8"
+		respond `{"detalle":"El cuerpo de la petición supera el máximo de 1 MB.","errores":null}` 413
 	}
 }
 

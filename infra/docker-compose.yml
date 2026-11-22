@@ -11,6 +11,9 @@ services:
     volumes:
       # PostgreSQL 18 guarda los datos bajo /var/lib/postgresql/18/docker.
       - datos_pg:/var/lib/postgresql
+    # RNF09: el registro de errores no lleva la sentencia (STATEMENT) ni el detalle con los valores
+    # (DETAIL: Key (token_hash)=(...)); queda solo la linea ERROR con el nombre de la restriccion.
+    command: ["postgres", "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
     # Sin puertos publicados: solo la API (red interna de Compose) llega a la base.
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]

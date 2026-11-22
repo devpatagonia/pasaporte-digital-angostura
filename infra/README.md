@@ -70,6 +70,14 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/salud   # la API directa sigue ig
 El código recibido en la URL **nunca** se inserta en la respuesta: el cuerpo es siempre el mismo archivo estático
 (lo lee `codigo.js` en el navegador). `http://` (puerto 80) solo responde con una redirección 308 a `https://`.
 
+### Tope del cuerpo en `/api/*`
+
+`request_body { max_size 1MB }`: un cuerpo de más de **1 000 000 bytes** recibe un 413 de Caddy con JSON en español
+(`{"detalle": "El cuerpo de la petición supera el máximo de 1 MB.", "errores": null}`) y nunca llega a la API, tanto
+con `Content-Length` como fragmentado (`chunked`). El lote máximo legítimo (200 eventos con los campos al máximo)
+pesa unos 60 KB (`verificar_stack.ps1` lo mide: 59 613 bytes), muy por debajo del tope. El acceso directo
+`http://127.0.0.1:8000` (túnel USB) no pasa por Caddy y no tiene este tope.
+
 ### Cabeceras
 
 En todas las respuestas HTTPS: `Strict-Transport-Security: max-age=86400` (sin `preload`; un día, porque en la
@@ -95,6 +103,19 @@ docker compose -f infra/docker-compose.yml logs caddy
 ```
 
 Uvicorn tampoco registra accesos (`--no-access-log`, ver `api/README.md`).
+
+PostgreSQL corre con `log_error_verbosity=terse` y `log_min_error_statement=panic` (`command:` del servicio `bd`):
+ante un error (por ejemplo un 409 porque el token ya lo usa otra sesión) solo queda la línea `ERROR` con el nombre
+de la restricción, sin `DETAIL: Key (token_hash)=(…)` ni `STATEMENT: INSERT …`. Antes del cambio el registro
+mostraba el `token_hash` completo en el `DETAIL`. Para revisarlo a mano:
+
+```powershell
+docker compose -f infra/docker-compose.yml logs bd
+'SHOW log_error_verbosity; SHOW log_min_error_statement;' | docker compose -f infra/docker-compose.yml exec -T bd sh -c 'psql -tA -U $POSTGRES_USER -d $POSTGRES_DB'
+```
+
+Cambiar estos ajustes solo recrea el contenedor `bd`; los datos están en el volumen `pasaporte_datos_pg` y se
+conservan: `docker compose -f infra/docker-compose.yml up -d --no-deps --wait bd` (nunca `down -v`).
 
 ## 4. Certificado raíz (modo demostración, `tls internal`)
 
@@ -197,18 +218,35 @@ Remove-NetFirewallRule -DisplayName 'Pasaporte Caddy (demostracion)'
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File infra\pruebas\verificar_stack.ps1
+powershell -ExecutionPolicy Bypass -File infra\pruebas\verificar_stack.ps1 -SinLevantar
 powershell -ExecutionPolicy Bypass -File infra\pruebas\verificar_stack.ps1 -Direccion 192.168.1.50 -ProbarPersistencia -ProbarCaidaApi
 ```
 
-Levanta el stack (con `DIRECCION_SITIO=localhost` o la de `-Direccion`), exporta la raíz a una carpeta temporal y
-verifica con `curl.exe --cacert` (nunca `-k`): salud por HTTPS, redirección 80 → 443, `/e/EST-03` como
-`text/html` y byte a byte igual a `sitio/e/index.html`, que los códigos mal formados (`/e/%3Cscript%3E…`, `/e/EST-3`,
-`/e/XYZ`) devuelven el mismo archivo sin reflejar lo recibido, los 404 (`/admin`, `/`, recorrido de rutas…), las
-cabeceras, que la API sigue en `127.0.0.1:8000` y no responde por la IP de la LAN, y que el registro de Caddy no
-tiene IP de clientes. `-ProbarPersistencia` hace `down` (sin `-v`) y `up` y compara la huella de la raíz;
-`-ProbarCaidaApi` detiene la API, espera un 502 y la vuelve a levantar; `-SinLevantar` verifica lo que ya corre.
-Imprime `PASA`/`FALLA` por comprobación y sale con código 1 si algo falla. Si `sitio/e/index.html` no existe usa un
-marcador temporal fuera del repositorio.
+**Qué dirección usa.** `-Direccion` si se pasa; si no, la línea `DIRECCION_SITIO` de `infra/.env` (el script lee
+solo esa línea); si no existe o está vacía, `localhost`. La primera línea de la salida dice cuál usó y de dónde salió.
+Si Caddy **ya corre con otra** `DIRECCION_SITIO`, el script se detiene con `FALLA` sin tocar nada (recrearlo cambia
+el certificado del sitio y los dispositivos conectados a la otra dirección dejarían de llegar). Para seguir: pasa la
+dirección con que corre (`-Direccion 192.168.1.50`) o, si de verdad quieres cambiarla, agrega `-ForzarRecreacion`;
+el script avisa con `AVISO` y lo recrea (la raíz no cambia). Con `-SinLevantar` nunca recrea nada. Si termina con
+Caddy en una dirección distinta de la de `infra/.env`, lo recuerda al final con el comando para volver.
+
+Levanta el stack, exporta la raíz a una carpeta temporal y verifica con `curl.exe --cacert` (nunca `-k`): salud por
+HTTPS, redirección 80 → 443, `/e/EST-03` como `text/html` y byte a byte igual a `sitio/e/index.html`, que los códigos
+mal formados (`/e/%3Cscript%3E…`, `/e/EST-3`, `/e/XYZ`) devuelven el mismo archivo sin reflejar lo recibido, los 404
+(`/admin`, `/`, recorrido de rutas…), las cabeceras, el tope de 1 MB (2 MB con `Content-Length`, 2 MB fragmentado
+y 1 000 001 bytes → 413 JSON de Caddy; 999 000 bytes y el lote de 200 eventos llegan a la API, que responde 401 por
+el token falso), que la API sigue en `127.0.0.1:8000` y no responde por la IP de la LAN, que el registro de Caddy no
+tiene IP de clientes y que el de PostgreSQL no guarda sentencias ni valores (ver abajo). `-ProbarPersistencia` hace
+`down` (sin `-v`) y `up` y compara la huella de la raíz; `-ProbarCaidaApi` detiene la API, espera un 502 y la vuelve
+a levantar. Imprime `PASA`/`FALLA` por comprobación y sale con código 1 si algo falla. Si `sitio/e/index.html` no
+existe usa un marcador temporal fuera del repositorio.
+
+**Registro de PostgreSQL.** Comprueba con `SHOW` que `log_error_verbosity = terse` y `log_min_error_statement = panic`,
+y provoca un 409 real: registra una sesión de prueba (UUID y token aleatorios, `version_app = 0.0.0-verificacion`) y
+otra con el mismo token. Exige que `docker compose logs bd` tenga la línea de error con
+`uq_sesion_visita_token_hash` y que **no** tenga ese `token_hash`, ninguno de los dos `uuid_sesion`, `DETAIL:` ni
+`STATEMENT:`. Al terminar (aunque algo falle) borra la sesión de prueba, solo si el script la creó (`201` con
+`nueva: true`) y solo con ese UUID y esa `version_app`. Si no hay versión publicada, la comprobación se omite.
 
 El `curl.exe` de Windows (Schannel) no negocia HTTP/2, así que esa comprobación aparece como `OMITE`; el script pasa
 `--ssl-no-revoke` porque la autoridad local no publica CRL ni OCSP (la cadena, la raíz y el nombre sí se verifican).
