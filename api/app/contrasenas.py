@@ -9,6 +9,7 @@
 - `necesita_rehash`: en un ingreso correcto, si los parametros cambiaron, se rehace el hash.
 """
 
+import hashlib
 import secrets
 from functools import cache
 
@@ -53,6 +54,12 @@ def necesita_rehash(hash_guardado: str) -> bool:
         return _hasheador.check_needs_rehash(hash_guardado)
     except InvalidHashError:
         return True
+
+
+def huella(hash_guardado: str) -> str:
+    """SHA-256 del hash vigente. La sesion del panel la guarda: si la contrasena cambia (en el panel
+    o con el comando), las sesiones abiertas con la huella anterior dejan de valer."""
+    return hashlib.sha256(hash_guardado.encode("utf-8")).hexdigest()
 
 
 @cache

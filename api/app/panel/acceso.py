@@ -17,7 +17,6 @@ Reglas (decisiones del guia, P7):
 Todo es sincrono (Argon2id y la base): la ruta lo corre en un hilo (anyio.to_thread).
 """
 
-import hashlib
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -41,8 +40,7 @@ class Acceso:
     huella: str
 
 
-def huella(hash_contrasena: str) -> str:
-    return hashlib.sha256(hash_contrasena.encode("utf-8")).hexdigest()
+huella = contrasenas.huella
 
 
 def _auditar(bd: Session, usuario: UsuarioAdmin | None, resultado: str) -> None:
