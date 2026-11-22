@@ -21,6 +21,7 @@ __pycache__/
 Thumbs.db
 # Llaves y credenciales
 *.pem
+*.crt
 *.key
 *.p12
 *.p8
