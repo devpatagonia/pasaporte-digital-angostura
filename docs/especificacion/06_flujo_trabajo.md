@@ -105,9 +105,12 @@ React ni de SQLite.
 - **Lección (Expo Go):** cuando cambia `app.json` (por ejemplo la `version`), además de reiniciar Metro hay que cerrar
   Expo Go por completo (`adb shell am force-stop host.exp.exponent`), porque Expo Go conserva la configuración de la
   primera carga. Fue la causa de las sesiones con `version_app` 0.1.0 del 2026-11-21.
-- **Pendiente (parte 5d, HTTPS):** Verificar si Expo Go en Android confía en un certificado raíz instalado por el
-  usuario (Android 7+ no lo hace por defecto para apps; si no confía, la demo en Android usa el túnel USB
-  `adb reverse` por HTTP o un build de desarrollo).
+- **Resuelto (parte 5d, HTTPS):** se verificó en el emulador que Expo Go en Android **no** sincroniza por HTTPS con la
+  CA local instalada como credencial de usuario (ver «Limitaciones conocidas» y la tabla de casos verificados). La demo
+  en Android usa HTTP por el túnel `adb reverse`.
+- **Lección (variables EXPO_PUBLIC_*):** `EXPO_PUBLIC_URL_API` se fija al arrancar Metro. Tras cambiarla hay que
+  verificarla con `echo`, detener Metro, cerrar Expo Go con `adb shell am force-stop host.exp.exponent` y arrancar con
+  `npx expo start -c`.
 - **Pendiente (auditoría final):** configurar mypy en `api/` (dependencia de desarrollo y sección en `pyproject.toml`)
   y resolver los 19 errores que ya existían (`errores.py` líneas 108 y 117, `servicio_eventos.py:198` y
   `cargar_contenido.py`, donde se reutiliza la variable `e` en dos bucles y hay un tipo en `traducir_errores`).
@@ -118,7 +121,17 @@ React ni de SQLite.
   (c) el responsable de la API es Gerald, no Daniel; (d) parte 5b: el formato de la carga de eventos con claves
   estables (`codigo_estacion`, `orden_opcion`, `codigo_insignia`, con `tipo` dentro de la carga), la columna
   `token` de la sesión local en desuso (el token vive en el almacén seguro del dispositivo) y `registrada_en` en la
-  sesión local.
+  sesión local; (e) parte 5d: la página `/e/{código}` corresponde a HU04 (escaneo del QR); y la sección de despliegue
+  debe mencionar Caddy con autoridad certificadora local (`tls internal`) en la demostración y la limitación de Android
+  descrita en «Limitaciones conocidas» (la demo en Android usa HTTP por el túnel `adb reverse`).
+
+## Limitaciones conocidas
+- **Android:** la demostración usa **HTTP por el túnel `adb reverse`** (`EXPO_PUBLIC_URL_API=http://127.0.0.1:8000`).
+  Expo Go no sincronizó por HTTPS con la CA local instalada como credencial de usuario (causa no confirmada; ver la
+  tabla de casos verificados).
+- **HTTPS con CA propia:** queda para el iPad (pendiente de probar, RNF07) y para el piloto con dominio real y
+  certificado público.
+- **Opción futura, solo si se necesita:** un development build que declare la CA en su configuración de seguridad de red.
 
 ## Casos de prueba verificados en el teléfono
 | Caso | Qué se verificó | Dispositivo | Fecha |
@@ -132,6 +145,10 @@ React ni de SQLite.
 | HU13 distribución de contenido | v4 descargada e instalada con verificación de tamaño y SHA-256 | Emulador Pixel 4 (Android), Expo Go, servidor en Docker | 2026-11-21 |
 | RN01 (versiones) | La sesión iniciada en la v3 conserva su contenido tras instalar la v4; una sesión nueva usa la v4 | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
 | HU13 búsqueda sin conexión | Al buscar contenido nuevo sin conexión, error en texto y la app sigue con su contenido | Emulador Pixel 4 (Android), Expo Go | 2026-11-21 |
+| HU04 página `/e` en PC | `https://<IP>/e/EST-03` en Chrome del PC con la CA local instalada: sin advertencia (capturas 13a, 13b, 13c) | Chrome de PC, Windows 11 | 2026-11-22 |
+| HU04 página `/e` en Android | `https://<IP>/e/EST-03` en Chrome del emulador con la CA instalada como credencial de usuario: sin advertencia (14a, 14b) | Emulador Pixel 4 (Android), Chrome | 2026-11-22 |
+| HU13 HTTPS en Expo Go (Android) | Con `EXPO_PUBLIC_URL_API=https://192.168.18.109` y la CA instalada, la app queda en «Sin conexión, se reintentará»; el backoff llega a 300 s y no se crean sesiones en el servidor (el conteo se mantiene en 8) (15a, 15b, 15c). Causa no confirmada: el logcat completo no muestra error de certificado. Hipótesis consistente: Android 7 o superior no confía en CA de usuario en apps que no lo declaran, y Expo Go es precompilado. | Emulador Pixel 4 (Android), Expo Go | 2026-11-22 |
+| HU13 vuelta a HTTP | Con `EXPO_PUBLIC_URL_API=http://127.0.0.1:8000` por `adb reverse` y force-stop de Expo Go, los 2 pendientes se enviaron, Ajustes volvió a «Al día» y las sesiones pasaron de 8 a 9 (15d, 15e) | Emulador Pixel 4 (Android), Expo Go | 2026-11-22 |
 
 **Pendiente de la parte 5b:** revisión con TalkBack (lectura del estado, contadores y «Enviar ahora») y prueba en el
 teléfono real (Android e iPad).
