@@ -14,9 +14,10 @@ import pytest
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from app import cargar_contenido
 from app.cargar_contenido import ErrorContenido, cargar_archivo, cargar_paquete, main
 from app.config import obtener_configuracion
-from app.modelos import Estacion, Insignia, Opcion, VersionRecorrido
+from app.modelos import Estacion, Insignia, Opcion, RegistroAuditoria, VersionRecorrido
 
 RUTA = Path(obtener_configuracion().ruta_contenido)
 TABLAS_CONTENIDO = (
@@ -32,8 +33,15 @@ TABLAS_CONTENIDO = (
 
 def _vaciar(bd: Session) -> None:
     bd.rollback()
-    bd.execute(text(f"TRUNCATE {', '.join(TABLAS_CONTENIDO)}, sesion_visita CASCADE"))
+    bd.execute(
+        text(f"TRUNCATE {', '.join(TABLAS_CONTENIDO)}, sesion_visita, registro_auditoria CASCADE")
+    )
     bd.commit()
+
+
+def _auditoria(bd: Session) -> list[RegistroAuditoria]:
+    bd.rollback()
+    return list(bd.scalars(select(RegistroAuditoria).order_by(RegistroAuditoria.id_registro)))
 
 
 def _json_real() -> dict[str, Any]:
@@ -209,6 +217,53 @@ def test_mismo_numero_con_otro_contenido_avisa_y_no_hace_nada(vacia: Session) ->
     assert (resultado.resultado, resultado.huella_distinta) == ("ya_cargada", True)
     assert "huella distinta" in resultado.mensaje()
     assert _conteos(bd) == antes
+
+
+# ---------------------------------------------------------------------------
+# RN10: la publicacion por archivo queda auditada en la misma transaccion
+# ---------------------------------------------------------------------------
+def test_publicar_queda_auditado_sin_usuario_en_la_misma_transaccion(vacia: Session) -> None:
+    bd = vacia
+    cargar_paquete(bd, _sintetico(2))
+    cargar_archivo(bd, RUTA)
+    registros = _auditoria(bd)
+    versiones = {v.id_version: v for v in bd.scalars(select(VersionRecorrido))}
+    assert [(r.accion, r.entidad, r.id_usuario) for r in registros] == [
+        ("publicar", "version_recorrido", None),
+        ("publicar", "version_recorrido", None),
+    ]
+    numeros = [versiones[int(r.id_entidad)].numero for r in registros]
+    assert numeros == [2, 3]
+    # now() es la hora de inicio de la transaccion: igualdad exacta = misma transaccion.
+    for r in registros:
+        assert r.ocurrido_en == versiones[int(r.id_entidad)].publicada_en
+
+    # Repetir una carga ya hecha no publica nada, asi que no audita nada.
+    assert cargar_archivo(bd, RUTA).resultado == "ya_cargada"
+    assert len(_auditoria(bd)) == 2
+
+
+def test_si_la_publicacion_falla_no_queda_auditoria(
+    vacia: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bd = vacia
+
+    def fallar(**_: Any) -> Insignia:
+        # Ocurre despues de insertar (flush) la version, la auditoria y las estaciones.
+        raise RuntimeError("falla simulada al guardar las insignias")
+
+    monkeypatch.setattr(cargar_contenido, "Insignia", fallar)
+    with pytest.raises(RuntimeError, match="falla simulada"):
+        cargar_archivo(bd, RUTA)
+    assert _auditoria(bd) == []
+    assert _conteos(bd) == dict.fromkeys(TABLAS_CONTENIDO, 0)
+
+    # Una version rechazada por la regla de negocio tampoco deja auditoria.
+    monkeypatch.undo()
+    cargar_archivo(bd, RUTA)
+    with pytest.raises(ErrorContenido, match="menor que la publicada"):
+        cargar_paquete(bd, _sintetico(1))
+    assert len(_auditoria(bd)) == 1
 
 
 # Una version sin paquete (cargada antes de la migracion 0002) solo puede existir con la base en

@@ -6,6 +6,8 @@ Por omision lee RUTA_CONTENIDO (en Docker: /contenido/contenido_prueba.json, mon
 - Valida el paquete con las reglas de docs/especificacion/03_contenido.md; si falla, no escribe.
 - Crea la version con origen = 'archivo' y estado = 'publicada', y pasa la publicada anterior a
   'retirada' (sigue disponible por su numero), todo en UNA transaccion.
+- RN10: en esa misma transaccion deja la accion «publicar» en registro_auditoria con id_usuario
+  nulo (herramienta de despliegue, sin usuario del panel). Si la carga falla, no queda auditoria.
 - Guarda los bytes exactos del archivo como paquete descargable, con su SHA-256 y su tamano: la
   API los sirve tal cual (GET /api/v1/versiones/{numero}/paquete), sin regenerarlos.
 - Idempotente por numero de version: si ese numero ya existe, no hace nada. Excepcion: si se cargo
@@ -37,6 +39,7 @@ from app.modelos import (
     EstacionEspecie,
     Insignia,
     Opcion,
+    RegistroAuditoria,
     VersionRecorrido,
 )
 
@@ -293,6 +296,17 @@ def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
         )
         bd.add(version)
         bd.flush()
+        # RN10: la publicacion queda auditada en la misma transaccion (now() es la hora de inicio
+        # de la transaccion, asi que ocurrido_en = publicada_en). Sin usuario: carga por archivo.
+        bd.add(
+            RegistroAuditoria(
+                id_usuario=None,
+                accion="publicar",
+                entidad="version_recorrido",
+                id_entidad=str(version.id_version),
+                ocurrido_en=func.now(),
+            )
+        )
 
         id_especie: dict[str, int] = {}
         for e in paquete.especies:
