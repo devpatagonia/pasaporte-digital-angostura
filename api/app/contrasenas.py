@@ -7,6 +7,9 @@
 - Con un correo que no existe se verifica contra `hash_ficticio()`, del mismo costo, para que el
   tiempo de respuesta no revele si la cuenta existe.
 - `necesita_rehash`: en un ingreso correcto, si los parametros cambiaron, se rehace el hash.
+- Un texto que no se puede codificar en UTF-8 (surrogates: un byte invalido tecleado en la
+  consola, o un formulario con un charset raro) no es una contrasena valida: la politica lo
+  rechaza con MENSAJE_CARACTERES y `verificar` responde False con el mismo costo, sin excepcion.
 """
 
 import hashlib
@@ -19,6 +22,7 @@ from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatc
 MINIMO = 12
 MAXIMO = 128
 MENSAJE_POLITICA = f"La contraseña debe tener entre {MINIMO} y {MAXIMO} caracteres."
+MENSAJE_CARACTERES = "La contraseña contiene caracteres no válidos. Escríbala de nuevo."
 
 # Sin 0/O, 1/l/I: la contrasena temporal se lee en pantalla y se teclea a mano.
 ALFABETO_TEMPORAL = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -32,19 +36,41 @@ class ErrorPolitica(ValueError):
     """La contrasena no cumple la politica. El mensaje no incluye la contrasena."""
 
 
+def codificable(texto: str) -> bool:
+    """True si el texto se puede codificar en UTF-8 (sin surrogates sueltos)."""
+    try:
+        texto.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
 def validar_politica(contrasena: str) -> None:
-    if not isinstance(contrasena, str) or not MINIMO <= len(contrasena) <= MAXIMO:
+    if not isinstance(contrasena, str):
+        raise ErrorPolitica(MENSAJE_POLITICA)
+    if not codificable(contrasena):
+        raise ErrorPolitica(MENSAJE_CARACTERES)
+    if not MINIMO <= len(contrasena) <= MAXIMO:
         raise ErrorPolitica(MENSAJE_POLITICA)
 
 
 def hashear(contrasena: str) -> str:
+    if not codificable(contrasena):
+        raise ErrorPolitica(MENSAJE_CARACTERES)
     return _hasheador.hash(contrasena)
+
+
+def _bytes_para_verificar(contrasena: str) -> bytes:
+    # «surrogatepass» solo cambia algo si hay surrogates, y entonces produce bytes (ED A0..ED BF)
+    # que ningun UTF-8 bien formado contiene: nunca coincide con un hash real, cuesta lo mismo y
+    # no lanza UnicodeEncodeError.
+    return contrasena.encode("utf-8", "surrogatepass")
 
 
 def verificar(hash_guardado: str, contrasena: str) -> bool:
     """True si la contrasena corresponde al hash. Un hash invalido cuenta como no coincidente."""
     try:
-        return _hasheador.verify(hash_guardado, contrasena)
+        return _hasheador.verify(hash_guardado, _bytes_para_verificar(contrasena))
     except (VerifyMismatchError, VerificationError, InvalidHashError):
         return False
 

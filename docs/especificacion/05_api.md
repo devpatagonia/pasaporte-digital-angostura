@@ -245,12 +245,23 @@ vuelve a 0; un ingreso correcto lo deja en 0. Mismo mensaje en todos los casos (
 con un correo inexistente se verifica contra un hash ficticio del mismo costo. El correo se normaliza (sin espacios,
 minúsculas) antes de validar.
 
+**Caracteres permitidos.** Un correo válido (ingreso, crear y editar usuarios, y el comando `crear_administrador`)
+tiene formato simple, hasta 120 caracteres y **solo ASCII imprimible** (sin tildes, eñes, NUL, controles ni
+surrogates); se comprueba antes de consultar la base. En el ingreso, uno que no cumple da el mismo mensaje genérico; en
+los formularios, «Ingrese un correo válido (hasta 120 caracteres, sin tildes ni caracteres especiales).». Una
+contraseña que no se puede codificar en UTF-8 la rechaza la política («La contraseña contiene caracteres no válidos.
+Escríbala de nuevo.») y en el ingreso o como contraseña actual simplemente no coincide (mismo costo de Argon2id, sin
+excepción). El identificador de la ruta (`/details/{id}`, `/edit/{id}` y las acciones) debe tener solo dígitos ASCII,
+a lo más 9; si no, 404. Nada de esto da 500 (pruebas en `api/pruebas/test_panel_caracteres.py`).
+
 **Contraseña temporal (P5).** Al crear un usuario o restablecer la contraseña de **otro**, el sistema genera una
 temporal aleatoria y la muestra **una sola vez** en la respuesta (sin guardarla ni registrarla; `no-store`), con
 `debe_cambiar_contrasena = true`. Mientras sea true, toda ruta redirige (303) a «Cambiar mi contraseña». Restablecer
 cierra todas las sesiones de ese usuario. «Cambiar mi contraseña» pide la actual, exige la política y una distinta de
 la actual, se audita, rota el sid y cierra las demás sesiones del usuario. Si olvida la contraseña el último
-administrador: `python -m app.crear_administrador --restablecer` (`api/README.md`).
+administrador: `python -m app.crear_administrador --restablecer` (`api/README.md`). Ante un error inesperado el
+comando da un mensaje genérico sin traza y el código de salida 3; con `--depurar` agrega solo el tipo de excepción y
+dónde ocurrió, nunca el texto del error, el correo ni la contraseña.
 
 **Sesión (P9).** Cookie `__Host-panel` con un sid aleatorio de 256 bits firmado con `SECRETO_PANEL` (HMAC-SHA256):
 `Secure; HttpOnly; SameSite=Strict; Path=/`, sin `Domain` ni `Max-Age`. El servidor guarda la sesión **en memoria**

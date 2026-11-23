@@ -81,3 +81,28 @@ def test_el_modulo_no_registra_nada(caplog: pytest.LogCaptureFixture) -> None:
         verificar(hashear("una-contrasena-larga"), "una-contrasena-larga")
         verificar(contrasenas.hash_ficticio(), "otra-contrasena-larga")
     assert "contrasena-larga" not in caplog.text
+
+
+# ---------------------------------------------------------------------------
+# Texto no codificable en UTF-8 (surrogates): nunca llega a Argon2 como excepcion
+# ---------------------------------------------------------------------------
+CON_SURROGATE = "clave-\udcc3-de-prueba"
+
+
+def test_la_politica_rechaza_surrogates_con_su_propio_mensaje() -> None:
+    assert not contrasenas.codificable(CON_SURROGATE)
+    assert contrasenas.codificable("contraseña-con-eñe")
+    with pytest.raises(ErrorPolitica) as error:
+        validar_politica(CON_SURROGATE)
+    assert str(error.value) == contrasenas.MENSAJE_CARACTERES
+    assert "\udcc3" not in str(error.value)
+    with pytest.raises(ErrorPolitica):
+        hashear(CON_SURROGATE)
+    validar_politica("contraseña-con-eñe")  # las letras con tilde si valen en la contrasena
+
+
+def test_verificar_con_surrogates_da_false_sin_excepcion() -> None:
+    hash_ = hashear("clave-\u00e9-de-prueba")
+    assert verificar(hash_, "clave-\u00e9-de-prueba")
+    assert verificar(hash_, CON_SURROGATE) is False
+    assert verificar(hash_ficticio(), CON_SURROGATE) is False

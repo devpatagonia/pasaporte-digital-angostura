@@ -249,3 +249,32 @@ def test_cambiar_contrasena_propia_audita_el_fallo_y_el_exito(
     assert huella == contrasenas.huella(fila.hash_contrasena)
     assert fila.debe_cambiar_contrasena is False
     assert [f[3] for f in auditoria(administracion_vacia)] == ["fallo", "exito"]
+
+
+@pytest.mark.parametrize(
+    "correo",
+    [
+        "sin-arroba",
+        "",
+        "jos\u00e9@ejemplo.cl",
+        "nu\x00evo@ejemplo.cl",
+        "admin\udcc3@ejemplo.cl",
+        "con espacio@ejemplo.cl",
+        "a@b",
+        "x" * 110 + "@ejemplo.cl",
+    ],
+)
+def test_correo_valido_exige_formato_simple_y_ascii_imprimible(correo: str) -> None:
+    assert not servicio_usuarios.correo_valido(correo)
+
+
+def test_correo_valido_acepta_un_correo_ascii_comun() -> None:
+    assert servicio_usuarios.correo_valido("nombre.apellido+panel@inacap-ejemplo.cl")
+
+
+def test_buscar_administrador_con_correo_no_valido_no_consulta_la_base() -> None:
+    class SinBase:
+        def scalar(self, *_a: object) -> None:
+            raise AssertionError("no debia consultar la base")
+
+    assert servicio_usuarios.buscar_administrador_por_correo(SinBase(), "a\udcc3@b.cl") is None  # type: ignore[arg-type]

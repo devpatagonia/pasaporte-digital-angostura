@@ -135,6 +135,24 @@ docker compose -f infra/docker-compose.yml exec api python -m app.crear_administ
 Se audita como `crear` y `asignar_rol` con `id_usuario` nulo (herramienta del servidor). Sin consola interactiva
 (por ejemplo con `exec -T`) se niega.
 
+El correo se pasa a minúsculas, se le quitan los espacios y se valida **antes** de consultar la base: formato simple
+(`nombre@dominio.cl`) y solo caracteres ASCII imprimibles, es decir, sin tildes ni eñes. Si no es válido, el comando
+dice «El correo no es válido. Escríbalo de nuevo sin tildes ni caracteres especiales.» y lo vuelve a pedir (hasta tres
+veces). Pasa también cuando la consola entrega un byte suelto, por ejemplo después de borrar con Retroceso una letra
+con tilde: conviene borrar la línea entera y volver a escribirla. Una contraseña con caracteres que no se pueden
+codificar se rechaza igual («La contraseña contiene caracteres no válidos. Escríbala de nuevo.»).
+
+**Si falla de forma inesperada**, el comando muestra un mensaje genérico, sin la traza, y termina con el código 3. Para
+ver el detalle técnico se repite con `--depurar` (vale con y sin `--restablecer`):
+
+```powershell
+docker compose -f infra/docker-compose.yml exec api python -m app.crear_administrador --depurar
+```
+
+`--depurar` agrega el tipo de cada excepción y dónde ocurrió (archivo, línea y función), **nunca** el texto del error,
+el correo ni la contraseña, así que se puede copiar en un informe. Códigos de salida: 0 hecho; 1 rechazado o cancelado
+(no se cambió nada); 2 sin consola o uso incorrecto; 3 error inesperado.
+
 **3. Entrar** en el navegador a `https://<DIRECCION_SITIO>/admin` (la misma dirección de `infra/.env`; el navegador
 debe confiar en la raíz de Caddy, `infra/README.md` sección 4). Desde ahí el administrador crea las demás cuentas: el
 sistema genera una contraseña temporal que se muestra **una sola vez** y la persona debe cambiarla al primer ingreso.

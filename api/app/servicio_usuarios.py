@@ -1,7 +1,9 @@
 """Usuarios del panel: reglas comunes al panel /admin y al comando crear_administrador.
 
 - El correo se normaliza (strip + minusculas) ANTES de validarlo; la base lo exige asi
-  (ck_usuario_admin_correo_normalizado).
+  (ck_usuario_admin_correo_normalizado). Valido = formato simple (algo@dominio.ext), hasta 120
+  caracteres y SOLO ASCII imprimible: sin tildes, NUL, controles ni surrogates. Se comprueba
+  antes de cualquier consulta, asi que a la base nunca llega un valor que no pueda codificar.
 - Un administrador nunca se quita su propio rol de administrador ni desactiva su propia cuenta,
   aunque exista otro administrador activo: esos cambios los hace otro administrador.
 - Todo cambio que afecte a los administradores toma pg_advisory_xact_lock(CLAVE_ADMINISTRADORES):
@@ -31,7 +33,9 @@ ROL_ADMINISTRADOR = "administrador"
 LARGO_MAXIMO_CORREO = 120
 _PATRON_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-MENSAJE_CORREO_INVALIDO = "Ingrese un correo válido (hasta 120 caracteres)."
+MENSAJE_CORREO_INVALIDO = (
+    "Ingrese un correo válido (hasta 120 caracteres, sin tildes ni caracteres especiales)."
+)
 MENSAJE_CORREO_REPETIDO = "Ya existe un usuario con ese correo."
 MENSAJE_ULTIMO_ADMINISTRADOR = "Debe quedar al menos un administrador activo."
 MENSAJE_PROPIO_ROL = (
@@ -60,8 +64,18 @@ def normalizar_correo(correo: str | None) -> str:
     return (correo or "").strip().lower()
 
 
+def _ascii_imprimible(texto: str) -> bool:
+    # Del «!» (0x21) al «~» (0x7E): excluye el espacio, los controles (NUL incluido), las letras
+    # con tilde y los surrogates.
+    return all("!" <= caracter <= "~" for caracter in texto)
+
+
 def correo_valido(correo: str) -> bool:
-    return 0 < len(correo) <= LARGO_MAXIMO_CORREO and bool(_PATRON_CORREO.match(correo))
+    return (
+        0 < len(correo) <= LARGO_MAXIMO_CORREO
+        and _ascii_imprimible(correo)
+        and bool(_PATRON_CORREO.match(correo))
+    )
 
 
 def bloquear(bd: Session) -> None:
@@ -452,10 +466,13 @@ def cambiar_contrasena_propia(
 
 
 def buscar_administrador_por_correo(bd: Session, correo: str) -> int | None:
+    correo = normalizar_correo(correo)
+    if not correo_valido(correo):
+        return None  # no se consulta la base con un valor que no es un correo
     consulta = (
         select(UsuarioAdmin.id_usuario)
         .join(UsuarioRol, UsuarioRol.id_usuario == UsuarioAdmin.id_usuario)
-        .where(UsuarioAdmin.correo == normalizar_correo(correo))
+        .where(UsuarioAdmin.correo == correo)
         .where(UsuarioRol.rol == ROL_ADMINISTRADOR)
     )
     return bd.scalar(consulta)

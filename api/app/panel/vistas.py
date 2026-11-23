@@ -20,6 +20,7 @@ from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from wtforms import Form, SelectMultipleField, StringField, ValidationError
 
+from app import contrasenas
 from app.bd import fabrica_sesiones
 from app.modelos import ROLES, RegistroAuditoria, UsuarioAdmin
 from app.panel import autorizacion
@@ -83,7 +84,12 @@ def _contexto(request: Request) -> Any:
 # Formulario de usuario: correo (normalizado antes de validar) y roles.
 # ---------------------------------------------------------------------------
 def _normalizar(valor: object) -> object:
-    return normalizar_correo(valor) if isinstance(valor, str) else valor
+    if not isinstance(valor, str):
+        return valor
+    # Un valor no codificable en UTF-8 (surrogates) no se guarda en el campo: el formulario lo
+    # volveria a mostrar y la respuesta no se podria codificar (500). Vacio, el validador lo
+    # rechaza con el mensaje de siempre.
+    return normalizar_correo(valor) if contrasenas.codificable(valor) else ""
 
 
 def _validar_correo(_form: Form, campo: StringField) -> None:
@@ -109,9 +115,19 @@ class FormularioUsuario(Form):
     )
 
 
+def id_valido(identificador: object) -> bool:
+    """Solo digitos ASCII y a lo mas 9 (cabe en el integer de la base).
+
+    str.isdigit() solo no basta: acepta «²» (int() falla) y «١» (int() da 1); y un numero de 30
+    digitos hace fallar la consulta (DataError). Los tres darian 500 en vez de 404.
+    """
+    texto = str(identificador)
+    return 0 < len(texto) <= 9 and texto.isascii() and texto.isdigit()
+
+
 class _SoloIdNumerico:
     def _stmt_by_identifier(self, identifier: str) -> Select:
-        if not str(identifier).isdigit():
+        if not id_valido(identifier):
             raise HTTPException(status_code=404)
         return super()._stmt_by_identifier(identifier)  # type: ignore[misc]
 
@@ -177,7 +193,7 @@ class VistaUsuarios(_SoloIdNumerico, ModelView, model=UsuarioAdmin):
         if not self.has_permission(request, Action.EDIT):
             raise HTTPException(status_code=403)
         pk = request.path_params["pk"]
-        if not pk.isdigit():
+        if not id_valido(pk):
             raise HTTPException(status_code=404)
         try:
             await ejecutar(funcion, _usuario(request).id_usuario, int(pk))
@@ -217,7 +233,7 @@ class VistaUsuarios(_SoloIdNumerico, ModelView, model=UsuarioAdmin):
         if not self.has_permission(request, Action.EDIT):
             raise HTTPException(status_code=403)
         pk = request.path_params["pk"]
-        if not pk.isdigit():
+        if not id_valido(pk):
             raise HTTPException(status_code=404)
         try:
             temporal = await ejecutar(restablecer_usuario, _usuario(request).id_usuario, int(pk))
