@@ -1,0 +1,397 @@
+"""Vista «Contenido» del panel (HU16): lista, detalle y formularios del borrador por HTTP.
+
+Las reglas del servicio se prueban en test_contenido_*.py; aqui, que el panel las use bien: rol,
+auditoria de los POST negados, confirmaciones por pagina, mensajes en espanol, 404/409/422 sin 500,
+normalizacion de \\r\\n y paginas sin codigo en linea.
+"""
+
+import re
+from collections.abc import Iterator
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from app.contenido import huella_estacion, leer_version
+from app.principal import app
+from pruebas.conftest import ORIGEN_PANEL, _contexto_panel
+from pruebas.contenido_ayuda import Entorno, auditoria
+from pruebas.panel_ayuda import ingresar
+
+ACTORES = ("editor", "editor2", "publicador", "administrador", "encargado")
+
+
+@pytest.fixture
+def clientes(entorno: Entorno) -> Iterator[dict[str, TestClient]]:
+    registro = _contexto_panel().registro
+    registro.vaciar()
+    resultado = {}
+    for actor in ACTORES:
+        cliente = TestClient(
+            app, base_url=ORIGEN_PANEL, follow_redirects=False, headers={"Origin": ORIGEN_PANEL}
+        )
+        ingresar(cliente, getattr(entorno, actor).correo)
+        resultado[actor] = cliente
+    yield resultado
+    for cliente in resultado.values():
+        cliente.close()
+    registro.vaciar()
+
+
+def _borrador(entorno: Entorno, clientes: dict[str, TestClient]) -> int:
+    respuesta = clientes["editor"].post("/admin/contenido/borrador/crear")
+    assert respuesta.status_code == 303, respuesta.text
+    pk = int(respuesta.headers["location"].rsplit("/", 1)[1])
+    return pk
+
+
+def _estacion(entorno: Entorno, pk: int, codigo: str):  # -> EstacionLeida
+    entorno.bd.rollback()
+    contenido = leer_version(entorno.bd, pk)
+    assert contenido is not None
+    return contenido.estacion(codigo)
+
+
+def _formulario_estacion(html: str) -> dict[str, object]:
+    """Lo que enviaria el navegador con el formulario tal como se mostro."""
+    datos: dict[str, object] = {}
+    for nombre, valor in re.findall(r'<input[^>]*name="([^"]+)"[^>]*value="([^"]*)"', html):
+        if nombre in ("especies", "correcta"):
+            continue
+        datos[nombre] = valor.replace("&#34;", '"').replace("&amp;", "&")
+    for nombre, valor in re.findall(
+        r'<textarea[^>]*name="([^"]+)"[^>]*>(.*?)</textarea>', html, re.S
+    ):
+        datos[nombre] = valor.replace("&#34;", '"').replace("&amp;", "&").replace("&#39;", "'")
+    datos["especies"] = re.findall(r'name="especies" type="checkbox" value="([^"]+)" checked', html)
+    correcta = re.findall(r'name="correcta" type="radio" value="([^"]+)" checked', html)
+    if correcta:
+        datos["correcta"] = correcta[0]
+    for casilla in ("autoguiada", "tiene_desafio"):
+        if not re.search(rf'name="{casilla}" type="checkbox" value="1" checked', html):
+            datos.pop(casilla, None)
+    return datos
+
+
+# ---------------------------------------------------------------------------
+# Lectura: lista y detalle
+# ---------------------------------------------------------------------------
+def test_editor_y_publicador_ven_las_versiones_los_demas_no(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    v3 = entorno.id_version(3)
+    for actor in ("editor", "publicador"):
+        lista = clientes[actor].get("/admin/contenido/list")
+        assert lista.status_code == 200
+        assert "Versión 3" in lista.text and ">Contenido</a>" in lista.text
+        detalle = clientes[actor].get(f"/admin/contenido/details/{v3}")
+        assert detalle.status_code == 200
+        assert "EST-01" in detalle.text and "(correcta)" in detalle.text
+        # Publicada: solo lectura para todos.
+        assert "/contenido/estacion/editar/" not in detalle.text
+    assert "Crear borrador" in clientes["editor"].get("/admin/contenido/list").text
+    assert "Crear borrador" not in clientes["publicador"].get("/admin/contenido/list").text
+    for actor in ("administrador", "encargado"):
+        assert clientes[actor].get("/admin/contenido/list").status_code == 403
+        assert clientes[actor].get(f"/admin/contenido/details/{v3}").status_code == 403
+        assert ">Contenido</a>" not in clientes[actor].get("/admin/").text
+
+
+def test_detalle_del_borrador_con_revision_y_acciones_segun_rol(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    pk = _borrador(entorno, clientes)
+    editor = clientes["editor"].get(f"/admin/contenido/details/{pk}").text
+    publicador = clientes["publicador"].get(f"/admin/contenido/details/{pk}").text
+    for html in (editor, publicador):
+        assert "Versión 4 (borrador)" in html and "Revisión del borrador" in html
+        assert "Completo:" in html
+    assert f"/admin/contenido/estacion/editar/{pk}/EST-01" in editor
+    assert "Descartar el borrador" in editor and "Agregar estación" in editor
+    assert "/contenido/estacion/editar/" not in publicador and "Descartar" not in publicador
+
+
+@pytest.mark.parametrize(
+    "ruta",
+    [
+        "/admin/contenido/details/0",
+        "/admin/contenido/details/abc",
+        "/admin/contenido/details/99999999999",
+        "/admin/contenido/estacion/editar/{v}/EST-99",
+        "/admin/contenido/estacion/editar/{v}/est-01",
+        "/admin/contenido/especie/editar/{v}/ESP-1",
+        "/admin/contenido/borrador/descartar/x",
+    ],
+)
+def test_lo_que_no_existe_da_404(
+    entorno: Entorno, clientes: dict[str, TestClient], ruta: str
+) -> None:
+    pk = _borrador(entorno, clientes)
+    respuesta = clientes["editor"].get(ruta.format(v=pk))
+    assert respuesta.status_code == 404 and '<html lang="es">' in respuesta.text
+
+
+def test_las_rutas_crud_de_sqladmin_no_sirven(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    v3 = entorno.id_version(3)
+    for metodo in ("GET", "POST"):
+        for ruta in ("/admin/contenido/create", f"/admin/contenido/edit/{v3}"):
+            assert clientes["editor"].request(metodo, ruta).status_code == 403
+    assert (
+        clientes["editor"].request("DELETE", f"/admin/contenido/delete?pks={v3}").status_code == 404
+    )
+
+
+# ---------------------------------------------------------------------------
+# Escritura por formularios
+# ---------------------------------------------------------------------------
+def test_crear_borrador_y_segundo_borrador(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    pk = _borrador(entorno, clientes)
+    respuesta = clientes["editor2"].post("/admin/contenido/borrador/crear")
+    assert respuesta.status_code == 409
+    assert "Ya existe un borrador" in respuesta.text
+    lista = clientes["editor"].get("/admin/contenido/list").text
+    assert "Ya hay un borrador" in lista and "Crear borrador" not in lista
+    filas = [f for f in auditoria(entorno.bd) if f[2] == "version_recorrido" and f[1] == "crear"]
+    assert [(f[0], f[3], f[4]) for f in filas] == [
+        (entorno.editor.id_usuario, str(pk), "exito"),
+        (entorno.editor2.id_usuario, str(pk), "rechazado"),
+    ]
+
+
+def test_editar_una_estacion_por_el_formulario(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    pk = _borrador(entorno, clientes)
+    ruta = f"/admin/contenido/estacion/editar/{pk}/EST-03"
+    formulario = clientes["editor2"].get(ruta)
+    assert formulario.status_code == 200
+    datos = _formulario_estacion(formulario.text)
+    assert datos["huella"] == huella_estacion(_estacion(entorno, pk, "EST-03"))
+    datos.update(nombre="  Nuevo nombre  ", texto="Uno\r\nDos\r\n", pos_x="12,5")
+    respuesta = clientes["editor2"].post(ruta, data=datos)
+    assert respuesta.status_code == 303, respuesta.text
+    assert respuesta.headers["location"].endswith(f"/admin/contenido/details/{pk}")
+    estacion = _estacion(entorno, pk, "EST-03")
+    assert (estacion.nombre, estacion.texto, str(estacion.pos_x)) == (
+        "Nuevo nombre",
+        "Uno\nDos",
+        "12.50",
+    )
+    assert auditoria(entorno.bd)[-1] == (
+        entorno.editor2.id_usuario,
+        "editar",
+        "estacion",
+        f"{pk}:EST-03",
+        "exito",
+    )
+    # Reenviar el mismo formulario (huella vieja): 409 y se muestran los datos actuales.
+    datos["nombre"] = "Otro"
+    conflicto = clientes["editor"].post(ruta, data=datos)
+    assert conflicto.status_code == 409
+    assert "Otro editor cambió esta estación" in conflicto.text
+    assert 'value="Nuevo nombre"' in conflicto.text
+    assert _estacion(entorno, pk, "EST-03").nombre == "Nuevo nombre"
+
+
+@pytest.mark.parametrize(
+    "cambios",
+    [
+        {"nombre": ""},
+        {"nombre": "a\x00b"},
+        {"pos_x": "12.345"},
+        {"pos_x": "NaN"},
+        {"orden": "999999999999999999999"},
+        {"opcion_orden_1": "9"},
+        {"especies": ["ESP-1"]},
+        {"texto": "x" * 6000},
+    ],
+)
+def test_campo_invalido_da_422_sin_guardar_ni_500(
+    entorno: Entorno, clientes: dict[str, TestClient], cambios: dict[str, object]
+) -> None:
+    pk = _borrador(entorno, clientes)
+    ruta = f"/admin/contenido/estacion/editar/{pk}/EST-02"
+    datos = _formulario_estacion(clientes["editor"].get(ruta).text)
+    antes = _estacion(entorno, pk, "EST-02")
+    datos.update(cambios)
+    respuesta = clientes["editor"].post(ruta, data=datos)
+    assert respuesta.status_code == 422
+    assert "Revise los campos marcados" in respuesta.text and "Error:" in respuesta.text
+    assert _estacion(entorno, pk, "EST-02") == antes
+
+
+def test_bytes_no_utf8_y_campos_raros_no_dan_500(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    pk = _borrador(entorno, clientes)
+    cliente = clientes["editor"]
+    for cuerpo in (b"nombre=%ED%A0%80&huella=x", b"\xff\xfe=\x00", b"especies=%00&codigo=EST-50"):
+        for ruta in (
+            f"/admin/contenido/estacion/editar/{pk}/EST-02",
+            f"/admin/contenido/estacion/nueva/{pk}",
+            f"/admin/contenido/especie/nueva/{pk}",
+            f"/admin/contenido/insignia/editar/{pk}/INS-01",
+            f"/admin/contenido/especie/eliminar/{pk}/ESP-01",
+        ):
+            respuesta = cliente.post(
+                ruta,
+                content=cuerpo,
+                headers={"Content-Type": "application/x-www-form-urlencoded"},
+            )
+            assert respuesta.status_code in (409, 422), (ruta, cuerpo, respuesta.status_code)
+
+
+def test_crear_especie_e_insignia_y_eliminar_con_confirmacion(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    pk = _borrador(entorno, clientes)
+    c = clientes["editor"]
+    assert c.get(f"/admin/contenido/especie/nueva/{pk}").status_code == 200
+    especie = {
+        "codigo": "esp-15",
+        "nombre_comun": "Huemul [PRUEBA]",
+        "nombre_cientifico": "Hippocamelus bisulcus",
+        "grupo": "fauna",
+        "descripcion": "Ciervo.",
+    }
+    assert c.post(f"/admin/contenido/especie/nueva/{pk}", data=especie).status_code == 303
+    repetida = c.post(f"/admin/contenido/especie/nueva/{pk}", data=especie)
+    assert repetida.status_code == 409 and "Ya existe una especie con ese código" in repetida.text
+    insignia = {
+        "codigo": "INS-05",
+        "nombre": "N",
+        "descripcion": "D",
+        "tipo_regla": "estaciones_visitadas",
+        "umbral": "9",
+    }
+    assert c.post(f"/admin/contenido/insignia/nueva/{pk}", data=insignia).status_code == 303
+    detalle = c.get(f"/admin/contenido/details/{pk}").text
+    assert "pide 9, pero la versión tiene 8 estaciones" in detalle  # advertencia, no bloquea
+    assert "ESP-15" in detalle and "no aparecen en ninguna estación" in detalle
+
+    # Eliminar: primero una pagina de confirmacion (GET), luego el POST.
+    confirmar = c.get(f"/admin/contenido/especie/eliminar/{pk}/ESP-15")
+    assert confirmar.status_code == 200 and "Sí, eliminar ESP-15" in confirmar.text
+    huella = re.search(r'name="huella" value="([0-9a-f]{64})"', confirmar.text)
+    assert huella
+    assert (
+        c.post(
+            f"/admin/contenido/especie/eliminar/{pk}/ESP-15", data={"huella": huella[1]}
+        ).status_code
+        == 303
+    )
+    # Una especie en uso: la confirmacion lo advierte y el POST se rechaza con la lista.
+    en_uso = c.get(f"/admin/contenido/especie/eliminar/{pk}/ESP-01")
+    assert "se usa en: EST-01" in en_uso.text
+    huella = re.search(r'name="huella" value="([0-9a-f]{64})"', en_uso.text)
+    assert huella
+    rechazo = c.post(f"/admin/contenido/especie/eliminar/{pk}/ESP-01", data={"huella": huella[1]})
+    assert rechazo.status_code == 409
+    assert "La especie ESP-01 se usa en las estaciones EST-01" in rechazo.text
+
+
+def test_descartar_con_confirmacion(entorno: Entorno, clientes: dict[str, TestClient]) -> None:
+    pk = _borrador(entorno, clientes)
+    c = clientes["editor2"]
+    confirmar = c.get(f"/admin/contenido/borrador/descartar/{pk}")
+    assert confirmar.status_code == 200 and "No se puede deshacer" in confirmar.text
+    huella = re.search(r'name="huella" value="([0-9a-f]{64})"', confirmar.text)
+    assert huella
+    # Sin la huella vigente no se descarta.
+    assert (
+        c.post(f"/admin/contenido/borrador/descartar/{pk}", data={"huella": "0" * 64}).status_code
+        == 409
+    )
+    respuesta = c.post(f"/admin/contenido/borrador/descartar/{pk}", data={"huella": huella[1]})
+    assert respuesta.status_code == 303
+    assert c.get(f"/admin/contenido/details/{pk}").status_code == 404
+    # La publicada no ofrece descartar y el POST se rechaza (409).
+    v3 = entorno.id_version(3)
+    assert (
+        c.post(f"/admin/contenido/borrador/descartar/{v3}", data={"huella": "x"}).status_code == 409
+    )
+
+
+# ---------------------------------------------------------------------------
+# Rol: POST negados auditados, GET no
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("actor", ["publicador", "administrador", "encargado"])
+def test_post_de_contenido_negado_por_rol_se_audita_y_da_403(
+    entorno: Entorno, clientes: dict[str, TestClient], actor: str
+) -> None:
+    pk = _borrador(entorno, clientes)
+    yo = getattr(entorno, actor).id_usuario
+    casos = [
+        ("/admin/contenido/borrador/crear", "crear", "version_recorrido", "-"),
+        (f"/admin/contenido/borrador/descartar/{pk}", "eliminar", "version_recorrido", str(pk)),
+        (f"/admin/contenido/estacion/nueva/{pk}", "crear", "estacion", str(pk)),
+        (f"/admin/contenido/estacion/editar/{pk}/EST-01", "editar", "estacion", f"{pk}:EST-01"),
+        (f"/admin/contenido/estacion/eliminar/{pk}/EST-01", "eliminar", "estacion", f"{pk}:EST-01"),
+        (f"/admin/contenido/especie/editar/{pk}/ESP-01", "editar", "especie", f"{pk}:ESP-01"),
+        (f"/admin/contenido/insignia/eliminar/{pk}/INS-01", "eliminar", "insignia", f"{pk}:INS-01"),
+    ]
+    antes = len(auditoria(entorno.bd))
+    for ruta, *_ in casos:
+        respuesta = clientes[actor].post(ruta, data={"nombre": "x", "huella": "x"})
+        assert respuesta.status_code == 403, ruta
+        assert "Sin permiso" in respuesta.text
+    assert auditoria(entorno.bd)[antes:] == [
+        (yo, accion, entidad, clave, "rechazado") for _r, accion, entidad, clave in casos
+    ]
+    # Los GET negados no se auditan.
+    for ruta, *_ in casos[1:]:
+        assert clientes[actor].get(ruta).status_code == 403
+    assert len(auditoria(entorno.bd)) == antes + len(casos)
+    # Nada cambio en el borrador.
+    assert _estacion(entorno, pk, "EST-01") is not None
+
+
+def test_ninguna_pagina_del_contenido_tiene_codigo_en_linea(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    pk = _borrador(entorno, clientes)
+    rutas = [
+        "/admin/contenido/list",
+        f"/admin/contenido/details/{pk}",
+        f"/admin/contenido/estacion/nueva/{pk}",
+        f"/admin/contenido/estacion/editar/{pk}/EST-01",
+        f"/admin/contenido/estacion/eliminar/{pk}/EST-01",
+        f"/admin/contenido/especie/nueva/{pk}",
+        f"/admin/contenido/especie/editar/{pk}/ESP-01",
+        f"/admin/contenido/especie/eliminar/{pk}/ESP-01",
+        f"/admin/contenido/insignia/nueva/{pk}",
+        f"/admin/contenido/insignia/editar/{pk}/INS-01",
+        f"/admin/contenido/insignia/eliminar/{pk}/INS-01",
+        f"/admin/contenido/borrador/descartar/{pk}",
+    ]
+    for ruta in rutas:
+        html = clientes["editor"].get(ruta).text
+        assert '<html lang="es">' in html, ruta
+        assert not re.search(r"<script(?![^>]*\bsrc=)", html), ruta
+        assert not re.search(r"\sstyle\s*=|<style", html, re.IGNORECASE), ruta
+        assert not re.search(r"\son[a-z]+\s*=", html, re.IGNORECASE), ruta
+        assert "confirm(" not in html, ruta
+
+
+def test_el_formulario_de_una_publicada_no_guarda(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    v3 = entorno.id_version(3)
+    ruta = f"/admin/contenido/estacion/editar/{v3}/EST-01"
+    pagina = clientes["editor"].get(ruta)
+    assert (
+        pagina.status_code == 409
+        and "Solo se puede cambiar el contenido de un borrador" in pagina.text
+    )
+    datos = _formulario_estacion(pagina.text)
+    datos["nombre"] = "x"
+    assert clientes["editor"].post(ruta, data=datos).status_code == 409
+    entorno.bd.rollback()
+    assert (
+        entorno.bd.execute(text("SELECT count(*) FROM estacion WHERE nombre = 'x'")).scalar_one()
+        == 0
+    )

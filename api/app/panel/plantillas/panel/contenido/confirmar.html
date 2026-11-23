@@ -1,0 +1,40 @@
+{% extends "panel/base.html" %}
+{#- Confirmacion por pagina (GET) y POST, sin confirm() de JavaScript: descartar el borrador o
+    eliminar una estacion, especie o insignia dentro de el. -#}
+{% block titulo %}{% if que == "descartar" %}Descartar el borrador{% else %}Eliminar {{ codigo }}{% endif %}{% endblock %}
+{% block contenido %}
+{% set c = contenido %}
+{% if que == "descartar" %}
+<h1>Descartar el borrador (versión {{ c.numero }})</h1>
+<p>Se borra el borrador completo: {{ c.estaciones|length }} estación(es), {{ c.especies|length }} especie(s) y
+{{ c.insignias|length }} insignia(s), con sus desafíos y relaciones. <strong>No se puede deshacer.</strong> La versión
+publicada y lo que ve la app no cambian. Queda en la auditoría.</p>
+{% set accion = url_for('admin:view-contenido-borrador_descartar', pk=c.id_version) %}
+{% set boton = "Sí, descartar el borrador" %}
+{% else %}
+<h1>Eliminar {{ nombre_parte }} {{ codigo }} del borrador {{ c.numero }}</h1>
+{% if que == "estacion" %}
+<p>Se elimina la estación {{ codigo }} con su desafío, sus opciones y su relación con las especies (las especies
+siguen en el borrador). <strong>No se puede deshacer.</strong> Queda en la auditoría.</p>
+{% elif que == "especie" %}
+{% if usada_en %}
+<p class="aviso" role="status">La especie {{ codigo }} se usa en: {{ usada_en|join(", ") }}. Quítela de esas
+estaciones antes de eliminarla; si confirma ahora, se rechazará.</p>
+{% endif %}
+<p>Se elimina la especie {{ codigo }} del borrador. <strong>No se puede deshacer.</strong> Queda en la auditoría.</p>
+{% else %}
+<p>Se elimina la insignia {{ codigo }} del borrador. <strong>No se puede deshacer.</strong> Queda en la auditoría.</p>
+{% endif %}
+{% set accion = url_for('admin:view-contenido-' ~ que ~ '_eliminar', pk=c.id_version, codigo=codigo) %}
+{% set boton = "Sí, eliminar " ~ codigo %}
+{% endif %}
+{% if c.estado == "borrador" %}
+<form method="post" action="{{ accion }}">
+  <input type="hidden" name="huella" value="{{ huella }}">
+  <p class="acciones"><button type="submit" class="boton">{{ boton }}</button>
+  <a href="{{ url_for('admin:details', identity='contenido', pk=c.id_version) }}">No, volver sin cambios</a></p>
+</form>
+{% else %}
+<p><a href="{{ url_for('admin:details', identity='contenido', pk=c.id_version) }}">Volver a la versión</a></p>
+{% endif %}
+{% endblock %}

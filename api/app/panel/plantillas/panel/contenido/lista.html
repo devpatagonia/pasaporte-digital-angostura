@@ -1,0 +1,36 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Contenido{% endblock %}
+{% block contenido %}
+<h1>Contenido del recorrido</h1>
+<p>Cada versión del recorrido con su estado. Una versión publicada o retirada no se puede cambiar; los
+cambios se preparan en un único borrador, que se crea como copia de la versión publicada.</p>
+{% if puede_crear %}
+{% if id_borrador %}
+<p class="aviso" role="status">Ya hay un borrador: <a href="{{ url_for('admin:details', identity=model_view.identity, pk=id_borrador) }}">abrir el borrador</a>.</p>
+{% else %}
+<form method="post" action="{{ url_for('admin:view-contenido-borrador_crear') }}">
+  <p><button type="submit" class="boton">Crear borrador</button>
+  <span class="nota">Copia la versión publicada (o empieza vacío si no hay ninguna).</span></p>
+</form>
+{% endif %}
+{% endif %}
+{% if can_list and pagination %}
+<table>
+  <caption>{{ pagination.count }} versión(es), de la más nueva a la más antigua. Hora de Chile.</caption>
+  <thead>
+    <tr><th scope="col">Número</th><th scope="col">Estado</th><th scope="col">Origen</th><th scope="col">Publicada (hora de Chile)</th></tr>
+  </thead>
+  <tbody>
+    {% for fila in pagination.rows %}
+    <tr>
+      <td><a href="{{ url_for('admin:details', identity=model_view.identity, pk=fila.id_version) }}">Versión {{ fila.numero }}</a></td>
+      <td>{% if fila.estado == "borrador" %}Borrador{% elif fila.estado == "publicada" %}Publicada (vigente){% else %}Retirada{% endif %}</td>
+      <td>{% if fila.origen == "panel" %}Panel{% else %}Archivo{% endif %}</td>
+      <td>{{ fila.publicada_en|hora_chile("%Y-%m-%d %H:%M") if fila.publicada_en else "—" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "panel/_paginas.html" %}
+{% endif %}
+{% endblock %}

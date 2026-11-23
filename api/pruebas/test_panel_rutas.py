@@ -8,7 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 from starlette.routing import Mount, Route
 
-from app.modelos import RegistroAuditoria
+from app.modelos import RegistroAuditoria, VersionRecorrido
 from app.principal import app
 from pruebas.conftest import ORIGEN_PANEL, _contexto_panel
 from pruebas.panel_ayuda import crear_usuario, ingresar
@@ -28,6 +28,18 @@ INVENTARIO = {
     ("/mi-contrasena", "GET HEAD POST"),
     ("/login", "GET HEAD POST"),
     ("/logout", "POST"),
+    # Contenido (parte 6b): formularios propios del borrador.
+    ("/contenido/borrador/crear", "POST"),
+    ("/contenido/borrador/descartar/{pk}", "GET HEAD POST"),
+    *(
+        (ruta.format(tipo=tipo), "GET HEAD POST")
+        for tipo in ("estacion", "especie", "insignia")
+        for ruta in (
+            "/contenido/{tipo}/nueva/{{pk}}",
+            "/contenido/{tipo}/editar/{{pk}}/{{codigo}}",
+            "/contenido/{tipo}/eliminar/{{pk}}/{{codigo}}",
+        )
+    ),
 }
 
 
@@ -47,7 +59,13 @@ def test_inventario_de_rutas_del_panel() -> None:
 
 def test_las_vistas_no_borran_exportan_ni_importan() -> None:
     vistas = _contexto_panel().admin.views
-    assert {v.identity for v in vistas} == {"usuarios", "auditoria", "roles", "mi-contrasena"}
+    assert {v.identity for v in vistas} == {
+        "usuarios",
+        "auditoria",
+        "roles",
+        "mi-contrasena",
+        "contenido",
+    }
     for vista in vistas:
         for bandera in ("can_delete", "can_export", "can_import"):
             assert getattr(vista, bandera, False) is False, (vista.identity, bandera)
@@ -64,6 +82,7 @@ ACTORES = ("sin_sesion", "sin_rol", "editor", "publicador", "encargado", "admini
 #   todos    -> cualquier usuario con sesion (con o sin rol)
 #   admin    -> solo el rol administrador (los demas: 403)
 #   nadie    -> 403 tambien para el administrador
+#   editor   -> solo el rol editor (los demas: 403); lector -> editor y publicador
 #   sin_ruta -> la ruta no existe: 404 para todos (sin sesion tambien)
 #   metodo   -> 405 para todos
 CASOS = [
@@ -100,6 +119,31 @@ CASOS = [
     ("GET", "/admin/usuarios/action/borrar", "sin_ruta", 404),
     ("GET", "/admin/logout", "metodo", 405),
     ("GET", "/admin/usuarios/desactivar/{obj}", "metodo", 405),
+    # Contenido: {ver} es la v3 publicada (solo lectura: los formularios responden 409 o 422).
+    ("GET", "/admin/contenido/list", "lector", 200),
+    ("GET", "/admin/contenido/details/{ver}", "lector", 200),
+    ("GET", "/admin/contenido/create", "nadie", 403),
+    ("POST", "/admin/contenido/create", "nadie", 403),
+    ("GET", "/admin/contenido/edit/{ver}", "nadie", 403),
+    ("POST", "/admin/contenido/edit/{ver}", "nadie", 403),
+    *(
+        caso
+        for tipo, codigo in (("estacion", "EST-01"), ("especie", "ESP-01"), ("insignia", "INS-01"))
+        for caso in (
+            ("GET", f"/admin/contenido/{tipo}/nueva/{{ver}}", "editor", 409),
+            ("POST", f"/admin/contenido/{tipo}/nueva/{{ver}}", "editor", 422),
+            ("GET", f"/admin/contenido/{tipo}/editar/{{ver}}/{codigo}", "editor", 409),
+            ("POST", f"/admin/contenido/{tipo}/editar/{{ver}}/{codigo}", "editor", 422),
+            ("GET", f"/admin/contenido/{tipo}/eliminar/{{ver}}/{codigo}", "editor", 409),
+            ("POST", f"/admin/contenido/{tipo}/eliminar/{{ver}}/{codigo}", "editor", 409),
+        )
+    ),
+    ("GET", "/admin/contenido/borrador/descartar/{ver}", "editor", 409),
+    ("POST", "/admin/contenido/borrador/descartar/{ver}", "editor", 409),
+    ("POST", "/admin/contenido/borrador/crear", "editor", 303),
+    ("DELETE", "/admin/contenido/delete?pks={ver}", "sin_ruta", 404),
+    ("GET", "/admin/contenido/export/csv", "sin_ruta", 404),
+    ("GET", "/admin/contenido/borrador/crear", "metodo", 405),
 ]
 
 
@@ -112,6 +156,10 @@ def _esperado(actor: str, quien: str, codigo: int) -> int:
         return codigo
     if quien == "admin":
         return codigo if actor == "administrador" else 403
+    if quien == "editor":
+        return codigo if actor == "editor" else 403
+    if quien == "lector":
+        return codigo if actor in ("editor", "publicador") else 403
     return 403  # nadie
 
 
@@ -133,17 +181,20 @@ def clientes(panel: TestClient, administracion_vacia: Session) -> Iterator[dict[
 
 
 def test_matriz_completa_de_rol_por_ruta(
-    clientes: dict[str, TestClient], administracion_vacia: Session
+    clientes: dict[str, TestClient], administracion_vacia: Session, contenido: int
 ) -> None:
     bd = administracion_vacia
     bd.rollback()
     obj = crear_usuario(bd, "objetivo@ejemplo.cl", ("editor",)).id_usuario
     reg = bd.scalars(select(RegistroAuditoria.id_registro).limit(1)).one()
+    ver = bd.scalars(
+        select(VersionRecorrido.id_version).where(VersionRecorrido.numero == contenido)
+    ).one()
     diferencias = []
     for actor in ACTORES:
         cliente = clientes[actor]
         for metodo, plantilla, quien, codigo in CASOS:
-            ruta = plantilla.format(obj=obj, reg=reg)
+            ruta = plantilla.format(obj=obj, reg=reg, ver=ver)
             respuesta = cliente.request(metodo, ruta)
             esperado = _esperado(actor, quien, codigo)
             obtenido = respuesta.status_code
@@ -151,7 +202,7 @@ def test_matriz_completa_de_rol_por_ruta(
                 diferencias.append((actor, metodo, ruta, esperado, obtenido))
             elif esperado == 302:
                 assert respuesta.headers["location"] == f"{ORIGEN_PANEL}/admin/login"
-            elif esperado in (403, 404, 405):
+            elif esperado in (403, 404, 405, 409, 422):
                 assert '<html lang="es">' in respuesta.text, (actor, ruta)
     assert diferencias == []
 
@@ -165,6 +216,8 @@ def test_el_menu_solo_muestra_lo_permitido(clientes: dict[str, TestClient]) -> N
         assert ">Cambiar mi contraseña</a>" in html
         for enlace in ("Usuarios", "Roles", "Auditoría"):
             assert f">{enlace}</a>" not in html, (actor, enlace)
+        assert (">Contenido</a>" in html) == (actor in ("editor", "publicador")), actor
+    assert ">Contenido</a>" not in administrador
 
 
 def test_la_pagina_de_roles_sale_de_la_matriz(clientes: dict[str, TestClient]) -> None:

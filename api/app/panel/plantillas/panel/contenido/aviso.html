@@ -1,0 +1,8 @@
+{% extends "panel/base.html" %}
+{#- Respuesta a una accion rechazada sin formulario propio (por ejemplo, crear un segundo
+    borrador). El mensaje lo arma el servicio y se muestra en el aviso de error de la base. -#}
+{% block titulo %}Contenido{% endblock %}
+{% block contenido %}
+<h1>Contenido</h1>
+<p><a href="{{ url_for('admin:list', identity=model_view.identity) }}">Volver a las versiones</a></p>
+{% endblock %}

@@ -92,6 +92,25 @@ th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--borde
 .ficha dd { margin: 0; }
 .paginas { display: flex; flex-wrap: wrap; gap: 0.75rem; list-style: none; padding: 0; }
 .lista-enlaces li { margin: 0.5rem 0; }
+/* Contenido (parte 6b): formularios del borrador y fichas de cada version. */
+.formulario.ancho { max-width: 48rem; }
+textarea, select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem;
+  font: inherit;
+  border: 1px solid var(--borde);
+  border-radius: 4px;
+}
+textarea:focus-visible, select:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.casilla input[type="radio"] { width: 1.5rem; height: 1.5rem; }
+.opcion { border-top: 1px solid var(--suave); padding-top: 0.5rem; }
+.parte { border-top: 2px solid var(--borde); margin-top: 1.5rem; }
+.texto-largo { white-space: pre-line; }
+.opciones { margin: 0.25rem 0; }
 @media (max-width: 40rem) {
   .salir { margin-left: 0; }
   table, thead, tbody, tr, th, td { display: block; }

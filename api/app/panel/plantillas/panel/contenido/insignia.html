@@ -1,0 +1,21 @@
+{% extends "panel/base.html" %}
+{% import "panel/contenido/_campos.html" as f %}
+{% block titulo %}{% if nueva %}Agregar insignia{% else %}Editar {{ codigo }}{% endif %}{% endblock %}
+{% block contenido %}
+{% set v = valores %}
+<h1>{% if nueva %}Agregar insignia{% else %}Editar la insignia {{ codigo }}{% endif %} · borrador {{ contenido.numero }}</h1>
+<p class="nota">Las insignias son digitales, sin valor y sin rankings (RN07). «Recorrido completo» debe tener como
+umbral el total de estaciones.</p>
+{% if errores %}<p class="nota">No se guardó nada. Corrija los campos marcados con «Error».</p>{% endif %}
+{% set accion = url_for('admin:view-contenido-insignia_nueva', pk=contenido.id_version) if nueva else url_for('admin:view-contenido-insignia_editar', pk=contenido.id_version, codigo=codigo) %}
+<form class="formulario ancho" method="post" action="{{ accion }}">
+  <input type="hidden" name="huella" value="{{ huella }}">
+  {{ f.codigo("insignia", nueva, v, errores, "INS") }}
+  {{ f.texto("nombre", "Nombre", v, errores, 80) }}
+  {{ f.texto("descripcion", "Descripción", v, errores, 200) }}
+  {{ f.lista("tipo_regla", "Regla", v, errores, opciones_regla) }}
+  {{ f.texto("umbral", "Umbral (1 a 32767)", v, errores, 5) }}
+  <p><button type="submit" class="boton">{% if nueva %}Agregar insignia{% else %}Guardar cambios{% endif %}</button>
+     <a href="{{ url_for('admin:details', identity='contenido', pk=contenido.id_version) }}">Cancelar</a></p>
+</form>
+{% endblock %}

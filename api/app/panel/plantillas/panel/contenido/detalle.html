@@ -1,0 +1,108 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Versión {{ contenido.numero }}{% endblock %}
+{% block contenido %}
+{% set c = contenido %}
+<h1>Versión {{ c.numero }}{% if es_borrador %} (borrador){% endif %}</h1>
+<dl class="ficha">
+  <dt>Estado</dt><dd>{% if c.estado == "borrador" %}Borrador: se puede editar; la app no lo ve{% elif c.estado == "publicada" %}Publicada (vigente): no se puede cambiar{% else %}Retirada: no se puede cambiar{% endif %}</dd>
+  <dt>Origen</dt><dd>{% if c.origen == "panel" %}Creada en el panel{% else %}Cargada desde archivo{% endif %}</dd>
+  <dt>Id de la versión</dt><dd>{{ c.id_version }} <span class="nota">(la auditoría la identifica por este id)</span></dd>
+  {% if c.publicada_en %}<dt>Publicada (hora de Chile)</dt><dd>{{ c.publicada_en|hora_chile("%Y-%m-%d %H:%M") }}</dd>{% endif %}
+  <dt>Contenido</dt><dd>{{ c.estaciones|length }} estación(es), {{ c.especies|length }} especie(s), {{ c.insignias|length }} insignia(s)</dd>
+</dl>
+
+{% if es_borrador %}
+<h2>Revisión del borrador</h2>
+{% if revision.errores %}
+<div class="aviso error" role="status">
+  <p><strong>Incompleto:</strong> {{ revision.errores|length }} punto(s) por resolver antes de publicar. Puede seguir guardando.</p>
+  <ul>{% for e in revision.errores %}<li>{{ e }}</li>{% endfor %}</ul>
+</div>
+{% else %}
+<p class="aviso exito" role="status"><strong>Completo:</strong> el borrador cumple las reglas para publicarse.</p>
+{% endif %}
+{% if revision.advertencias %}
+<div class="aviso" role="status">
+  <p><strong>Advertencia:</strong> no impide publicar.</p>
+  <ul>{% for a in revision.advertencias %}<li>{{ a }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% if puede_eliminar %}
+<p><a class="boton secundario" href="{{ url_for('admin:view-contenido-borrador_descartar', pk=c.id_version) }}">Descartar el borrador</a></p>
+{% endif %}
+{% endif %}
+
+<h2 id="estaciones">Estaciones</h2>
+{% if puede_crear %}<p><a class="boton" href="{{ url_for('admin:view-contenido-estacion_nueva', pk=c.id_version) }}">Agregar estación</a></p>{% endif %}
+{% for e in c.estaciones %}
+<section class="parte" aria-labelledby="t-{{ e.codigo }}">
+  <h3 id="t-{{ e.codigo }}">{{ e.orden }}. {{ e.codigo }} · {{ e.nombre }}</h3>
+  <dl class="ficha">
+    <dt>Tema</dt><dd>{{ e.tema }}</dd>
+    <dt>Tipo</dt><dd>{% if e.autoguiada %}Autoguiada{% else %}Guiada{% endif %}</dd>
+    <dt>Posición en el mapa</dt><dd>{{ e.pos_x }} % horizontal, {{ e.pos_y }} % vertical</dd>
+    <dt>Texto</dt><dd class="texto-largo">{{ e.texto }}</dd>
+    <dt>Fuente</dt><dd>{{ e.fuente }}</dd>
+    <dt>Imagen</dt><dd>{% if e.imagen_ruta %}{{ e.imagen_ruta }} (licencia: {{ e.licencia_imagen }}){% else %}Sin imagen{% endif %}</dd>
+    <dt>Especies</dt><dd>{{ e.especies|join(", ") if e.especies else "Ninguna" }}</dd>
+    <dt>Desafío</dt>
+    <dd>{% if e.desafio %}
+      <p>{{ e.desafio.enunciado }}</p>
+      <ol class="opciones">{% for o in e.desafio.opciones %}<li value="{{ o.orden }}">{{ o.texto }}{% if o.es_correcta %} <strong>(correcta)</strong>{% endif %}</li>{% endfor %}</ol>
+      <p><span class="nota">Retroalimentación:</span> {{ e.desafio.retroalimentacion }}</p>
+    {% else %}Sin desafío{% endif %}</dd>
+  </dl>
+  {% if editable %}
+  <p class="acciones"><a href="{{ url_for('admin:view-contenido-estacion_editar', pk=c.id_version, codigo=e.codigo) }}">Editar {{ e.codigo }}</a>
+  {% if puede_eliminar %}<a href="{{ url_for('admin:view-contenido-estacion_eliminar', pk=c.id_version, codigo=e.codigo) }}">Eliminar {{ e.codigo }}</a>{% endif %}</p>
+  {% endif %}
+</section>
+{% else %}
+<p>No hay estaciones.</p>
+{% endfor %}
+
+<h2 id="especies">Especies</h2>
+{% if puede_crear %}<p><a class="boton" href="{{ url_for('admin:view-contenido-especie_nueva', pk=c.id_version) }}">Agregar especie</a></p>{% endif %}
+{% for s in c.especies %}
+<section class="parte" aria-labelledby="t-{{ s.codigo }}">
+  <h3 id="t-{{ s.codigo }}">{{ s.codigo }} · {{ s.nombre_comun }}</h3>
+  <dl class="ficha">
+    <dt>Nombre científico</dt><dd>{{ s.nombre_cientifico }}</dd>
+    <dt>Grupo</dt><dd>{% if s.grupo == "flora" %}Flora{% elif s.grupo == "fauna" %}Fauna{% else %}{{ s.grupo }}{% endif %}</dd>
+    <dt>Estado de conservación</dt><dd>{{ s.estado_conservacion or "Sin dato" }}</dd>
+    <dt>Descripción</dt><dd class="texto-largo">{{ s.descripcion }}</dd>
+    <dt>Lugar de observación</dt><dd>{{ s.lugar_observacion or "Sin dato" }}</dd>
+    <dt>Imagen</dt><dd>{% if s.imagen_ruta %}{{ s.imagen_ruta }} (licencia: {{ s.licencia_imagen }}){% else %}Sin imagen{% endif %}</dd>
+    <dt>Aparece en</dt><dd>{{ c.estaciones_con_especie(s.codigo)|join(", ") or "Ninguna estación" }}</dd>
+  </dl>
+  {% if editable %}
+  <p class="acciones"><a href="{{ url_for('admin:view-contenido-especie_editar', pk=c.id_version, codigo=s.codigo) }}">Editar {{ s.codigo }}</a>
+  {% if puede_eliminar %}<a href="{{ url_for('admin:view-contenido-especie_eliminar', pk=c.id_version, codigo=s.codigo) }}">Eliminar {{ s.codigo }}</a>{% endif %}</p>
+  {% endif %}
+</section>
+{% else %}
+<p>No hay especies.</p>
+{% endfor %}
+
+<h2 id="insignias">Insignias</h2>
+{% if puede_crear %}<p><a class="boton" href="{{ url_for('admin:view-contenido-insignia_nueva', pk=c.id_version) }}">Agregar insignia</a></p>{% endif %}
+{% if c.insignias %}
+<table>
+  <caption>Insignias de la versión {{ c.numero }}</caption>
+  <thead><tr><th scope="col">Código</th><th scope="col">Nombre</th><th scope="col">Descripción</th><th scope="col">Regla</th><th scope="col">Umbral</th>{% if editable %}<th scope="col">Acciones</th>{% endif %}</tr></thead>
+  <tbody>
+    {% for i in c.insignias %}
+    <tr>
+      <td>{{ i.codigo }}</td><td>{{ i.nombre }}</td><td>{{ i.descripcion }}</td>
+      <td>{{ etiquetas_regla.get(i.tipo_regla, i.tipo_regla) }}</td><td>{{ i.umbral }}</td>
+      {% if editable %}<td><a href="{{ url_for('admin:view-contenido-insignia_editar', pk=c.id_version, codigo=i.codigo) }}">Editar {{ i.codigo }}</a>
+      {% if puede_eliminar %}<a href="{{ url_for('admin:view-contenido-insignia_eliminar', pk=c.id_version, codigo=i.codigo) }}">Eliminar {{ i.codigo }}</a>{% endif %}</td>{% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No hay insignias.</p>
+{% endif %}
+<p><a href="{{ url_for('admin:list', identity=model_view.identity) }}">Volver a las versiones</a></p>
+{% endblock %}

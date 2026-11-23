@@ -1,4 +1,4 @@
-"""Monta el panel SQLAdmin en /admin (etapa 6, parte 6a: HU15, CU-13, CU-17).
+"""Monta el panel SQLAdmin en /admin (etapa 6: partes 6a, HU15, CU-13, CU-17, y 6b, HU16, CU-14).
 
 - Sin SECRETO_PANEL valido (32 caracteres o mas) no se monta: /admin responde 404, el registro
   deja una advertencia SIN valores y la API sigue funcionando (decision P1).
@@ -42,6 +42,7 @@ from app.panel.vistas import (
     bloqueo_vigente,
     puede_desbloquearse,
 )
+from app.panel.vistas_contenido import VistaContenido
 
 registro = logging.getLogger("pasaporte.panel")
 
@@ -176,7 +177,7 @@ def montar_panel(app: FastAPI, configuracion: Configuracion) -> ContextoPanel | 
         bloqueo_vigente=bloqueo_vigente, puede_desbloquearse=puede_desbloquearse
     )
     formato.registrar_filtros(admin.templates.env.filters)
-    for vista in (VistaUsuarios, VistaRoles, VistaAuditoria, VistaMiContrasena):
+    for vista in (VistaContenido, VistaUsuarios, VistaRoles, VistaAuditoria, VistaMiContrasena):
         # SQLAdmin guarda la referencia al Admin en la CLASE de la vista: una subclase por
         # montaje evita que un segundo crear_app() (en las pruebas) le cambie el panel al primero.
         admin.add_view(type(vista.__name__, (vista,), {}))
