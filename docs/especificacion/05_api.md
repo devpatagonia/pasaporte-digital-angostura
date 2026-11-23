@@ -19,7 +19,7 @@ de la app; se envían al registrar la sesión). **La app nunca borra eventos con
 | `POST /api/v1/eventos` | Recibe un lote (≤ 200) | `Authorization: Bearer <token>` (401 si no coincide); 201 eventos → 413. `INSERT … ON CONFLICT (uuid_evento) DO NOTHING`; responde `{aceptados: [uuid], rechazados: [{uuid, motivo}]}`. Un UUID ya aceptado cuenta como aceptado. Los eventos identifican el contenido por claves estables (ver abajo) |
 | `DELETE /api/v1/sesiones/{uuid}` | Borrado a solicitud (HU14) | Cascada; ≤ 7 días (RNF09) |
 | `GET /e/{codigo}` | Página informativa estática (sin la app) | Servida por Caddy desde `infra/sitio/e/` (parte 5d): un solo `index.html` para todos los códigos |
-| `/admin` | Panel SQLAdmin con roles (HU15–HU18) | Solo red interna (IP privadas en Caddy). Parte 6a: ingreso, usuarios, roles, auditoría y «Cambiar mi contraseña» (ver «Panel de administración») |
+| `/admin` | Panel SQLAdmin con roles (HU15–HU18) | Solo red interna (IP privadas en Caddy). Parte 6a: ingreso, usuarios, roles, auditoría y «Cambiar mi contraseña» (ver «Panel de administración»). Parte 6b: contenido en borrador (ver «Contenido en borrador») |
 
 
 ## Decisiones de la etapa 5 (guía, 17/11/2026)
@@ -239,7 +239,7 @@ No existen (404): borrar, exportar, importar, búsqueda ajax ni descarga de arch
 y `/edit` responden 403 también al administrador. Ninguna vista usa `@action` (son GET); las acciones son POST.
 
 **Roles (sin superusuario implícito).** Administrador: usuarios, roles y auditoría. Editor, publicador y encargado: en
-la 6a solo «Cambiar mi contraseña» (sus vistas llegan en HU16–HU18). Ninguna vista borra, exporta ni importa. Los roles
+la 6a solo «Cambiar mi contraseña» (sus vistas llegan en HU16–HU18; desde la 6b, editor y publicador ven «Contenido»). Ninguna vista borra, exporta ni importa. Los roles
 se asignan en el formulario de Usuarios (no hay vista de `usuario_rol`) y **se releen de la base en cada petición**.
 Un administrador **nunca** puede quitarse su propio rol de administrador ni desactivar su propia cuenta, aunque exista
 otro administrador activo: esos cambios los hace otro administrador. El intento propio se niega con un mensaje en
@@ -310,3 +310,71 @@ día; si la purga falla, la API sigue. Nunca se borra un usuario.
 **Límites.** Caddy corta todo cuerpo de más de 1 MB en `/admin` (413). Desde una IP no privada `/admin` da el 404
 genérico; con Docker Desktop toda conexión llega desde la red interna de Docker, así que en la demostración el control
 de red real es el firewall de Windows (`infra/README.md`, sección 5).
+
+## Contenido en borrador (etapa 6, parte 6b: HU16, CU-14)
+
+Vista «Contenido» del panel (`api/app/panel/vistas_contenido.py`, servicio `api/app/servicio_contenido.py`). Tampoco
+forma parte del contrato `/api/v1`: la app sigue viendo solo versiones publicadas o retiradas (`version-vigente` y su
+ETag no cambian al crear o editar un borrador, y `POST /sesiones` con el número del borrador responde 422).
+
+**Rutas** (además de las de la tabla de la parte 6a; inventario en `api/pruebas/test_panel_rutas.py`):
+
+| Método y ruta | Quién | Qué hace |
+|---|---|---|
+| `GET /admin/contenido/list`, `/details/{id}` | editor, publicador | Versiones y su contenido completo (solo lectura), con la revisión del borrador |
+| `POST /admin/contenido/borrador/crear` | editor | Crea el borrador (copia de la publicada) |
+| `GET, POST /admin/contenido/borrador/descartar/{id}` | editor | Confirmación (GET) y descarte (POST) |
+| `GET, POST /admin/contenido/{estacion,especie,insignia}/nueva/{id}` | editor | Formulario y alta en el borrador |
+| `GET, POST /admin/contenido/{estacion,especie,insignia}/editar/{id}/{código}` | editor | Formulario y guardado |
+| `GET, POST /admin/contenido/{estacion,especie,insignia}/eliminar/{id}/{código}` | editor | Confirmación y baja |
+
+`/admin/contenido/create` y `/edit/{id}` (las de SQLAdmin) responden 403 a todos; borrar, exportar e importar no
+existen (404). `{id}` es el `id_version` (nunca el número, que se reutiliza tras descartar); `{código}` debe tener la
+forma `EST-NN`, `ESP-NN` o `INS-NN`, si no, 404.
+
+**Reglas.**
+- **Un solo borrador** (índice `uq_version_recorrido_borrador`). Se crea copiando por completo la publicada vigente
+  (estaciones, especies con su código, relaciones, desafíos, opciones e insignias; `imagen_ruta` y `licencia_imagen` se
+  copian pero no se editan en la 6b); sin publicada, vacío. `numero` = el mayor de todas las versiones + 1,
+  `origen = 'panel'`, `id_creador` = quien lo crea. Crear toma el mismo `pg_advisory_xact_lock(50001)` que la carga por
+  archivo (R2).
+- **Inmutabilidad en la base (migración 0005).** Triggers: el contenido solo se escribe en un borrador y una versión
+  publicada o retirada solo cambia de estado. Cada guardado toma la versión con `FOR SHARE` (409 si ya no es borrador)
+  y la fila con `FOR UPDATE`; descartar (y publicar, en la 6c) toma `FOR UPDATE` sobre la versión.
+- **Códigos fijos.** El código de estación, especie e insignia se escribe al crearla y no se edita. Una especie se
+  asigna a estaciones de la misma versión desde el formulario de la estación. Eliminar una especie que usa alguna
+  estación se rechaza con la lista de esas estaciones. Eliminar una estación quita su desafío, opciones y relaciones.
+- **Una sola acción para reordenar.** En el formulario de la estación, elegir la posición de otra estación las
+  intercambia; las opciones tienen su posición (1 a N) y la correcta se marca con un botón de opción. El servicio lo
+  resuelve con un paso intermedio en una transacción (sin restricciones diferibles).
+- **Edición simultánea.** El formulario lleva oculta la huella SHA-256 de la estación (con desafío, opciones y
+  especies), la especie o la insignia; si cambió, 409 «Otro editor cambió esta estación mientras usted la editaba; se
+  muestran los datos actuales. No se guardó nada.». El descarte se confirma con la huella de toda la versión.
+- **Validación en dos niveles.** (1) De campo en cada guardado (`api/app/contenido_campos.py`): `\r\n` pasa a `\n` y
+  se quitan espacios a los lados antes de validar y de calcular huellas; se rechazan NUL, caracteres de control,
+  surrogates y textos solo con espacios; largos de cada columna (textos largos hasta 5000); códigos `EST-NN`, `ESP-NN`,
+  `INS-NN`; posiciones de 0 a 100 con a lo más 2 decimales (más decimales se rechazan, nunca se redondea); orden 1 a
+  99; umbral 1 a 32767. Error → 422 con el mensaje junto a cada campo. (2) Completitud de la versión
+  (`api/app/contenido_completitud.py`), reutilizable en la 6c: la misma regla que `validar_paquete` (probado: sin
+  errores si y solo si `validar_paquete` acepta la serialización), más advertencias no bloqueantes de umbral
+  inalcanzable. La ficha del borrador muestra ambas listas; guardar no se bloquea.
+- **Errores.** Mensajes en español armados por el servicio; un error de integridad se traduce por el nombre de la
+  restricción; nunca se muestra `str(error)`; ningún formulario da 500 por lo que se envíe.
+
+**Roles.** Editor: ver, crear, editar y eliminar dentro del borrador, y descartarlo. Publicador: ver todas las
+versiones, incluido el borrador (solo lectura). Administrador y encargado: sin contenido. La página «Roles» sale de la
+matriz.
+
+**Auditoría.** Acciones `crear`, `editar` y `eliminar` en la misma transacción que el cambio. `id_entidad` usa siempre
+`id_version`: `12` (entidad `version_recorrido`), `12:EST-03` (`estacion`; el desafío y sus opciones van con entidad
+`desafio` y el mismo id), `12:ESP-04` (`especie`), `12:EST-03:ESP-04` (`estacion_especie`) y `12:INS-02`
+(`insignia`). Un guardado sin cambios no audita. Nunca se copia texto del contenido a la auditoría ni a los registros.
+**Rechazos:** todo POST que cambia algo y se niega por rol o por una regla (versión que no es borrador, segundo
+borrador, edición simultánea, código o posición repetidos, especie en uso) queda como `rechazado` con el usuario de la
+sesión, también los POST de usuarios de la 6a por quien no es administrador. No se auditan: las navegaciones GET
+negadas, los errores de formato de un campo (422), lo que no existe (404), un POST sin `Origin` válido (403 antes de
+la vista) ni un POST sin sesión (no hay usuario: redirige al ingreso).
+
+**Para la parte 6c (P11).** `usuarios_que_tocaron_borrador(id_version)` (en el servicio) devuelve quienes crearon o
+cambiaron con éxito el borrador según la auditoría (`resultado = 'exito'`, `accion` crear, editar o eliminar,
+`id_entidad = id` o que empieza por `id:`). Los rechazados no cuentan como haber editado.

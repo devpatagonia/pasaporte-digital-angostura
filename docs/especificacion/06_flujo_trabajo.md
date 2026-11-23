@@ -151,9 +151,14 @@ React ni de SQLite.
   sesión local; (e) parte 5d: la página `/e/{código}` corresponde a HU04 (escaneo del QR); y la sección de despliegue
   debe mencionar Caddy con autoridad certificadora local (`tls internal`) en la demostración y la limitación de Android
   descrita en «Limitaciones conocidas» (la demo en Android usa HTTP por el túnel `adb reverse`).
-- **Pendiente (etapa 6c, CP-14):** las acciones negadas por rol deben quedar auditadas como «rechazado». Hoy un «Sin
-  permiso» por navegación directa (por ejemplo el editor en `/admin/usuarios/list`, captura
-  `etapa-6/16-panel-editor-sin-permiso-usuarios.png`) no deja fila en la auditoría; en la 6c se decide si se audita.
+- **Cerrado en la parte 6b (CP-14, decisiones P5/P6 del guía):** las acciones negadas por rol deben quedar auditadas como
+  «rechazado». Hasta la 6a, un «Sin permiso» por navegación directa (por ejemplo el editor en `/admin/usuarios/list`,
+  captura `etapa-6/16-panel-editor-sin-permiso-usuarios.png`) no dejaba fila en la auditoría y se dejó para decidir.
+  Decisión: todo **POST** que cambia algo y se niega por rol o por una regla queda como `rechazado` con el usuario de la
+  sesión (también `/admin/usuarios/create`, `/edit` y las acciones de usuarios de la 6a); las **navegaciones GET**
+  negadas, como la de la captura 16, **no** se auditan; un POST sin `Origin` válido (403 antes de la vista) o sin sesión
+  (sin usuario a quien atribuirlo) tampoco. Pruebas: `api/pruebas/test_panel_rechazos.py` y
+  `test_panel_contenido.py`.
 - **Lección (consola del contenedor):** si en la terminal del contenedor se corrige con Retroceso una vocal con tilde,
   la consola puede entregar un byte suelto junto con el texto. Ya está corregido en `crear_administrador` (commit
   `97fe214`: valida el correo y la contraseña antes de consultar la base y los vuelve a pedir); conviene borrar la línea
@@ -166,6 +171,26 @@ React ni de SQLite.
   `requirements.txt` fija las directas y algunas transitivas (anyio, starlette, cffi…), pero no todas (por ejemplo
   `idna`); (b) fijar la imagen base del `Dockerfile` (`python:3.13.18-slim-trixie`) y las de Compose por digest
   (`@sha256:…`), no solo por etiqueta.
+
+- **Pendiente (parte 6c, P11 y SP2.2):** publicar desde el panel (HU17, CU-15, R4). Reglas ya acordadas: nadie que
+  haya creado o editado el borrador puede publicarlo (según la auditoría por `id_version`, con
+  `usuarios_que_tocaron_borrador` de `api/app/servicio_contenido.py`; los rechazados no cuentan como haber editado), y
+  publicar exige la huella de toda la versión que el publicador revisó (SP2.2, «Revisar contenido»: la huella ya está en
+  `api/app/contenido.py`). Publicar toma `FOR UPDATE` sobre la versión, valida con `revisar` (completitud), arma el
+  paquete con `serializar`, retira la anterior y audita `publicar` y `retirar`. Ojo: la auditoría se purga a los 90 días;
+  un borrador que dure más perdería el rastro de quién lo tocó (en la 6c, decidir si se bloquea o se conserva).
+- **Pendiente (piloto, P13):** rol de base de datos de mínimo privilegio para la API. Hoy la API se conecta como
+  superusuario de PostgreSQL y por eso podría saltarse los triggers de la migración 0005 (por ejemplo con
+  `SET session_replication_role = replica`) o el CHECK de auditoría. En el piloto, un rol sin superusuario, dueño de
+  nada, con solo SELECT, INSERT, UPDATE y DELETE sobre las tablas que usa (y las migraciones con otro rol).
+- **Pendiente del Informe 2 (parte 6b, lo actualiza el usuario):** Tabla 26 y Anexo A con `especie.codigo` (ESP-NN,
+  único por versión), la acción de auditoría `eliminar`, el índice de un solo borrador y los triggers de inmutabilidad;
+  CU-14 con la copia del borrador desde la publicada y la regla de un solo borrador.
+- **Hecho (parte 6b, pruebas automáticas; falta la prueba manual del guía en el PC):** migración 0005 (relleno de
+  `especie.codigo` desde el paquete, triggers, un borrador, reversa), carga por archivo como borrador y su negativa con
+  un borrador (R1), crear, editar y descartar el borrador con huella, validación de campo, completitud equivalente a
+  `validar_paquete`, roles y auditoría de rechazos, y no fuga de texto a registros ni auditoría. Cada prueba de
+  seguridad clave se comprobó fallando sin su corrección (parche temporal restaurado con `git checkout`).
 
 ## Regla de emojis
 No se usan emojis en código, pruebas, documentación ni páginas. Los símbolos ★ ✓ ✕ en comentarios y documentación
@@ -228,6 +253,13 @@ describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06
   ingreso al panel (y cada cambio, creación o restablecimiento de contraseña) para todos; `/api/v1` no se ve afectado,
   porque no usa ese limitador. Un límite por IP (en Caddy, que necesitaría un módulo que la imagen oficial no trae, o
   en la API) queda para el piloto; en la demostración el panel solo es alcanzable desde la LAN.
+- **Panel: contenido en borrador (parte 6b).** (a) `imagen_ruta` y `licencia_imagen` se copian de la publicada pero no
+  se editan en el panel (las imágenes llegan con el contenido real). (b) Los códigos de estación, especie e insignia se
+  fijan al crearlos; para cambiar uno hay que eliminar y volver a crear. (c) Eliminar una estación no renumera las
+  demás: la revisión lo marca y se corrige con la posición de otra estación. (d) La revisión del borrador y la huella
+  se recalculan leyendo toda la versión en cada guardado; con 8 estaciones es instantáneo, con contenido mucho mayor
+  habría que medir. (e) El número de un borrador descartado se reutiliza en el siguiente; la auditoría usa siempre el
+  `id_version`, que no se reutiliza.
 
 ## Casos de prueba verificados en el teléfono
 | Caso | Qué se verificó | Dispositivo | Fecha |
@@ -247,7 +279,7 @@ describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06
 | HU13 vuelta a HTTP | Con `EXPO_PUBLIC_URL_API=http://127.0.0.1:8000` por `adb reverse` y force-stop de Expo Go, los 2 pendientes se enviaron, Ajustes volvió a «Al día» y las sesiones pasaron de 8 a 9 (15d, 15e) | Emulador Pixel 4 (Android), Expo Go | 2026-11-22 |
 | HU15 panel por HTTPS en PC | Primer administrador creado con `python -m app.crear_administrador` (id 1, captura `etapa-6/01-crear-administrador.png`); raíz de Caddy importada en el almacén del usuario de Windows (`04-importar-raiz-windows.png`); `https://<IP>/admin/login` en Chrome (`02-panel-ingreso.png`) muestra «La conexión es segura» (`03-panel-conexion-segura.png`); inicio, usuarios, ficha propia, roles, auditoría inicial y «Cambiar mi contraseña» del administrador (`05` a `10`) | Chrome de PC, Windows 11, servidor en Docker | 2026-11-23 |
 | HU15 contraseña temporal | El administrador crea la cuenta 2 (editor) y la temporal se muestra una sola vez (`11-panel-usuario-creado-temporal.png`, `12-panel-usuario-editor-temporal.png`); al ingresar con ella, el panel solo ofrece cambiarla (`13-panel-cambio-obligatorio.png`) y tras el cambio confirma y cierra las demás sesiones (`14-panel-contrasena-cambiada.png`). Auditoría: `crear`, `asignar_rol`, `acceder` y `cambiar_contrasena` «exito» (registros 4 a 7, `18-sql-auditoria-bloqueo-cp13.png`) | Chrome de PC, Windows 11, servidor en Docker | 2026-11-23 |
-| HU15 «Sin permiso» del editor | Con la cuenta editor, el inicio muestra «Sus roles: editor» y el menú solo «Inicio» y «Cambiar mi contraseña» (`15-panel-inicio-editor.png`); `/admin/usuarios/list` escrito a mano responde «Sin permiso» (`16-panel-editor-sin-permiso-usuarios.png`). Esta navegación no deja fila en la auditoría (pendiente de la 6c) | Chrome de PC, Windows 11, servidor en Docker | 2026-11-23 |
+| HU15 «Sin permiso» del editor | Con la cuenta editor, el inicio muestra «Sus roles: editor» y el menú solo «Inicio» y «Cambiar mi contraseña» (`15-panel-inicio-editor.png`); `/admin/usuarios/list` escrito a mano responde «Sin permiso» (`16-panel-editor-sin-permiso-usuarios.png`). Esta navegación no deja fila en la auditoría (pendiente de la 6c; decidido en la 6b: los GET negados no se auditan, los POST sí) | Chrome de PC, Windows 11, servidor en Docker | 2026-11-23 |
 | CP-13 | Evidencia: la auditoría (`18-sql-auditoria-bloqueo-cp13.png` y `23-sql-auditoria-final-6a.png`, horas en UTC). Cinco `acceder` «fallo» de la cuenta 2 (registros 8 a 12, 01:29:04 a 01:30:04) y luego tres intentos «bloqueado» (13 a 15, 01:30:54 a 01:31:33), dentro de los 15 minutos; tres «fallo» con correo inexistente, sin `id_usuario` (16 a 18); al vencer el bloqueo, la cuenta 2 vuelve a ingresar con «exito» (19, 09:52:59). En pantalla, siempre el mensaje genérico (`17-panel-ingreso-fallido.png`). La consulta no muestra `bloqueado_hasta`: que los intentos «bloqueado» no extienden el plazo lo verifican `test_cp13_cinco_fallos_bloquean_y_el_sexto_correcto_se_rechaza` y `test_cp13_por_http` (pytest) | Chrome de PC, Windows 11, servidor en Docker | 2026-11-23 |
 | HU15 propio rol (CU-17) | El administrador intenta quitarse el rol de administrador: «No puede quitarse su propio rol de administrador: debe hacerlo otro administrador.» (`19-panel-rechazo-quitar-rol-propio.png`); la auditoría registra `quitar_rol` `1:administrador` «rechazado» dos veces (`22-panel-auditoria-rechazos.png`; registros 22 y 23 en `23-sql-auditoria-final-6a.png`). La captura 19 muestra las casillas desmarcadas tras el rechazo; corregido en `44f2abd` (ahora vuelven los roles reales) | Chrome de PC, Windows 11, servidor en Docker | 2026-11-23 |
 | HU15 restablecer contraseña de otro usuario | El administrador restablece la contraseña de la cuenta 2: temporal mostrada una sola vez (`20-panel-contrasena-restablecida.png`, oculta en la captura) y la ficha queda con contraseña temporal, 0 intentos y sin bloqueo (`21-panel-usuario-2-restablecido.png`). Auditoría: `restablecer_contrasena` de la entidad 2, «exito» (`22`; registro 24 en `23`). La ficha 21 aún ofrecía «Desbloquear» sin bloqueo; corregido en `6850b74` | Chrome de PC, Windows 11, servidor en Docker | 2026-11-23 |

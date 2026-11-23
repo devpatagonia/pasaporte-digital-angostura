@@ -229,8 +229,8 @@ Table registro_auditoria {
   id_registro bigint [pk, increment]
   id_usuario integer [note: 'Nulo cuando la acción no la hace un usuario del panel: la carga por archivo (python -m app.cargar_contenido, etapa 5) registra «publicar» con id_usuario nulo, en la misma transacción que la publicación; el comando crear_administrador registra crear, asignar_rol y restablecer_contrasena con id_usuario nulo; un ingreso con un correo que no existe registra «acceder» con id_usuario nulo']
   accion varchar [not null, note: 'CHECK ck_registro_auditoria_accion: crear, editar, eliminar, publicar, retirar, exportar, acceder, desactivar, reactivar, desbloquear, asignar_rol, quitar_rol, restablecer_contrasena, cambiar_contrasena o cambiar_pin (migración 0004; «eliminar» en la 0005: descartar el borrador o quitar algo dentro de él)']
-  entidad varchar [not null, note: 'usuario_admin, usuario_rol o version_recorrido']
-  id_entidad varchar [not null, note: 'Id del objeto; en usuario_rol, «<id_usuario>:<rol>»; en un ingreso con correo inexistente, «-»']
+  entidad varchar [not null, note: 'usuario_admin, usuario_rol, version_recorrido, estacion, desafio (el desafío con sus opciones), especie, estacion_especie o insignia']
+  id_entidad varchar [not null, note: 'Id del objeto; en usuario_rol, «<id_usuario>:<rol>»; en un ingreso con correo inexistente o un intento sin objeto, «-». Contenido (etapa 6b): siempre con id_version, nunca el número: «12» (versión), «12:EST-03» (estación y desafío), «12:ESP-04», «12:EST-03:ESP-04», «12:INS-02»']
   ocurrido_en timestamptz [not null, note: 'Conservación de 90 días (Informe 2, Anexo A, Tabla A1): la API purga lo más antiguo al arrancar y una vez al día. Índice ix_registro_auditoria_ocurrido_en']
   resultado varchar(10) [not null, default: 'exito', note: 'CHECK ck_registro_auditoria_resultado: exito, fallo, bloqueado o rechazado. Las filas anteriores a la migración 0004 (y la carga por archivo) quedan en exito. Agregado en la etapa 6; no figura en la Tabla A1 del Informe 2 v4']
   indexes {
@@ -243,6 +243,8 @@ Table registro_auditoria {
   bloqueado (intento durante el bloqueo, que no lo extiende) o rechazado (contraseña correcta de una
   cuenta desactivada). rechazado también registra un cambio negado por la regla del último administrador
   o por la de la propia cuenta (quitarse el rol de administrador o desactivarse a sí mismo).
+  Desde la etapa 6b, todo POST del panel negado por rol o por una regla del contenido también queda «rechazado»
+  (con el usuario de la sesión); las navegaciones GET negadas no se auditan.
   '''
 }
 

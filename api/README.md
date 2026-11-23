@@ -2,7 +2,8 @@
 
 API FastAPI (etapa 5): registro de sesiones anónimas y recepción idempotente de eventos (parte 5a), y entrega de
 la versión vigente y del paquete de contenido por número (parte 5c). Etapa 6, parte 6a: panel de administración
-`/admin` (SQLAdmin) con ingreso, usuarios, roles y auditoría (HU15, CU-13, CU-17).
+`/admin` (SQLAdmin) con ingreso, usuarios, roles y auditoría (HU15, CU-13, CU-17). Parte 6b: contenido en borrador
+(HU16, CU-14): el editor crea un borrador copiando la versión publicada y edita estaciones, especies e insignias.
 Contrato: `docs/especificacion/05_api.md` y `api/openapi.json`. Modelo: `docs/Modelo_datos_Pasaporte_Digital.dbml`.
 
 | Pieza | Versión |
@@ -122,7 +123,8 @@ docker compose -f infra/docker-compose.yml run --rm --no-deps api python -m herr
 
 ## Panel de administración (`/admin`, etapa 6)
 
-Contrato y reglas: `docs/especificacion/05_api.md`, sección «Panel de administración». Código en `app/panel/`.
+Contrato y reglas: `docs/especificacion/05_api.md`, secciones «Panel de administración» y «Contenido en borrador».
+Código en `app/panel/` (la vista del contenido en `app/panel/vistas_contenido.py`).
 
 **1. Activarlo.** Agrega `SECRETO_PANEL` (32 caracteres o más) a `infra/.env` como explica `infra/README.md`
 (sección 1) y reconstruye: `docker compose -f infra/docker-compose.yml up -d --build --wait`. Sin el secreto, `/admin`
@@ -312,6 +314,10 @@ api/
 │   ├── servicio_usuarios.py usuarios del panel: reglas (sin cambios a la propia cuenta ni quedar sin administrador), auditoría
 │   ├── contrasenas.py       Argon2id, política 12-128, contraseña temporal
 │   ├── auditoria.py         registro (misma transacción) y purga de 90 días
+│   ├── contenido.py         contenido de una versión: lectura, serialización canónica y huellas
+│   ├── contenido_campos.py  validación de campo del contenido del panel
+│   ├── contenido_completitud.py revisión de completitud (equivale a validar_paquete) y advertencias
+│   ├── servicio_contenido.py borrador: crear, descartar, estaciones, especies, insignias (auditado)
 │   ├── reloj.py             hora UTC (simulable en las pruebas)
 │   └── panel/               SQLAdmin en /admin: ingreso, sesión, autorización, middlewares, vistas, plantillas
 ├── alembic/                 migraciones
