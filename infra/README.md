@@ -9,7 +9,8 @@ Docker Compose levanta en el PC del equipo los tres contenedores del servicio ce
 | `caddy` | `caddy:2.11.9-alpine` | `80` y `443` en todas las interfaces | Proxy inverso con HTTPS (RNF08), página informativa `/e/{código}` y panel `/admin` |
 
 Archivos: `docker-compose.yml`, `Caddyfile`, `.env.ejemplo` (versionado, sin secretos), `.env` (local, **no**
-versionado), `sitio/` (la página informativa) y `pruebas/verificar_stack.ps1`. Uso de la API, pruebas y carga de
+versionado), `sitio/` (la página informativa), `pruebas/verificar_stack.ps1` y `respaldar_bd.ps1` (respaldo de la
+base, sección 8; los respaldos quedan en `respaldos/`, **no** versionada). Uso de la API, pruebas y carga de
 contenido: `api/README.md`. Contrato: `docs/especificacion/05_api.md`.
 
 Todos los comandos son para **PowerShell** y se ejecutan desde la raíz del repositorio (`C:\proyecto_titulo`).
@@ -329,14 +330,57 @@ El `Caddyfile` trae el bloque comentado; para activarlo:
 4. Revisar con TI qué red llega a `/admin` (solo red interna, etapa 6). En un servidor sin Docker Desktop, Caddy ve
    la IP real del cliente y `remote_ip private_ranges` sí filtra; ajustarlo a la subred exacta del centro si TI lo pide.
 
-## 8. Apagar
+## 8. Respaldo y restauración de la base de desarrollo
+
+Desde el incidente del 23-11-2026 (`docs/especificacion/06_flujo_trabajo.md`), **antes de cualquier trabajo que use
+la base de desarrollo** (un agente, una prueba manual, una migración a mano) se corre el respaldo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File infra\respaldar_bd.ps1
+```
+
+Hace `pg_dump -Fc` (formato custom, **solo lectura**) de la base `POSTGRES_DB` dentro del contenedor `bd`
+(`docker compose exec -T bd`, con el usuario y la base del entorno del contenedor: ninguna contraseña pasa por la
+línea de comandos ni por el registro), comprueba que `pg_restore --list` lo lee, lo copia a
+`infra\respaldos\<base>_AAAAMMDD_HHmmss.dump` (crea la carpeta si falta) y compara tamaño y SHA-256 con el del
+contenedor. Imprime `OK` con la ruta, el tamaño y la huella, o `FALLA` con el motivo. Códigos de salida: `0` respaldo
+verificado, `1` Docker o el servicio `bd` no disponibles, `2` falló `pg_dump`, `3` `pg_restore --list` no lo lee,
+`4` la copia local falta, está vacía o no coincide.
+
+**El respaldo contiene datos de la base**: hashes de contraseña y correos de las cuentas del panel, auditoría y
+sesiones anónimas. `infra/respaldos/` y `*.dump` están en `.gitignore`: **no se sube al repositorio ni se comparte**
+(ni por chat, ni por correo, ni en un informe). Los respaldos viejos los borra a mano la persona dueña del PC.
+
+### Restaurar (no lo hace ningún guion)
+
+Restaurar **sobre la base de desarrollo la reemplaza**: se pierde todo lo que se hizo después del respaldo. Ningún
+agente lo hace sin pedirle permiso explícito al usuario. Lo habitual es restaurar en una **base nueva o temporal** para
+revisar o recuperar algo y compararla con la actual:
+
+```powershell
+$archivo = 'pasaporte_20261123_150000.dump'          # el respaldo a revisar
+docker compose -f infra/docker-compose.yml cp "infra\respaldos\$archivo" "bd:/tmp/$archivo"
+docker compose -f infra/docker-compose.yml exec -T bd sh -c 'createdb -U $POSTGRES_USER pasaporte_restaurada'
+docker compose -f infra/docker-compose.yml exec -T bd sh -c "pg_restore -U `$POSTGRES_USER -d pasaporte_restaurada --no-owner /tmp/$archivo"
+'\dt' | docker compose -f infra/docker-compose.yml exec -T bd sh -c 'psql -U $POSTGRES_USER -d pasaporte_restaurada'
+# Al terminar: borrar el archivo copiado y la base temporal (solo esas, por su nombre exacto)
+docker compose -f infra/docker-compose.yml exec -T bd sh -c "rm -f /tmp/$archivo"
+docker compose -f infra/docker-compose.yml exec -T bd sh -c 'dropdb -U $POSTGRES_USER pasaporte_restaurada'
+```
+
+Para reemplazar la base de desarrollo (solo con el permiso del usuario y con un respaldo recién hecho de la actual):
+detener la API (`docker compose -f infra/docker-compose.yml stop api`), restaurar con
+`pg_restore -U $POSTGRES_USER -d $POSTGRES_DB --clean --if-exists --no-owner /tmp/<archivo>` dentro del contenedor
+`bd` y volver a levantar la API. La base temporal no debe terminar en `_pruebas`: ese nombre lo recrea `pytest`.
+
+## 9. Apagar
 
 ```powershell
 docker compose -f infra/docker-compose.yml down       # conserva base de datos Y raíz de Caddy
 docker compose -f infra/docker-compose.yml down -v    # BORRA base de datos y raíz: hay que reinstalar la raíz
 ```
 
-## 9. Solución de problemas
+## 10. Solución de problemas
 
 | Síntoma | Causa probable y solución |
 |---|---|

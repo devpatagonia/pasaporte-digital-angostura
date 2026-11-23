@@ -28,6 +28,9 @@ Thumbs.db
 *.jks
 *credentials*.json
 *secret*
+# Respaldos de la base (infra/respaldar_bd.ps1): tienen hashes de contrasena y correos
+infra/respaldos/
+*.dump
 # Permisos locales de Claude Code (personales)
 .claude/settings.local.json
 
