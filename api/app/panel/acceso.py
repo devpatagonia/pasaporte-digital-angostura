@@ -4,7 +4,8 @@ Reglas (decisiones del guia, P7):
 - Cinco fallos seguidos -> bloqueado_hasta = ahora + 15 minutos. Un ingreso correcto deja el
   contador en 0. Durante el bloqueo, cada intento se audita con resultado «bloqueado» y NO extiende
   el plazo; la contrasena real ni se verifica. Al vencer, el contador vuelve a 0 (el siguiente
-  fallo cuenta como 1).
+  fallo cuenta como 1). La regla vive en app/intentos.py y la comparte «Cambiar mi contrasena»:
+  los fallos de ambos se suman en el mismo contador.
 - El mensaje es siempre el mismo («Correo o contrasena incorrectos.»): correo inexistente,
   contrasena mala, cuenta bloqueada o desactivada. Sin cuenta (o bloqueada) se verifica contra un
   hash ficticio del mismo costo, para que el tiempo no revele nada.
@@ -18,17 +19,14 @@ Todo es sincrono (Argon2id y la base): la ruta lo corre en un hilo (anyio.to_thr
 """
 
 from dataclasses import dataclass
-from datetime import timedelta
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app import auditoria, contrasenas, reloj
+from app import auditoria, contrasenas, intentos, reloj
 from app.modelos import UsuarioAdmin
 from app.servicio_usuarios import correo_valido, normalizar_correo
 
-MAXIMO_FALLOS = 5
-DURACION_BLOQUEO = timedelta(minutes=15)
 MENSAJE_GENERICO = "Correo o contraseña incorrectos."
 
 
@@ -73,20 +71,15 @@ def acceder(bd: Session, correo_tecleado: object, contrasena_tecleada: object) -
             bd.commit()
             return None
 
-        if usuario.bloqueado_hasta is not None:
-            if usuario.bloqueado_hasta > ahora:
-                contrasenas.verificar(contrasenas.hash_ficticio(), contrasena)
-                _auditar(bd, usuario, "bloqueado")
-                bd.commit()
-                return None
-            # Bloqueo vencido: se parte de cero.
-            usuario.bloqueado_hasta = None
-            usuario.intentos_fallidos = 0
+        if intentos.bloqueo_vigente(usuario, ahora):
+            contrasenas.verificar(contrasenas.hash_ficticio(), contrasena)
+            _auditar(bd, usuario, "bloqueado")
+            bd.commit()
+            return None
+        intentos.reiniciar_si_vencio(usuario, ahora)
 
         if not contrasenas.verificar(usuario.hash_contrasena, contrasena):
-            usuario.intentos_fallidos = (usuario.intentos_fallidos or 0) + 1
-            if usuario.intentos_fallidos >= MAXIMO_FALLOS:
-                usuario.bloqueado_hasta = ahora + DURACION_BLOQUEO
+            intentos.registrar_fallo(usuario, ahora)
             _auditar(bd, usuario, "fallo")
             bd.commit()
             return None
@@ -96,7 +89,7 @@ def acceder(bd: Session, correo_tecleado: object, contrasena_tecleada: object) -
             bd.commit()
             return None
 
-        usuario.intentos_fallidos = 0
+        intentos.registrar_acierto(usuario)
         if contrasenas.necesita_rehash(usuario.hash_contrasena):
             usuario.hash_contrasena = contrasenas.hashear(contrasena)
         _auditar(bd, usuario, "exito")

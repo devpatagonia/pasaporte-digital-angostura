@@ -24,7 +24,7 @@ from sqlalchemy import delete, exists, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app import auditoria, contrasenas, reloj
+from app import auditoria, contrasenas, intentos, reloj
 from app.modelos import ROLES, UsuarioAdmin, UsuarioRol
 
 # Clave arbitraria para pg_advisory_xact_lock (la carga de contenido usa 50 001).
@@ -425,12 +425,36 @@ def restablecer_usuario(bd: Session, id_actor: int, id_usuario: int) -> str:
     return _en_transaccion(bd, id_actor, cambio)
 
 
+MENSAJE_ACTUAL_INCORRECTA = "La contraseña actual no es correcta."
+
+
+class ErrorBloqueoPorFallos(ErrorUsuarios):
+    """Quinto fallo seguido de la contrasena actual: la cuenta quedo bloqueada.
+
+    Lleva el mismo mensaje generico que cualquier fallo; quien llama cierra TODAS las sesiones del
+    usuario (tambien la actual).
+    """
+
+    def __init__(self) -> None:
+        super().__init__(400, MENSAJE_ACTUAL_INCORRECTA)
+
+
 def cambiar_contrasena_propia(
     bd: Session, id_usuario: int, actual: str, nueva: str, confirmacion: str
 ) -> str:
     """Cualquier usuario con sesion (con o sin rol). Devuelve la huella del hash nuevo.
 
     Quien llama rota el sid de la sesion actual y cierra las demas sesiones de ese usuario.
+
+    La contrasena actual cuenta intentos igual que el ingreso (app/intentos.py, mismo contador):
+    - Un fallo suma 1 y se audita «cambiar_contrasena» con resultado «fallo», en la misma
+      transaccion. El quinto fallo bloquea la cuenta 15 minutos y lanza ErrorBloqueoPorFallos (quien
+      llama cierra todas las sesiones del usuario).
+    - Con la cuenta bloqueada el cambio se rechaza y se audita como «bloqueado», sin extender el
+      plazo; la contrasena real ni se verifica (se verifica el hash ficticio, del mismo costo).
+    - Fallo, quinto fallo y bloqueo responden el mismo mensaje generico.
+    - Un cambio correcto deja el contador en 0.
+    La fila se toma con FOR UPDATE: dos intentos simultaneos se cuentan los dos.
     """
     try:
         contrasenas.validar_politica(nueva)
@@ -438,31 +462,47 @@ def cambiar_contrasena_propia(
         raise ErrorUsuarios(422, str(error)) from None
     if nueva != confirmacion:
         raise ErrorUsuarios(422, "La confirmación no coincide con la contraseña nueva.")
+    actual = (actual or "")[: contrasenas.MAXIMO + 1]
     try:
         usuario = _cargar(bd, id_usuario)
         if not usuario.activo:
             raise ErrorUsuarios(403, MENSAJE_SIN_PERMISO)
-        if not contrasenas.verificar(usuario.hash_contrasena, actual or ""):
-            auditoria.registrar(
-                bd,
-                accion="cambiar_contrasena",
-                entidad="usuario_admin",
-                id_entidad=str(id_usuario),
-                id_usuario=id_usuario,
-                resultado="fallo",
-            )
+        ahora = reloj.ahora()
+        if intentos.bloqueo_vigente(usuario, ahora):
+            contrasenas.verificar(contrasenas.hash_ficticio(), actual)
+            _auditar_cambio(bd, id_usuario, "bloqueado")
             bd.commit()
-            raise ErrorUsuarios(400, "La contraseña actual no es correcta.")
+            raise ErrorUsuarios(400, MENSAJE_ACTUAL_INCORRECTA)
+        intentos.reiniciar_si_vencio(usuario, ahora)
+        if not contrasenas.verificar(usuario.hash_contrasena, actual):
+            bloqueada = intentos.registrar_fallo(usuario, ahora)
+            _auditar_cambio(bd, id_usuario, "fallo")
+            bd.commit()
+            if bloqueada:
+                raise ErrorBloqueoPorFallos()
+            raise ErrorUsuarios(400, MENSAJE_ACTUAL_INCORRECTA)
         if nueva == actual:
             raise ErrorUsuarios(422, "La contraseña nueva debe ser distinta de la actual.")
         usuario.hash_contrasena = contrasenas.hashear(nueva)
         usuario.debe_cambiar_contrasena = False
-        _auditar(bd, id_usuario, "cambiar_contrasena", "usuario_admin", id_usuario)
+        intentos.registrar_acierto(usuario)
+        _auditar_cambio(bd, id_usuario, "exito")
         bd.commit()
         return contrasenas.huella(usuario.hash_contrasena)
     except BaseException:
         bd.rollback()
         raise
+
+
+def _auditar_cambio(bd: Session, id_usuario: int, resultado: str) -> None:
+    auditoria.registrar(
+        bd,
+        accion="cambiar_contrasena",
+        entidad="usuario_admin",
+        id_entidad=str(id_usuario),
+        id_usuario=id_usuario,
+        resultado=resultado,
+    )
 
 
 def buscar_administrador_por_correo(bd: Session, correo: str) -> int | None:

@@ -25,9 +25,10 @@ from app.bd import fabrica_sesiones
 from app.modelos import ROLES, RegistroAuditoria, UsuarioAdmin
 from app.panel import autorizacion
 from app.panel.autorizacion import ETIQUETAS_ROL
-from app.panel.sesiones import poner_cookie
+from app.panel.sesiones import borrar_cookie, poner_cookie
 from app.servicio_usuarios import (
     MENSAJE_CORREO_INVALIDO,
+    ErrorBloqueoPorFallos,
     ErrorUsuarios,
     cambiar_contrasena_propia,
     correo_valido,
@@ -353,6 +354,13 @@ class VistaMiContrasena(BaseView):
                 campo("nueva"),
                 campo("confirmacion"),
             )
+        except ErrorBloqueoPorFallos as error:
+            # Quinto fallo de la contrasena actual: cuenta bloqueada 15 minutos y se cierran TODAS
+            # sus sesiones, tambien esta (mismo mensaje generico que cualquier fallo).
+            _contexto(request).registro.revocar_usuario(usuario.id_usuario)
+            respuesta = await self._pagina(request, error.mensaje, error.codigo)
+            borrar_cookie(respuesta)
+            return respuesta
         except ErrorUsuarios as error:
             return await self._pagina(request, error.mensaje, error.codigo)
         contexto = _contexto(request)

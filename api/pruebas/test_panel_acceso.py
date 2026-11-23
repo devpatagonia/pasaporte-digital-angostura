@@ -7,8 +7,9 @@ from argon2 import PasswordHasher
 from sqlalchemy.orm import Session
 
 from app import contrasenas
+from app.intentos import DURACION_BLOQUEO
 from app.panel import acceso
-from app.panel.acceso import DURACION_BLOQUEO, acceder, huella
+from app.panel.acceso import acceder, huella
 from pruebas.panel_ayuda import CLAVE, RelojFalso, auditoria, crear_usuario, usuario
 
 
