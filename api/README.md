@@ -222,6 +222,22 @@ catch { $_.Exception.Response.StatusCode.value__ }            # 304
 Corren **dentro de Docker contra PostgreSQL real**, en una base aparte (`<POSTGRES_DB>_pruebas`) que se recrea y
 migra en cada ejecución; los datos de desarrollo no se tocan.
 
+Guardias (incidente del 23-11-2026, `docs/especificacion/06_flujo_trabajo.md`):
+
+- `pruebas/conftest.py` recrea la base de pruebas desde la base de mantenimiento `postgres` (nunca abre la de
+  desarrollo) y, antes de la primera escritura, exige que la configuración de la app y `SELECT current_database()`
+  del motor de la app terminen en `_pruebas`; si no, **detiene toda la ejecución** (`pytest.exit`, código 13).
+- Cada función de limpieza (`vaciar_administracion`, `descartar_borradores`, `vaciar_todo`, los `_vaciar`) y cada
+  `_config_alembic` de las pruebas de migración repiten la comprobación (`pruebas/guardia_base.py`) antes de escribir.
+- La app (`app/bd.py`, al crear el motor) y `alembic/env.py` se niegan a usar una base que no termine en `_pruebas`
+  cuando corren bajo pytest (`PYTEST_CURRENT_TEST` o `PASAPORTE_PRUEBAS=1`, que pone la conftest). Fuera de pytest
+  no cambian nada.
+- `pruebas/test_guardias_base.py` lo comprueba contra bases temporales propias (`guardia_<hex>`), nunca contra la de
+  desarrollo.
+
+Nunca se corre `pytest`, `alembic downgrade` ni un guion con `DELETE`/`TRUNCATE` apuntando a la base de desarrollo;
+antes de trabajar con ella se respalda (`infra\respaldar_bd.ps1`, ver `infra/README.md`).
+
 ```powershell
 docker compose -f infra/docker-compose.yml run --rm api pytest
 docker compose -f infra/docker-compose.yml run --rm api pytest -v pruebas/test_eventos.py   # un archivo
