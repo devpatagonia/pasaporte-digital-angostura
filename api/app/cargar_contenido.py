@@ -4,8 +4,10 @@ Uso (en el contenedor):  python -m app.cargar_contenido [--ruta RUTA]   (--archi
 Por omision lee RUTA_CONTENIDO (en Docker: /contenido/contenido_prueba.json, montado solo lectura).
 
 - Valida el paquete con las reglas de docs/especificacion/03_contenido.md; si falla, no escribe.
-- Crea la version con origen = 'archivo' y estado = 'publicada', y pasa la publicada anterior a
-  'retirada' (sigue disponible por su numero), todo en UNA transaccion.
+- Todo en UNA transaccion: crea la version con origen = 'archivo' como 'borrador', inserta su
+  contenido (estaciones, especies, desafios, opciones e insignias) y AL FINAL pasa la publicada
+  anterior a 'retirada' (sigue disponible por su numero) y esta a 'publicada'. Asi el contenido se
+  escribe solo mientras la version es borrador, como exige la base desde la migracion 0005.
 - RN10: en esa misma transaccion deja la accion «publicar» en registro_auditoria con id_usuario
   nulo (herramienta de despliegue, sin usuario del panel). Si la carga falla, no queda auditoria.
 - Guarda los bytes exactos del archivo como paquete descargable, con su SHA-256 y su tamano: la
@@ -276,37 +278,18 @@ def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
             raise ErrorContenido(
                 f"La versión {numero} es menor que la publicada ({publicada.numero}); no se carga."
             )
-        retirada = None
-        if publicada is not None:
-            retirada = publicada.numero
-            bd.execute(
-                update(VersionRecorrido)
-                .where(VersionRecorrido.id_version == publicada.id_version)
-                .values(estado="retirada")
-            )
 
+        # Primero como borrador: el contenido solo se escribe en una version en borrador.
         version = VersionRecorrido(
             numero=numero,
-            estado="publicada",
+            estado="borrador",
             origen="archivo",
             huella_sha256=huella_sha256,
             paquete=crudo,
             tamano_bytes=len(crudo),
-            publicada_en=func.now(),
         )
         bd.add(version)
         bd.flush()
-        # RN10: la publicacion queda auditada en la misma transaccion (now() es la hora de inicio
-        # de la transaccion, asi que ocurrido_en = publicada_en). Sin usuario: carga por archivo.
-        bd.add(
-            RegistroAuditoria(
-                id_usuario=None,
-                accion="publicar",
-                entidad="version_recorrido",
-                id_entidad=str(version.id_version),
-                ocurrido_en=func.now(),
-            )
-        )
 
         id_especie: dict[str, int] = {}
         for e in paquete.especies:
@@ -375,6 +358,33 @@ def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
                     umbral=i.umbral,
                 )
             )
+        bd.flush()
+
+        # Al final, en la misma transaccion: se retira la publicada anterior y se publica esta.
+        retirada = None
+        if publicada is not None:
+            retirada = publicada.numero
+            bd.execute(
+                update(VersionRecorrido)
+                .where(VersionRecorrido.id_version == publicada.id_version)
+                .values(estado="retirada")
+            )
+        bd.execute(
+            update(VersionRecorrido)
+            .where(VersionRecorrido.id_version == version.id_version)
+            .values(estado="publicada", publicada_en=func.now())
+        )
+        # RN10: la publicacion queda auditada en la misma transaccion (now() es la hora de inicio
+        # de la transaccion, asi que ocurrido_en = publicada_en). Sin usuario: carga por archivo.
+        bd.add(
+            RegistroAuditoria(
+                id_usuario=None,
+                accion="publicar",
+                entidad="version_recorrido",
+                id_entidad=str(version.id_version),
+                ocurrido_en=func.now(),
+            )
+        )
         bd.commit()
         return ResultadoCarga("cargada", numero, retirada)
     except BaseException:

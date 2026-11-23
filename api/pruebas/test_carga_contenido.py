@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import event, select, text
 from sqlalchemy.orm import Session
 
 from app import cargar_contenido
@@ -249,7 +249,7 @@ def test_si_la_publicacion_falla_no_queda_auditoria(
     bd = vacia
 
     def fallar(**_: Any) -> Insignia:
-        # Ocurre despues de insertar (flush) la version, la auditoria y las estaciones.
+        # Ocurre despues de insertar (flush) la version y las estaciones, antes de publicar.
         raise RuntimeError("falla simulada al guardar las insignias")
 
     monkeypatch.setattr(cargar_contenido, "Insignia", fallar)
@@ -264,6 +264,45 @@ def test_si_la_publicacion_falla_no_queda_auditoria(
     with pytest.raises(ErrorContenido, match="menor que la publicada"):
         cargar_paquete(bd, _sintetico(1))
     assert len(_auditoria(bd)) == 1
+
+
+def test_la_carga_escribe_el_contenido_en_borrador_y_publica_al_final(vacia: Session) -> None:
+    """La version se inserta como borrador; retirar la anterior y publicar van al final."""
+    bd = vacia
+    cargar_paquete(bd, _sintetico(2))
+    sentencias: list[tuple[str, Any]] = []
+
+    def anotar(_conexion: Any, _cursor: Any, sql: str, parametros: Any, *_resto: Any) -> None:
+        sentencias.append((" ".join(sql.split()), parametros))
+
+    motor = bd.get_bind()
+    event.listen(motor, "before_cursor_execute", anotar)
+    try:
+        assert cargar_archivo(bd, RUTA).resultado == "cargada"
+    finally:
+        event.remove(motor, "before_cursor_execute", anotar)
+
+    def indice(prefijo: str) -> int:
+        return next(i for i, (s, _p) in enumerate(sentencias) if s.startswith(prefijo))
+
+    insercion = indice("INSERT INTO version_recorrido")
+    assert sentencias[insercion][1]["estado"] == "borrador"
+    contenido = ("estacion", "especie", "estacion_especie", "desafio", "opcion", "insignia")
+    ultima_de_contenido = max(
+        i
+        for i, (s, _p) in enumerate(sentencias)
+        if s.startswith(tuple(f"INSERT INTO {t} " for t in contenido))
+    )
+    cambios = [
+        (i, p["estado"])
+        for i, (s, p) in enumerate(sentencias)
+        if s.startswith("UPDATE version_recorrido SET estado=")
+    ]
+    assert [estado for _i, estado in cambios] == ["retirada", "publicada"]
+    (retirar, _), (publicar, _) = cambios
+    assert "publicada_en=now()" in sentencias[publicar][0]
+    assert insercion < ultima_de_contenido < retirar < publicar
+    assert _versiones(bd) == {2: ("retirada", "archivo"), 3: ("publicada", "archivo")}
 
 
 # Una version sin paquete (cargada antes de la migracion 0002) solo puede existir con la base en
