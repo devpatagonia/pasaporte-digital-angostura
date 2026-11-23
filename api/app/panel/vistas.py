@@ -20,7 +20,7 @@ from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from wtforms import Form, SelectMultipleField, StringField, ValidationError
 
-from app import contrasenas
+from app import contrasenas, reloj
 from app.bd import fabrica_sesiones
 from app.modelos import ROLES, RegistroAuditoria, UsuarioAdmin
 from app.panel import autorizacion
@@ -123,6 +123,23 @@ def id_valido(identificador: object) -> bool:
     """
     texto = str(identificador)
     return 0 < len(texto) <= 9 and texto.isascii() and texto.isdigit()
+
+
+def bloqueo_vigente(usuario: UsuarioAdmin) -> bool:
+    """El bloqueo por intentos sigue en curso.
+
+    Un bloqueo vencido deja bloqueado_hasta en la fila hasta el proximo ingreso (app/panel/acceso.py
+    lo limpia ahi): no se muestra como bloqueo.
+    """
+    return usuario.bloqueado_hasta is not None and usuario.bloqueado_hasta > reloj.ahora()
+
+
+def puede_desbloquearse(usuario: UsuarioAdmin) -> bool:
+    """La ficha ofrece «Desbloquear» solo si hay algo que desbloquear.
+
+    El POST directo sigue aceptandose sin bloqueo (deja el contador en 0 y lo audita).
+    """
+    return bloqueo_vigente(usuario) or (usuario.intentos_fallidos or 0) > 0
 
 
 class _SoloIdNumerico:

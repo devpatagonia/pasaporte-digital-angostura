@@ -3,7 +3,7 @@ desactivar, reactivar, desbloquear, restablecer, cambiar mi contrasena, propia c
 quitarse el rol de administrador ni desactivarse) y auditoria en la misma transaccion."""
 
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -259,6 +259,92 @@ def test_desbloquear_borra_el_bloqueo_y_el_contador(
         str(otro.id_usuario),
         "exito",
     )
+
+
+def _poner_bloqueo(
+    bd: Session, id_usuario: int, intentos: int, bloqueado_hasta: datetime | None
+) -> None:
+    fila = usuario(bd, id_usuario)
+    fila.intentos_fallidos = intentos
+    fila.bloqueado_hasta = bloqueado_hasta
+    bd.commit()
+
+
+@pytest.mark.parametrize(
+    ("intentos", "minutos_bloqueo", "ofrece", "texto_bloqueo"),
+    [
+        (0, None, False, "No</dd>"),  # cuenta normal: no hay nada que desbloquear
+        (2, None, True, "No</dd>"),  # fallos seguidos sin llegar al bloqueo
+        (5, 10, True, "Bloqueado hasta"),  # bloqueo vigente
+        (0, 10, True, "Bloqueado hasta"),  # bloqueo vigente aunque el contador este en 0
+        (5, -1, True, "No (el bloqueo ya venció)</dd>"),  # vencido: quedan los 5 fallos
+        (0, -1, False, "No (el bloqueo ya venció)</dd>"),  # vencido y sin fallos
+    ],
+)
+def test_la_ficha_ofrece_desbloquear_solo_con_bloqueo_vigente_o_fallos(
+    panel: TestClient,
+    administracion_vacia: Session,
+    admin,
+    intentos: int,
+    minutos_bloqueo: int | None,
+    ofrece: bool,
+    texto_bloqueo: str,
+) -> None:
+    otro = crear_usuario(administracion_vacia, "otro@ejemplo.cl", ("editor",))
+    hasta = None if minutos_bloqueo is None else reloj.ahora() + timedelta(minutes=minutos_bloqueo)
+    _poner_bloqueo(administracion_vacia, otro.id_usuario, intentos, hasta)
+    ficha = panel.get(f"/admin/usuarios/details/{otro.id_usuario}")
+    assert ficha.status_code == 200
+    accion = f"/admin/usuarios/desbloquear/{otro.id_usuario}"
+    assert (accion in ficha.text) is ofrece
+    assert (">Desbloquear</button>" in ficha.text) is ofrece
+    assert f"<dt>Bloqueo</dt><dd>{texto_bloqueo}" in ficha.text
+    # Las demas acciones siguen ahi.
+    assert f"/admin/usuarios/restablecer/{otro.id_usuario}" in ficha.text
+    # La lista solo dice «Bloqueado hasta» con el bloqueo vigente.
+    lista = panel.get("/admin/usuarios/list")
+    assert ("Bloqueado hasta" in lista.text) is (texto_bloqueo == "Bloqueado hasta")
+
+
+def test_la_ficha_propia_sin_bloqueo_tampoco_ofrece_desbloquear(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
+    ficha = panel.get(f"/admin/usuarios/details/{admin.id_usuario}")
+    assert ficha.status_code == 200
+    assert f"/admin/usuarios/desbloquear/{admin.id_usuario}" not in ficha.text
+
+
+def test_desbloquear_por_post_directo_sin_bloqueo_sigue_siendo_seguro(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
+    """Sin el boton, el POST a mano se comporta igual que antes: deja la cuenta sin bloqueo ni
+    fallos, no toca nada mas y lo audita. No da error ni abre ninguna sesion."""
+    otro = crear_usuario(administracion_vacia, "otro@ejemplo.cl", ("editor",))
+    antes = usuario(administracion_vacia, otro.id_usuario)
+    hash_antes, activo_antes, debe_antes = (
+        antes.hash_contrasena,
+        antes.activo,
+        antes.debe_cambiar_contrasena,
+    )
+    r = panel.post(f"/admin/usuarios/desbloquear/{otro.id_usuario}")
+    assert r.status_code == 303
+    assert r.headers["location"].endswith(f"/admin/usuarios/details/{otro.id_usuario}")
+    fila = usuario(administracion_vacia, otro.id_usuario)
+    assert (fila.intentos_fallidos, fila.bloqueado_hasta) == (0, None)
+    assert (fila.hash_contrasena, fila.activo, fila.debe_cambiar_contrasena) == (
+        hash_antes,
+        activo_antes,
+        debe_antes,
+    )
+    assert roles(administracion_vacia, otro.id_usuario) == {"editor"}
+    assert auditoria(administracion_vacia)[1:] == [
+        (admin.id_usuario, "desbloquear", str(otro.id_usuario), "exito"),
+    ]
+    # Sigue sin poder hacerlo quien no es administrador.
+    editor = _nuevo_cliente()
+    ingresar(editor, otro.correo)
+    assert editor.post(f"/admin/usuarios/desbloquear/{otro.id_usuario}").status_code == 403
+    editor.close()
 
 
 def test_restablecer_da_temporal_y_cierra_todas_las_sesiones_del_usuario(

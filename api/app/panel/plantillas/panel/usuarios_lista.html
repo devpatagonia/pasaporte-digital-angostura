@@ -16,7 +16,7 @@
       <td><a href="{{ url_for('admin:details', identity=model_view.identity, pk=fila.id_usuario) }}">{{ fila.correo }}</a></td>
       <td>{% if fila.activo %}Activo{% else %}Desactivado{% endif %}{% if fila.debe_cambiar_contrasena %} (contraseña temporal){% endif %}</td>
       <td>{% for r in fila.roles %}{{ r.rol }}{% if not loop.last %}, {% endif %}{% else %}sin rol{% endfor %}</td>
-      <td>{% if fila.bloqueado_hasta %}Bloqueado hasta {{ fila.bloqueado_hasta.strftime("%Y-%m-%d %H:%M") }} UTC{% else %}No{% endif %}</td>
+      <td>{% if bloqueo_vigente(fila) %}Bloqueado hasta {{ fila.bloqueado_hasta.strftime("%Y-%m-%d %H:%M") }} UTC{% else %}No{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>

@@ -29,7 +29,14 @@ from app.panel.autenticacion import AutenticacionPanel
 from app.panel.autorizacion import AutorizacionPanel
 from app.panel.middlewares import CabecerasPanel, ErroresPanel, OrigenPanel, ProtocoloDesdeProxy
 from app.panel.sesiones import FirmaCookie, RegistroSesiones, borrar_cookie, poner_cookie
-from app.panel.vistas import VistaAuditoria, VistaMiContrasena, VistaRoles, VistaUsuarios
+from app.panel.vistas import (
+    VistaAuditoria,
+    VistaMiContrasena,
+    VistaRoles,
+    VistaUsuarios,
+    bloqueo_vigente,
+    puede_desbloquearse,
+)
 
 registro = logging.getLogger("pasaporte.panel")
 
@@ -157,6 +164,9 @@ def montar_panel(app: FastAPI, configuracion: Configuracion) -> ContextoPanel | 
         authentication_backend=AutenticacionPanel(registro_sesiones, firma),
         authorization_backend=AutorizacionPanel(),
         static_files_kwargs={"directory": str(RUTA_ESTATICOS)},
+    )
+    admin.templates.env.globals.update(
+        bloqueo_vigente=bloqueo_vigente, puede_desbloquearse=puede_desbloquearse
     )
     for vista in (VistaUsuarios, VistaRoles, VistaAuditoria, VistaMiContrasena):
         # SQLAdmin guarda la referencia al Admin en la CLASE de la vista: una subclase por
