@@ -117,6 +117,14 @@ RN10: la carga por archivo es una herramienta de despliegue sin usuario del pane
 `id_version`), en la **misma transacción** que la publicación: si la carga falla o no publica nada (versión ya
 cargada), no queda auditoría. La auditoría con usuario llega en la etapa 6 con el panel.
 
+**Convivencia con el borrador del panel (parte 6b, R1–R3).** La carga toma `pg_advisory_xact_lock(50001)` y, en
+este orden: (1) si el número ya existe como `publicada` o `retirada`, responde «ya estaba cargada» (salida 0, nada
+cambia); (2) si existe **cualquier** borrador (también uno con el mismo número), falla con salida 1 y el mensaje
+«Hay un borrador del panel (versión N). Publíquelo o descártelo en el panel antes de cargar un archivo. No se cambió
+nada.»; (3) si no, inserta la versión como `borrador`, escribe su contenido y al final, en la misma transacción,
+retira la publicada anterior, la pasa a `publicada` y audita `publicar`. Crear un borrador en el panel toma el mismo
+bloqueo, así que una carga y una creación simultáneas no se pisan. (R4, publicar desde el panel, es de la parte 6c.)
+
 ## Contrato implementado (parte 5c): versiones de contenido
 
 Dos rutas de solo lectura para que la app descargue una versión nueva del contenido. **No requieren token ni

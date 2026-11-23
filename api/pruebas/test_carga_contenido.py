@@ -310,6 +310,50 @@ def test_la_carga_escribe_el_contenido_en_borrador_y_publica_al_final(vacia: Ses
     assert _versiones(bd) == {2: ("retirada", "archivo"), 3: ("publicada", "archivo")}
 
 
+# ---------------------------------------------------------------------------
+# R1 (parte 6b): con un borrador del panel la carga no cambia nada
+# ---------------------------------------------------------------------------
+MENSAJE_BORRADOR = (
+    "Hay un borrador del panel (versión {n}). Publíquelo o descártelo en el panel antes de "
+    "cargar un archivo. No se cambió nada."
+)
+
+
+def _borrador(bd: Session, numero: int) -> None:
+    bd.add(VersionRecorrido(numero=numero, estado="borrador", origen="archivo"))
+    bd.commit()
+
+
+def test_con_un_borrador_la_carga_falla_con_salida_1_y_no_cambia_nada(
+    vacia: Session, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bd = vacia
+    cargar_paquete(bd, _sintetico(2))
+    _borrador(bd, 3)
+    antes = (_conteos(bd), _versiones(bd), len(_auditoria(bd)))
+
+    assert main(["--ruta", str(RUTA)]) == 1  # la v3 es justo el numero del borrador
+    salida = capsys.readouterr()
+    assert salida.err.strip() == MENSAJE_BORRADOR.format(n=3)
+    assert salida.out == ""
+    with pytest.raises(ErrorContenido) as error:
+        cargar_paquete(bd, _sintetico(9))  # otro numero: tambien falla
+    assert str(error.value) == MENSAJE_BORRADOR.format(n=3)
+    assert (_conteos(bd), _versiones(bd), len(_auditoria(bd))) == antes
+
+
+def test_la_idempotencia_se_comprueba_antes_que_el_borrador(
+    vacia: Session, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Una version ya cargada responde «ya estaba cargada» aunque haya un borrador (salida 0)."""
+    bd = vacia
+    cargar_archivo(bd, RUTA)
+    _borrador(bd, 4)
+    assert main(["--ruta", str(RUTA)]) == 0
+    assert capsys.readouterr().out.strip() == "La versión 3 ya estaba cargada; no se hizo nada."
+    assert _versiones(bd) == {3: ("publicada", "archivo"), 4: ("borrador", "archivo")}
+
+
 # Una version sin paquete (cargada antes de la migracion 0002) solo puede existir con la base en
 # 0002: su recarga se prueba en pruebas/test_migraciones.py.
 

@@ -65,6 +65,9 @@ docker compose -f infra/docker-compose.yml exec api python -m app.cargar_conteni
 - Repetir con la misma versión: `La versión 3 ya estaba cargada; no se hizo nada.` Con el mismo número pero otro
   contenido, avisa «huella distinta» y tampoco hace nada: para publicar cambios hay que subir el número.
 - Un JSON inválido (o no UTF-8, o con BOM) o una versión menor que la publicada no escribe nada y sale con código 1.
+- Si hay un borrador del panel (parte 6b), la carga de una versión nueva tampoco escribe nada y sale con código 1:
+  «Hay un borrador del panel (versión N). Publíquelo o descártelo en el panel antes de cargar un archivo. No se
+  cambió nada.» Una versión ya cargada sigue respondiendo «ya estaba cargada» (código 0).
 - La versión se guarda con `origen = 'archivo'` (sin creador ni publicador). El «PRUEBA» del JSON no es un estado
   del servidor.
 - Los bytes exactos del archivo quedan como paquete descargable (`version_recorrido.paquete`, con su SHA-256 y su

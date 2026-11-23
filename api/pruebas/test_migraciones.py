@@ -18,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from alembic import command
-from app.cargar_contenido import cargar_archivo
+from app.cargar_contenido import ErrorContenido, cargar_archivo
 from app.config import obtener_configuracion
 from app.modelos import VersionRecorrido
 from pruebas.conftest import RAIZ_API
@@ -213,10 +213,14 @@ def test_en_0002_recargar_el_mismo_archivo_guarda_el_paquete_y_permite_la_0003(
 
 
 def test_recargar_no_toca_un_borrador_con_el_mismo_numero(vacia: Session) -> None:
-    """La recuperacion de la 0002 es solo para publicadas o retiradas, nunca para un borrador."""
+    """La recuperacion de la 0002 es solo para publicadas o retiradas, nunca para un borrador.
+
+    Desde la parte 6b (R1) un borrador, tambien con el mismo numero, hace fallar la carga.
+    """
     huella = hashlib.sha256(RUTA.read_bytes()).hexdigest()
     vacia.add(VersionRecorrido(numero=3, estado="borrador", origen="archivo", huella_sha256=huella))
     vacia.commit()
-    assert cargar_archivo(vacia, RUTA).resultado == "ya_cargada"
+    with pytest.raises(ErrorContenido, match=r"Hay un borrador del panel \(versión 3\)"):
+        cargar_archivo(vacia, RUTA)
     vacia.rollback()
     assert vacia.execute(text("SELECT paquete FROM version_recorrido")).scalar_one() is None

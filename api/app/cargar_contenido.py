@@ -12,9 +12,13 @@ Por omision lee RUTA_CONTENIDO (en Docker: /contenido/contenido_prueba.json, mon
   nulo (herramienta de despliegue, sin usuario del panel). Si la carga falla, no queda auditoria.
 - Guarda los bytes exactos del archivo como paquete descargable, con su SHA-256 y su tamano: la
   API los sirve tal cual (GET /api/v1/versiones/{numero}/paquete), sin regenerarlos.
-- Idempotente por numero de version: si ese numero ya existe, no hace nada. Excepcion: si se cargo
-  antes de la migracion 0002 (sin paquete) y el archivo tiene la misma huella, guarda su paquete.
-  Es el paso previo a la migracion 0003, que exige paquete en toda version publicada o retirada.
+- Idempotente por numero de version: si ese numero ya existe publicado o retirado, no hace nada.
+  Excepcion: si se cargo antes de la migracion 0002 (sin paquete) y el archivo tiene la misma
+  huella, guarda su paquete. Es el paso previo a la migracion 0003, que exige paquete en toda
+  version publicada o retirada.
+- Convivencia con el panel (R1, parte 6b): despues de esa comprobacion, si existe un borrador
+  (cualquiera, tambien uno con el mismo numero) la carga falla con salida 1 y no cambia nada: hay
+  que publicarlo o descartarlo en el panel. Crear un borrador toma el mismo pg_advisory_xact_lock.
 - Un numero menor que el de la version publicada no se carga (igual que la app: 03_contenido.md).
 """
 
@@ -185,7 +189,14 @@ class Paquete(_Modelo):
 
 
 class ErrorContenido(ValueError):
-    """El paquete no cumple las validaciones; no se escribio nada."""
+    """El paquete no cumple las validaciones (o hay un borrador); no se escribio nada."""
+
+
+def mensaje_hay_borrador(numero: int) -> str:
+    return (
+        f"Hay un borrador del panel (versión {numero}). Publíquelo o descártelo en el panel "
+        "antes de cargar un archivo. No se cambió nada."
+    )
 
 
 @dataclass(frozen=True)
@@ -253,12 +264,9 @@ def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
                 VersionRecorrido.tamano_bytes,
             ).where(VersionRecorrido.numero == numero)
         ).one_or_none()
-        if existente is not None:
-            if (
-                existente.estado in ("publicada", "retirada")
-                and existente.tamano_bytes is None
-                and existente.huella_sha256 == huella_sha256
-            ):
+        # Primero la idempotencia: un numero ya publicado (o retirado) no se vuelve a cargar.
+        if existente is not None and existente.estado in ("publicada", "retirada"):
+            if existente.tamano_bytes is None and existente.huella_sha256 == huella_sha256:
                 # Cargada antes de la migracion 0002: mismo archivo, se guarda su paquete. Solo
                 # ocurre con la base aun en 0002; desde la 0003 la base no admite ese estado.
                 bd.execute(
@@ -272,6 +280,14 @@ def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
             return ResultadoCarga(
                 "ya_cargada", numero, huella_distinta=existente.huella_sha256 != huella_sha256
             )
+
+        # Luego, el borrador del panel (R1): mientras exista uno, la carga no cambia nada. Crear un
+        # borrador toma el mismo bloqueo (CLAVE_BLOQUEO_CARGA), asi que no hay carrera entre ambos.
+        borrador = bd.scalar(
+            select(VersionRecorrido.numero).where(VersionRecorrido.estado == "borrador")
+        )
+        if borrador is not None:
+            raise ErrorContenido(mensaje_hay_borrador(borrador))
 
         publicada = bd.scalar(
             select(VersionRecorrido).where(VersionRecorrido.estado == "publicada")
