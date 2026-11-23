@@ -15,6 +15,7 @@ from app.config import obtener_configuracion
 from app.contenido import EstacionLeida
 from app.contenido_campos import DatosDesafio, DatosEstacion, DatosOpcion
 from pruebas.conftest import descartar_borradores, vaciar_administracion
+from pruebas.guardia_base import exigir_base_de_pruebas
 from pruebas.panel_ayuda import CLAVE, UsuarioPrueba, crear_usuario
 
 RUTA_V3 = Path(obtener_configuracion().ruta_contenido)
@@ -27,6 +28,8 @@ LICENCIA = "[PRUEBA] CC BY 4.0"
 
 
 def vaciar_todo(bd: Session) -> None:
+    bd.rollback()
+    exigir_base_de_pruebas(bd)
     descartar_borradores(bd)
     vaciar_administracion(bd)
     bd.execute(text(VACIAR_CONTENIDO))

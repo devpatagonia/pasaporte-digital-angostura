@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.cargar_contenido import ErrorContenido, cargar_archivo, validar_paquete
 from app.config import obtener_configuracion
@@ -26,6 +27,7 @@ from app.contenido import (
     serializar,
 )
 from app.contenido_completitud import revisar
+from pruebas.guardia_base import exigir_base_de_pruebas
 
 RUTA_V3 = Path(obtener_configuracion().ruta_contenido)
 VACIAR = (
@@ -34,19 +36,24 @@ VACIAR = (
 )
 
 
+def _vaciar(bd: Session) -> None:
+    bd.rollback()
+    exigir_base_de_pruebas(bd)
+    bd.execute(text(VACIAR))
+    bd.commit()
+
+
 @pytest.fixture(scope="module")
 def v3() -> ContenidoVersion:
     from app.bd import fabrica_sesiones
 
     with fabrica_sesiones()() as bd:
-        bd.execute(text(VACIAR))
-        bd.commit()
+        _vaciar(bd)
         cargar_archivo(bd, RUTA_V3)
         bd.rollback()
         id_version = bd.execute(text("SELECT id_version FROM version_recorrido")).scalar_one()
         contenido = leer_version(bd, id_version)
-        bd.execute(text(VACIAR))
-        bd.commit()
+        _vaciar(bd)
     assert contenido is not None
     return contenido
 

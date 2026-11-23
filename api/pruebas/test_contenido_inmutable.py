@@ -26,6 +26,7 @@ from app.bd import fabrica_sesiones
 from app.cargar_contenido import cargar_archivo
 from app.config import obtener_configuracion
 from pruebas.conftest import vaciar_administracion
+from pruebas.guardia_base import exigir_base_de_pruebas
 
 RUTA_V3 = Path(obtener_configuracion().ruta_contenido)
 SOLO_BORRADOR = "tg_contenido_solo_en_borrador"
@@ -39,6 +40,8 @@ DESAFIOS_DE = f"SELECT id_desafio FROM desafio WHERE id_estacion IN ({ESTACIONES
 
 
 def _vaciar(bd: Session) -> None:
+    bd.rollback()
+    exigir_base_de_pruebas(bd)
     vaciar_administracion(bd)
     bd.execute(text(VACIAR))
     bd.commit()
@@ -290,6 +293,7 @@ def test_un_solo_borrador(v3: int, bd: Session) -> None:
 
 
 def test_truncate_no_lo_detienen_los_triggers(v3: int, bd: Session) -> None:
+    exigir_base_de_pruebas(bd)
     bd.execute(text(VACIAR))
     bd.commit()
     assert bd.execute(text("SELECT count(*) FROM estacion")).scalar_one() == 0

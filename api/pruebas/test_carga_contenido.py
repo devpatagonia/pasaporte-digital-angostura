@@ -18,6 +18,7 @@ from app import cargar_contenido
 from app.cargar_contenido import ErrorContenido, cargar_archivo, cargar_paquete, main
 from app.config import obtener_configuracion
 from app.modelos import Especie, Estacion, Insignia, Opcion, RegistroAuditoria, VersionRecorrido
+from pruebas.guardia_base import exigir_base_de_pruebas
 
 RUTA = Path(obtener_configuracion().ruta_contenido)
 TABLAS_CONTENIDO = (
@@ -33,6 +34,7 @@ TABLAS_CONTENIDO = (
 
 def _vaciar(bd: Session) -> None:
     bd.rollback()
+    exigir_base_de_pruebas(bd)
     bd.execute(
         text(f"TRUNCATE {', '.join(TABLAS_CONTENIDO)}, sesion_visita, registro_auditoria CASCADE")
     )

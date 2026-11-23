@@ -21,7 +21,8 @@ from alembic import command
 from app.cargar_contenido import cargar_archivo
 from app.config import obtener_configuracion
 from herramientas_dev.generar_contenido_v4 import RUTA_V4
-from pruebas.conftest import RAIZ_API, vaciar_administracion
+from pruebas.conftest import vaciar_administracion
+from pruebas.guardia_base import config_alembic, config_alembic_de_pruebas, exigir_base_de_pruebas
 
 RUTA_V3 = Path(obtener_configuracion().ruta_contenido)
 VACIAR = (
@@ -40,15 +41,16 @@ TRIGGERS = {
 
 
 def _config_alembic() -> Config:
-    configuracion = Config(str(RAIZ_API / "alembic.ini"))
-    configuracion.attributes["url"] = obtener_configuracion().url_bd()
-    return configuracion
+    # Guardia: comprueba (conectando) que la base es *_pruebas antes de cualquier upgrade/downgrade.
+    return config_alembic_de_pruebas(obtener_configuracion().url_bd())
 
 
-HEAD = ScriptDirectory.from_config(_config_alembic()).get_current_head()
+HEAD = ScriptDirectory.from_config(config_alembic()).get_current_head()
 
 
 def _vaciar(bd: Session) -> None:
+    bd.rollback()
+    exigir_base_de_pruebas(bd)
     vaciar_administracion(bd)
     bd.execute(text(VACIAR))
     bd.commit()

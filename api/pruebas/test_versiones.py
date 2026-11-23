@@ -21,6 +21,7 @@ from app.config import obtener_configuracion
 from app.modelos import VersionRecorrido
 from herramientas_dev.generar_contenido_v4 import MARCADOR, RUTA_V4, contenido_v4
 from pruebas.conftest import TABLAS_VISITA, cuerpo_sesion
+from pruebas.guardia_base import exigir_base_de_pruebas
 
 RUTA_V3 = Path(obtener_configuracion().ruta_contenido)
 VIGENTE = "/api/v1/version-vigente"
@@ -38,6 +39,7 @@ def _sha(crudo: bytes) -> str:
 
 def _vaciar(bd: Session) -> None:
     bd.rollback()
+    exigir_base_de_pruebas(bd)
     bd.execute(
         text(
             "TRUNCATE version_recorrido, estacion, especie, estacion_especie, desafio, opcion, "

@@ -3,6 +3,10 @@
 Al iniciar se recrea la base <POSTGRES_DB>_pruebas y se migra con Alembic: los datos de
 desarrollo no se tocan. Cada prueba crea sus propias sesiones (UUID nuevos) y asegura el contenido
 que necesita, asi que no dependen del orden de ejecucion.
+
+Guardia (incidente del 23-11-2026): antes de la primera escritura `base_pruebas` comprueba que la
+app se conecta a una base *_pruebas (SELECT current_database()) y, si no, detiene toda la
+ejecucion. Cada funcion de limpieza repite la comprobacion (pruebas/guardia_base.py).
 """
 
 import base64
@@ -19,40 +23,79 @@ BASE_DESARROLLO = os.environ["POSTGRES_DB"]
 BASE_PRUEBAS = f"{BASE_DESARROLLO}_pruebas"
 # Antes de importar la app: toda conexion del codigo bajo prueba va a la base de pruebas.
 os.environ["POSTGRES_DB"] = BASE_PRUEBAS
+# Marca explicita de ejecucion de pruebas: con ella app.bd y alembic/env.py se niegan a usar una
+# base que no termine en _pruebas (ademas de PYTEST_CURRENT_TEST, que pytest pone en cada prueba).
+os.environ["PASAPORTE_PRUEBAS"] = "1"
+# Base de mantenimiento de PostgreSQL: la conexion administrativa (DROP/CREATE de la de pruebas)
+# va a ella y no a la de desarrollo, que las pruebas nunca abren.
+BASE_MANTENIMIENTO = "postgres"
 # Panel /admin: secreto aleatorio de esta ejecucion (nunca el de infra/.env) y direccion propia.
 os.environ["SECRETO_PANEL"] = secrets.token_urlsafe(48)
 os.environ["DIRECCION_SITIO"] = "pasaporte.prueba"
 ORIGEN_PANEL = "https://pasaporte.prueba"
 
-from alembic.config import Config  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import create_engine, text  # noqa: E402
 from sqlalchemy.orm import Session  # noqa: E402
+from sqlalchemy.pool import NullPool  # noqa: E402
 
 from alembic import command  # noqa: E402
 from app.bd import fabrica_sesiones, obtener_motor  # noqa: E402
 from app.cargar_contenido import cargar_archivo  # noqa: E402
 from app.config import obtener_configuracion  # noqa: E402
 from app.principal import app  # noqa: E402
+from pruebas.guardia_base import (  # noqa: E402
+    base_actual,
+    config_alembic_de_pruebas,
+    detener,
+    es_base_de_pruebas,
+    exigir_base_de_pruebas,
+)
 
-RAIZ_API = Path(__file__).resolve().parent.parent
 OCURRIDO_EN = "2026-11-17T12:00:00.000Z"
+
+
+def _comprobar_nombres() -> None:
+    """Antes de conectar: la base que usara la app es la de pruebas y no la de desarrollo.
+
+    Se mira la configuracion ya leida por la app (obtener_configuracion), no solo la variable:
+    si algo la leyo antes que este archivo, seguiria apuntando a la base original.
+    """
+    configurada = obtener_configuracion().nombre_bd
+    if not es_base_de_pruebas(BASE_PRUEBAS) or BASE_PRUEBAS == BASE_DESARROLLO:
+        detener(BASE_PRUEBAS, "nombre de la base de pruebas")
+    if configurada != BASE_PRUEBAS or not es_base_de_pruebas(configurada):
+        detener(configurada, "configuración de la app")
+
+
+def _recrear_base_pruebas() -> None:
+    """DROP/CREATE de la base de pruebas desde la base de mantenimiento (nunca la de desarrollo)."""
+    url = obtener_configuracion().url_bd(BASE_MANTENIMIENTO)
+    administracion = create_engine(url, isolation_level="AUTOCOMMIT", poolclass=NullPool)
+    try:
+        with administracion.connect() as conexion:
+            # Esta conexion solo ejecuta DROP/CREATE DATABASE de la base de pruebas: no escribe
+            # en la base a la que esta conectada, y esa base nunca es la de desarrollo.
+            if base_actual(conexion) != BASE_MANTENIMIENTO:
+                detener(base_actual(conexion), "conexión administrativa")
+            conexion.execute(text(f'DROP DATABASE IF EXISTS "{BASE_PRUEBAS}" WITH (FORCE)'))
+            conexion.execute(text(f'CREATE DATABASE "{BASE_PRUEBAS}"'))
+    finally:
+        administracion.dispose()
 
 
 @pytest.fixture(scope="session", autouse=True)
 def base_pruebas() -> Iterator[None]:
-    configuracion = obtener_configuracion()
-    administracion = create_engine(
-        configuracion.url_bd(BASE_DESARROLLO), isolation_level="AUTOCOMMIT"
-    )
-    with administracion.connect() as conexion:
-        conexion.execute(text(f'DROP DATABASE IF EXISTS "{BASE_PRUEBAS}" WITH (FORCE)'))
-        conexion.execute(text(f'CREATE DATABASE "{BASE_PRUEBAS}"'))
-    administracion.dispose()
+    """Guardia y preparacion de la base de pruebas, antes de cualquier escritura.
 
-    alembic_cfg = Config(str(RAIZ_API / "alembic.ini"))
-    alembic_cfg.attributes["url"] = configuracion.url_bd()
-    command.upgrade(alembic_cfg, "head")
+    1. Nombres (sin conectar). 2. DROP/CREATE de <POSTGRES_DB>_pruebas. 3. SELECT
+    current_database() sobre el motor de la app (la conexion real que usan las pruebas).
+    4. Recien entonces la primera escritura: alembic upgrade head.
+    """
+    _comprobar_nombres()
+    _recrear_base_pruebas()
+    exigir_base_de_pruebas(obtener_motor())
+    command.upgrade(config_alembic_de_pruebas(obtener_configuracion().url_bd()), "head")
     yield
     obtener_motor().dispose()
 
@@ -170,6 +213,7 @@ def descartar_borradores(bd: Session) -> None:
     `contenido` de las demas (carga por archivo) se negaria a cargar.
     """
     bd.rollback()
+    exigir_base_de_pruebas(bd)
     for sentencia in BORRAR_BORRADORES:
         bd.execute(text(sentencia))
     bd.commit()
@@ -180,6 +224,8 @@ def vaciar_administracion(bd: Session) -> None:
 
     Antes descarta los borradores: un borrador del panel apunta a su creador (id_creador).
     """
+    bd.rollback()
+    exigir_base_de_pruebas(bd)
     descartar_borradores(bd)
     bd.execute(text("DELETE FROM usuario_rol"))
     bd.execute(text("DELETE FROM registro_auditoria"))

@@ -27,6 +27,7 @@ from app.contenido import (
     serializar,
 )
 from herramientas_dev.generar_contenido_v4 import RUTA_V4
+from pruebas.guardia_base import exigir_base_de_pruebas
 
 RUTA_V3 = Path(obtener_configuracion().ruta_contenido)
 VACIAR = (
@@ -37,6 +38,7 @@ VACIAR = (
 
 def _vaciar(bd: Session) -> None:
     bd.rollback()
+    exigir_base_de_pruebas(bd)
     bd.execute(text(VACIAR))
     bd.commit()
 

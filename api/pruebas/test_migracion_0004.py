@@ -17,15 +17,24 @@ from sqlalchemy.orm import Session
 from alembic import command
 from app.config import obtener_configuracion
 from app.modelos import ACCIONES_AUDITORIA, RESULTADOS_AUDITORIA, RegistroAuditoria, UsuarioAdmin
-from pruebas.conftest import RAIZ_API, vaciar_administracion
+from pruebas.conftest import vaciar_administracion
+from pruebas.guardia_base import config_alembic, config_alembic_de_pruebas, exigir_base_de_pruebas
 
 AHORA = datetime(2026, 11, 22, 12, 0, tzinfo=UTC)
 
 
 def _config_alembic() -> Config:
-    configuracion = Config(str(RAIZ_API / "alembic.ini"))
-    configuracion.attributes["url"] = obtener_configuracion().url_bd()
-    return configuracion
+    # Guardia: comprueba (conectando) que la base es *_pruebas antes de cualquier upgrade/downgrade.
+    return config_alembic_de_pruebas(obtener_configuracion().url_bd())
+
+
+def _vaciar_en_0003(bd: Session) -> None:
+    """Administracion vacia con la base en 0003 (sin borradores que descartar)."""
+    bd.rollback()
+    exigir_base_de_pruebas(bd)
+    bd.execute(text("DELETE FROM registro_auditoria"))
+    bd.execute(text("DELETE FROM usuario_admin"))
+    bd.commit()
 
 
 def _revision(bd: Session) -> str:
@@ -80,10 +89,10 @@ NUEVAS = {
 
 
 def _migracion(revision: str):  # -> modulo de la migracion
-    return ScriptDirectory.from_config(_config_alembic()).get_revision(revision).module
+    return ScriptDirectory.from_config(config_alembic()).get_revision(revision).module
 
 
-HEAD = ScriptDirectory.from_config(_config_alembic()).get_current_head()
+HEAD = ScriptDirectory.from_config(config_alembic()).get_current_head()
 
 
 def test_las_listas_del_modelo_coinciden_con_la_decision_del_guia() -> None:
@@ -178,9 +187,7 @@ def test_0004_no_se_aplica_si_hay_filas_que_incumplen(
     assert _revision(bd) == "0003"
     assert not (NUEVAS & _restricciones(bd))
     # Se limpia aqui: la fixture vuelve a head y esa fila impediria la migracion.
-    bd.execute(text("DELETE FROM registro_auditoria"))
-    bd.execute(text("DELETE FROM usuario_admin"))
-    bd.commit()
+    _vaciar_en_0003(bd)
 
 
 @pytest.fixture
