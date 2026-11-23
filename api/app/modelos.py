@@ -5,8 +5,10 @@ puede garantizar van como restricciones con nombre: RN01 (sesion ligada a su ver
 visita por sesion y estacion), RN05 (un primer intento por sesion y desafio) y una sola version
 publicada. La migracion alembic/versions/0001_esquema_inicial_segun_el_dbml.py crea este esquema;
 0002_paquete_de_la_version.py agrega el paquete descargable de cada version,
-0003_paquete_obligatorio_al_publicar.py exige que toda version publicada o retirada lo tenga y
-0004_administracion_del_panel.py prepara la administracion del panel (etapa 6).
+0003_paquete_obligatorio_al_publicar.py exige que toda version publicada o retirada lo tenga,
+0004_administracion_del_panel.py prepara la administracion del panel (etapa 6) y
+0005_contenido_en_borrador.py agrega la accion «eliminar», un solo borrador a la vez,
+especie.codigo y los triggers que dejan escribir contenido solo en un borrador (parte 6b).
 """
 
 import uuid
@@ -56,10 +58,11 @@ class Base(DeclarativeBase):
 # ---------------------------------------------------------------------------
 ROLES = ("administrador", "editor", "publicador", "encargado")
 
-# Acciones que admite registro_auditoria.accion (CHECK ck_registro_auditoria_accion).
+# Acciones que admite registro_auditoria.accion (CHECK ck_registro_auditoria_accion, 0005).
 ACCIONES_AUDITORIA = (
     "crear",
     "editar",
+    "eliminar",
     "publicar",
     "retirar",
     "exportar",
@@ -181,6 +184,13 @@ class VersionRecorrido(Base):
             unique=True,
             postgresql_where=text("estado = 'publicada'"),
         ),
+        # A lo sumo un borrador a la vez (migracion 0005).
+        Index(
+            "uq_version_recorrido_borrador",
+            "estado",
+            unique=True,
+            postgresql_where=text("estado = 'borrador'"),
+        ),
         # El paquete que se entrega coincide byte a byte con su huella y su tamano (lo
         # garantiza la base, no solo el comando de carga).
         CheckConstraint(
@@ -241,6 +251,7 @@ class Estacion(Base):
 class Especie(Base):
     __tablename__ = "especie"
     __table_args__ = (
+        UniqueConstraint("id_version", "codigo"),
         CheckConstraint("grupo IN ('flora', 'fauna')", name="grupo"),
         CheckConstraint("imagen_ruta IS NULL OR licencia_imagen IS NOT NULL", name="licencia"),
         Index("ix_especie_id_version", "id_version"),
@@ -248,6 +259,8 @@ class Especie(Base):
 
     id_especie: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     id_version: Mapped[int] = mapped_column(ForeignKey("version_recorrido.id_version"))
+    # Clave estable ESP-NN (la «clave» del paquete), unica en la version (migracion 0005).
+    codigo: Mapped[str] = mapped_column(String(12))
     nombre_comun: Mapped[str] = mapped_column(String(80))
     nombre_cientifico: Mapped[str] = mapped_column(String(120))
     grupo: Mapped[str] = mapped_column(String(5))

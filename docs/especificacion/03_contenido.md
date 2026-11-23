@@ -65,6 +65,9 @@ El servidor carga este mismo archivo con el mismo número de versión (comando d
   las opciones deben ser 1..3 sin repetir» o «Insignia 2: "codigo" debe tener formato INS-NN». La app guarda ambos
   en SQLite (`opcion.orden`, `insignia.codigo`; migración 003). El `orden` no tiene que coincidir con la posición
   en la lista.
+- Cada especie lleva `clave` con formato `ESP-NN` (`ESP-01`…), única en la versión; las estaciones la nombran en su
+  lista `especies`. Desde la parte 6b el servidor la guarda como `especie.codigo` (migración 0005) y rechaza una clave
+  con otro formato al cargar; en el panel el código se fija al crear la especie y no se edita.
 - `"estado": "PRUEBA"` en `version` **no es un estado del servidor**: el servidor guarda las versiones cargadas desde
   archivo con `origen = 'archivo'` y `estado = 'publicada'` (retira la publicada anterior en la misma transacción).
 - Toda especie referenciada existe; toda imagen (de estación o de especie) tiene `licencia_imagen`. Sin imagen,

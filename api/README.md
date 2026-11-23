@@ -244,13 +244,22 @@ docker compose -f infra/docker-compose.yml run --rm --no-deps api python -m app.
 # Tras cambiar app/modelos.py: generar una migración nueva (nunca editar una ya publicada) y revisarla a mano
 docker compose -f infra/docker-compose.yml run --rm api alembic revision --autogenerate -m "descripcion" --rev-id 0004
 docker compose -f infra/docker-compose.yml run --rm api alembic upgrade head
-docker compose -f infra/docker-compose.yml exec api alembic current    # revisión aplicada (hoy: 0004)
+docker compose -f infra/docker-compose.yml exec api alembic current    # revisión aplicada (hoy: 0005)
 ```
 
 `pruebas/test_migraciones.py` baja la base de pruebas a 0002 y la vuelve a subir (upgrade/downgrade/upgrade);
 `pruebas/test_migracion_0004.py` hace lo mismo con la 0004 (administración del panel). La 0004 no se aplica si hay
 filas de `registro_auditoria` con una acción no admitida o correos de `usuario_admin` sin normalizar: falla con la
 lista (solo los id, nunca el correo) y no cambia nada.
+
+La 0005 (contenido en borrador, parte 6b) agrega la acción `eliminar`, un solo borrador a la vez, `especie.codigo` y
+los triggers que dejan escribir contenido solo en un borrador (`pruebas/test_migracion_0005.py` y
+`pruebas/test_contenido_inmutable.py`). Rellena `especie.codigo` con las claves `ESP-NN` del paquete guardado de
+cada versión; si un paquete no las trae o no coinciden con sus filas, o hay más de un borrador, falla con los
+números de versión y no cambia nada (no inventa códigos). Su reversa falla si hay auditoría `eliminar` o especies
+en un borrador; si no, pierde `especie.codigo`, que se recupera del paquete al volver a subir. Desde la 0005 el
+comando de carga ya no sirve con la base en 0002 a 0004 para cargar una versión nueva (escribe
+`especie.codigo`); sí para guardar el paquete de una ya cargada (paso previo a la 0003).
 
 ## Apagar
 

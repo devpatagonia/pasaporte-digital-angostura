@@ -144,9 +144,43 @@ def otra_sesion(cliente: TestClient, contenido: int) -> SesionPrueba:
     return SesionPrueba(cliente, contenido)
 
 
-def vaciar_administracion(bd: Session) -> None:
-    """Deja sin usuarios del panel, roles ni auditoria (solo en la base de pruebas)."""
+BORRAR_BORRADORES = (
+    # Orden explicito (los hijos antes que su version); solo filas de un borrador, que los
+    # triggers de la migracion 0005 dejan borrar.
+    "DELETE FROM opcion WHERE id_desafio IN (SELECT d.id_desafio FROM desafio d "
+    "JOIN estacion e ON e.id_estacion = d.id_estacion JOIN version_recorrido v "
+    "ON v.id_version = e.id_version WHERE v.estado = 'borrador')",
+    "DELETE FROM desafio WHERE id_estacion IN (SELECT e.id_estacion FROM estacion e "
+    "JOIN version_recorrido v ON v.id_version = e.id_version WHERE v.estado = 'borrador')",
+    "DELETE FROM estacion_especie WHERE id_estacion IN (SELECT e.id_estacion FROM estacion e "
+    "JOIN version_recorrido v ON v.id_version = e.id_version WHERE v.estado = 'borrador')",
+    *(
+        f"DELETE FROM {tabla} WHERE id_version IN "
+        "(SELECT id_version FROM version_recorrido WHERE estado = 'borrador')"
+        for tabla in ("estacion", "especie", "insignia")
+    ),
+    "DELETE FROM version_recorrido WHERE estado = 'borrador'",
+)
+
+
+def descartar_borradores(bd: Session) -> None:
+    """Borra todo borrador con su contenido (solo en la base de pruebas).
+
+    Las pruebas que dejan un borrador lo descartan al terminar: si quedara, la fixture
+    `contenido` de las demas (carga por archivo) se negaria a cargar.
+    """
     bd.rollback()
+    for sentencia in BORRAR_BORRADORES:
+        bd.execute(text(sentencia))
+    bd.commit()
+
+
+def vaciar_administracion(bd: Session) -> None:
+    """Deja sin usuarios del panel, roles ni auditoria (solo en la base de pruebas).
+
+    Antes descarta los borradores: un borrador del panel apunta a su creador (id_creador).
+    """
+    descartar_borradores(bd)
     bd.execute(text("DELETE FROM usuario_rol"))
     bd.execute(text("DELETE FROM registro_auditoria"))
     bd.execute(text("DELETE FROM usuario_admin"))

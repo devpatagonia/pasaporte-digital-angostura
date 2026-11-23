@@ -47,6 +47,8 @@ from app.modelos import (
 
 PATRON_ESTACION = re.compile(r"^EST-\d{2}$")
 PATRON_INSIGNIA = re.compile(r"^INS-\d{2}$")
+# La clave de la especie se guarda como especie.codigo (migracion 0005).
+PATRON_ESPECIE = re.compile(r"^ESP-\d{2}$")
 # Clave arbitraria para pg_advisory_xact_lock: dos cargas simultaneas no se pisan.
 CLAVE_BLOQUEO_CARGA = 50_001
 
@@ -58,7 +60,7 @@ Texto300 = Annotated[str, Field(min_length=1, max_length=300)]
 
 
 class _Modelo(BaseModel):
-    # Se ignoran campos que el servidor no guarda (p. ej. "aviso" o "clave" de la especie).
+    # Se ignoran campos que el servidor no guarda (p. ej. el "aviso" del paquete).
     model_config = ConfigDict(extra="ignore")
 
 
@@ -115,7 +117,7 @@ class PaqueteEstacion(_Modelo):
 
 
 class PaqueteEspecie(_Modelo):
-    clave: Texto
+    clave: str = Field(pattern=PATRON_ESPECIE.pattern, max_length=12)
     nombre_comun: Texto80
     nombre_cientifico: Texto120
     grupo: Literal["flora", "fauna"]
@@ -295,6 +297,7 @@ def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
         for e in paquete.especies:
             especie = Especie(
                 id_version=version.id_version,
+                codigo=e.clave,
                 nombre_comun=e.nombre_comun,
                 nombre_cientifico=e.nombre_cientifico,
                 grupo=e.grupo,

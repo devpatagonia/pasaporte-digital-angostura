@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from app import cargar_contenido
 from app.cargar_contenido import ErrorContenido, cargar_archivo, cargar_paquete, main
 from app.config import obtener_configuracion
-from app.modelos import Estacion, Insignia, Opcion, RegistroAuditoria, VersionRecorrido
+from app.modelos import Especie, Estacion, Insignia, Opcion, RegistroAuditoria, VersionRecorrido
 
 RUTA = Path(obtener_configuracion().ruta_contenido)
 TABLAS_CONTENIDO = (
@@ -101,6 +101,9 @@ def test_carga_el_contenido_real_con_su_numero_y_campos(vacia: Session) -> None:
     assert est08.imagen_ruta is None and est08.licencia_imagen is None
     assert sorted(bd.scalars(select(Insignia.codigo))) == ["INS-01", "INS-02", "INS-03", "INS-04"]
     assert sorted(set(bd.scalars(select(Opcion.orden)))) == [1, 2, 3]
+    # especie.codigo = la «clave» de cada especie del paquete (migracion 0005).
+    claves = {e["clave"]: e["nombre_comun"] for e in _json_real()["especies"]}
+    assert dict(bd.execute(select(Especie.codigo, Especie.nombre_comun)).tuples().all()) == claves
 
 
 def test_cargar_dos_veces_la_misma_version_no_hace_nada(vacia: Session) -> None:
@@ -171,6 +174,8 @@ def test_version_menor_que_la_publicada_no_se_carga(vacia: Session) -> None:
         (lambda d: d["estaciones"][0].update(imagen="a.webp"), "licencia_imagen"),
         (lambda d: d["estaciones"][0]["especies"].append("ESP-99"), "no existen"),
         (lambda d: d["insignias"][3].update(umbral=5), "umbral 8"),
+        # La clave de la especie se guarda como especie.codigo: formato ESP-NN (0005).
+        (lambda d: d["especies"][0].update(clave="especie-1"), "clave"),
     ],
 )
 def test_contenido_invalido_no_escribe_nada(vacia: Session, alterar, mensaje: str) -> None:

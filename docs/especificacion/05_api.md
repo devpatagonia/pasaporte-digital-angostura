@@ -132,6 +132,9 @@ contenido publicada.» si no hay ninguna publicada.
 son los bytes que guardó el comando de carga al crear la versión (`version_recorrido.paquete`), servidos tal cual y
 nunca regenerados por pedido: `sha256(cuerpo) = sha256` y `len(cuerpo) = tamano_bytes` (bytes UTF-8, sin BOM).
 - Se entregan las versiones `publicada` y `retirada`: una retirada sigue disponible por su número (RN01).
+- Desde la parte 6b (migración 0005) la `clave` de cada especie tiene formato `ESP-NN` (en el esquema del paquete de
+  `api/openapi.json`, `pattern: ^ESP-\d{2}$`, hasta 12 caracteres) y el servidor la guarda como `especie.codigo`.
+  El contenido de prueba ya la cumple; la forma del paquete no cambia.
 - 404 «La versión solicitada no existe o no está publicada.» para un borrador, un número inexistente o fuera de
   rango (el mensaje no distingue entre los casos ni repite el número). Un número no entero → 422.
 

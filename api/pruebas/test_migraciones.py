@@ -85,6 +85,25 @@ def en_0002(bd: Session) -> Iterator[Session]:
         command.upgrade(_config_alembic(), "head")
 
 
+@pytest.fixture
+def v3_en_0002(bd: Session) -> Iterator[Session]:
+    """La v3 cargada y la base bajada a 0002.
+
+    Desde la 0005 el comando carga especie.codigo, que no existe en 0002: la carga se hace en head
+    y luego se baja. Con la base en 0002 el comando solo se usa para guardar el paquete de una
+    version ya cargada (no inserta especies).
+    """
+    _vaciar(bd)
+    cargar_archivo(bd, RUTA)
+    bd.rollback()
+    command.downgrade(_config_alembic(), "0002")
+    try:
+        yield bd
+    finally:
+        _vaciar(bd)
+        command.upgrade(_config_alembic(), "head")
+
+
 # ---------------------------------------------------------------------------
 # La regla en la base (revision head)
 # ---------------------------------------------------------------------------
@@ -160,9 +179,8 @@ def test_upgrade_downgrade_upgrade(en_0002: Session) -> None:
     assert (_revision(bd), _existe_check(bd)) == (HEAD, True)
 
 
-def test_0003_no_se_aplica_si_hay_una_publicada_sin_paquete(en_0002: Session) -> None:
-    bd = en_0002
-    cargar_archivo(bd, RUTA)
+def test_0003_no_se_aplica_si_hay_una_publicada_sin_paquete(v3_en_0002: Session) -> None:
+    bd = v3_en_0002
     _sin_paquete(bd)
     with pytest.raises(RuntimeError, match=r"sin paquete: 3 \(publicada\)"):
         command.upgrade(_config_alembic(), "head")
@@ -174,11 +192,10 @@ def test_0003_no_se_aplica_si_hay_una_publicada_sin_paquete(en_0002: Session) ->
 
 
 def test_en_0002_recargar_el_mismo_archivo_guarda_el_paquete_y_permite_la_0003(
-    en_0002: Session, cliente: TestClient
+    v3_en_0002: Session, cliente: TestClient
 ) -> None:
     """Version cargada antes de la 0002: no se anuncia hasta recargarla; luego se migra."""
-    bd = en_0002
-    cargar_archivo(bd, RUTA)
+    bd = v3_en_0002
     _sin_paquete(bd)
     assert cliente.get(VIGENTE).status_code == 404
     assert cliente.get("/api/v1/versiones/3/paquete").status_code == 404

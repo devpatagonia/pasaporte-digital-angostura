@@ -278,13 +278,10 @@ def test_el_dockerfile_arranca_uvicorn_sin_registro_de_accesos() -> None:
 @pytest.mark.parametrize(
     ("asignacion", "parametros"),
     [
+        # Cambios que el trigger de inmutabilidad (0005) no mira (no compara el paquete): los
+        # rechaza el CHECK.
         ("paquete = :p", {"p": b"{}"}),  # otros bytes con la misma huella y tamano
-        ("tamano_bytes = tamano_bytes + 1", {}),
-        ("huella_sha256 = :h", {"h": "0" * 64}),
-        ("tamano_bytes = NULL", {}),
         ("paquete = NULL", {}),
-        # Publicada sin paquete alguno: la rechaza ck_version_recorrido_paquete_publicada (0003).
-        ("paquete = NULL, tamano_bytes = NULL", {}),
     ],
 )
 def test_la_base_rechaza_un_paquete_que_no_coincide_con_su_huella(
@@ -292,4 +289,55 @@ def test_la_base_rechaza_un_paquete_que_no_coincide_con_su_huella(
 ) -> None:
     with pytest.raises(IntegrityError, match="ck_version_recorrido_paquete"):
         bd.execute(text(f"UPDATE version_recorrido SET {asignacion}"), parametros)
+    bd.rollback()
+
+
+@pytest.mark.parametrize(
+    ("cambios", "restriccion"),
+    [
+        ({"tamano_bytes": 1}, "ck_version_recorrido_paquete"),
+        ({"huella_sha256": "0" * 64}, "ck_version_recorrido_paquete"),
+        ({"tamano_bytes": None}, "ck_version_recorrido_paquete"),
+        # Publicada sin paquete alguno: la rechaza ck_version_recorrido_paquete_publicada (0003).
+        (
+            {"paquete": None, "tamano_bytes": None},
+            "ck_version_recorrido_paquete_publicada",
+        ),
+    ],
+)
+def test_al_insertar_la_base_rechaza_un_paquete_que_no_coincide(
+    vacia: Session, cambios: dict[str, object], restriccion: str
+) -> None:
+    """Desde la 0005 un UPDATE de huella o tamano de una publicada lo detiene antes el trigger
+    (prueba siguiente); el CHECK del paquete se prueba con INSERT."""
+    crudo = RUTA_V3.read_bytes()
+    datos: dict[str, object] = {
+        "numero": 11,
+        "estado": "publicada",
+        "origen": "archivo",
+        "paquete": crudo,
+        "tamano_bytes": len(crudo),
+        "huella_sha256": _sha(crudo),
+    }
+    datos.update(cambios)
+    vacia.add(VersionRecorrido(**datos))
+    with pytest.raises(IntegrityError, match=f"{restriccion}\\b"):
+        vacia.commit()
+    vacia.rollback()
+
+
+@pytest.mark.parametrize(
+    "asignacion",
+    [
+        "tamano_bytes = tamano_bytes + 1",
+        "huella_sha256 = '" + "0" * 64 + "'",
+        "tamano_bytes = NULL",
+        "paquete = NULL, tamano_bytes = NULL",
+    ],
+)
+def test_el_trigger_detiene_el_cambio_de_huella_o_tamano_de_una_publicada(
+    v3: bytes, bd: Session, asignacion: str
+) -> None:
+    with pytest.raises(IntegrityError, match="tg_version_recorrido_inmutable"):
+        bd.execute(text(f"UPDATE version_recorrido SET {asignacion}"))
     bd.rollback()

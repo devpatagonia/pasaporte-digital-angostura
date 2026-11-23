@@ -30,6 +30,14 @@ Table version_recorrido {
   El «PRUEBA» del JSON de contenido NO es un estado del servidor: una versión cargada desde archivo queda
   estado = 'publicada' (y retira la publicada anterior en la misma transacción).
   Solo una versión publicada a la vez: índice único parcial sobre estado WHERE estado = 'publicada'.
+  Solo un borrador a la vez (migración 0005): índice único parcial uq_version_recorrido_borrador sobre estado
+  WHERE estado = 'borrador'. El panel crea el borrador copiando la versión publicada (origen = panel).
+  Inmutabilidad (migración 0005, trigger tg_version_recorrido_inmutable): una versión publicada o retirada
+  solo cambia de estado (nunca vuelve a borrador) y no se borra; numero, origen, huella_sha256, tamano_bytes,
+  id_creador, id_publicador y publicada_en no cambian. Solo un borrador se elimina (descartar).
+  El contenido (estacion, especie, estacion_especie, desafio, opcion, insignia) solo se inserta, cambia o borra
+  si su versión está en borrador (trigger tg_contenido_solo_en_borrador, que lee la versión con FOR SHARE).
+  La carga por archivo inserta la versión como borrador, escribe su contenido y al final la publica.
   CHECK (paquete): sin paquete, tamano_bytes también es nulo; con paquete, tamano_bytes = octet_length(paquete)
   y huella_sha256 = encode(sha256(paquete), 'hex').
   CHECK (paquete_publicada, migración 0003): estado = 'borrador' OR (paquete, huella_sha256 y tamano_bytes no nulos).
@@ -65,6 +73,7 @@ Table estacion {
 Table especie {
   id_especie integer [pk, increment]
   id_version integer [not null]
+  codigo varchar(12) [not null, note: 'Clave estable de la especie (ESP-01…), la «clave» del paquete; une estación y especie dentro de la versión. Se fija al crearla y no se edita. Formato ESP-NN validado por la carga y el panel (sin CHECK de formato, como estacion.codigo e insignia.codigo). Agregado en la migración 0005 (etapa 6b): las versiones existentes se rellenaron con las claves de su paquete; no figura en la Tabla 26 del Informe 2 v4']
   nombre_comun varchar(80) [not null]
   nombre_cientifico varchar(120) [not null]
   grupo varchar(5) [not null, note: 'CHECK: flora o fauna. Filtro de la colección (HU06). Agregado en la etapa 4; no figura en la Tabla 26 del Informe 2 v4. Decisión aprobada por el usuario (17/11/2026): especie.grupo se agrega al modelo; el Informe 2 se actualizará aparte']
@@ -75,8 +84,9 @@ Table especie {
   licencia_imagen varchar(200) [note: 'Obligatoria si hay imagen (ck_especie_licencia)']
   indexes {
     id_version [name: 'ix_especie_id_version']
+    (id_version, codigo) [unique, name: 'uq_especie_id_version_codigo']
   }
-  Note: 'ck_especie_licencia: CHECK (imagen_ruta IS NULL OR licencia_imagen IS NOT NULL). ix_especie_id_version: índice (no único) para leer las especies de una versión.'
+  Note: 'ck_especie_licencia: CHECK (imagen_ruta IS NULL OR licencia_imagen IS NOT NULL). ix_especie_id_version: índice (no único) para leer las especies de una versión. uq_especie_id_version_codigo (0005): código único en la versión.'
 }
 
 Table estacion_especie {
@@ -218,7 +228,7 @@ Table usuario_rol {
 Table registro_auditoria {
   id_registro bigint [pk, increment]
   id_usuario integer [note: 'Nulo cuando la acción no la hace un usuario del panel: la carga por archivo (python -m app.cargar_contenido, etapa 5) registra «publicar» con id_usuario nulo, en la misma transacción que la publicación; el comando crear_administrador registra crear, asignar_rol y restablecer_contrasena con id_usuario nulo; un ingreso con un correo que no existe registra «acceder» con id_usuario nulo']
-  accion varchar [not null, note: 'CHECK ck_registro_auditoria_accion: crear, editar, publicar, retirar, exportar, acceder, desactivar, reactivar, desbloquear, asignar_rol, quitar_rol, restablecer_contrasena, cambiar_contrasena o cambiar_pin (migración 0004)']
+  accion varchar [not null, note: 'CHECK ck_registro_auditoria_accion: crear, editar, eliminar, publicar, retirar, exportar, acceder, desactivar, reactivar, desbloquear, asignar_rol, quitar_rol, restablecer_contrasena, cambiar_contrasena o cambiar_pin (migración 0004; «eliminar» en la 0005: descartar el borrador o quitar algo dentro de él)']
   entidad varchar [not null, note: 'usuario_admin, usuario_rol o version_recorrido']
   id_entidad varchar [not null, note: 'Id del objeto; en usuario_rol, «<id_usuario>:<rol>»; en un ingreso con correo inexistente, «-»']
   ocurrido_en timestamptz [not null, note: 'Conservación de 90 días (Informe 2, Anexo A, Tabla A1): la API purga lo más antiguo al arrancar y una vez al día. Índice ix_registro_auditoria_ocurrido_en']

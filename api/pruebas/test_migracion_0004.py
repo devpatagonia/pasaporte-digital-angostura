@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 import pytest
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -78,8 +79,16 @@ NUEVAS = {
 }
 
 
+def _migracion(revision: str):  # -> modulo de la migracion
+    return ScriptDirectory.from_config(_config_alembic()).get_revision(revision).module
+
+
+HEAD = ScriptDirectory.from_config(_config_alembic()).get_current_head()
+
+
 def test_las_listas_del_modelo_coinciden_con_la_decision_del_guia() -> None:
-    assert ACCIONES_AUDITORIA == (
+    """La 0004 dejo 14 acciones; la 0005 agrega «eliminar» (el modelo sigue a la ultima)."""
+    assert _migracion("0004").ACCIONES == (
         "crear",
         "editar",
         "publicar",
@@ -95,6 +104,9 @@ def test_las_listas_del_modelo_coinciden_con_la_decision_del_guia() -> None:
         "cambiar_contrasena",
         "cambiar_pin",
     )
+    assert set(ACCIONES_AUDITORIA) == {*_migracion("0004").ACCIONES, "eliminar"}
+    assert ACCIONES_AUDITORIA == _migracion("0005").ACCIONES
+    assert _migracion("0005").ACCIONES_0004 == _migracion("0004").ACCIONES
     assert RESULTADOS_AUDITORIA == ("exito", "fallo", "bloqueado", "rechazado")
 
 
@@ -211,7 +223,8 @@ def test_downgrade_no_se_aplica_si_perderia_informacion(
     assert detalle in str(error.value)
     assert "No se cambio nada." in str(error.value)
     assert "temporal@ejemplo.cl" not in str(error.value)  # solo conteos, sin datos
-    assert _revision(bd) == "0004"
+    # Alembic corre la bajada completa en una transaccion: tampoco se bajo la 0005.
+    assert _revision(bd) == HEAD
     assert _restricciones(bd) >= NUEVAS
     assert "resultado" in _columnas(bd, "registro_auditoria")
     assert "debe_cambiar_contrasena" in _columnas(bd, "usuario_admin")
