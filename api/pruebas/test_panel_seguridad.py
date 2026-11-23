@@ -348,6 +348,27 @@ def test_la_plantilla_tampoco_muestra_un_error_de_la_url(
     assert TEXTO_PLANTADO not in respuesta.text
 
 
+@pytest.mark.parametrize("lista", ["/admin/usuarios/list", "/admin/auditoria/list"])
+def test_el_middleware_quita_el_error_antes_de_llegar_a_sqladmin(
+    panel: TestClient, administracion_vacia: Session, lista: str
+) -> None:
+    """Primera barrera, sin la plantilla: falla si se quita Middleware(SinErrorEnConsulta).
+
+    Con una pagina fuera de rango, la lista de SQLAdmin redirige a la ultima pagina armando el
+    destino con request.url, que conserva la consulta que le llego. Esa respuesta no pasa por
+    base.html: si el middleware no quitara «error», el Location lo llevaria (un enlace del panel
+    con el texto plantado).
+    """
+    u = crear_usuario(administracion_vacia, "admin@ejemplo.cl", ("administrador",))
+    ingresar(panel, u.correo)
+    respuesta = panel.get(f"{lista}?page=999&error={quote(TEXTO_PLANTADO)}")
+    assert respuesta.status_code == 302
+    destino = respuesta.headers["location"]
+    assert "page=1" in destino
+    assert "error" not in destino
+    assert quote(TEXTO_PLANTADO) not in destino
+
+
 @pytest.mark.parametrize(
     ("consulta", "esperada"),
     [
