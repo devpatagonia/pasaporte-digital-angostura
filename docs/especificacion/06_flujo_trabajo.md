@@ -183,10 +183,26 @@ describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06
   uso interno, el bloqueo es corto, la sesión ya abierta no se pierde y un administrador puede desbloquearla.
   Desde la corrección de seguridad de la 6a, los fallos de la contraseña actual en «Cambiar mi contraseña» se suman al
   mismo contador (`api/app/intentos.py`). El quinto fallo ahí, además, cierra **todas** las sesiones de esa cuenta;
-  solo puede provocarlo quien ya tiene una sesión abierta de ella. Un bloqueo hecho desde el ingreso por un tercero no
+  ese quinto fallo solo puede hacerse con una sesión abierta de ella, pero los cuatro anteriores pueden venir del
+  ingreso, hechos por cualquiera (ver la entrada siguiente). Un bloqueo hecho desde el ingreso por un tercero no
   cierra la sesión abierta del dueño: solo le rechaza el cambio de contraseña (con el mensaje genérico y auditado como
   «bloqueado») hasta que venza o lo desbloquee un administrador. Mientras dure el bloqueo, el dueño tampoco puede volver
   a ingresar si cierra su sesión.
+- **Panel: un solo contador para el ingreso y «Cambiar mi contraseña» (riesgo aceptado, etapa 6a).** Como los
+  fallos de los dos se suman y solo el quinto hecho en «Cambiar mi contraseña» cierra las sesiones, quedan dos casos:
+  - **Evasión del cierre de sesiones.** Quien tiene una sesión abierta de la cuenta sin conocer su contraseña (por
+    ejemplo, un navegador que el dueño dejó abierto) puede hacer 4 fallos en «Cambiar mi contraseña» y el quinto en el
+    ingreso: la cuenta queda bloqueada 15 minutos, pero la sesión no se cierra. Al vencer el bloqueo el contador
+    vuelve a 0 y puede repetirlo: 4 intentos de la contraseña actual cada 15 minutos sin perder la sesión, el mismo
+    ritmo que ya permite el ingreso, hasta que la sesión venza (a las 8 horas como máximo). Cada intento queda
+    auditado (`cambiar_contrasena` «fallo» y `acceder` «fallo»).
+  - **Cierre de sesiones provocado por un tercero.** Un tercero de la LAN que conoce el correo hace 4 fallos en el
+    ingreso; si el dueño, con su sesión abierta, se equivoca una vez al teclear la contraseña actual en «Cambiar mi
+    contraseña», ese es el quinto fallo: la cuenta queda bloqueada 15 minutos y se cierran todas sus sesiones.
+  Se acepta por lo mismo que el bloqueo intencional: no cerrar sesiones por un bloqueo hecho desde el ingreso evita
+  que un tercero de la LAN eche al dueño cuando quiera, y llevar contadores separados para el ingreso y el cambio iría
+  contra la decisión de un solo contador (cinco intentos en total, vengan de donde vengan). El segundo caso necesita
+  además un error del propio dueño, el bloqueo es corto y un administrador puede desbloquear la cuenta.
 - **Panel: «Desbloquear» se audita aunque el bloqueo ya hubiera vencido.** La ficha ofrece «Desbloquear» con un
   bloqueo vigente o con intentos fallidos acumulados. Si el plazo ya venció pero el contador sigue en 5 (se limpia en el
   siguiente intento), el botón aparece y la acción queda auditada como `desbloquear` aunque en la práctica la cuenta ya
@@ -207,7 +223,10 @@ describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06
   CPU, 2026-11-23), `/api/v1/salud` pasó de una mediana de 5,4 a 6,0 s (p95 de 7,2 a 7,7 s) a una de 16 a 20 ms (p95 de
   75 a 170 ms); el panel sigue atendiendo unos 10 ingresos por segundo y los demás esperan en su cola. Se reproduce con
   `pruebas/test_medicion_argon2.py` (`-e MEDIR_ARGON2=1`, ver su encabezado). Una ráfaga sí hace lento el ingreso al
-  panel para todos mientras dure. Un límite por IP (en Caddy, que necesitaría un módulo que la imagen oficial no trae, o
+  panel para todos mientras dure. La cola del limitador de Argon2id del panel (el `CapacityLimiter` de 4) no tiene
+  tope: las peticiones que esperan ficha se acumulan en memoria, así que cuanto más larga la ráfaga, más espera cada
+  ingreso al panel (y cada cambio, creación o restablecimiento de contraseña) para todos; `/api/v1` no se ve afectado,
+  porque no usa ese limitador. Un límite por IP (en Caddy, que necesitaría un módulo que la imagen oficial no trae, o
   en la API) queda para el piloto; en la demostración el panel solo es alcanzable desde la LAN.
 
 ## Casos de prueba verificados en el teléfono
