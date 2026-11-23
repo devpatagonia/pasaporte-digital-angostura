@@ -24,13 +24,19 @@ Todas las funciones son sincronas: el panel las corre en un hilo.
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from sqlalchemy import delete, exists, func, select, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import delete, exists, func, select, text, update
+from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
 from app import auditoria
 from app.cargar_contenido import CLAVE_BLOQUEO_CARGA
-from app.contenido import ContenidoVersion, huella_version, leer_version
+from app.contenido import (
+    ContenidoVersion,
+    huella_estacion,
+    huella_version,
+    leer_version,
+)
+from app.contenido_campos import DatosDesafio, DatosEstacion
 from app.modelos import (
     Desafio,
     Especie,
@@ -53,6 +59,17 @@ MENSAJE_NO_ES_BORRADOR = (
 )
 MENSAJE_SIN_VERSION = "La versión no existe (quizás se descartó)."
 MENSAJE_INTEGRIDAD = "No se pudo guardar: los datos no cumplen las reglas de la base."
+MENSAJE_CODIGO_REPETIDO = "Ya existe {que} con ese código en el borrador."
+MENSAJE_A_LA_VEZ = (
+    "Otro editor guardó al mismo tiempo. Vuelva a abrir el formulario e intente de nuevo. "
+    "No se guardó nada."
+)
+MENSAJE_ESPECIE_EN_USO = (
+    "La especie se usa en una estación del borrador. Quítela de esa estación antes de "
+    "eliminarla. No se eliminó nada."
+)
+# Bloqueo mutuo o falla de serializacion: dos guardados se cruzaron; se reintenta a mano.
+ESTADOS_A_LA_VEZ = ("40P01", "40001")
 
 
 class ErrorContenidoPanel(Exception):
@@ -89,6 +106,14 @@ TRADUCCIONES: dict[str, tuple[int, str]] = {
     "uq_version_recorrido_numero": (409, MENSAJE_HAY_BORRADOR),
     "tg_contenido_solo_en_borrador": (409, MENSAJE_NO_ES_BORRADOR),
     "tg_version_recorrido_inmutable": (409, MENSAJE_NO_ES_BORRADOR),
+    "uq_estacion_id_version_codigo": (409, MENSAJE_CODIGO_REPETIDO.format(que="una estación")),
+    "uq_estacion_id_version_orden": (
+        409,
+        "Ya hay otra estación en esa posición. No se guardó nada.",
+    ),
+    "uq_especie_id_version_codigo": (409, MENSAJE_CODIGO_REPETIDO.format(que="una especie")),
+    "uq_insignia_id_version_codigo": (409, MENSAJE_CODIGO_REPETIDO.format(que="una insignia")),
+    "fk_estacion_especie_id_especie_especie": (409, MENSAJE_ESPECIE_EN_USO),
 }
 
 
@@ -144,6 +169,12 @@ def en_transaccion[T](bd: Session, id_actor: int, intento: Intento, cambio: Call
     except _Rechazo as rechazo:
         auditar_rechazo(bd, id_actor, rechazo.intento or intento)
         raise ErrorContenidoPanel(rechazo.codigo, rechazo.mensaje) from None
+    except OperationalError as error:
+        if getattr(error.orig, "sqlstate", None) not in ESTADOS_A_LA_VEZ:
+            bd.rollback()
+            raise
+        auditar_rechazo(bd, id_actor, intento)
+        raise ErrorContenidoPanel(409, MENSAJE_A_LA_VEZ) from None
     except BaseException:
         bd.rollback()
         raise
@@ -355,5 +386,304 @@ def descartar_borrador(bd: Session, id_actor: int, id_version: int, huella: str)
         bd.execute(delete(Insignia).where(Insignia.id_version == id_version))
         bd.execute(delete(VersionRecorrido).where(VersionRecorrido.id_version == id_version))
         _auditar(bd, id_actor, "eliminar", ENTIDAD_VERSION, str(id_version))
+
+    en_transaccion(bd, id_actor, intento, cambio)
+
+
+# ---------------------------------------------------------------------------
+# Edicion dentro del borrador: comun a estaciones, especies e insignias
+# ---------------------------------------------------------------------------
+MENSAJE_EDICION_SIMULTANEA = (
+    "Otro editor cambió {que} mientras usted la editaba; se muestran los datos actuales. "
+    "No se guardó nada."
+)
+MENSAJE_POSICION_OCUPADA = (
+    "Ya hay una estación en la posición {orden}. Elija una posición libre (al editar una "
+    "estación, elegir una posición ocupada intercambia las dos)."
+)
+
+
+def id_entidad(id_version: int, *codigos: str) -> str:
+    """«12», «12:EST-03», «12:EST-03:ESP-04»: siempre con id_version, nunca el numero."""
+    return ":".join((str(id_version), *codigos))
+
+
+def exigir_borrador(bd: Session, id_version: int) -> None:
+    """Al inicio de cada guardado: la version debe existir y seguir en borrador (FOR SHARE)."""
+    if bloquear_version(bd, id_version, para_cambiar=False) != "borrador":
+        raise _Rechazo(409, MENSAJE_NO_ES_BORRADOR)
+
+
+def _leer(bd: Session, id_version: int) -> ContenidoVersion:
+    contenido = leer_version(bd, id_version)
+    if contenido is None:
+        raise ErrorContenidoPanel(404, MENSAJE_SIN_VERSION)
+    return contenido
+
+
+def _existe_codigo(
+    bd: Session, modelo: type[Estacion | Especie | Insignia], id_version: int, codigo: str
+) -> bool:
+    """Comprobacion previa del codigo; la restriccion unica de la base es el respaldo."""
+    consulta = select(exists().where(modelo.id_version == id_version, modelo.codigo == codigo))
+    return bool(bd.scalar(consulta))
+
+
+def _ids_especie(bd: Session, id_version: int, codigos: tuple[str, ...]) -> dict[str, int]:
+    filas = dict(
+        bd.execute(
+            select(Especie.codigo, Especie.id_especie).where(
+                Especie.id_version == id_version, Especie.codigo.in_(codigos)
+            )
+        )
+        .tuples()
+        .all()
+    )
+    if len(filas) != len(set(codigos)):
+        raise _Rechazo(
+            409, "Una de las especies elegidas ya no existe en el borrador. No se guardó nada."
+        )
+    return filas
+
+
+# ---------------------------------------------------------------------------
+# Estaciones (con su desafio, opciones y especies)
+# ---------------------------------------------------------------------------
+def _estacion_bloqueada(bd: Session, id_version: int, codigo: str) -> Estacion:
+    fila = bd.scalar(
+        select(Estacion)
+        .where(Estacion.id_version == id_version, Estacion.codigo == codigo)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if fila is None:
+        raise ErrorContenidoPanel(404, "La estación ya no existe en el borrador.")
+    return fila
+
+
+def _ocupante(bd: Session, id_version: int, orden: int) -> Estacion | None:
+    return bd.scalar(
+        select(Estacion)
+        .where(Estacion.id_version == id_version, Estacion.orden == orden)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+
+
+def _guardar_desafio(
+    bd: Session, id_actor: int, id_version: int, estacion: Estacion, datos: DatosDesafio | None
+) -> None:
+    """Crea, cambia o quita el desafio y sus opciones; audita bajo la entidad «desafio»."""
+    actual = bd.scalar(select(Desafio).where(Desafio.id_estacion == estacion.id_estacion))
+    clave = id_entidad(id_version, estacion.codigo)
+    if datos is None:
+        if actual is not None:
+            bd.execute(delete(Opcion).where(Opcion.id_desafio == actual.id_desafio))
+            bd.execute(delete(Desafio).where(Desafio.id_desafio == actual.id_desafio))
+            _auditar(bd, id_actor, "eliminar", "desafio", clave)
+        return
+    accion = "editar"
+    if actual is None:
+        actual = Desafio(
+            id_estacion=estacion.id_estacion,
+            enunciado=datos.enunciado,
+            retroalimentacion=datos.retroalimentacion,
+        )
+        bd.add(actual)
+        bd.flush()
+        accion = "crear"
+    opciones = {
+        o.orden: o for o in bd.scalars(select(Opcion).where(Opcion.id_desafio == actual.id_desafio))
+    }
+    antes = (
+        actual.enunciado,
+        actual.retroalimentacion,
+        sorted((o.orden, o.texto, o.es_correcta) for o in opciones.values()),
+    )
+    despues = (
+        datos.enunciado,
+        datos.retroalimentacion,
+        sorted((o.orden, o.texto, o.es_correcta) for o in datos.opciones),
+    )
+    if accion == "editar" and antes == despues:
+        return
+    actual.enunciado = datos.enunciado
+    actual.retroalimentacion = datos.retroalimentacion
+    # Paso intermedio (sin DEFERRABLE): primero ninguna correcta, asi mover la correcta de una
+    # opcion a otra no choca con uq_opcion_correcta. Cada fila conserva su posicion (orden): la
+    # opcion que queda en la posicion k es la fila k, asi reordenar no choca con el UNIQUE.
+    bd.execute(
+        update(Opcion)
+        .where(Opcion.id_desafio == actual.id_desafio, Opcion.es_correcta.is_(True))
+        .values(es_correcta=False)
+    )
+    bd.flush()
+    for o in sorted(datos.opciones, key=lambda o: o.es_correcta):  # la correcta al final
+        fila = opciones.pop(o.orden, None)
+        if fila is None:
+            bd.add(
+                Opcion(
+                    id_desafio=actual.id_desafio,
+                    orden=o.orden,
+                    texto=o.texto,
+                    es_correcta=o.es_correcta,
+                )
+            )
+        else:
+            bd.execute(
+                update(Opcion)
+                .where(Opcion.id_opcion == fila.id_opcion)
+                .values(texto=o.texto, es_correcta=o.es_correcta)
+            )
+        bd.flush()
+    for fila in opciones.values():  # posiciones que ya no estan
+        bd.execute(delete(Opcion).where(Opcion.id_opcion == fila.id_opcion))
+    bd.flush()
+    _auditar(bd, id_actor, accion, "desafio", clave)
+
+
+def _guardar_especies_de(
+    bd: Session, id_actor: int, id_version: int, estacion: Estacion, codigos: tuple[str, ...]
+) -> None:
+    actuales = dict(
+        bd.execute(
+            select(Especie.codigo, Especie.id_especie)
+            .join(EstacionEspecie, EstacionEspecie.id_especie == Especie.id_especie)
+            .where(EstacionEspecie.id_estacion == estacion.id_estacion)
+        )
+        .tuples()
+        .all()
+    )
+    nuevas = sorted(set(codigos) - set(actuales))
+    ids = _ids_especie(bd, id_version, tuple(nuevas)) if nuevas else {}
+    for codigo in nuevas:
+        bd.add(EstacionEspecie(id_estacion=estacion.id_estacion, id_especie=ids[codigo]))
+        bd.flush()
+        _auditar(
+            bd,
+            id_actor,
+            "crear",
+            "estacion_especie",
+            id_entidad(id_version, estacion.codigo, codigo),
+        )
+    for codigo in sorted(set(actuales) - set(codigos)):
+        bd.execute(
+            delete(EstacionEspecie).where(
+                EstacionEspecie.id_estacion == estacion.id_estacion,
+                EstacionEspecie.id_especie == actuales[codigo],
+            )
+        )
+        _auditar(
+            bd,
+            id_actor,
+            "eliminar",
+            "estacion_especie",
+            id_entidad(id_version, estacion.codigo, codigo),
+        )
+
+
+def _campos_estacion(datos: DatosEstacion) -> dict[str, object]:
+    return {
+        "nombre": datos.nombre,
+        "tema": datos.tema,
+        "pos_x": datos.pos_x,
+        "pos_y": datos.pos_y,
+        "autoguiada": datos.autoguiada,
+        "texto": datos.texto,
+        "fuente": datos.fuente,
+    }
+
+
+def crear_estacion(
+    bd: Session, id_actor: int, id_version: int, codigo: str, datos: DatosEstacion
+) -> None:
+    """Estacion nueva en el borrador. El codigo se fija aqui y no se edita despues."""
+    intento = Intento("crear", "estacion", id_entidad(id_version, codigo))
+
+    def cambio() -> None:
+        exigir_borrador(bd, id_version)
+        if _existe_codigo(bd, Estacion, id_version, codigo):
+            raise _Rechazo(409, MENSAJE_CODIGO_REPETIDO.format(que="una estación"))
+        if _ocupante(bd, id_version, datos.orden) is not None:
+            raise _Rechazo(409, MENSAJE_POSICION_OCUPADA.format(orden=datos.orden))
+        estacion = Estacion(
+            id_version=id_version, codigo=codigo, orden=datos.orden, **_campos_estacion(datos)
+        )
+        bd.add(estacion)
+        bd.flush()
+        _auditar(bd, id_actor, "crear", "estacion", id_entidad(id_version, codigo))
+        _guardar_desafio(bd, id_actor, id_version, estacion, datos.desafio)
+        _guardar_especies_de(bd, id_actor, id_version, estacion, datos.especies)
+
+    en_transaccion(bd, id_actor, intento, cambio)
+
+
+def editar_estacion(
+    bd: Session, id_actor: int, id_version: int, codigo: str, datos: DatosEstacion, huella: str
+) -> None:
+    """Guarda la estacion con su desafio, opciones y especies, si nadie la cambio (`huella`).
+
+    Elegir la posicion de otra estacion las intercambia (una sola accion, con un paso intermedio
+    dentro de la transaccion).
+    """
+    intento = Intento("editar", "estacion", id_entidad(id_version, codigo))
+
+    def cambio() -> None:
+        exigir_borrador(bd, id_version)
+        estacion = _estacion_bloqueada(bd, id_version, codigo)
+        leida = _leer(bd, id_version).estacion(codigo)
+        if leida is None or huella_estacion(leida) != huella:
+            raise _Rechazo(409, MENSAJE_EDICION_SIMULTANEA.format(que="esta estación"))
+        campos = _campos_estacion(datos)
+        cambio_campos = any(getattr(estacion, k) != v for k, v in campos.items())
+        orden_anterior = estacion.orden
+        if datos.orden != orden_anterior:
+            otra = _ocupante(bd, id_version, datos.orden)
+            if otra is not None:
+                # Paso intermedio: una posicion libre por un momento (UNIQUE no diferible).
+                libre = (
+                    bd.scalar(
+                        select(func.max(Estacion.orden)).where(Estacion.id_version == id_version)
+                    )
+                    or 0
+                ) + 1
+                estacion.orden = libre
+                bd.flush()
+                otra.orden = orden_anterior
+                bd.flush()
+                _auditar(bd, id_actor, "editar", "estacion", id_entidad(id_version, otra.codigo))
+            estacion.orden = datos.orden
+            cambio_campos = True
+        for k, v in campos.items():
+            setattr(estacion, k, v)
+        bd.flush()
+        if cambio_campos:
+            _auditar(bd, id_actor, "editar", "estacion", id_entidad(id_version, codigo))
+        _guardar_desafio(bd, id_actor, id_version, estacion, datos.desafio)
+        _guardar_especies_de(bd, id_actor, id_version, estacion, datos.especies)
+
+    en_transaccion(bd, id_actor, intento, cambio)
+
+
+def eliminar_estacion(
+    bd: Session, id_actor: int, id_version: int, codigo: str, huella: str
+) -> None:
+    """Quita la estacion con su desafio, opciones y relaciones (auditado como una sola fila)."""
+    intento = Intento("eliminar", "estacion", id_entidad(id_version, codigo))
+
+    def cambio() -> None:
+        exigir_borrador(bd, id_version)
+        estacion = _estacion_bloqueada(bd, id_version, codigo)
+        leida = _leer(bd, id_version).estacion(codigo)
+        if leida is None or huella_estacion(leida) != huella:
+            raise _Rechazo(409, MENSAJE_EDICION_SIMULTANEA.format(que="esta estación"))
+        desafios = select(Desafio.id_desafio).where(Desafio.id_estacion == estacion.id_estacion)
+        bd.execute(delete(Opcion).where(Opcion.id_desafio.in_(desafios)))
+        bd.execute(delete(Desafio).where(Desafio.id_estacion == estacion.id_estacion))
+        bd.execute(
+            delete(EstacionEspecie).where(EstacionEspecie.id_estacion == estacion.id_estacion)
+        )
+        bd.execute(delete(Estacion).where(Estacion.id_estacion == estacion.id_estacion))
+        _auditar(bd, id_actor, "eliminar", "estacion", id_entidad(id_version, codigo))
 
     en_transaccion(bd, id_actor, intento, cambio)

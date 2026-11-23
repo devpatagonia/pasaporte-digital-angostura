@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 from app import contrasenas
 from app.cargar_contenido import cargar_paquete
 from app.config import obtener_configuracion
+from app.contenido import EstacionLeida
+from app.contenido_campos import DatosDesafio, DatosEstacion, DatosOpcion
 from pruebas.conftest import descartar_borradores, vaciar_administracion
 from pruebas.panel_ayuda import CLAVE, UsuarioPrueba, crear_usuario
 
@@ -87,3 +89,26 @@ def auditoria(bd: Session) -> list[tuple[int | None, str, str, str, str]]:
         )
     ).all()
     return [tuple(f) for f in filas]  # type: ignore[misc]
+
+
+def datos_de(estacion: EstacionLeida) -> DatosEstacion:
+    """Los datos de una estacion leida, listos para editar (como el formulario sin cambios)."""
+    desafio = estacion.desafio
+    return DatosEstacion(
+        nombre=estacion.nombre,
+        tema=estacion.tema,
+        orden=estacion.orden,
+        pos_x=estacion.pos_x,
+        pos_y=estacion.pos_y,
+        autoguiada=estacion.autoguiada,
+        texto=estacion.texto,
+        fuente=estacion.fuente,
+        especies=estacion.especies,
+        desafio=None
+        if desafio is None
+        else DatosDesafio(
+            desafio.enunciado,
+            desafio.retroalimentacion,
+            tuple(DatosOpcion(o.texto, o.orden, o.es_correcta) for o in desafio.opciones),
+        ),
+    )
