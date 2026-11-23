@@ -32,11 +32,13 @@ from app import auditoria
 from app.cargar_contenido import CLAVE_BLOQUEO_CARGA
 from app.contenido import (
     ContenidoVersion,
+    huella_especie,
     huella_estacion,
+    huella_insignia,
     huella_version,
     leer_version,
 )
-from app.contenido_campos import DatosDesafio, DatosEstacion
+from app.contenido_campos import DatosDesafio, DatosEspecie, DatosEstacion, DatosInsignia
 from app.modelos import (
     Desafio,
     Especie,
@@ -685,5 +687,174 @@ def eliminar_estacion(
         )
         bd.execute(delete(Estacion).where(Estacion.id_estacion == estacion.id_estacion))
         _auditar(bd, id_actor, "eliminar", "estacion", id_entidad(id_version, codigo))
+
+    en_transaccion(bd, id_actor, intento, cambio)
+
+
+# ---------------------------------------------------------------------------
+# Especies
+# ---------------------------------------------------------------------------
+def _especie_bloqueada(bd: Session, id_version: int, codigo: str) -> Especie:
+    fila = bd.scalar(
+        select(Especie)
+        .where(Especie.id_version == id_version, Especie.codigo == codigo)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if fila is None:
+        raise ErrorContenidoPanel(404, "La especie ya no existe en el borrador.")
+    return fila
+
+
+def _campos_especie(datos: DatosEspecie) -> dict[str, object]:
+    return {
+        "nombre_comun": datos.nombre_comun,
+        "nombre_cientifico": datos.nombre_cientifico,
+        "grupo": datos.grupo,
+        "estado_conservacion": datos.estado_conservacion,
+        "descripcion": datos.descripcion,
+        "lugar_observacion": datos.lugar_observacion,
+    }
+
+
+def crear_especie(
+    bd: Session, id_actor: int, id_version: int, codigo: str, datos: DatosEspecie
+) -> None:
+    """Especie nueva. El codigo (ESP-NN) se fija aqui y no se edita despues."""
+    intento = Intento("crear", "especie", id_entidad(id_version, codigo))
+
+    def cambio() -> None:
+        exigir_borrador(bd, id_version)
+        if _existe_codigo(bd, Especie, id_version, codigo):
+            raise _Rechazo(409, MENSAJE_CODIGO_REPETIDO.format(que="una especie"))
+        bd.add(Especie(id_version=id_version, codigo=codigo, **_campos_especie(datos)))
+        bd.flush()
+        _auditar(bd, id_actor, "crear", "especie", id_entidad(id_version, codigo))
+
+    en_transaccion(bd, id_actor, intento, cambio)
+
+
+def editar_especie(
+    bd: Session, id_actor: int, id_version: int, codigo: str, datos: DatosEspecie, huella: str
+) -> None:
+    intento = Intento("editar", "especie", id_entidad(id_version, codigo))
+
+    def cambio() -> None:
+        exigir_borrador(bd, id_version)
+        especie = _especie_bloqueada(bd, id_version, codigo)
+        leida = _leer(bd, id_version).especie(codigo)
+        if leida is None or huella_especie(leida) != huella:
+            raise _Rechazo(409, MENSAJE_EDICION_SIMULTANEA.format(que="esta especie"))
+        campos = _campos_especie(datos)
+        if all(getattr(especie, k) == v for k, v in campos.items()):
+            return
+        for k, v in campos.items():
+            setattr(especie, k, v)
+        bd.flush()
+        _auditar(bd, id_actor, "editar", "especie", id_entidad(id_version, codigo))
+
+    en_transaccion(bd, id_actor, intento, cambio)
+
+
+def eliminar_especie(bd: Session, id_actor: int, id_version: int, codigo: str, huella: str) -> None:
+    """Quita la especie; si alguna estacion la usa, se rechaza con la lista de esas estaciones."""
+    intento = Intento("eliminar", "especie", id_entidad(id_version, codigo))
+
+    def cambio() -> None:
+        exigir_borrador(bd, id_version)
+        especie = _especie_bloqueada(bd, id_version, codigo)
+        contenido = _leer(bd, id_version)
+        leida = contenido.especie(codigo)
+        if leida is None or huella_especie(leida) != huella:
+            raise _Rechazo(409, MENSAJE_EDICION_SIMULTANEA.format(que="esta especie"))
+        usada_en = contenido.estaciones_con_especie(codigo)
+        if usada_en:
+            raise _Rechazo(
+                409,
+                f"La especie {codigo} se usa en las estaciones {', '.join(usada_en)}. "
+                "Quítela de esas estaciones antes de eliminarla. No se eliminó nada.",
+            )
+        bd.execute(delete(Especie).where(Especie.id_especie == especie.id_especie))
+        _auditar(bd, id_actor, "eliminar", "especie", id_entidad(id_version, codigo))
+
+    en_transaccion(bd, id_actor, intento, cambio)
+
+
+# ---------------------------------------------------------------------------
+# Insignias
+# ---------------------------------------------------------------------------
+def _insignia_bloqueada(bd: Session, id_version: int, codigo: str) -> Insignia:
+    fila = bd.scalar(
+        select(Insignia)
+        .where(Insignia.id_version == id_version, Insignia.codigo == codigo)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if fila is None:
+        raise ErrorContenidoPanel(404, "La insignia ya no existe en el borrador.")
+    return fila
+
+
+def _campos_insignia(datos: DatosInsignia) -> dict[str, object]:
+    return {
+        "nombre": datos.nombre,
+        "descripcion": datos.descripcion,
+        "tipo_regla": datos.tipo_regla,
+        "umbral": datos.umbral,
+    }
+
+
+def crear_insignia(
+    bd: Session, id_actor: int, id_version: int, codigo: str, datos: DatosInsignia
+) -> None:
+    """Insignia nueva. El codigo (INS-NN) se fija aqui y no se edita despues."""
+    intento = Intento("crear", "insignia", id_entidad(id_version, codigo))
+
+    def cambio() -> None:
+        exigir_borrador(bd, id_version)
+        if _existe_codigo(bd, Insignia, id_version, codigo):
+            raise _Rechazo(409, MENSAJE_CODIGO_REPETIDO.format(que="una insignia"))
+        bd.add(Insignia(id_version=id_version, codigo=codigo, **_campos_insignia(datos)))
+        bd.flush()
+        _auditar(bd, id_actor, "crear", "insignia", id_entidad(id_version, codigo))
+
+    en_transaccion(bd, id_actor, intento, cambio)
+
+
+def editar_insignia(
+    bd: Session, id_actor: int, id_version: int, codigo: str, datos: DatosInsignia, huella: str
+) -> None:
+    intento = Intento("editar", "insignia", id_entidad(id_version, codigo))
+
+    def cambio() -> None:
+        exigir_borrador(bd, id_version)
+        insignia = _insignia_bloqueada(bd, id_version, codigo)
+        leida = _leer(bd, id_version).insignia(codigo)
+        if leida is None or huella_insignia(leida) != huella:
+            raise _Rechazo(409, MENSAJE_EDICION_SIMULTANEA.format(que="esta insignia"))
+        campos = _campos_insignia(datos)
+        if all(getattr(insignia, k) == v for k, v in campos.items()):
+            return
+        for k, v in campos.items():
+            setattr(insignia, k, v)
+        bd.flush()
+        _auditar(bd, id_actor, "editar", "insignia", id_entidad(id_version, codigo))
+
+    en_transaccion(bd, id_actor, intento, cambio)
+
+
+def eliminar_insignia(
+    bd: Session, id_actor: int, id_version: int, codigo: str, huella: str
+) -> None:
+    intento = Intento("eliminar", "insignia", id_entidad(id_version, codigo))
+
+    def cambio() -> None:
+        exigir_borrador(bd, id_version)
+        insignia = _insignia_bloqueada(bd, id_version, codigo)
+        leida = _leer(bd, id_version).insignia(codigo)
+        if leida is None or huella_insignia(leida) != huella:
+            raise _Rechazo(409, MENSAJE_EDICION_SIMULTANEA.format(que="esta insignia"))
+        bd.execute(delete(Insignia).where(Insignia.id_insignia == insignia.id_insignia))
+        _auditar(bd, id_actor, "eliminar", "insignia", id_entidad(id_version, codigo))
 
     en_transaccion(bd, id_actor, intento, cambio)
