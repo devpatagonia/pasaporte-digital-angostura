@@ -161,6 +161,11 @@ React ni de SQLite.
 - **Pendientes de la prueba manual de la 6a (2026-11-23):** (a) el panel en Safari del iPad sigue sin probar (ver el
   pendiente de la etapa 6a más arriba); (b) la ficha de la cuenta bloqueada («Bloqueo: Sí», con «Bloqueado hasta») no se
   capturó: la evidencia de CP-13 es la auditoría (capturas 18 y 23).
+- **Pendiente (auditoría final, dependencias del servidor):** (a) generar un `api/requirements.lock` con todas las
+  dependencias transitivas fijadas (`pip freeze` en la imagen o `pip-compile`) e instalar desde él; hoy
+  `requirements.txt` fija las directas y algunas transitivas (anyio, starlette, cffi…), pero no todas (por ejemplo
+  `idna`); (b) fijar la imagen base del `Dockerfile` (`python:3.13.18-slim-trixie`) y las de Compose por digest
+  (`@sha256:…`), no solo por etiqueta.
 
 ## Regla de emojis
 No se usan emojis en código, pruebas, documentación ni páginas. Los símbolos ★ ✓ ✕ en comentarios y documentación
