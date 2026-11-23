@@ -28,7 +28,9 @@
     {% endif %}
   </header>
   <main id="contenido" class="contenido">
-    {% if error %}
+    {#- Solo errores que arma el panel: un texto que venga de la URL (?error=...) nunca se muestra
+        (ademas, el middleware SinErrorEnConsulta ya lo quita de la consulta). -#}
+    {% if error and error != request.query_params.get('error') %}
     <p class="aviso error" role="alert"><strong>Error:</strong> {{ error }}</p>
     {% endif %}
     {% block contenido %}{% endblock %}

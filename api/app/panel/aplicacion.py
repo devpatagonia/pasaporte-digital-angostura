@@ -27,7 +27,13 @@ from app.config import Configuracion
 from app.panel import acceso, formato
 from app.panel.autenticacion import AutenticacionPanel
 from app.panel.autorizacion import AutorizacionPanel
-from app.panel.middlewares import CabecerasPanel, ErroresPanel, OrigenPanel, ProtocoloDesdeProxy
+from app.panel.middlewares import (
+    CabecerasPanel,
+    ErroresPanel,
+    OrigenPanel,
+    ProtocoloDesdeProxy,
+    SinErrorEnConsulta,
+)
 from app.panel.sesiones import FirmaCookie, RegistroSesiones, borrar_cookie, poner_cookie
 from app.panel.vistas import (
     VistaAuditoria,
@@ -160,6 +166,7 @@ def montar_panel(app: FastAPI, configuracion: Configuracion) -> ContextoPanel | 
             Middleware(ErroresPanel),
             Middleware(ProtocoloDesdeProxy, nombre_proxy=configuracion.proxy_confiable),
             Middleware(OrigenPanel, origen=configuracion.origen_panel),
+            Middleware(SinErrorEnConsulta),
         ],
         authentication_backend=AutenticacionPanel(registro_sesiones, firma),
         authorization_backend=AutorizacionPanel(),

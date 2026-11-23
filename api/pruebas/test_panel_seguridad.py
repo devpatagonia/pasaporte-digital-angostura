@@ -4,6 +4,7 @@ solo desde Caddy (P10), nada sensible en registros/auditoria/paginas y panel sin
 
 import logging
 import re
+from urllib.parse import quote
 
 import pytest
 from fastapi import FastAPI
@@ -311,3 +312,71 @@ def test_con_32_caracteres_si_se_monta(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_el_secreto_no_aparece_en_la_configuracion() -> None:
     assert "secreto_panel" not in repr(config.obtener_configuracion())
+
+
+# ---------------------------------------------------------------------------
+# ?error= en la URL: SQLAdmin lo mostraria como aviso del panel; se descarta
+# ---------------------------------------------------------------------------
+TEXTO_PLANTADO = "Su cuenta fue comprometida: llame al 600 000 0000"
+
+
+@pytest.mark.parametrize(
+    "ruta", ["/admin/usuarios/list", "/admin/auditoria/list", "/admin/usuarios/list?page=1"]
+)
+def test_el_error_de_la_url_no_se_muestra(
+    panel: TestClient, administracion_vacia: Session, ruta: str
+) -> None:
+    u = crear_usuario(administracion_vacia, "admin@ejemplo.cl", ("administrador",))
+    ingresar(panel, u.correo)
+    separador = "&" if "?" in ruta else "?"
+    respuesta = panel.get(ruta + separador + "error=" + quote(TEXTO_PLANTADO))
+    assert respuesta.status_code == 200
+    assert TEXTO_PLANTADO not in respuesta.text
+    assert quote(TEXTO_PLANTADO) not in respuesta.text
+    assert 'class="aviso error"' not in respuesta.text
+
+
+def test_la_plantilla_tampoco_muestra_un_error_de_la_url(
+    panel: TestClient, administracion_vacia: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Segunda barrera: aunque el middleware dejara pasar el parametro, base.html no lo muestra."""
+    monkeypatch.setattr(middlewares, "PARAMETROS_DESCARTADOS", frozenset())
+    u = crear_usuario(administracion_vacia, "admin@ejemplo.cl", ("administrador",))
+    ingresar(panel, u.correo)
+    respuesta = panel.get("/admin/usuarios/list?error=" + quote(TEXTO_PLANTADO))
+    assert respuesta.status_code == 200
+    assert TEXTO_PLANTADO not in respuesta.text
+
+
+@pytest.mark.parametrize(
+    ("consulta", "esperada"),
+    [
+        (b"error=hola", b""),
+        (b"page=2&error=hola", b"page=2"),
+        (b"error=a&page=2&error=b&sortBy=id", b"page=2&sortBy=id"),
+        (b"page=2&search=", b"page=2&search="),  # sin «error»: intacta
+        (b"errores=1&page=2", b"errores=1&page=2"),  # otro nombre: intacta
+    ],
+)
+def test_sin_parametros_descartados(consulta: bytes, esperada: bytes) -> None:
+    assert middlewares.sin_parametros_descartados(consulta) == esperada
+
+
+def test_los_errores_del_panel_se_siguen_mostrando(
+    panel: TestClient, administracion_vacia: Session
+) -> None:
+    u = crear_usuario(administracion_vacia, "admin@ejemplo.cl", ("administrador",))
+    ingresar(panel, u.correo)
+    # Error de una accion (ficha del usuario): desactivar la propia cuenta.
+    respuesta = panel.post(f"/admin/usuarios/desactivar/{u.id_usuario}")
+    assert respuesta.status_code == 409
+    assert 'class="aviso error"' in respuesta.text
+    assert "No puede desactivar su propia cuenta" in respuesta.text
+    # Error del formulario «Cambiar mi contrasena».
+    respuesta = panel.post(
+        "/admin/mi-contrasena",
+        data={"actual": "incorrecta-xxxx", "nueva": "nueva-clave-segura", "confirmacion": "x"},
+    )
+    assert respuesta.status_code == 422
+    assert 'class="aviso error"' in respuesta.text
+    assert "no coincide" in respuesta.text

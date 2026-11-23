@@ -1,7 +1,7 @@
 """Middlewares ASGI del panel /admin (solo se aplican a la aplicacion montada en /admin).
 
 Orden (de afuera hacia adentro): CabecerasPanel -> ErroresPanel -> ProtocoloDesdeProxy ->
-OrigenPanel -> SQLAdmin.
+OrigenPanel -> SinErrorEnConsulta -> SQLAdmin.
 
 - CabecerasPanel: CSP estricta, Cache-Control: no-store, Referrer-Policy: same-origin,
   Permissions-Policy (como /e), nosniff y DENY en TODA respuesta del panel (tambien en los errores).
@@ -15,11 +15,17 @@ OrigenPanel -> SQLAdmin.
 - OrigenPanel (H1): en todo metodo distinto de GET, HEAD y OPTIONS exige Origin igual a
   ORIGEN_PANEL (https://<DIRECCION_SITIO>; «null» nunca vale) y, si viene, Sec-Fetch-Site =
   same-origin. Si no, 403 en espanol. Es la defensa contra CSRF del panel (sin tokens).
+- SinErrorEnConsulta: quita el parametro «error» de la consulta. La lista de SQLAdmin mostraria su
+  texto como aviso de error del panel («/admin/usuarios/list?error=...»): un enlace armado por un
+  tercero podria poner cualquier mensaje con la apariencia del panel. Su unico uso legitimo en
+  SQLAdmin era la ruta de borrar, que el panel no ofrece. La plantilla base, ademas, no muestra un
+  error cuyo texto venga de la URL.
 """
 
 import logging
 import socket
 from collections.abc import Callable, Iterable
+from urllib.parse import parse_qsl, urlencode
 
 import anyio.to_thread
 from starlette.datastructures import Headers, MutableHeaders
@@ -178,4 +184,32 @@ class OrigenPanel:
         ):
             await _responder(send, 403, PAGINA_403)
             return
+        await self.app(scope, receive, send)
+
+
+PARAMETROS_DESCARTADOS = frozenset({"error"})
+
+
+def sin_parametros_descartados(consulta: bytes) -> bytes:
+    """La consulta sin los parametros descartados; si no hay ninguno, la deja intacta.
+
+    Se interpreta igual que Starlette (latin-1 y parse_qsl con valores vacios), asi que lo que la
+    vista lee de request.query_params es exactamente lo que queda aqui.
+    """
+    pares = parse_qsl(consulta.decode("latin-1"), keep_blank_values=True)
+    conservados = [(clave, valor) for clave, valor in pares if clave not in PARAMETROS_DESCARTADOS]
+    if len(conservados) == len(pares):
+        return consulta
+    return urlencode(conservados).encode("latin-1")
+
+
+class SinErrorEnConsulta:
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope.get("query_string"):
+            limpia = sin_parametros_descartados(scope["query_string"])
+            if limpia != scope["query_string"]:
+                scope = {**scope, "query_string": limpia}
         await self.app(scope, receive, send)
