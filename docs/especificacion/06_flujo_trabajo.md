@@ -191,6 +191,45 @@ React ni de SQLite.
   un borrador (R1), crear, editar y descartar el borrador con huella, validación de campo, completitud equivalente a
   `validar_paquete`, roles y auditoría de rechazos, y no fuga de texto a registros ni auditoría. Cada prueba de
   seguridad clave se comprobó fallando sin su corrección (parche temporal restaurado con `git checkout`).
+- **Pendiente (respaldo habitual, después del incidente del 23-11-2026):** hoy el respaldo es manual
+  (`infra\respaldar_bd.ps1`, antes de cada trabajo con la base de desarrollo). Falta decidir un respaldo programado o
+  habitual (por ejemplo una tarea programada de Windows diaria o al cerrar cada sesión de trabajo) y cuántos respaldos
+  conservar; los respaldos tienen datos de la base y no salen del PC.
+- **Pendiente (piloto, P13, después del incidente del 23-11-2026):** revisar si las pruebas deben conectarse con un rol
+  propio sin permisos sobre la base de desarrollo (hoy usan el mismo superusuario que la API, que puede escribir en
+  cualquier base del clúster). Las guardias de abajo lo evitan en el código, pero no en PostgreSQL.
+
+## Incidente del 23-11-2026: filas borradas en la base de desarrollo
+
+- **Qué se perdió.** En la base de desarrollo `pasaporte`: los 2 usuarios del panel de la prueba manual de la 6a
+  (`admin@ejemplo.cl` y `usuario@ejemplo.cl`, correos de prueba, no de personas), sus 2 filas de `usuario_rol` y las
+  24 filas de `registro_auditoria`. Las sesiones de visita, los eventos y las versiones 3 y 4 del contenido quedaron
+  intactos.
+- **Cuándo.** Entre las 10:35:11 UTC y las 13:24:17 UTC del 23-11-2026. Estimación aproximada: entre las 10:45 y las
+  11:20 UTC.
+- **Cómo se determinó.** En los archivos de datos de PostgreSQL hay una sola transacción (xid 31155) con los `DELETE`
+  en el orden `usuario_rol` → `registro_auditoria` → `usuario_admin`, que es exactamente el de
+  `vaciar_administracion()` de `api/pruebas/conftest.py`. `alembic_version` nunca retrocedió (ninguna prueba de
+  migración corrió contra esa base) y las secuencias de la base de desarrollo quedaron en 2 (`usuario_admin`) y 24
+  (`registro_auditoria`): ninguna prueba que cree usuarios o auditoría escribió en ella; solo se borró.
+- **Causa probable (NO confirmada).** Una ejecución de pytest o de una sonda que importó las ayudas de las pruebas con
+  la configuración apuntando a la base de desarrollo (por ejemplo, con la configuración de la app leída antes de que
+  la conftest cambiara `POSTGRES_DB` a `<POSTGRES_DB>_pruebas`). No se pudo identificar el comando: la base no
+  registra sentencias (y no se activará `log_statement`, RNF09).
+- **Por qué no se restauró.** Reinsertar filas de auditoría reconstruidas a mano comprometería la confiabilidad del
+  registro (RN10: la auditoría solo la escribe el sistema en el momento del hecho). Las cuentas de prueba se vuelven a
+  crear con `crear_administrador` si hacen falta. La evidencia de la prueba manual de la 6a son las capturas 18 y 23 de
+  `docs/capturas/etapa-6/`.
+- **Guardias desde entonces.** (1) `api/pruebas/conftest.py` recrea la base de pruebas desde la base de mantenimiento
+  `postgres` y, antes de la primera escritura, exige `SELECT current_database()` terminado en `_pruebas` en el motor
+  de la app; si no, detiene toda la ejecución (`pytest.exit`, código 13). Cada función de limpieza y cada
+  `_config_alembic` de las pruebas de migración repiten la comprobación (`api/pruebas/guardia_base.py`). (2) La app
+  (`api/app/bd.py`) y `api/alembic/env.py` se niegan a usar una base sin `_pruebas` bajo pytest (`PYTEST_CURRENT_TEST`
+  o `PASAPORTE_PRUEBAS=1`). (3) `api/pruebas/test_guardias_base.py` lo prueba contra bases temporales propias y se
+  comprobó que falla sin cada guardia. (4) `infra\respaldar_bd.ps1` respalda la base de desarrollo (`pg_dump -Fc`,
+  solo lectura; ver `infra/README.md`, sección 8). Además, reglas de `CLAUDE.md`: ningún agente corre pytest,
+  `alembic downgrade`, sondas ni guiones con `DELETE`/`TRUNCATE` sin verificar que la base es la de pruebas; antes de
+  trabajar con la base de desarrollo se corre el respaldo; los Postgres temporales se cierran con `docker rm -f -v`.
 
 ## Regla de emojis
 No se usan emojis en código, pruebas, documentación ni páginas. Los símbolos ★ ✓ ✕ en comentarios y documentación
