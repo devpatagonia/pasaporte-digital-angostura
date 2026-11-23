@@ -229,6 +229,20 @@ def reloj_falso(monkeypatch: pytest.MonkeyPatch):  # -> RelojFalso
     return falso
 
 
+@pytest.fixture
+def entorno(bd: Session):  # -> Iterator[Entorno]
+    """Contenido (parte 6b): v3 publicada con imagenes en EST-01 y ESP-01 y un usuario por rol.
+
+    Parte y termina sin contenido, borradores ni administracion.
+    """
+    from pruebas.contenido_ayuda import Entorno, cargar, v3_con_imagenes, vaciar_todo
+
+    vaciar_todo(bd)
+    cargar(bd, v3_con_imagenes())
+    yield Entorno(bd)
+    vaciar_todo(bd)
+
+
 TABLAS_VISITA = (
     "evento_sincronizacion",
     "visita_estacion",
