@@ -1,4 +1,4 @@
-"""Contrasenas del panel: Argon2id con los parametros por omision de argon2-cffi.
+"""Contrasenas del panel: Argon2id con parametros fijos escritos aqui (t=3, m=64 MiB, p=4).
 
 - Politica: entre 12 y 128 caracteres (MINIMO, MAXIMO). La contrasena en claro nunca se guarda ni
   se registra; tampoco viaja en mensajes de error ni excepciones.
@@ -7,6 +7,9 @@
 - Con un correo que no existe se verifica contra `hash_ficticio()`, del mismo costo, para que el
   tiempo de respuesta no revele si la cuenta existe.
 - `necesita_rehash`: en un ingreso correcto, si los parametros cambiaron, se rehace el hash.
+- Los parametros (perfil de bajo uso de memoria de la RFC 9106) se escriben en el codigo y no se
+  toman de los valores por omision de argon2-cffi: una actualizacion de la biblioteca no cambia el
+  costo sin que se note. Cambiarlos es una decision a proposito (y rehace los hashes al ingresar).
 - Un texto que no se puede codificar en UTF-8 (surrogates: un byte invalido tecleado en la
   consola, o un formulario con un charset raro) no es una contrasena valida: la politica lo
   rechaza con MENSAJE_CARACTERES y `verificar` responde False con el mismo costo, sin excepcion.
@@ -16,7 +19,7 @@ import hashlib
 import secrets
 from functools import cache
 
-from argon2 import PasswordHasher
+from argon2 import PasswordHasher, Type
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 
 MINIMO = 12
@@ -29,7 +32,21 @@ ALFABETO_TEMPORAL = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 GRUPOS_TEMPORAL = 4
 LARGO_GRUPO = 4
 
-_hasheador = PasswordHasher()  # Argon2id, parametros por omision (RFC 9106, bajo uso de memoria)
+# Argon2id, perfil de bajo uso de memoria de la RFC 9106 (seccion 4, segunda opcion recomendada).
+ARGON2_TIEMPO = 3  # pasadas (time_cost)
+ARGON2_MEMORIA_KIB = 65_536  # 64 MiB (memory_cost)
+ARGON2_PARALELISMO = 4  # hilos (parallelism)
+ARGON2_LARGO_HASH = 32
+ARGON2_LARGO_SAL = 16
+
+_hasheador = PasswordHasher(
+    time_cost=ARGON2_TIEMPO,
+    memory_cost=ARGON2_MEMORIA_KIB,
+    parallelism=ARGON2_PARALELISMO,
+    hash_len=ARGON2_LARGO_HASH,
+    salt_len=ARGON2_LARGO_SAL,
+    type=Type.ID,
+)
 
 
 class ErrorPolitica(ValueError):

@@ -1,7 +1,7 @@
 """Contrasenas del panel: Argon2id, politica 12-128, rehash, hash ficticio y temporal."""
 
 import pytest
-from argon2 import PasswordHasher, extract_parameters
+from argon2 import PasswordHasher, Type, extract_parameters
 
 from app import contrasenas
 from app.contrasenas import (
@@ -24,10 +24,17 @@ def test_el_hash_es_argon2id_y_no_contiene_la_contrasena() -> None:
     assert not verificar(hash_, "otra-contrasena-larga")
 
 
-def test_usa_los_parametros_por_omision_de_argon2_cffi() -> None:
-    assert extract_parameters(hashear("una-contrasena-larga")) == extract_parameters(
-        PasswordHasher().hash("x")
-    )
+def test_usa_argon2id_con_los_parametros_fijados_en_el_codigo() -> None:
+    """Valores literales (no PasswordHasher()): si cambian, debe ser a proposito."""
+    parametros = extract_parameters(hashear("una-contrasena-larga"))
+    assert parametros.type is Type.ID
+    assert parametros.time_cost == 3
+    assert parametros.memory_cost == 65536
+    assert parametros.parallelism == 4
+    assert parametros.hash_len == 32
+    assert parametros.salt_len == 16
+    assert hashear("una-contrasena-larga").startswith("$argon2id$v=19$m=65536,t=3,p=4$")
+    assert hash_ficticio().startswith("$argon2id$v=19$m=65536,t=3,p=4$")
 
 
 def test_un_hash_invalido_no_verifica_ni_lanza() -> None:
