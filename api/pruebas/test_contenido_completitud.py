@@ -1,0 +1,238 @@
+"""Completitud de una version (app/contenido_completitud.py): errores, advertencias y equivalencia.
+
+La equivalencia exigida: revisar(version) no tiene errores si y solo si validar_paquete acepta
+serializar(version). Se prueba sobre la v3 real y sobre muchas variaciones de ella (sin base de
+datos: las variaciones se arman sobre el agregado leido una vez).
+"""
+
+from collections.abc import Callable
+from dataclasses import replace
+from decimal import Decimal
+from pathlib import Path
+
+import pytest
+from sqlalchemy import text
+
+from app.cargar_contenido import ErrorContenido, cargar_archivo, validar_paquete
+from app.config import obtener_configuracion
+from app.contenido import (
+    ContenidoVersion,
+    DesafioLeido,
+    EspecieLeida,
+    EstacionLeida,
+    InsigniaLeida,
+    OpcionLeida,
+    leer_version,
+    serializar,
+)
+from app.contenido_completitud import revisar
+
+RUTA_V3 = Path(obtener_configuracion().ruta_contenido)
+VACIAR = (
+    "TRUNCATE version_recorrido, estacion, especie, estacion_especie, desafio, opcion, "
+    "insignia, sesion_visita CASCADE"
+)
+
+
+@pytest.fixture(scope="module")
+def v3() -> ContenidoVersion:
+    from app.bd import fabrica_sesiones
+
+    with fabrica_sesiones()() as bd:
+        bd.execute(text(VACIAR))
+        bd.commit()
+        cargar_archivo(bd, RUTA_V3)
+        bd.rollback()
+        id_version = bd.execute(text("SELECT id_version FROM version_recorrido")).scalar_one()
+        contenido = leer_version(bd, id_version)
+        bd.execute(text(VACIAR))
+        bd.commit()
+    assert contenido is not None
+    return contenido
+
+
+def _acepta(contenido: ContenidoVersion) -> bool:
+    try:
+        validar_paquete(serializar(contenido))
+    except ErrorContenido:
+        return False
+    return True
+
+
+Cambio = Callable[[ContenidoVersion], ContenidoVersion]
+
+
+def _estacion(c: ContenidoVersion, i: int, **cambios: object) -> ContenidoVersion:
+    estaciones = list(c.estaciones)
+    estaciones[i] = replace(estaciones[i], **cambios)  # type: ignore[arg-type]
+    return replace(c, estaciones=tuple(estaciones))
+
+
+def _desafio(c: ContenidoVersion, i: int, **cambios: object) -> ContenidoVersion:
+    desafio = c.estaciones[i].desafio
+    assert desafio is not None
+    return _estacion(c, i, desafio=replace(desafio, **cambios))  # type: ignore[arg-type]
+
+
+def _opciones(c: ContenidoVersion, i: int, opciones: list[OpcionLeida]) -> ContenidoVersion:
+    return _desafio(c, i, opciones=tuple(opciones))
+
+
+def _especie(c: ContenidoVersion, i: int, **cambios: object) -> ContenidoVersion:
+    especies = list(c.especies)
+    especies[i] = replace(especies[i], **cambios)  # type: ignore[arg-type]
+    return replace(c, especies=tuple(especies))
+
+
+def _insignia(c: ContenidoVersion, cual: str, **cambios: object) -> ContenidoVersion:
+    return replace(
+        c,
+        insignias=tuple(
+            replace(i, **cambios) if i.codigo == cual else i  # type: ignore[arg-type]
+            for i in c.insignias
+        ),
+    )
+
+
+def _quitar_estacion(c: ContenidoVersion, codigo: str) -> ContenidoVersion:
+    return replace(c, estaciones=tuple(e for e in c.estaciones if e.codigo != codigo))
+
+
+OP = OpcionLeida
+VARIACIONES: dict[str, Cambio] = {
+    "sin-estaciones": lambda c: replace(c, estaciones=(), especies=()),
+    "codigo-estacion": lambda c: _estacion(c, 0, codigo="EST-1"),
+    "codigo-estacion-repetido": lambda c: _estacion(c, 1, codigo="EST-01"),
+    "orden-con-hueco": lambda c: _estacion(c, 7, orden=9),
+    "orden-repetido": lambda c: _estacion(c, 7, orden=1),
+    "nombre-vacio": lambda c: _estacion(c, 0, nombre=""),
+    "nombre-largo": lambda c: _estacion(c, 0, nombre="x" * 81),
+    "fuente-larga": lambda c: _estacion(c, 0, fuente="x" * 301),
+    "texto-vacio": lambda c: _estacion(c, 2, texto=""),
+    "posicion": lambda c: _estacion(c, 0, pos_x=Decimal("100.5")),
+    "imagen-sin-licencia": lambda c: _estacion(c, 0, imagen_ruta="a.webp"),
+    "imagen-vacia-sin-licencia": lambda c: _estacion(c, 0, imagen_ruta=""),
+    "imagen-con-licencia-vacia": lambda c: _estacion(
+        c, 0, imagen_ruta="a.webp", licencia_imagen=""
+    ),
+    "especie-repetida-en-estacion": lambda c: _estacion(c, 0, especies=("ESP-01", "ESP-01")),
+    "dos-opciones": lambda c: _opciones(c, 0, list(c.estaciones[0].desafio.opciones[:2])),  # type: ignore[union-attr]
+    "cinco-opciones": lambda c: _opciones(
+        c,
+        0,
+        [*c.estaciones[0].desafio.opciones, OP(4, "d", False), OP(5, "e", False)],  # type: ignore[union-attr]
+    ),
+    "cuatro-opciones": lambda c: _opciones(
+        c,
+        0,
+        [*c.estaciones[0].desafio.opciones, OP(4, "d", False)],  # type: ignore[union-attr]
+    ),
+    "sin-correcta": lambda c: _opciones(
+        c, 0, [OP(1, "a", False), OP(2, "b", False), OP(3, "c", False)]
+    ),
+    "dos-correctas": lambda c: _opciones(
+        c, 0, [OP(1, "a", True), OP(2, "b", True), OP(3, "c", False)]
+    ),
+    "posiciones-opciones": lambda c: _opciones(
+        c, 0, [OP(1, "a", True), OP(2, "b", False), OP(4, "c", False)]
+    ),
+    "opcion-vacia": lambda c: _opciones(
+        c, 0, [OP(1, "", True), OP(2, "b", False), OP(3, "c", False)]
+    ),
+    "enunciado-largo": lambda c: _desafio(c, 0, enunciado="x" * 301),
+    "retroalimentacion-vacia": lambda c: _desafio(c, 0, retroalimentacion=""),
+    "sin-desafio": lambda c: _estacion(c, 0, desafio=None),
+    "codigo-especie": lambda c: _especie(c, 0, codigo="E-1"),
+    "grupo": lambda c: _especie(c, 0, grupo="hongo"),
+    "nombre-cientifico-largo": lambda c: _especie(c, 0, nombre_cientifico="x" * 121),
+    "estado-largo": lambda c: _especie(c, 0, estado_conservacion="x" * 41),
+    "descripcion-vacia": lambda c: _especie(c, 0, descripcion=""),
+    "especie-sin-licencia": lambda c: _especie(c, 0, imagen_ruta="a.webp"),
+    "especie-inexistente": lambda c: _estacion(c, 0, especies=("ESP-01", "ESP-99")),
+    "especie-sin-estacion": lambda c: _estacion(c, 0, especies=("ESP-02",)),
+    "codigo-insignia": lambda c: _insignia(c, "INS-01", codigo="INS-1"),
+    "umbral-cero": lambda c: _insignia(c, "INS-01", umbral=0),
+    "regla": lambda c: _insignia(c, "INS-01", tipo_regla="otra"),
+    "recorrido-completo": lambda c: _insignia(c, "INS-04", umbral=7),
+    "sin-estacion-8": lambda c: _quitar_estacion(c, "EST-08"),
+    "umbral-inalcanzable": lambda c: _insignia(c, "INS-01", umbral=9),
+    "sin-insignias": lambda c: replace(c, insignias=()),
+}
+
+
+def test_la_v3_esta_completa_y_sin_advertencias(v3: ContenidoVersion) -> None:
+    revision = revisar(v3)
+    assert revision.errores == () and revision.advertencias == ()
+    assert _acepta(v3)
+
+
+@pytest.mark.parametrize("nombre", list(VARIACIONES))
+def test_sin_errores_si_y_solo_si_validar_paquete_acepta(v3: ContenidoVersion, nombre: str) -> None:
+    variacion = VARIACIONES[nombre](v3)
+    assert revisar(variacion).completa == _acepta(variacion), (nombre, revisar(variacion))
+
+
+@pytest.mark.parametrize(
+    ("nombre", "fragmento"),
+    [
+        ("sin-estaciones", "no tiene estaciones"),
+        ("orden-con-hueco", "1 a 8, sin huecos ni repetidos (hoy: 1, 2, 3, 4, 5, 6, 7, 9)"),
+        ("imagen-sin-licencia", "Estación EST-01: tiene imagen sin licencia."),
+        ("dos-opciones", "Desafío de EST-01: debe tener 3 o 4 opciones (tiene 2)."),
+        ("dos-correctas", "exactamente una opción correcta (tiene 2)"),
+        ("especie-inexistente", "no existen en la versión: ESP-99"),
+        ("especie-sin-estacion", "en ninguna estación (no se podrían descubrir): ESP-01"),
+        ("recorrido-completo", "el umbral debe ser 8, el total de estaciones"),
+        ("codigo-especie", "Especie E-1: el código debe tener el formato ESP-NN."),
+    ],
+)
+def test_mensajes_en_espanol_con_codigos(v3: ContenidoVersion, nombre: str, fragmento: str):
+    errores = " | ".join(revisar(VARIACIONES[nombre](v3)).errores)
+    assert fragmento in errores
+
+
+def test_lista_todos_los_errores_no_solo_el_primero(v3: ContenidoVersion) -> None:
+    variacion = _especie(_estacion(v3, 0, nombre=""), 0, grupo="hongo")
+    errores = revisar(variacion).errores
+    assert any("Estación EST-01" in e for e in errores)
+    assert any("Especie ESP-01" in e for e in errores)
+
+
+@pytest.mark.parametrize(
+    ("regla", "umbral", "fragmento"),
+    [
+        ("estaciones_visitadas", 9, "pide 9, pero la versión tiene 8 estaciones"),
+        ("especies_descubiertas", 15, "pide 15, pero la versión tiene 14 especies"),
+        ("desafios_respondidos", 8, "pide 8, pero la versión tiene 7 estaciones con desafío"),
+    ],
+)
+def test_advertencia_de_umbral_inalcanzable_no_bloquea(
+    v3: ContenidoVersion, regla: str, umbral: int, fragmento: str
+) -> None:
+    variacion = _insignia(v3, "INS-01", tipo_regla=regla, umbral=umbral)
+    revision = revisar(variacion)
+    assert revision.completa  # no es un error
+    assert any(fragmento in a for a in revision.advertencias)
+    # Alcanzable justo en el limite: sin advertencia.
+    limite = {"estaciones_visitadas": 8, "especies_descubiertas": 14, "desafios_respondidos": 7}
+    assert (
+        revisar(_insignia(v3, "INS-01", tipo_regla=regla, umbral=limite[regla])).advertencias == ()
+    )
+
+
+def test_los_mensajes_no_copian_texto_del_contenido(v3: ContenidoVersion) -> None:
+    marcador = "MARCADOR-CONTENIDO"
+    variacion = _estacion(v3, 0, nombre=marcador * 10, imagen_ruta=marcador)
+    variacion = _especie(variacion, 0, nombre_comun=marcador * 10)
+    revision = revisar(variacion)
+    assert revision.errores
+    assert all(marcador not in e for e in (*revision.errores, *revision.advertencias))
+
+
+def test_tipos_del_agregado() -> None:
+    # Los dataclass del agregado son inmutables: las variaciones no tocan la v3 compartida.
+    assert DesafioLeido.__dataclass_params__.frozen  # type: ignore[attr-defined]
+    assert all(
+        t.__dataclass_params__.frozen  # type: ignore[attr-defined]
+        for t in (EstacionLeida, EspecieLeida, InsigniaLeida, OpcionLeida, ContenidoVersion)
+    )
