@@ -4,7 +4,9 @@
 
 .DESCRIPTION
   Exporta la raiz de la autoridad local de Caddy y usa curl.exe --cacert (nunca -k) para comprobar rutas,
-  redireccion 80 -> 443, cabeceras de seguridad, que la pagina /e/ no refleja lo recibido, que /admin da 404,
+  redireccion 80 -> 443, cabeceras de seguridad, que la pagina /e/ no refleja lo recibido, el panel /admin
+  (activo: FALLA si falta SECRETO_PANEL; CSP propia, Referrer-Policy same-origin, no-store, lang="es", sin
+  codigo en linea, recursos locales, POST sin Origin valido -> 403, URLs https detras de Caddy),
   el tope de 1 MB del cuerpo en /api/* (413 de Caddy), que la API sigue en 127.0.0.1:8000 y no se alcanza por
   la IP de la LAN, que el log de Caddy no tiene IP de clientes y que el de PostgreSQL no guarda la sentencia ni
   los valores de un error (RNF09). Imprime PASA/FALLA por comprobacion y termina con codigo 1 si algo falla.
@@ -350,7 +352,7 @@ $js = Invoke-Peticion "$base/e/codigo.js"
 Write-Resultado (($js.Codigo -eq 200) -and ((Get-Cabecera $js 'content-type') -like '*javascript*')) '/e/codigo.js -> 200 javascript' "HTTP $($js.Codigo), $(Get-Cabecera $js 'content-type')"
 
 # --- 404 ------------------------------------------------------------------------------------------------------
-foreach ($ruta in @('/admin', '/admin/', '/admin/usuarios', '/', '/otra', '/api', '/e', '/e/EST-03.html', '/e/no-existe.css')) {
+foreach ($ruta in @('/', '/otra', '/api', '/e', '/e/EST-03.html', '/e/no-existe.css', '/administrador', '/admin.php')) {
     $resp = Invoke-Peticion "$base$ruta"
     Write-Resultado ($resp.Codigo -eq 404) "$ruta -> 404" "HTTP $($resp.Codigo)"
 }
@@ -360,21 +362,68 @@ Write-Resultado (($recorrido.Codigo -eq 404) -and (-not $recorrido.Texto.Contain
 # --- Cabeceras ------------------------------------------------------------------------------------------------
 $cspPagina = "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 $cspApi = "default-src 'none'; frame-ancestors 'none'"
-$admin = Invoke-Peticion "$base/admin"
-foreach ($caso in @(@{ Nombre = '/e/EST-03'; R = $pagina; Csp = $cspPagina },
-        @{ Nombre = '/api/v1/salud'; R = $salud; Csp = $cspApi },
-        @{ Nombre = '/admin (404)'; R = $admin; Csp = $cspApi })) {
+$cspPanel = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+$generico = Invoke-Peticion "$base/otra"
+$adminLogin = Invoke-Peticion "$base/admin/login"
+$casosCabeceras = @(@{ Nombre = '/e/EST-03'; R = $pagina; Csp = $cspPagina; Referrer = 'no-referrer' },
+    @{ Nombre = '/api/v1/salud'; R = $salud; Csp = $cspApi; Referrer = 'no-referrer' },
+    @{ Nombre = '/otra (404)'; R = $generico; Csp = $cspApi; Referrer = 'no-referrer' })
+if ($adminLogin.Codigo -eq 200) {
+    $casosCabeceras += @{ Nombre = '/admin/login'; R = $adminLogin; Csp = $cspPanel; Referrer = 'same-origin' }
+}
+foreach ($caso in $casosCabeceras) {
     $r = $caso.R
     $hsts = Get-Cabecera $r 'strict-transport-security'
     Write-Resultado (($hsts -match '^max-age=\d+') -and ($hsts -notmatch 'preload')) "$($caso.Nombre): Strict-Transport-Security sin preload" "$hsts"
     Write-Resultado ((Get-Cabecera $r 'x-content-type-options') -eq 'nosniff') "$($caso.Nombre): X-Content-Type-Options nosniff"
-    Write-Resultado ((Get-Cabecera $r 'referrer-policy') -eq 'no-referrer') "$($caso.Nombre): Referrer-Policy no-referrer"
+    Write-Resultado ((Get-Cabecera $r 'referrer-policy') -eq $caso.Referrer) "$($caso.Nombre): Referrer-Policy $($caso.Referrer)" "$(Get-Cabecera $r 'referrer-policy')"
     Write-Resultado ((Get-Cabecera $r 'content-security-policy') -eq $caso.Csp) "$($caso.Nombre): Content-Security-Policy" "$(Get-Cabecera $r 'content-security-policy')"
     Write-Resultado ((Get-Cabecera $r 'x-frame-options') -eq 'DENY') "$($caso.Nombre): X-Frame-Options DENY"
     Write-Resultado ($null -eq (Get-Cabecera $r 'server')) "$($caso.Nombre): sin cabecera Server" "$(Get-Cabecera $r 'server')"
     Write-Resultado ($null -eq (Get-Cabecera $r 'alt-svc')) "$($caso.Nombre): sin Alt-Svc (no se anuncia HTTP/3)"
 }
 Write-Resultado ($null -ne (Get-Cabecera $pagina 'permissions-policy')) '/e/EST-03: Permissions-Policy' "$(Get-Cabecera $pagina 'permissions-policy')"
+
+# --- Panel /admin (etapa 6) ----------------------------------------------------------------------------------
+# Debe estar ACTIVO: sin SECRETO_PANEL (32 caracteres o mas) la API no monta el panel y /admin da 404.
+$panelActivo = ($adminLogin.Codigo -eq 200) -and ($adminLogin.Texto -match 'Ingresar al panel')
+$detalle = "HTTP $($adminLogin.Codigo)"
+if (-not $panelActivo) { $detalle += ': falta SECRETO_PANEL (32+ caracteres) en infra/.env; ver infra/README.md' }
+Write-Resultado $panelActivo 'el panel /admin esta activo (GET /admin/login -> 200)' $detalle
+if ($panelActivo) {
+    $html = $adminLogin.Texto
+    Write-Resultado ((Get-Cabecera $adminLogin 'content-type') -like 'text/html*') '/admin/login: text/html' "$(Get-Cabecera $adminLogin 'content-type')"
+    Write-Resultado ((Get-Cabecera $adminLogin 'cache-control') -eq 'no-store') '/admin/login: Cache-Control no-store' "$(Get-Cabecera $adminLogin 'cache-control')"
+    Write-Resultado ((Get-Cabecera $adminLogin 'permissions-policy') -eq 'camera=(), microphone=(), geolocation=(), payment=(), usb=()') '/admin/login: Permissions-Policy como /e'
+    Write-Resultado ($html -match '<html lang="es">') '/admin/login: lang="es"'
+    Write-Resultado (-not ($html -match '<script(?![^>]*\bsrc=)')) '/admin/login: sin scripts en linea'
+    Write-Resultado (-not ($html -match '(?i)\sstyle\s*=|<style|\son[a-z]+\s*=')) '/admin/login: sin estilos ni manejadores en linea'
+    $externos = @([regex]::Matches($html, '(?:src|href)="(https?://[^"]+)"') | ForEach-Object { $_.Groups[1].Value } |
+            Where-Object { -not $_.StartsWith("https://$Direccion/") })
+    Write-Resultado ($externos.Count -eq 0) '/admin/login: solo recursos locales y por https' ($externos -join ', ')
+    $css = Invoke-Peticion "$base/admin/statics/panel.css"
+    Write-Resultado (($css.Codigo -eq 200) -and ((Get-Cabecera $css 'content-type') -like 'text/css*')) '/admin/statics/panel.css -> 200 text/css (local)' "HTTP $($css.Codigo)"
+    # Sin sesion redirige al ingreso con https:// (la API acepta X-Forwarded-Proto solo desde Caddy).
+    $inicio = Invoke-Peticion "$base/admin/"
+    Write-Resultado (($inicio.Codigo -eq 302) -and ((Get-Cabecera $inicio 'location') -eq "https://$Direccion/admin/login")) `
+        '/admin/ sin sesion -> 302 a https://.../admin/login' "HTTP $($inicio.Codigo) -> $(Get-Cabecera $inicio 'location')"
+    $noExiste = Invoke-Peticion "$base/admin/no-existe"
+    Write-Resultado (($noExiste.Codigo -eq 404) -and ($noExiste.Texto -match 'lang="es"')) '/admin/no-existe -> 404 del panel en espanol' "HTTP $($noExiste.Codigo)"
+    # POST sin Origin valido: 403 antes de leer el formulario (no escribe nada en la base).
+    $vacio = Join-Path $temporal 'vacio.json'
+    [IO.File]::WriteAllText($vacio, '{}')
+    foreach ($origen in @($null, 'null', 'https://otro.ejemplo', "http://$Direccion")) {
+        $cab = @()
+        $nombre = 'sin Origin'
+        if ($origen) { $cab = @("Origin: $origen"); $nombre = "Origin $origen" }
+        $r = Invoke-Peticion "$base/admin/login" -Enviar $vacio -Cabecera $cab
+        Write-Resultado (($r.Codigo -eq 403) -and ($r.Texto -match 'Solicitud rechazada')) "POST /admin/login $nombre -> 403" "HTTP $($r.Codigo)"
+    }
+    $r = Invoke-Peticion "$base/admin/login" -Enviar $vacio -Cabecera @("Origin: https://$Direccion", 'Sec-Fetch-Site: cross-site')
+    Write-Resultado ($r.Codigo -eq 403) 'POST /admin/login con Sec-Fetch-Site cross-site -> 403' "HTTP $($r.Codigo)"
+    Write-Host '       OMITE  atributos de la cookie __Host-panel: se emite solo al ingresar con una cuenta (lo cubre pytest)' -ForegroundColor Yellow
+    Write-Host '       OMITE  /admin desde una IP no privada -> 404: con Docker Desktop toda conexion llega desde la red de Docker' -ForegroundColor Yellow
+}
 
 # --- Tope del cuerpo en /api/* (1 MB = 1 000 000 bytes) -------------------------------------------------------
 function New-Relleno {
