@@ -335,13 +335,15 @@ class VistaMiContrasena(BaseView):
     async def _pagina(
         self, request: Request, error: str | None = None, codigo: int = 200, hecho: bool = False
     ) -> Response:
+        # Sin usuario (sesion recien cerrada por el quinto fallo) la pagina sale sin menu ni aviso.
+        usuario = _usuario(request)
         return await self.templates.TemplateResponse(
             request,
             "panel/mi_contrasena.html",
             {
                 "error": error,
                 "hecho": hecho,
-                "obligatorio": _usuario(request).debe_cambiar_contrasena,
+                "obligatorio": usuario is not None and usuario.debe_cambiar_contrasena,
             },
             status_code=codigo,
         )
@@ -368,8 +370,10 @@ class VistaMiContrasena(BaseView):
             )
         except ErrorBloqueoPorFallos as error:
             # Quinto fallo de la contrasena actual: cuenta bloqueada 15 minutos y se cierran TODAS
-            # sus sesiones, tambien esta (mismo mensaje generico que cualquier fallo).
+            # sus sesiones, tambien esta (mismo mensaje generico que cualquier fallo). La pagina se
+            # dibuja ya sin usuario: sin el menu de sus roles ni «Cerrar sesion».
             _contexto(request).registro.revocar_usuario(usuario.id_usuario)
+            request.state.usuario_panel = None
             respuesta = await self._pagina(request, error.mensaje, error.codigo)
             borrar_cookie(respuesta)
             return respuesta

@@ -255,6 +255,30 @@ def test_quinto_fallo_por_http_cierra_todas_las_sesiones(
     assert auditoria(administracion_vacia, "acceder")[-1][3] == "bloqueado"
 
 
+@pytest.mark.parametrize("debe_cambiar", [False, True])
+def test_la_pagina_del_quinto_fallo_sale_sin_menu_ni_cerrar_sesion(
+    panel: TestClient, administracion_vacia: Session, reloj_falso: RelojFalso, debe_cambiar: bool
+) -> None:
+    """La sesion ya se cerro: la respuesta no ofrece el menu de sus roles ni «Cerrar sesion»."""
+    u = crear_usuario(
+        administracion_vacia, "menu@ejemplo.cl", ("administrador",), debe_cambiar=debe_cambiar
+    )
+    ingresar(panel, u.correo)
+    for _ in range(MAXIMO_FALLOS - 1):
+        respuesta = _enviar(panel, MALA)
+    # Hasta el cuarto fallo la sesion sigue abierta: la pagina trae el menu y «Cerrar sesion».
+    assert "Secciones del panel" in respuesta.text
+    assert "Cerrar sesión" in respuesta.text
+
+    respuesta = _enviar(panel, MALA)
+    assert respuesta.status_code == 400
+    assert MENSAJE_ACTUAL_INCORRECTA in respuesta.text  # el mismo mensaje generico
+    assert "Secciones del panel" not in respuesta.text
+    assert "Cerrar sesión" not in respuesta.text
+    assert "contraseña temporal" not in respuesta.text
+    assert respuesta.headers["set-cookie"].startswith(f'{NOMBRE_COOKIE}=""')
+
+
 def test_bloqueo_por_el_ingreso_no_cierra_la_sesion_abierta_al_intentar_el_cambio(
     panel: TestClient, administracion_vacia: Session, reloj_falso: RelojFalso
 ) -> None:
