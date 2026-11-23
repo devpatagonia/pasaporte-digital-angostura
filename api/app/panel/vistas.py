@@ -20,7 +20,7 @@ from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from wtforms import Form, SelectMultipleField, StringField, ValidationError
 
-from app import contrasenas, reloj
+from app import contrasenas, intentos, reloj
 from app.bd import fabrica_sesiones
 from app.modelos import ROLES, RegistroAuditoria, UsuarioAdmin
 from app.panel import autorizacion, hilos
@@ -136,12 +136,13 @@ def id_valido(identificador: object) -> bool:
 
 
 def bloqueo_vigente(usuario: UsuarioAdmin) -> bool:
-    """El bloqueo por intentos sigue en curso.
+    """El bloqueo por intentos sigue en curso (la regla de app/intentos.py, con la hora actual).
 
-    Un bloqueo vencido deja bloqueado_hasta en la fila hasta el proximo ingreso (app/panel/acceso.py
-    lo limpia ahi): no se muestra como bloqueo.
+    Un bloqueo vencido deja bloqueado_hasta en la fila hasta el proximo intento de la contrasena:
+    lo limpian el ingreso (app/panel/acceso.py) y «Cambiar mi contrasena»
+    (app/servicio_usuarios.py). Mientras tanto no se muestra como bloqueo.
     """
-    return usuario.bloqueado_hasta is not None and usuario.bloqueado_hasta > reloj.ahora()
+    return intentos.bloqueo_vigente(usuario, reloj.ahora())
 
 
 def puede_desbloquearse(usuario: UsuarioAdmin) -> bool:
