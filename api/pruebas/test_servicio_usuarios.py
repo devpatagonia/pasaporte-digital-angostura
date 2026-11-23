@@ -1,5 +1,5 @@
-"""Servicio de usuarios del panel (sin HTTP): temporal, roles, ultimo administrador con bloqueo,
-cambio de contrasena y auditoria en la MISMA transaccion que el cambio."""
+"""Servicio de usuarios del panel (sin HTTP): temporal, roles, propia cuenta, ultimo administrador
+con bloqueo, cambio de contrasena y auditoria en la MISMA transaccion que el cambio."""
 
 import threading
 from contextlib import suppress
@@ -11,6 +11,8 @@ from app import auditoria as modulo_auditoria
 from app import contrasenas, servicio_usuarios
 from app.bd import fabrica_sesiones
 from app.servicio_usuarios import (
+    MENSAJE_PROPIA_DESACTIVACION,
+    MENSAJE_PROPIO_ROL,
     ErrorUsuarios,
     cambiar_contrasena_propia,
     crear_usuario,
@@ -100,16 +102,63 @@ def test_dos_desactivaciones_cruzadas_a_la_vez_dejan_uno(administracion_vacia: S
         assert servicio_usuarios.contar_administradores_activos(bd) == 1
 
 
-def test_el_unico_administrador_no_se_quita_el_rol_y_queda_auditado(
+def test_no_se_quita_su_propio_rol_aunque_haya_otro_administrador(
     administracion_vacia: Session,
 ) -> None:
     a = crear_prueba(administracion_vacia, "a@ejemplo.cl", ("administrador",))
+    crear_prueba(administracion_vacia, "b@ejemplo.cl", ("administrador",))
     with fabrica_sesiones()() as bd, pytest.raises(ErrorUsuarios) as error:
-        editar_usuario(bd, a.id_usuario, a.id_usuario, a.correo, ["editor"])
-    assert error.value.mensaje == "Debe quedar al menos un administrador activo."
+        editar_usuario(bd, a.id_usuario, a.id_usuario, "nuevo@ejemplo.cl", ["editor"])
+    assert error.value.codigo == 409
+    assert error.value.mensaje == MENSAJE_PROPIO_ROL
+    # No se guarda nada del cambio: ni roles ni correo.
     assert roles(administracion_vacia, a.id_usuario) == {"administrador"}
+    assert usuario(administracion_vacia, a.id_usuario).correo == a.correo
     assert auditoria(administracion_vacia) == [
         (a.id_usuario, "quitar_rol", f"{a.id_usuario}:administrador", "rechazado")
+    ]
+    # Cambiar solo su correo (sin tocar el rol) si puede.
+    with fabrica_sesiones()() as bd:
+        editar_usuario(bd, a.id_usuario, a.id_usuario, "nuevo@ejemplo.cl", ["administrador"])
+    assert usuario(administracion_vacia, a.id_usuario).correo == "nuevo@ejemplo.cl"
+
+
+def test_no_se_desactiva_a_si_mismo_aunque_haya_otro_administrador(
+    administracion_vacia: Session,
+) -> None:
+    a = crear_prueba(administracion_vacia, "a@ejemplo.cl", ("administrador",))
+    crear_prueba(administracion_vacia, "b@ejemplo.cl", ("administrador",))
+    with fabrica_sesiones()() as bd, pytest.raises(ErrorUsuarios) as error:
+        desactivar_usuario(bd, a.id_usuario, a.id_usuario)
+    assert error.value.codigo == 409
+    assert error.value.mensaje == MENSAJE_PROPIA_DESACTIVACION
+    assert usuario(administracion_vacia, a.id_usuario).activo
+    assert auditoria(administracion_vacia) == [
+        (a.id_usuario, "desactivar", str(a.id_usuario), "rechazado")
+    ]
+
+
+def test_la_regla_del_ultimo_administrador_se_mantiene_para_acciones_sobre_otros(
+    administracion_vacia: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Con el actor siempre administrador activo (revalidado bajo el bloqueo), quitarle el rol o
+    desactivar a otro no deja la base sin administradores; la comprobacion queda como resguardo.
+    Se simula que el conteo da cero para verificar que niega, revierte y audita «rechazado»."""
+    a = crear_prueba(administracion_vacia, "a@ejemplo.cl", ("administrador",))
+    b = crear_prueba(administracion_vacia, "b@ejemplo.cl", ("administrador",))
+    monkeypatch.setattr(servicio_usuarios, "contar_administradores_activos", lambda _bd: 0)
+    with fabrica_sesiones()() as bd, pytest.raises(ErrorUsuarios) as error:
+        editar_usuario(bd, a.id_usuario, b.id_usuario, b.correo, [])
+    assert error.value.mensaje == "Debe quedar al menos un administrador activo."
+    with fabrica_sesiones()() as bd, pytest.raises(ErrorUsuarios) as error:
+        desactivar_usuario(bd, a.id_usuario, b.id_usuario)
+    assert error.value.mensaje == "Debe quedar al menos un administrador activo."
+    monkeypatch.undo()
+    assert roles(administracion_vacia, b.id_usuario) == {"administrador"}
+    assert usuario(administracion_vacia, b.id_usuario).activo
+    assert auditoria(administracion_vacia) == [
+        (a.id_usuario, "quitar_rol", f"{b.id_usuario}:administrador", "rechazado"),
+        (a.id_usuario, "desactivar", str(b.id_usuario), "rechazado"),
     ]
 
 

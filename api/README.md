@@ -272,7 +272,7 @@ api/
 │   ├── cargar_contenido.py  comando de carga del JSON de contenido
 │   ├── generar_openapi.py   regenera openapi.json
 │   ├── crear_administrador.py comando del primer administrador y --restablecer
-│   ├── servicio_usuarios.py usuarios del panel: reglas, bloqueo del último administrador, auditoría
+│   ├── servicio_usuarios.py usuarios del panel: reglas (sin cambios a la propia cuenta ni quedar sin administrador), auditoría
 │   ├── contrasenas.py       Argon2id, política 12-128, contraseña temporal
 │   ├── auditoria.py         registro (misma transacción) y purga de 90 días
 │   ├── reloj.py             hora UTC (simulable en las pruebas)

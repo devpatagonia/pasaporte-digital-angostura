@@ -1,6 +1,6 @@
 """Gestion de usuarios en el panel (CU-17): crear con temporal, cambio obligatorio, editar roles,
-desactivar, reactivar, desbloquear, restablecer, cambiar mi contrasena, ultimo administrador y
-auditoria en la misma transaccion."""
+desactivar, reactivar, desbloquear, restablecer, cambiar mi contrasena, propia cuenta (nunca
+quitarse el rol de administrador ni desactivarse) y auditoria en la misma transaccion."""
 
 import re
 from datetime import timedelta
@@ -297,39 +297,96 @@ def test_acciones_sobre_un_usuario_inexistente(panel: TestClient, admin) -> None
 
 
 # ---------------------------------------------------------------------------
-# Ultimo administrador
+# Propia cuenta: nunca quitarse el rol de administrador ni desactivarse
 # ---------------------------------------------------------------------------
-def test_el_ultimo_administrador_no_puede_quitarse_el_rol_ni_desactivarse(
-    panel: TestClient, administracion_vacia: Session, admin
-) -> None:
-    r = panel.post(
-        f"/admin/usuarios/edit/{admin.id_usuario}",
-        data={"correo": admin.correo, "roles": ["editor"], "save": "Save"},
-    )
-    assert r.status_code == 400 and "Debe quedar al menos un administrador activo." in r.text
-    assert roles(administracion_vacia, admin.id_usuario) == {"administrador"}
-    r = panel.post(f"/admin/usuarios/desactivar/{admin.id_usuario}")
-    assert r.status_code == 409 and "Debe quedar al menos un administrador activo." in r.text
-    assert usuario(administracion_vacia, admin.id_usuario).activo
-    # Los intentos negados quedan auditados como «rechazado», sin el cambio.
-    assert auditoria(administracion_vacia)[1:] == [
-        (admin.id_usuario, "quitar_rol", f"{admin.id_usuario}:administrador", "rechazado"),
-        (admin.id_usuario, "desactivar", str(admin.id_usuario), "rechazado"),
-    ]
+MENSAJE_PROPIO_ROL = (
+    "No puede quitarse su propio rol de administrador: debe hacerlo otro administrador."
+)
+MENSAJE_PROPIA_DESACTIVACION = (
+    "No puede desactivar su propia cuenta: debe hacerlo otro administrador."
+)
 
 
-def test_con_otro_administrador_si_puede_quitarse_el_rol(
+def test_no_puede_quitarse_su_propio_rol_aunque_haya_otro_administrador(
     panel: TestClient, administracion_vacia: Session, admin
 ) -> None:
     crear_usuario(administracion_vacia, "segundo@ejemplo.cl", ("administrador",))
+    formulario = panel.get(f"/admin/usuarios/edit/{admin.id_usuario}")
+    assert formulario.status_code == 200 and "Es su propia cuenta" in formulario.text
+    # Tambien cambia el correo y agrega un rol: no se guarda ninguna parte del formulario.
+    r = panel.post(
+        f"/admin/usuarios/edit/{admin.id_usuario}",
+        data={"correo": "cambiado@ejemplo.cl", "roles": ["editor"], "save": "Save"},
+    )
+    assert r.status_code == 400 and MENSAJE_PROPIO_ROL in r.text
+    assert roles(administracion_vacia, admin.id_usuario) == {"administrador"}
+    assert usuario(administracion_vacia, admin.id_usuario).correo == admin.correo
+    # El intento negado queda auditado como «rechazado», sin el cambio.
+    assert auditoria(administracion_vacia)[1:] == [
+        (admin.id_usuario, "quitar_rol", f"{admin.id_usuario}:administrador", "rechazado"),
+    ]
+    # Sigue siendo administrador.
+    assert panel.get("/admin/usuarios/list").status_code == 200
+
+
+def test_no_puede_desactivarse_aunque_haya_otro_administrador(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
+    crear_usuario(administracion_vacia, "segundo@ejemplo.cl", ("administrador",))
+    # La ficha propia no ofrece «Desactivar» y explica por que.
+    ficha = panel.get(f"/admin/usuarios/details/{admin.id_usuario}")
+    assert ficha.status_code == 200
+    assert f"/admin/usuarios/desactivar/{admin.id_usuario}" not in ficha.text
+    assert "Es su propia cuenta" in ficha.text
+    # Aunque se envie el POST a mano, se rechaza con el mensaje en la interfaz.
+    r = panel.post(f"/admin/usuarios/desactivar/{admin.id_usuario}")
+    assert r.status_code == 409 and MENSAJE_PROPIA_DESACTIVACION in r.text
+    assert usuario(administracion_vacia, admin.id_usuario).activo
+    assert auditoria(administracion_vacia)[1:] == [
+        (admin.id_usuario, "desactivar", str(admin.id_usuario), "rechazado"),
+    ]
+    # La sesion sigue abierta.
+    assert panel.get("/admin/usuarios/list").status_code == 200
+
+
+def test_el_unico_administrador_tampoco_puede_quitarse_el_rol_ni_desactivarse(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
     r = panel.post(
         f"/admin/usuarios/edit/{admin.id_usuario}",
         data={"correo": admin.correo, "roles": [], "save": "Save"},
     )
-    assert r.status_code == 302
+    assert r.status_code == 400 and MENSAJE_PROPIO_ROL in r.text
+    r = panel.post(f"/admin/usuarios/desactivar/{admin.id_usuario}")
+    assert r.status_code == 409 and MENSAJE_PROPIA_DESACTIVACION in r.text
+    assert roles(administracion_vacia, admin.id_usuario) == {"administrador"}
+    assert usuario(administracion_vacia, admin.id_usuario).activo
+    assert [f[3] for f in auditoria(administracion_vacia)[1:]] == ["rechazado", "rechazado"]
+
+
+def test_otro_administrador_si_puede_quitarle_el_rol_y_desactivarlo(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
+    segundo = crear_usuario(administracion_vacia, "segundo@ejemplo.cl", ("administrador",))
+    cliente_segundo = _nuevo_cliente()
+    ingresar(cliente_segundo, segundo.correo)
+    r = cliente_segundo.post(
+        f"/admin/usuarios/edit/{admin.id_usuario}",
+        data={"correo": admin.correo, "roles": [], "save": "Save"},
+    )
+    assert r.status_code == 302, r.text
     assert roles(administracion_vacia, admin.id_usuario) == set()
     # Ya no es administrador: el rol se relee en cada peticion.
     assert panel.get("/admin/usuarios/list").status_code == 403
+    r = cliente_segundo.post(f"/admin/usuarios/desactivar/{admin.id_usuario}")
+    assert r.status_code == 303
+    assert usuario(administracion_vacia, admin.id_usuario).activo is False
+    assert panel.get("/admin/").status_code == 302  # su sesion se cerro
+    cliente_segundo.close()
+    assert auditoria(administracion_vacia)[2:] == [
+        (segundo.id_usuario, "quitar_rol", f"{admin.id_usuario}:administrador", "exito"),
+        (segundo.id_usuario, "desactivar", str(admin.id_usuario), "exito"),
+    ]
 
 
 # (El caso concurrente de dos administradores esta en test_servicio_usuarios.py.)

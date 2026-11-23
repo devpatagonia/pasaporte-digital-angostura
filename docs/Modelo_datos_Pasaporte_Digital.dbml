@@ -208,7 +208,8 @@ Table usuario_rol {
   Note: '''
   Resuelve la relación N:M entre cuentas y roles; una cuenta puede tener varios roles. No figura en la
   Tabla 26 del Informe 2 v4 (corrección pendiente). Los roles se asignan y quitan en el formulario de
-  Usuarios del panel (auditado: asignar_rol, quitar_rol). Siempre queda al menos un administrador activo:
+  Usuarios del panel (auditado: asignar_rol, quitar_rol). Un administrador nunca se quita su propio rol de
+  administrador (lo hace otro administrador). Siempre queda al menos un administrador activo:
   todo cambio que lo afecte toma pg_advisory_xact_lock y se niega si no quedaría ninguno.
   El primer administrador (comando crear_administrador) tiene asignado_por = su propio id.
   '''
@@ -230,7 +231,8 @@ Table registro_auditoria {
   La auditoría de un cambio va en la MISMA transacción que el cambio: si falla una, no queda ninguna.
   acceder: exito (ingreso correcto), fallo (contraseña incorrecta o correo inexistente),
   bloqueado (intento durante el bloqueo, que no lo extiende) o rechazado (contraseña correcta de una
-  cuenta desactivada). rechazado también registra un cambio negado por la regla del último administrador.
+  cuenta desactivada). rechazado también registra un cambio negado por la regla del último administrador
+  o por la de la propia cuenta (quitarse el rol de administrador o desactivarse a sí mismo).
   '''
 }
 

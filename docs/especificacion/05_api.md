@@ -230,8 +230,13 @@ y `/edit` responden 403 también al administrador. Ninguna vista usa `@action` (
 **Roles (sin superusuario implícito).** Administrador: usuarios, roles y auditoría. Editor, publicador y encargado: en
 la 6a solo «Cambiar mi contraseña» (sus vistas llegan en HU16–HU18). Ninguna vista borra, exporta ni importa. Los roles
 se asignan en el formulario de Usuarios (no hay vista de `usuario_rol`) y **se releen de la base en cada petición**.
-Siempre queda al menos un administrador activo: quitar el rol o desactivar toma `pg_advisory_xact_lock` y se niega si
-no quedaría ninguno (también si dos administradores se lo quitan a la vez; el negado se audita como `rechazado`).
+Un administrador **nunca** puede quitarse su propio rol de administrador ni desactivar su propia cuenta, aunque exista
+otro administrador activo: esos cambios los hace otro administrador. El intento propio se niega con un mensaje en
+español («No puede quitarse su propio rol de administrador…» o «No puede desactivar su propia cuenta…»), no guarda
+ninguna parte del cambio (tampoco el correo del mismo formulario) y se audita como `rechazado`; la ficha de la propia
+cuenta no ofrece «Desactivar». Para las acciones sobre otros, siempre queda al menos un administrador activo: quitar el
+rol o desactivar toma `pg_advisory_xact_lock` y se niega si no quedaría ninguno (también si dos administradores se lo
+quitan a la vez; el negado se audita como `rechazado`).
 
 **Ingreso y bloqueo (CP-13).** Argon2id con los parámetros por omisión de argon2-cffi; contraseñas de 12 a 128
 caracteres; verificación en un hilo; `check_needs_rehash` en un ingreso correcto. Cinco fallos seguidos bloquean

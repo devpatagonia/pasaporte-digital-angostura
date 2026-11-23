@@ -2,9 +2,12 @@
 
 - El correo se normaliza (strip + minusculas) ANTES de validarlo; la base lo exige asi
   (ck_usuario_admin_correo_normalizado).
+- Un administrador nunca se quita su propio rol de administrador ni desactiva su propia cuenta,
+  aunque exista otro administrador activo: esos cambios los hace otro administrador.
 - Todo cambio que afecte a los administradores toma pg_advisory_xact_lock(CLAVE_ADMINISTRADORES):
   los cambios concurrentes se serializan y la regla «siempre queda al menos un administrador
-  activo» se comprueba con los datos ya confirmados por el anterior.
+  activo» (acciones sobre otros) se comprueba con los datos ya confirmados por el anterior.
+- Un cambio negado por estas reglas se audita con resultado «rechazado».
 - Cada cambio se audita en su misma transaccion (app/auditoria.py).
 - Un error de integridad se traduce por el nombre de la restriccion a un mensaje en espanol, sin
   SQL ni valores (el texto de psycopg trae el DETAIL con el correo).
@@ -31,6 +34,12 @@ _PATRON_CORREO = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MENSAJE_CORREO_INVALIDO = "Ingrese un correo válido (hasta 120 caracteres)."
 MENSAJE_CORREO_REPETIDO = "Ya existe un usuario con ese correo."
 MENSAJE_ULTIMO_ADMINISTRADOR = "Debe quedar al menos un administrador activo."
+MENSAJE_PROPIO_ROL = (
+    "No puede quitarse su propio rol de administrador: debe hacerlo otro administrador."
+)
+MENSAJE_PROPIA_DESACTIVACION = (
+    "No puede desactivar su propia cuenta: debe hacerlo otro administrador."
+)
 
 
 class ErrorUsuarios(Exception):
@@ -152,12 +161,25 @@ def crear_primer_administrador(bd: Session, correo: str, hash_contrasena: str) -
 MENSAJE_SIN_PERMISO = "Su cuenta ya no tiene permiso para esta acción."
 
 
-class _UltimoAdministrador(Exception):
-    def __init__(self, accion: str, entidad: str, id_entidad: str) -> None:
+class _CambioNegado(Exception):
+    """Cambio negado por una regla de administradores; se audita como «rechazado».
+
+    Dos reglas: un administrador nunca se quita su propio rol de administrador ni desactiva su
+    propia cuenta (lo hace otro administrador), y nunca quedan cero administradores activos.
+    """
+
+    def __init__(
+        self,
+        accion: str,
+        entidad: str,
+        id_entidad: str,
+        mensaje: str = MENSAJE_ULTIMO_ADMINISTRADOR,
+    ) -> None:
         super().__init__(accion)
         self.accion = accion
         self.entidad = entidad
         self.id_entidad = id_entidad
+        self.mensaje = mensaje
 
 
 @dataclass(frozen=True)
@@ -192,7 +214,7 @@ def _exigir_que_quede_un_administrador(
 ) -> None:
     bd.flush()
     if contar_administradores_activos(bd) == 0:
-        raise _UltimoAdministrador(accion, entidad, id_entidad)
+        raise _CambioNegado(accion, entidad, id_entidad)
 
 
 def _en_transaccion[T](bd: Session, id_actor: int, cambio: Callable[[], T]) -> T:
@@ -206,7 +228,7 @@ def _en_transaccion[T](bd: Session, id_actor: int, cambio: Callable[[], T]) -> T
     except IntegrityError as error:
         bd.rollback()
         raise traducir_integridad(error) from None
-    except _UltimoAdministrador as negado:
+    except _CambioNegado as negado:
         bd.rollback()
         # El intento negado queda auditado (resultado rechazado), en su propia transaccion.
         auditoria.registrar(
@@ -218,7 +240,7 @@ def _en_transaccion[T](bd: Session, id_actor: int, cambio: Callable[[], T]) -> T
             resultado="rechazado",
         )
         bd.commit()
-        raise ErrorUsuarios(409, MENSAJE_ULTIMO_ADMINISTRADOR) from None
+        raise ErrorUsuarios(409, negado.mensaje) from None
     except BaseException:
         bd.rollback()
         raise
@@ -277,7 +299,11 @@ def editar_usuario(
     correo: str,
     roles: list[str] | tuple[str, ...],
 ) -> UsuarioAdmin:
-    """Cambia el correo y asigna o quita roles (cada cambio auditado)."""
+    """Cambia el correo y asigna o quita roles (cada cambio auditado).
+
+    Quitarse a si mismo el rol de administrador se niega siempre (aunque haya otro administrador
+    activo), antes de cambiar nada: no se guarda ninguna parte del formulario.
+    """
     correo = normalizar_correo(correo)
     if not correo_valido(correo):
         raise ErrorUsuarios(422, MENSAJE_CORREO_INVALIDO)
@@ -285,18 +311,25 @@ def editar_usuario(
 
     def cambio() -> UsuarioAdmin:
         usuario = _cargar(bd, id_usuario)
+        actuales = set(
+            bd.scalars(select(UsuarioRol.rol).where(UsuarioRol.id_usuario == id_usuario))
+        )
+        quitar = actuales - elegidos
+        if id_usuario == id_actor and ROL_ADMINISTRADOR in quitar:
+            raise _CambioNegado(
+                "quitar_rol",
+                "usuario_rol",
+                f"{id_usuario}:{ROL_ADMINISTRADOR}",
+                MENSAJE_PROPIO_ROL,
+            )
         if correo != usuario.correo:
             if existe_correo(bd, correo):
                 raise ErrorUsuarios(409, MENSAJE_CORREO_REPETIDO)
             usuario.correo = correo
             bd.flush()
             _auditar(bd, id_actor, "editar", "usuario_admin", id_usuario)
-        actuales = set(
-            bd.scalars(select(UsuarioRol.rol).where(UsuarioRol.id_usuario == id_usuario))
-        )
         for rol in sorted(elegidos - actuales):
             _asignar(bd, id_actor, id_usuario, rol)
-        quitar = actuales - elegidos
         for rol in sorted(quitar):
             bd.execute(
                 delete(UsuarioRol).where(UsuarioRol.id_usuario == id_usuario, UsuarioRol.rol == rol)
@@ -312,7 +345,13 @@ def editar_usuario(
 
 
 def desactivar_usuario(bd: Session, id_actor: int, id_usuario: int) -> None:
+    """Desactiva OTRA cuenta; la propia se niega siempre (aunque haya otro administrador)."""
+
     def cambio() -> None:
+        if id_usuario == id_actor:
+            raise _CambioNegado(
+                "desactivar", "usuario_admin", str(id_usuario), MENSAJE_PROPIA_DESACTIVACION
+            )
         usuario = _cargar(bd, id_usuario)
         if not usuario.activo:
             raise ErrorUsuarios(409, "El usuario ya está desactivado.")
