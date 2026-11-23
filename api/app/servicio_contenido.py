@@ -24,13 +24,13 @@ Todas las funciones son sincronas: el panel las corre en un hilo.
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from sqlalchemy import exists, func, select, text
+from sqlalchemy import delete, exists, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import auditoria
 from app.cargar_contenido import CLAVE_BLOQUEO_CARGA
-from app.contenido import ContenidoVersion, leer_version
+from app.contenido import ContenidoVersion, huella_version, leer_version
 from app.modelos import (
     Desafio,
     Especie,
@@ -299,3 +299,61 @@ def crear_borrador(bd: Session, id_actor: int) -> int:
         return version.id_version
 
     return en_transaccion(bd, id_actor, intento, cambio)
+
+
+# ---------------------------------------------------------------------------
+# Descartar el borrador
+# ---------------------------------------------------------------------------
+MENSAJE_SOLO_BORRADOR_SE_DESCARTA = (
+    "Solo se descarta un borrador: esta versión ya está publicada o retirada."
+)
+MENSAJE_BORRADOR_CAMBIO = (
+    "Otro editor cambió el borrador mientras usted confirmaba. Revise los cambios y vuelva a "
+    "confirmar. No se descartó nada."
+)
+
+
+def _ids_estaciones(id_version: int):  # -> Select
+    return select(Estacion.id_estacion).where(Estacion.id_version == id_version)
+
+
+def bloquear_version(bd: Session, id_version: int, para_cambiar: bool) -> str:
+    """Estado de la version con FOR UPDATE (descartar, publicar) o FOR SHARE (cada guardado).
+
+    FOR SHARE deja guardar a varios editores a la vez, pero espera a un descarte o una publicacion
+    en curso y ve su resultado. Sin version: 404.
+    """
+    consulta = select(VersionRecorrido.estado).where(VersionRecorrido.id_version == id_version)
+    consulta = consulta.with_for_update() if para_cambiar else consulta.with_for_update(read=True)
+    estado = bd.scalar(consulta)
+    if estado is None:
+        raise ErrorContenidoPanel(404, MENSAJE_SIN_VERSION)
+    return estado
+
+
+def descartar_borrador(bd: Session, id_actor: int, id_version: int, huella: str) -> None:
+    """Borra el borrador entero, si su contenido sigue siendo el que se confirmo (`huella`).
+
+    Orden explicito de borrado (los hijos antes que su version), auditado como «eliminar» de la
+    version. Una version publicada o retirada no se descarta (y el trigger tampoco lo deja).
+    """
+    intento = Intento("eliminar", ENTIDAD_VERSION, str(id_version))
+
+    def cambio() -> None:
+        if bloquear_version(bd, id_version, para_cambiar=True) != "borrador":
+            raise _Rechazo(409, MENSAJE_SOLO_BORRADOR_SE_DESCARTA)
+        contenido = leer_version(bd, id_version)
+        if contenido is None or huella_version(contenido) != huella:
+            raise _Rechazo(409, MENSAJE_BORRADOR_CAMBIO)
+        estaciones = _ids_estaciones(id_version)
+        desafios = select(Desafio.id_desafio).where(Desafio.id_estacion.in_(estaciones))
+        bd.execute(delete(Opcion).where(Opcion.id_desafio.in_(desafios)))
+        bd.execute(delete(Desafio).where(Desafio.id_estacion.in_(estaciones)))
+        bd.execute(delete(EstacionEspecie).where(EstacionEspecie.id_estacion.in_(estaciones)))
+        bd.execute(delete(Estacion).where(Estacion.id_version == id_version))
+        bd.execute(delete(Especie).where(Especie.id_version == id_version))
+        bd.execute(delete(Insignia).where(Insignia.id_version == id_version))
+        bd.execute(delete(VersionRecorrido).where(VersionRecorrido.id_version == id_version))
+        _auditar(bd, id_actor, "eliminar", ENTIDAD_VERSION, str(id_version))
+
+    en_transaccion(bd, id_actor, intento, cambio)
