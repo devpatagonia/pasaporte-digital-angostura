@@ -4,6 +4,9 @@ Matriz por rol en app/panel/autorizacion.py. En todas: sin borrar, sin exportar,
 sin @action de SQLAdmin (sus acciones son GET); las acciones que cambian algo son POST (con la
 verificacion de Origin) y se auditan en la MISMA transaccion que el cambio
 (app/servicio_usuarios.py). Las plantillas son propias, en espanol (app/panel/plantillas).
+
+Desde la parte 6b, un POST negado por rol se audita como «rechazado» (_RechazosAuditados y
+negar_post); la vista del contenido esta en app/panel/vistas_contenido.py.
 """
 
 import logging
@@ -20,7 +23,7 @@ from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
 from wtforms import Form, SelectMultipleField, StringField, ValidationError
 
-from app import contrasenas, intentos, reloj
+from app import auditoria, contrasenas, intentos, reloj
 from app.bd import fabrica_sesiones
 from app.modelos import ROLES, RegistroAuditoria, UsuarioAdmin
 from app.panel import autorizacion, hilos
@@ -160,10 +163,66 @@ class _SoloIdNumerico:
         return super()._stmt_by_identifier(identifier)  # type: ignore[misc]
 
 
+def _auditar_rechazo(id_usuario: int, accion: str, entidad: str, id_entidad: str) -> None:
+    with fabrica_sesiones()() as bd:
+        try:
+            auditoria.registrar(
+                bd,
+                accion=accion,
+                entidad=entidad,
+                id_entidad=id_entidad,
+                id_usuario=id_usuario,
+                resultado="rechazado",
+            )
+            bd.commit()
+        except BaseException:
+            bd.rollback()
+            raise
+
+
+async def negar_post(request: Request, accion: str, entidad: str, id_entidad: str) -> None:
+    """Audita como «rechazado» un POST negado por rol (P5/P6) y responde 403.
+
+    Solo con sesion (sin sesion no hay usuario a quien atribuirlo: login_required ya redirigio al
+    ingreso). Nunca guarda lo enviado en el formulario: solo accion, entidad e id.
+    """
+    usuario = _usuario(request)
+    if usuario is not None:
+        await ejecutar_sin_sesion(_auditar_rechazo, usuario.id_usuario, accion, entidad, id_entidad)
+    raise HTTPException(status_code=403)
+
+
+async def ejecutar_sin_sesion[T](funcion: Callable[..., T], *argumentos: Any) -> T:
+    return await anyio.to_thread.run_sync(funcion, *argumentos)
+
+
+class _RechazosAuditados:
+    """Un POST con sesion llega siempre al handler, que decide y audita el rechazo.
+
+    El envoltorio de @expose (y las rutas create/edit de SQLAdmin) responden 403 ANTES del handler
+    a quien no tiene ninguna accion en la vista: asi un POST negado por rol no quedaria auditado.
+    Por eso, en POST y con sesion, is_accessible devuelve True y cada handler pregunta el permiso
+    real (has_permission) y llama a negar_post. El menu sigue usando el permiso real (is_visible),
+    asi la pagina del 403 no muestra secciones que el rol no puede ver. GET no cambia: la
+    navegacion negada da 403 sin auditar.
+    """
+
+    def is_accessible(self, request: Request) -> bool:
+        if request.method == "POST" and getattr(request.state, "usuario_panel", None) is not None:
+            return True
+        return super().is_accessible(request)  # type: ignore[misc]
+
+    def is_visible(self, request: Request) -> bool:
+        return any(
+            self.has_permission(request, accion)  # type: ignore[attr-defined]
+            for accion in self._authorization_actions()  # type: ignore[attr-defined]
+        )
+
+
 # ---------------------------------------------------------------------------
 # Usuarios (CU-17)
 # ---------------------------------------------------------------------------
-class VistaUsuarios(_SoloIdNumerico, ModelView, model=UsuarioAdmin):
+class VistaUsuarios(_RechazosAuditados, _SoloIdNumerico, ModelView, model=UsuarioAdmin):
     name = "Usuario"
     name_plural = "Usuarios"
     can_create = True
@@ -196,6 +255,19 @@ class VistaUsuarios(_SoloIdNumerico, ModelView, model=UsuarioAdmin):
     async def get_form_data_for_edit(self, obj: Any) -> dict[str, Any]:
         return {"correo": obj.correo, "roles": [r.rol for r in obj.roles]}
 
+    async def check_can_create(self, request: Request) -> bool:
+        permitido = await super().check_can_create(request)
+        if not permitido and request.method == "POST":
+            await negar_post(request, "crear", "usuario_admin", "-")
+        return permitido
+
+    async def check_can_edit(self, request: Request, model: Any) -> bool:
+        permitido = await super().check_can_edit(request, model)
+        if not permitido and request.method == "POST":
+            pk = request.path_params.get("pk", "")
+            await negar_post(request, "editar", "usuario_admin", pk if id_valido(pk) else "-")
+        return permitido
+
     async def insert_model(self, request: Request, data: dict[str, Any]) -> Any:
         actor = _usuario(request).id_usuario
         creado = await ejecutar_para_formulario(
@@ -215,14 +287,19 @@ class VistaUsuarios(_SoloIdNumerico, ModelView, model=UsuarioAdmin):
             editar_usuario, actor, int(pk), data.get("correo") or "", data.get("roles") or []
         )
 
-    async def _accion(
-        self, request: Request, funcion: Callable[..., Any], cerrar_sesiones: bool
-    ) -> Response:
-        if not self.has_permission(request, Action.EDIT):
-            raise HTTPException(status_code=403)
+    async def _exigir_edicion(self, request: Request, accion: str) -> str:
+        """pk valido de la ruta, si el rol puede editar; si no, 403 auditado como rechazado."""
         pk = request.path_params["pk"]
+        if not self.has_permission(request, Action.EDIT):
+            await negar_post(request, accion, "usuario_admin", pk if id_valido(pk) else "-")
         if not id_valido(pk):
             raise HTTPException(status_code=404)
+        return pk
+
+    async def _accion(
+        self, request: Request, funcion: Callable[..., Any], accion: str, cerrar_sesiones: bool
+    ) -> Response:
+        pk = await self._exigir_edicion(request, accion)
         try:
             await ejecutar(funcion, _usuario(request).id_usuario, int(pk))
         except ErrorUsuarios as error:
@@ -246,23 +323,21 @@ class VistaUsuarios(_SoloIdNumerico, ModelView, model=UsuarioAdmin):
 
     @expose("/desactivar/{pk}", methods=["POST"])
     async def desactivar(self, request: Request) -> Response:
-        return await self._accion(request, desactivar_usuario, cerrar_sesiones=True)
+        return await self._accion(request, desactivar_usuario, "desactivar", cerrar_sesiones=True)
 
     @expose("/reactivar/{pk}", methods=["POST"])
     async def reactivar(self, request: Request) -> Response:
-        return await self._accion(request, reactivar_usuario, cerrar_sesiones=False)
+        return await self._accion(request, reactivar_usuario, "reactivar", cerrar_sesiones=False)
 
     @expose("/desbloquear/{pk}", methods=["POST"])
     async def desbloquear(self, request: Request) -> Response:
-        return await self._accion(request, desbloquear_usuario, cerrar_sesiones=False)
+        return await self._accion(
+            request, desbloquear_usuario, "desbloquear", cerrar_sesiones=False
+        )
 
     @expose("/restablecer/{pk}", methods=["POST"])
     async def restablecer(self, request: Request) -> Response:
-        if not self.has_permission(request, Action.EDIT):
-            raise HTTPException(status_code=403)
-        pk = request.path_params["pk"]
-        if not id_valido(pk):
-            raise HTTPException(status_code=404)
+        pk = await self._exigir_edicion(request, "restablecer_contrasena")
         try:
             temporal = await ejecutar(
                 restablecer_usuario, _usuario(request).id_usuario, int(pk), argon2=True

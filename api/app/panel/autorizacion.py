@@ -1,13 +1,18 @@
-"""Autorizacion del panel por rol (HU15, CU-13, CU-17). Sin superusuario implicito.
+"""Autorizacion del panel por rol (HU15, HU16, CU-13, CU-14, CU-17). Sin superusuario implicito.
 
 MATRIZ dice, para cada rol, que acciones de SQLAdmin puede hacer en cada vista (identity). Lo que
 no esta en la matriz se niega. La pagina «Roles» se genera de esta misma matriz.
 
 - Todo usuario con sesion (con o sin rol) puede abrir «Cambiar mi contrasena» (PROPIAS).
 - Mientras debe_cambiar_contrasena sea true, solo eso (app/panel/autenticacion.py redirige ahi).
-- Editor, publicador y encargado aun no tienen vistas en la parte 6a.
-- Ninguna vista permite borrar, exportar ni importar; la auditoria es de solo lectura.
+- Contenido (parte 6b): el editor ve todas las versiones y cambia el borrador (crear, editar y
+  eliminar dentro de el, y descartarlo); el publicador las ve todas, incluido el borrador, solo
+  para leer. Encargado y administrador no ven el contenido. Publicar llega en la parte 6c.
+- Ninguna vista exporta ni importa; la auditoria es de solo lectura. El unico DELETE de la matriz
+  es el del contenido, y no es la ruta de borrar de SQLAdmin (que el panel quita): son formularios
+  propios con confirmacion.
 - Los roles se releen de la base en cada peticion (app/panel/autenticacion.py), no de la sesion.
+- Un POST negado por rol se audita como «rechazado» (app/panel/vistas.py, _RechazosAuditados).
 """
 
 from typing import Any
@@ -19,8 +24,10 @@ USUARIOS = "usuarios"
 AUDITORIA = "auditoria"
 ROLES = "roles"
 MI_CONTRASENA = "mi-contrasena"
+CONTENIDO = "contenido"
 
 LEER = frozenset({Action.LIST})
+LEER_DETALLE = frozenset({Action.LIST, Action.DETAILS})
 
 PROPIAS: dict[str, frozenset[str]] = {MI_CONTRASENA: LEER}
 
@@ -28,10 +35,14 @@ MATRIZ: dict[str, dict[str, frozenset[str]]] = {
     "administrador": {
         USUARIOS: frozenset({Action.LIST, Action.DETAILS, Action.CREATE, Action.EDIT}),
         ROLES: LEER,
-        AUDITORIA: frozenset({Action.LIST, Action.DETAILS}),
+        AUDITORIA: LEER_DETALLE,
     },
-    "editor": {},
-    "publicador": {},
+    "editor": {
+        CONTENIDO: frozenset(
+            {Action.LIST, Action.DETAILS, Action.CREATE, Action.EDIT, Action.DELETE}
+        ),
+    },
+    "publicador": {CONTENIDO: LEER_DETALLE},
     "encargado": {},
 }
 
@@ -43,8 +54,8 @@ ETIQUETAS_ROL = {
 }
 DESCRIPCION_ROL = {
     "administrador": "Gestiona usuarios y roles y consulta la auditoría (CU-17).",
-    "editor": "Editará el contenido en borrador (HU16, parte siguiente).",
-    "publicador": "Publicará versiones del recorrido (HU17, parte siguiente).",
+    "editor": "Prepara el contenido del recorrido en un borrador (HU16, CU-14).",
+    "publicador": "Revisa versiones y borrador; publicará versiones (HU17, parte siguiente).",
     "encargado": "Consultará y exportará indicadores (HU18, parte siguiente).",
 }
 ETIQUETAS_VISTA = {
@@ -52,13 +63,34 @@ ETIQUETAS_VISTA = {
     ROLES: "Roles",
     AUDITORIA: "Auditoría",
     MI_CONTRASENA: "Cambiar mi contraseña",
+    CONTENIDO: "Contenido",
 }
 ETIQUETAS_ACCION = {
     Action.LIST: "ver la lista",
     Action.DETAILS: "ver el detalle",
     Action.CREATE: "crear",
-    Action.EDIT: "editar, desactivar, reactivar, desbloquear, asignar roles y restablecer",
+    Action.EDIT: "editar",
+    Action.DELETE: "eliminar",
 }
+# Lo que significa cada accion en una vista concreta (si no esta aqui, ETIQUETAS_ACCION).
+ETIQUETAS_ACCION_VISTA: dict[str, dict[str, str]] = {
+    USUARIOS: {
+        Action.EDIT: "editar, desactivar, reactivar, desbloquear, asignar roles y restablecer",
+    },
+    CONTENIDO: {
+        Action.LIST: "ver la lista de versiones",
+        Action.DETAILS: "ver el contenido de cada versión, incluido el borrador",
+        Action.CREATE: "crear el borrador y agregar estaciones, especies e insignias",
+        Action.EDIT: "editar el borrador",
+        Action.DELETE: "eliminar dentro del borrador y descartarlo",
+    },
+}
+# Orden en que se listan las acciones en la pagina «Roles».
+ORDEN_ACCIONES = (Action.LIST, Action.DETAILS, Action.CREATE, Action.EDIT, Action.DELETE)
+
+
+def etiqueta_accion(vista: str, accion: str) -> str:
+    return ETIQUETAS_ACCION_VISTA.get(vista, {}).get(accion, ETIQUETAS_ACCION[accion])
 
 
 def permisos(roles: frozenset[str], debe_cambiar_contrasena: bool) -> dict[str, frozenset[str]]:
@@ -75,7 +107,8 @@ def tabla_de_roles() -> list[dict[str, Any]]:
     filas = []
     for rol, vistas in MATRIZ.items():
         permitido = [
-            f"{ETIQUETAS_VISTA[v]}: {', '.join(ETIQUETAS_ACCION[a] for a in sorted(acc))}"
+            f"{ETIQUETAS_VISTA[v]}: "
+            + ", ".join(etiqueta_accion(v, a) for a in ORDEN_ACCIONES if a in acc)
             for v, acc in vistas.items()
         ]
         permitido.append(f"{ETIQUETAS_VISTA[MI_CONTRASENA]}")
