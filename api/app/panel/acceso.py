@@ -15,7 +15,8 @@ Reglas (decisiones del guia, P7):
 - Con un ingreso correcto, si los parametros de Argon2 cambiaron, se rehace el hash.
 - La fila del usuario se toma con FOR UPDATE: dos intentos simultaneos se cuentan los dos.
 
-Todo es sincrono (Argon2id y la base): la ruta lo corre en un hilo (anyio.to_thread).
+Todo es sincrono (Argon2id y la base): la ruta lo corre en el grupo de hilos propio del panel
+(app/panel/hilos.py), no en el grupo por omision de anyio que usan las rutas de /api/v1.
 """
 
 from dataclasses import dataclass

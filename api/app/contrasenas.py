@@ -2,8 +2,9 @@
 
 - Politica: entre 12 y 128 caracteres (MINIMO, MAXIMO). La contrasena en claro nunca se guarda ni
   se registra; tampoco viaja en mensajes de error ni excepciones.
-- `verificar` es costosa a proposito (Argon2id): quien la llama desde una ruta async la corre en un
-  hilo (anyio.to_thread), para no detener el bucle de eventos.
+- `verificar` y `hashear` son costosas a proposito (Argon2id): las rutas del panel las corren en
+  su propio grupo de hilos (app/panel/hilos.py, a lo mas cuatro a la vez), para no detener el
+  bucle de eventos ni ocupar los hilos de las rutas de /api/v1.
 - Con un correo que no existe se verifica contra `hash_ficticio()`, del mismo costo, para que el
   tiempo de respuesta no revele si la cuenta existe.
 - `necesita_rehash`: en un ingreso correcto, si los parametros cambiaron, se rehace el hash.

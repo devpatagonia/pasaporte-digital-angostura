@@ -13,7 +13,6 @@ import logging
 from dataclasses import dataclass
 from pathlib import Path
 
-import anyio.to_thread
 from fastapi import FastAPI
 from sqladmin import Admin
 from sqlalchemy.orm import sessionmaker
@@ -24,7 +23,7 @@ from starlette.routing import BaseRoute, Route
 
 from app.bd import fabrica_sesiones, obtener_motor
 from app.config import Configuracion
-from app.panel import acceso, formato
+from app.panel import acceso, formato, hilos
 from app.panel.autenticacion import AutenticacionPanel
 from app.panel.autorizacion import AutorizacionPanel
 from app.panel.middlewares import (
@@ -108,7 +107,8 @@ async def ingresar(request: Request) -> Response:
     if request.method == "GET":
         return await plantillas.TemplateResponse(request, "sqladmin/login.html", {})
     formulario = await request.form()
-    resultado = await anyio.to_thread.run_sync(
+    # Argon2id en el grupo de hilos propio del panel (app/panel/hilos.py), no en el de /api/v1.
+    resultado = await hilos.en_hilo_argon2(
         _acceder, formulario.get("correo"), formulario.get("contrasena")
     )
     if resultado is None:

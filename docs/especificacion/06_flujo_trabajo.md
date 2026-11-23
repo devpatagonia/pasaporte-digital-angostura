@@ -186,6 +186,14 @@ describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06
   la red Privada y la subred local, `infra/README.md`, sección 5).
 - **Panel: sesiones en memoria.** El registro de sesiones vive en el proceso de la API: exige un solo proceso de Uvicorn
   (sin `--workers`) y reiniciar la API cierra todas las sesiones del panel (no se pierde ningún dato).
+- **Panel: sin límite de intentos por IP (queda para el piloto).** Argon2id del panel (ingreso, cambio de contraseña,
+  crear y restablecer usuarios) corre en un grupo de hilos propio de 4 (`api/app/panel/hilos.py`), así que una ráfaga
+  de ingresos ya no ocupa los hilos ni las conexiones de `/api/v1`. Con 60 clientes de ingreso fallido simultáneos (8
+  CPU, 2026-11-23), `/api/v1/salud` pasó de una mediana de 5,4 a 6,0 s (p95 de 7,2 a 7,7 s) a una de 16 a 20 ms (p95 de
+  75 a 170 ms); el panel sigue atendiendo unos 10 ingresos por segundo y los demás esperan en su cola. Se reproduce con
+  `pruebas/test_medicion_argon2.py` (`-e MEDIR_ARGON2=1`, ver su encabezado). Una ráfaga sí hace lento el ingreso al
+  panel para todos mientras dure. Un límite por IP (en Caddy, que necesitaría un módulo que la imagen oficial no trae, o
+  en la API) queda para el piloto; en la demostración el panel solo es alcanzable desde la LAN.
 
 ## Casos de prueba verificados en el teléfono
 | Caso | Qué se verificó | Dispositivo | Fecha |

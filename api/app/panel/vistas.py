@@ -23,7 +23,7 @@ from wtforms import Form, SelectMultipleField, StringField, ValidationError
 from app import contrasenas, reloj
 from app.bd import fabrica_sesiones
 from app.modelos import ROLES, RegistroAuditoria, UsuarioAdmin
-from app.panel import autorizacion
+from app.panel import autorizacion, hilos
 from app.panel.autorizacion import ETIQUETAS_ROL
 from app.panel.sesiones import borrar_cookie, poner_cookie
 from app.servicio_usuarios import (
@@ -49,23 +49,32 @@ class ErrorPanel(Exception):
     """Error que SQLAdmin muestra en el formulario: su texto es seguro (espanol, sin datos)."""
 
 
-async def ejecutar[T](funcion: Callable[..., T], *argumentos: Any) -> T:
-    """Corre un servicio sincrono (base de datos y Argon2id) en un hilo, con su propia sesion."""
+async def ejecutar[T](funcion: Callable[..., T], *argumentos: Any, argon2: bool = False) -> T:
+    """Corre un servicio sincrono (base de datos) en un hilo, con su propia sesion.
+
+    argon2=True para los servicios que verifican o generan un hash de contrasena: corren en el
+    grupo de hilos propio del panel (app/panel/hilos.py, a lo mas cuatro a la vez) y no ocupan el
+    grupo por omision de anyio, que atiende las rutas de /api/v1.
+    """
 
     def tarea() -> T:
         with fabrica_sesiones()() as bd:
             return funcion(bd, *argumentos)
 
+    if argon2:
+        return await hilos.en_hilo_argon2(tarea)
     return await anyio.to_thread.run_sync(tarea)
 
 
-async def ejecutar_para_formulario[T](funcion: Callable[..., T], *argumentos: Any) -> T:
+async def ejecutar_para_formulario[T](
+    funcion: Callable[..., T], *argumentos: Any, argon2: bool = False
+) -> T:
     """Como `ejecutar`, pero todo error sale como ErrorPanel con un texto seguro.
 
     SQLAdmin muestra str(error) en la pagina: nunca debe llegarle el texto de un error de la base.
     """
     try:
-        return await ejecutar(funcion, *argumentos)
+        return await ejecutar(funcion, *argumentos, argon2=argon2)
     except ErrorUsuarios as error:
         raise ErrorPanel(error.mensaje) from None
     except Exception as error:
@@ -189,7 +198,7 @@ class VistaUsuarios(_SoloIdNumerico, ModelView, model=UsuarioAdmin):
     async def insert_model(self, request: Request, data: dict[str, Any]) -> Any:
         actor = _usuario(request).id_usuario
         creado = await ejecutar_para_formulario(
-            crear_usuario, actor, data.get("correo") or "", data.get("roles") or []
+            crear_usuario, actor, data.get("correo") or "", data.get("roles") or [], argon2=True
         )
         # La contrasena temporal se muestra una sola vez, en esta respuesta (no-store).
         request.state._sqladmin_after_change_response = await self.templates.TemplateResponse(
@@ -254,7 +263,9 @@ class VistaUsuarios(_SoloIdNumerico, ModelView, model=UsuarioAdmin):
         if not id_valido(pk):
             raise HTTPException(status_code=404)
         try:
-            temporal = await ejecutar(restablecer_usuario, _usuario(request).id_usuario, int(pk))
+            temporal = await ejecutar(
+                restablecer_usuario, _usuario(request).id_usuario, int(pk), argon2=True
+            )
         except ErrorUsuarios as error:
             return await self._detalle(request, error.mensaje, error.codigo)
         # Todas las sesiones abiertas de ese usuario se cierran (decision P5).
@@ -353,6 +364,7 @@ class VistaMiContrasena(BaseView):
                 campo("actual"),
                 campo("nueva"),
                 campo("confirmacion"),
+                argon2=True,
             )
         except ErrorBloqueoPorFallos as error:
             # Quinto fallo de la contrasena actual: cuenta bloqueada 15 minutos y se cierran TODAS
