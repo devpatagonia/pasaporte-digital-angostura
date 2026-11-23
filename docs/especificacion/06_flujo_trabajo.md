@@ -181,6 +181,21 @@ describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06
 - **Panel: bloqueo intencional de cuentas (riesgo aceptado, etapa 6a).** Cinco intentos fallidos bloquean una cuenta
   15 minutos, así que alguien en la LAN que conozca un correo puede bloquearla a propósito. Se acepta: el panel es de
   uso interno, el bloqueo es corto, la sesión ya abierta no se pierde y un administrador puede desbloquearla.
+  Desde la corrección de seguridad de la 6a, los fallos de la contraseña actual en «Cambiar mi contraseña» se suman al
+  mismo contador (`api/app/intentos.py`). El quinto fallo ahí, además, cierra **todas** las sesiones de esa cuenta;
+  solo puede provocarlo quien ya tiene una sesión abierta de ella. Un bloqueo hecho desde el ingreso por un tercero no
+  cierra la sesión abierta del dueño: solo le rechaza el cambio de contraseña (con el mensaje genérico y auditado como
+  «bloqueado») hasta que venza o lo desbloquee un administrador. Mientras dure el bloqueo, el dueño tampoco puede volver
+  a ingresar si cierra su sesión.
+- **Panel: «Desbloquear» se audita aunque el bloqueo ya hubiera vencido.** La ficha ofrece «Desbloquear» con un
+  bloqueo vigente o con intentos fallidos acumulados. Si el plazo ya venció pero el contador sigue en 5 (se limpia en el
+  siguiente intento), el botón aparece y la acción queda auditada como `desbloquear` aunque en la práctica la cuenta ya
+  no estaba bloqueada. Un POST directo sin bloqueo también se acepta y se audita (deja el contador en 0). Se acepta: no
+  da acceso a nada, solo deja una fila de auditoría de más.
+- **Panel: varias sesiones por usuario, sin tope.** Cada ingreso correcto crea una sesión nueva en el registro en
+  memoria y no se cierra la anterior de otro navegador; no hay un número máximo por usuario. Se acepta para la
+  demostración: cada sesión vence a los 30 minutos sin actividad o a las 8 horas, desactivar, restablecer o cambiar la
+  contraseña cierra todas las del usuario, y reiniciar la API las cierra todas. Un tope por usuario queda para el piloto.
 - **Panel: control de red en la demostración.** Caddy limita `/admin` a IP privadas, pero con Docker Desktop toda
   conexión llega desde la red interna de Docker (IP privada); el control real es el firewall de Windows (443 solo para
   la red Privada y la subred local, `infra/README.md`, sección 5).
