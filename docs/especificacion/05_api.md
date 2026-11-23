@@ -19,7 +19,7 @@ de la app; se envían al registrar la sesión). **La app nunca borra eventos con
 | `POST /api/v1/eventos` | Recibe un lote (≤ 200) | `Authorization: Bearer <token>` (401 si no coincide); 201 eventos → 413. `INSERT … ON CONFLICT (uuid_evento) DO NOTHING`; responde `{aceptados: [uuid], rechazados: [{uuid, motivo}]}`. Un UUID ya aceptado cuenta como aceptado. Los eventos identifican el contenido por claves estables (ver abajo) |
 | `DELETE /api/v1/sesiones/{uuid}` | Borrado a solicitud (HU14) | Cascada; ≤ 7 días (RNF09) |
 | `GET /e/{codigo}` | Página informativa estática (sin la app) | Servida por Caddy desde `infra/sitio/e/` (parte 5d): un solo `index.html` para todos los códigos |
-| `/admin` | Panel SQLAdmin con roles (HU15–HU18) | Solo red interna. Hasta la etapa 6, Caddy responde 404 |
+| `/admin` | Panel SQLAdmin con roles (HU15–HU18) | Solo red interna (IP privadas en Caddy). Parte 6a: ingreso, usuarios, roles, auditoría y «Cambiar mi contraseña» (ver «Panel de administración») |
 
 
 ## Decisiones de la etapa 5 (guía, 17/11/2026)
@@ -183,7 +183,8 @@ de TI con certificado ACME automático o emitido por TI. TLS 1.2 o 1.3; HTTP/1.1
 | `/api/*` | API (`api:8000`) |
 | `/e/<código>` (sin punto ni barra; una barra final se admite) y `/e/` | `infra/sitio/e/index.html`, el mismo archivo para todo código, válido o no. El código **nunca** se inserta en la respuesta: lo lee `codigo.js` en el navegador (RN04: la URL no lleva secretos) |
 | `/e/estilos.css`, `/e/codigo.js` y demás archivos de `infra/sitio/e/` | El archivo tal cual |
-| `/admin`, `/admin/*` | 404 (panel en la etapa 6) |
+| `/admin`, `/admin/*` desde una IP privada (`remote_ip private_ranges`) | API (`api:8000`), panel de la etapa 6 |
+| `/admin`, `/admin/*` desde otra IP | el mismo 404 «No encontrado.» genérico |
 | cualquier otra | 404 «No encontrado.» (texto) |
 
 **Cabeceras (todas las respuestas HTTPS).** `Strict-Transport-Security: max-age=86400` (sin `preload`; en el piloto
@@ -191,8 +192,94 @@ de TI con certificado ACME automático o emitido por TI. TLS 1.2 o 1.3; HTTP/1.1
 `Server`. `Content-Security-Policy`: en `/e/*` `default-src 'none'; style-src 'self'; script-src 'self'; img-src
 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` (y `Permissions-Policy` que niega cámara,
 micrófono, ubicación, pagos y USB); en `/api/*` y los 404 `default-src 'none'; frame-ancestors 'none'`. Por esa CSP
-`/api/v1/docs` solo se usa en `127.0.0.1:8000`.
+`/api/v1/docs` solo se usa en `127.0.0.1:8000`. En `/admin/*`, las del panel (sección siguiente), con
+`Referrer-Policy: same-origin` en vez de `no-referrer`.
 
 **No se registran accesos (RNF09).** Caddy no tiene registro de accesos; su registro de errores y arranque pasa por un
 filtro que borra IP, puerto y cabeceras del cliente (un 502 queda con método, ruta y estado). Caddy no reenvía
 `X-Forwarded-For` a la API, que tampoco registra accesos. Lo comprueba `infra/pruebas/verificar_stack.ps1`.
+
+## Panel de administración (etapa 6, parte 6a: HU15, CU-13, CU-17, CP-13)
+
+SQLAdmin 0.32.0 montado en la API bajo `/admin` (`api/app/panel/`), con plantillas propias en español. **No forma
+parte del contrato `/api/v1`**: `api/openapi.json` no cambia. Decisiones del guía (22/11/2026) P1–P11 y H1–H5.
+
+**Activación (P1).** Solo se monta si `SECRETO_PANEL` (en `infra/.env`) tiene 32 caracteres o más. Sin él, `/admin`
+responde 404, el registro de la API deja una advertencia **sin valores** y el resto de la API funciona igual.
+`verificar_stack.ps1` falla si el panel no está activo.
+
+**Rutas** (inventario probado en `api/pruebas/test_panel_rutas.py`; toda ruta nueva se agrega ahí a propósito):
+
+| Método y ruta | Quién | Qué hace |
+|---|---|---|
+| `GET, POST /admin/login` | público | Ingreso (correo y contraseña) |
+| `POST /admin/logout` | con sesión | Cierra la sesión (revoca el sid y borra la cookie). No hay salida por GET (405) |
+| `GET /admin/` | con sesión | Inicio con el menú que permite su rol |
+| `GET, POST /admin/mi-contrasena` | con sesión (cualquier rol o ninguno) | «Cambiar mi contraseña» |
+| `GET /admin/usuarios/list`, `/details/{id}` | administrador | Lista y ficha de usuarios |
+| `GET, POST /admin/usuarios/create` | administrador | Crea con contraseña temporal |
+| `GET, POST /admin/usuarios/edit/{id}` | administrador | Correo y roles |
+| `POST /admin/usuarios/{desactivar,reactivar,desbloquear,restablecer}/{id}` | administrador | Acciones sobre la cuenta |
+| `GET /admin/roles` | administrador | Roles fijos (solo lectura, generada de la matriz) |
+| `GET /admin/auditoria/list`, `/details/{id}` | administrador | Auditoría (solo lectura) |
+| `GET /admin/statics/*` | público | `panel.css` (y los archivos de SQLAdmin), locales; sin CDN |
+
+No existen (404): borrar, exportar, importar, búsqueda ajax ni descarga de archivos de SQLAdmin. `/admin/auditoria/create`
+y `/edit` responden 403 también al administrador. Ninguna vista usa `@action` (son GET); las acciones son POST.
+
+**Roles (sin superusuario implícito).** Administrador: usuarios, roles y auditoría. Editor, publicador y encargado: en
+la 6a solo «Cambiar mi contraseña» (sus vistas llegan en HU16–HU18). Ninguna vista borra, exporta ni importa. Los roles
+se asignan en el formulario de Usuarios (no hay vista de `usuario_rol`) y **se releen de la base en cada petición**.
+Siempre queda al menos un administrador activo: quitar el rol o desactivar toma `pg_advisory_xact_lock` y se niega si
+no quedaría ninguno (también si dos administradores se lo quitan a la vez; el negado se audita como `rechazado`).
+
+**Ingreso y bloqueo (CP-13).** Argon2id con los parámetros por omisión de argon2-cffi; contraseñas de 12 a 128
+caracteres; verificación en un hilo; `check_needs_rehash` en un ingreso correcto. Cinco fallos seguidos bloquean
+15 minutos; durante el bloqueo cada intento se audita como `bloqueado` y no extiende el plazo; al vencer, el contador
+vuelve a 0; un ingreso correcto lo deja en 0. Mismo mensaje en todos los casos («Correo o contraseña incorrectos.»);
+con un correo inexistente se verifica contra un hash ficticio del mismo costo. El correo se normaliza (sin espacios,
+minúsculas) antes de validar.
+
+**Contraseña temporal (P5).** Al crear un usuario o restablecer la contraseña de **otro**, el sistema genera una
+temporal aleatoria y la muestra **una sola vez** en la respuesta (sin guardarla ni registrarla; `no-store`), con
+`debe_cambiar_contrasena = true`. Mientras sea true, toda ruta redirige (303) a «Cambiar mi contraseña». Restablecer
+cierra todas las sesiones de ese usuario. «Cambiar mi contraseña» pide la actual, exige la política y una distinta de
+la actual, se audita, rota el sid y cierra las demás sesiones del usuario. Si olvida la contraseña el último
+administrador: `python -m app.crear_administrador --restablecer` (`api/README.md`).
+
+**Sesión (P9).** Cookie `__Host-panel` con un sid aleatorio de 256 bits firmado con `SECRETO_PANEL` (HMAC-SHA256):
+`Secure; HttpOnly; SameSite=Strict; Path=/`, sin `Domain` ni `Max-Age`. El servidor guarda la sesión **en memoria**
+(30 minutos de inactividad, 8 horas máximo aunque haya actividad), así que exige **un solo proceso** de Uvicorn y
+reiniciar la API cierra todas las sesiones. Sid nuevo en cada ingreso. Una cuenta desactivada, o cuya contraseña
+cambió por otra vía (la sesión guarda una huella del hash), pierde la sesión en su siguiente petición.
+
+**Cabeceras de toda respuesta `/admin` (API y Caddy, un solo valor).** `Content-Security-Policy: default-src 'none';
+script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self';
+base-uri 'none'; frame-ancestors 'none'`; `Cache-Control: no-store`; `Referrer-Policy: same-origin`;
+`Permissions-Policy` como `/e`; `X-Content-Type-Options: nosniff`; `X-Frame-Options: DENY`. Las páginas no tienen
+scripts ni estilos en línea, ni `flash` (los mensajes los arma el servidor), y usan `lang="es"`.
+
+**Origin (H1, defensa contra CSRF).** En todo método distinto de GET, HEAD y OPTIONS el panel exige
+`Origin: https://<DIRECCION_SITIO>` (nunca `null`) y, si el navegador envía `Sec-Fetch-Site`, que sea `same-origin`; si
+no, 403 «Solicitud rechazada» en español, antes de leer el formulario. Por eso Caddy usa `Referrer-Policy:
+same-origin` en `/admin` (con `no-referrer` algunos navegadores envían `Origin: null`). Hay que entrar con la misma
+dirección de `DIRECCION_SITIO` (`https://<IP>/admin`); por `http://127.0.0.1:8000/admin` se ve pero no se puede ingresar.
+
+**X-Forwarded-Proto (P10).** Solo se acepta en `/admin` si la conexión viene de la IP que el DNS interno de Docker da
+para el servicio `caddy` (`PROXY_CONFIABLE`), consultada en cada petición (vale aunque Caddy se recree). Cualquier otro
+cliente (el puerto `127.0.0.1:8000`, otro contenedor) no cambia el esquema. No se usa `FORWARDED_ALLOW_IPS='*'`.
+
+**Errores (H4).** Motor con `hide_parameters=True`; el correo se comprueba antes de insertar y un `IntegrityError` se
+traduce por el nombre de la restricción, sin SQL ni valores; un error no controlado da una página 500 en español, se
+registra solo su tipo y no se relanza. Los registros de SQLAdmin pasan por un filtro que quita la traza.
+
+**Auditoría (RN10, H5).** Cada cambio (crear, editar, desactivar, reactivar, desbloquear, asignar_rol, quitar_rol,
+restablecer_contrasena, cambiar_contrasena) y cada ingreso (`acceder`: exito, fallo, bloqueado o rechazado) se
+registra en la **misma transacción** que el cambio: si una falla, no queda ninguna. `id_usuario` es quien actúa (en
+`acceder`, la cuenta si existe; nulo si no). **Nunca** se guarda el correo tecleado, la contraseña, la IP ni el agente
+de usuario. Se conservan 90 días (Informe 2, Anexo A, Tabla A1): la API purga lo más antiguo al arrancar y una vez al
+día; si la purga falla, la API sigue. Nunca se borra un usuario.
+
+**Límites.** Caddy corta todo cuerpo de más de 1 MB en `/admin` (413). Desde una IP no privada `/admin` da el 404
+genérico; con Docker Desktop toda conexión llega desde la red interna de Docker, así que en la demostración el control
+de red real es el firewall de Windows (`infra/README.md`, sección 5).

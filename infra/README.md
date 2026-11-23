@@ -6,7 +6,7 @@ Docker Compose levanta en el PC del equipo los tres contenedores del servicio ce
 |---|---|---|---|
 | `bd` | `postgres:18.7-trixie` | ninguno | Base central; solo la API llega a ella |
 | `api` | `pasaporte-api` (`api/Dockerfile`) | `127.0.0.1:8000` | API FastAPI; solo en este PC (túnel USB `adb reverse`) |
-| `caddy` | `caddy:2.11.9-alpine` | `80` y `443` en todas las interfaces | Proxy inverso con HTTPS (RNF08) y página informativa `/e/{código}` |
+| `caddy` | `caddy:2.11.9-alpine` | `80` y `443` en todas las interfaces | Proxy inverso con HTTPS (RNF08), página informativa `/e/{código}` y panel `/admin` |
 
 Archivos: `docker-compose.yml`, `Caddyfile`, `.env.ejemplo` (versionado, sin secretos), `.env` (local, **no**
 versionado), `sitio/` (la página informativa) y `pruebas/verificar_stack.ps1`. Uso de la API, pruebas y carga de
@@ -25,7 +25,21 @@ notepad infra\.env
 - `POSTGRES_PASSWORD`: una contraseña propia (nunca la del ejemplo; `infra/.env` está en `.gitignore`).
 - `DIRECCION_SITIO`: la dirección con que los dispositivos llegan a Caddy. Por defecto `localhost` (solo este PC).
   Para la demostración con el iPad o el teléfono en la misma wifi, la IP del PC (ver sección 2), por ejemplo
-  `DIRECCION_SITIO=192.168.1.50`. No es un secreto. Si falta, Compose usa `localhost`.
+  `DIRECCION_SITIO=192.168.1.50`. No es un secreto. Si falta, Compose usa `localhost`. El panel `/admin` solo acepta
+  formularios enviados desde `https://<DIRECCION_SITIO>`.
+- `SECRETO_PANEL`: firma la cookie de sesión del panel `/admin` (etapa 6). 32 caracteres o más, aleatorio y propio de
+  este PC; sin él (o con el marcador del ejemplo, más corto) el panel queda apagado (404) y la API funciona igual.
+  Generarlo y pegarlo en `infra/.env` (no lo escribas en ningún archivo versionado):
+
+  ```powershell
+  $b = New-Object byte[] 48; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b)
+  [Convert]::ToBase64String($b).TrimEnd('=').Replace('+','-').Replace('/','_')   # copia la línea que imprime
+  notepad infra\.env    # SECRETO_PANEL=<lo que imprimió>
+  docker compose -f infra/docker-compose.yml up -d --build --wait
+  ```
+
+  Cambiarlo cierra todas las sesiones abiertas del panel. Para una prueba puntual sin tocar `infra/.env`, la variable
+  de la consola manda: `$env:SECRETO_PANEL = '<secreto>'` antes del `up` (se pierde al cerrar la consola).
 
 ## 2. Obtener la IP del PC
 
@@ -64,7 +78,8 @@ Invoke-RestMethod http://127.0.0.1:8000/api/v1/salud   # la API directa sigue ig
 | `/e/<código>` (sin punto ni barra; se admite una barra final) | `sitio/e/index.html`, un solo archivo para todos los códigos |
 | `/e/estilos.css`, `/e/codigo.js` y demás archivos de `sitio/e/` | servidos tal cual |
 | `/e/` | el mismo `index.html` (página genérica) |
-| `/admin`, `/admin/*` | 404 hasta la etapa 6 (panel SQLAdmin, solo red interna) |
+| `/admin`, `/admin/*` desde una IP privada | `reverse_proxy api:8000`: panel SQLAdmin (etapa 6), sin `X-Forwarded-For` |
+| `/admin`, `/admin/*` desde otra IP | el mismo 404 «No encontrado.» que cualquier otra ruta |
 | cualquier otra | 404 «No encontrado.» |
 
 El código recibido en la URL **nunca** se inserta en la respuesta: el cuerpo es siempre el mismo archivo estático
@@ -88,6 +103,23 @@ demostración el sitio es `localhost` o una IP), `X-Content-Type-Options: nosnif
   más `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()`.
 - `/api/*` y los 404: `default-src 'none'; frame-ancestors 'none'`. Por eso la documentación interactiva
   (`/api/v1/docs`) no se ve a través de Caddy; úsala en `http://127.0.0.1:8000/api/v1/docs`.
+- `/admin/*`: `default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:;
+  connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`, con `Referrer-Policy: same-origin`
+  (no `no-referrer`: con esa política algunos navegadores envían `Origin: null` en los formularios y el panel exige el
+  `Origin` real), `Cache-Control: no-store` y la misma `Permissions-Policy` que `/e`. Caddy las fija con `>` (al
+  escribir la respuesta), así queda un solo valor aunque la API también las envíe.
+
+### Panel `/admin` (etapa 6)
+
+Requiere `SECRETO_PANEL` (sección 1) y un primer administrador (`api/README.md`, «Panel de administración»). Se entra
+por **`https://<DIRECCION_SITIO>/admin`**, con la misma dirección de `infra/.env` (otra dirección, como
+`https://localhost` si `DIRECCION_SITIO` es la IP, da 403 al enviar el formulario). Caddy envía `X-Forwarded-Proto`
+y la API lo acepta solo desde la IP del contenedor de Caddy, para generar los enlaces con `https://`.
+
+Caddy solo deja pasar `/admin` desde IP privadas (`remote_ip private_ranges`); desde otra IP responde el 404 genérico.
+**En la demostración con Docker Desktop** toda conexión llega a Caddy desde la red interna de Docker (una IP privada),
+así que ese filtro no distingue a los equipos de la LAN de los de afuera: **el control real es el firewall de Windows**
+(sección 5), que debe dejar el 443 solo para la red Privada y la subred local.
 
 Protocolos: HTTP/1.1 y HTTP/2 sobre TLS 1.2 o 1.3 (Informe 2, sección 3.4). HTTP/3 está desactivado porque solo
 se publica TCP 443.
@@ -116,6 +148,24 @@ docker compose -f infra/docker-compose.yml logs bd
 
 Cambiar estos ajustes solo recrea el contenedor `bd`; los datos están en el volumen `pasaporte_datos_pg` y se
 conservan: `docker compose -f infra/docker-compose.yml up -d --no-deps --wait bd` (nunca `down -v`).
+
+### Rotación de los registros de los contenedores
+
+Los tres servicios usan el controlador `json-file` con `max-size: 5m` y `max-file: 3` (bloque `x-registro` de
+`docker-compose.yml`): cada contenedor guarda como máximo unos 15 MB de registro y Docker borra el archivo más antiguo
+al llenarse el tercero. El Informe 2 (Tabla 41) pide «registros de la API con rotación de 7 días»; `json-file` rota
+por **tamaño**, no por fecha, así que la equivalencia es **aproximada**. Ejemplo con un volumen realista de la
+demostración: la API no registra accesos, solo el arranque, la purga diaria de la auditoría y los errores (unas 50
+líneas de ~200 bytes al día ≈ 10 KB); Caddy, el arranque y la renovación del certificado del sitio cada ~12 horas
+(≈ 10 KB al día); PostgreSQL, los puntos de control y los errores (en el peor caso, un punto de control cada 5 minutos:
+288 × 2 líneas × ~250 bytes ≈ 150 KB al día). Siete días son entonces menos de 1,1 MB por servicio, muy por debajo de
+los 15 MB: se conservan **al menos** 7 días. Al revés, con poco volumen un registro puede tener más de 7 días; se
+acepta porque no contiene datos personales (RNF09). Solo una ráfaga anómala de errores (por ejemplo, uno por segundo
+todo un día, ≈ 17 MB) dejaría menos de 7 días. Recrear un contenedor (`up --force-recreate`, `down`) borra su registro.
+
+```powershell
+docker inspect -f '{{.HostConfig.LogConfig}}' pasaporte-api-1    # {json-file map[max-file:3 max-size:5m]}
+```
 
 ## 4. Certificado raíz (modo demostración, `tls internal`)
 
@@ -195,12 +245,20 @@ No es necesario para `verificar_stack.ps1`, que usa `--cacert`.
 
 ## 5. Firewall de Windows (solo durante la demostración)
 
-Para que el iPad o el teléfono lleguen a Caddy por la wifi, abre 80 y 443 **solo para el perfil de red Privada**
-(consola como administrador). El 8000 **no** se abre: la API solo escucha en `127.0.0.1`.
+Para que el iPad o el teléfono lleguen a Caddy por la wifi, abre 80 y 443 **solo para el perfil de red Privada y la
+subred local** (consola como administrador). El 8000 **no** se abre: la API solo escucha en `127.0.0.1`. Desde la
+etapa 6 esta regla es además el control de red del panel `/admin` (ver «Panel `/admin`» en la sección 3): con
+`-RemoteAddress LocalSubnet` solo los equipos de la misma red llegan al 443.
 
 ```powershell
-New-NetFirewallRule -DisplayName 'Pasaporte Caddy (demostracion)' -Direction Inbound -Protocol TCP -LocalPort 80,443 -Profile Private -Action Allow
+New-NetFirewallRule -DisplayName 'Pasaporte Caddy (demostracion)' -Direction Inbound -Protocol TCP -LocalPort 80,443 -Profile Private -RemoteAddress LocalSubnet -Action Allow
+# Si la regla ya existía sin la subred local, ajustarla:
+Set-NetFirewallRule -DisplayName 'Pasaporte Caddy (demostracion)' -Profile Private -RemoteAddress LocalSubnet
+Get-NetFirewallRule -DisplayName 'Pasaporte Caddy (demostracion)' | Get-NetFirewallAddressFilter   # RemoteAddress: LocalSubnet
 ```
+
+Docker Desktop puede tener reglas propias que permiten sus puertos en otros perfiles; revísalas (comando al final de
+esta sección) y, si alguna deja pasar el 443 en el perfil Público, desactívala tú mismo antes de la demostración.
 
 Al terminar, ciérralo:
 
@@ -233,7 +291,11 @@ Caddy en una dirección distinta de la de `infra/.env`, lo recuerda al final con
 Levanta el stack, exporta la raíz a una carpeta temporal y verifica con `curl.exe --cacert` (nunca `-k`): salud por
 HTTPS, redirección 80 → 443, `/e/EST-03` como `text/html` y byte a byte igual a `sitio/e/index.html`, que los códigos
 mal formados (`/e/%3Cscript%3E…`, `/e/EST-3`, `/e/XYZ`) devuelven el mismo archivo sin reflejar lo recibido, los 404
-(`/admin`, `/`, recorrido de rutas…), las cabeceras, el tope de 1 MB (2 MB con `Content-Length`, 2 MB fragmentado
+(`/`, recorrido de rutas…), las cabeceras, el panel `/admin` (**falla si no está activo**, es decir, sin
+`SECRETO_PANEL`; CSP, `Referrer-Policy: same-origin`, `no-store`, `lang="es"`, sin código en línea, recursos locales,
+`/admin/statics`, redirección a `https://…/admin/login`, 404 propio y `POST` sin `Origin` válido → 403, sin escribir
+en la base; los atributos de la cookie y el 404 desde una IP no privada se omiten: los cubren las pruebas de la API y
+el firewall), el tope de 1 MB (2 MB con `Content-Length`, 2 MB fragmentado
 y 1 000 001 bytes → 413 JSON de Caddy; 999 000 bytes y el lote de 200 eventos llegan a la API, que responde 401 por
 el token falso), que la API sigue en `127.0.0.1:8000` y no responde por la IP de la LAN, que el registro de Caddy no
 tiene IP de clientes y que el de PostgreSQL no guarda sentencias ni valores (ver abajo). `-ProbarPersistencia` hace
@@ -264,7 +326,8 @@ El `Caddyfile` trae el bloque comentado; para activarlo:
    - **B, certificado emitido por TI:** `tls /certs/certificado.pem /certs/llave.pem`, montando la carpeta en
      `/certs` solo lectura en `docker-compose.yml` (los archivos fuera del repositorio).
 3. Subir HSTS a `max-age=31536000` y quitar `default_sni` (con dominio el cliente siempre envía SNI).
-4. Revisar con TI qué red llega a `/admin` (solo red interna, etapa 6).
+4. Revisar con TI qué red llega a `/admin` (solo red interna, etapa 6). En un servidor sin Docker Desktop, Caddy ve
+   la IP real del cliente y `remote_ip private_ranges` sí filtra; ajustarlo a la subred exacta del centro si TI lo pide.
 
 ## 8. Apagar
 

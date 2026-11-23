@@ -1,7 +1,8 @@
 # Servicio central · Pasaporte Digital Visitante Angostura
 
 API FastAPI (etapa 5): registro de sesiones anónimas y recepción idempotente de eventos (parte 5a), y entrega de
-la versión vigente y del paquete de contenido por número (parte 5c).
+la versión vigente y del paquete de contenido por número (parte 5c). Etapa 6, parte 6a: panel de administración
+`/admin` (SQLAdmin) con ingreso, usuarios, roles y auditoría (HU15, CU-13, CU-17).
 Contrato: `docs/especificacion/05_api.md` y `api/openapi.json`. Modelo: `docs/Modelo_datos_Pasaporte_Digital.dbml`.
 
 | Pieza | Versión |
@@ -10,6 +11,8 @@ Contrato: `docs/especificacion/05_api.md` y `api/openapi.json`. Modelo: `docs/Mo
 | PostgreSQL | 18 (imagen `postgres:18.7-trixie`) |
 | FastAPI · Starlette · Uvicorn | 0.162.7 · 1.10.0 · 0.53.0 |
 | SQLAlchemy · psycopg · Alembic · Pydantic | 2.0.58 · 3.3.8 · 1.19.2 · 2.13.5 |
+| SQLAdmin · WTForms · Jinja2 · MarkupSafe · python-multipart (panel) | 0.32.0 · 3.2.2 · 3.1.6 · 3.0.4 · 0.0.33 |
+| argon2-cffi · argon2-cffi-bindings · cffi · pycparser · itsdangerous (panel) | 25.1.0 · 26.1.0 · 2.1.1 · 3.12 · 2.2.0 |
 | pytest · httpx2 · ruff (solo desarrollo) | 9.1.1 · 2.16.0 · 0.16.10 |
 
 Todo corre en Docker; no hace falta instalar Python en Windows. Los comandos son para **PowerShell**
@@ -114,6 +117,42 @@ Si cambia la v3, se regenera la v4 (una prueba falla si quedó desactualizada):
 docker compose -f infra/docker-compose.yml run --rm --no-deps api python -m herramientas_dev.generar_contenido_v4
 ```
 
+## Panel de administración (`/admin`, etapa 6)
+
+Contrato y reglas: `docs/especificacion/05_api.md`, sección «Panel de administración». Código en `app/panel/`.
+
+**1. Activarlo.** Agrega `SECRETO_PANEL` (32 caracteres o más) a `infra/.env` como explica `infra/README.md`
+(sección 1) y reconstruye: `docker compose -f infra/docker-compose.yml up -d --build --wait`. Sin el secreto, `/admin`
+responde 404 y el registro de la API lo advierte (sin mostrar valores).
+
+**2. Crear el primer administrador** (una sola vez; se niega si ya hay un administrador activo). Es interactivo: pide
+el correo y la contraseña dos veces sin mostrarla (12 a 128 caracteres); nunca se pasa como argumento:
+
+```powershell
+docker compose -f infra/docker-compose.yml exec api python -m app.crear_administrador
+```
+
+Se audita como `crear` y `asignar_rol` con `id_usuario` nulo (herramienta del servidor). Sin consola interactiva
+(por ejemplo con `exec -T`) se niega.
+
+**3. Entrar** en el navegador a `https://<DIRECCION_SITIO>/admin` (la misma dirección de `infra/.env`; el navegador
+debe confiar en la raíz de Caddy, `infra/README.md` sección 4). Desde ahí el administrador crea las demás cuentas: el
+sistema genera una contraseña temporal que se muestra **una sola vez** y la persona debe cambiarla al primer ingreso.
+
+**Si un administrador olvida su contraseña** y no hay otro que se la restablezca desde el panel:
+
+```powershell
+docker compose -f infra/docker-compose.yml exec api python -m app.crear_administrador --restablecer
+```
+
+Pide el correo de un administrador existente y una contraseña nueva (dos veces). Deja la contraseña definitiva (no
+temporal), desbloquea y reactiva la cuenta, y lo audita (`restablecer_contrasena`, y `desbloquear` o `reactivar` si
+correspondía) con `id_usuario` nulo. Las sesiones abiertas de esa cuenta dejan de valer en su siguiente petición.
+
+**Sesiones.** Viven en la memoria de la API (un solo proceso de Uvicorn, como el `Dockerfile`): reiniciar o recrear el
+contenedor `api` cierra todas las sesiones del panel; hay que volver a ingresar. Vencen tras 30 minutos sin actividad
+o 8 horas desde el ingreso.
+
 ## Probar a mano (PowerShell)
 
 ```powershell
@@ -180,10 +219,13 @@ docker compose -f infra/docker-compose.yml run --rm --no-deps api python -m app.
 # Tras cambiar app/modelos.py: generar una migración nueva (nunca editar una ya publicada) y revisarla a mano
 docker compose -f infra/docker-compose.yml run --rm api alembic revision --autogenerate -m "descripcion" --rev-id 0004
 docker compose -f infra/docker-compose.yml run --rm api alembic upgrade head
-docker compose -f infra/docker-compose.yml exec api alembic current    # revisión aplicada (hoy: 0003)
+docker compose -f infra/docker-compose.yml exec api alembic current    # revisión aplicada (hoy: 0004)
 ```
 
-`pruebas/test_migraciones.py` baja la base de pruebas a 0002 y la vuelve a subir (upgrade/downgrade/upgrade).
+`pruebas/test_migraciones.py` baja la base de pruebas a 0002 y la vuelve a subir (upgrade/downgrade/upgrade);
+`pruebas/test_migracion_0004.py` hace lo mismo con la 0004 (administración del panel). La 0004 no se aplica si hay
+filas de `registro_auditoria` con una acción no admitida o correos de `usuario_admin` sin normalizar: falla con la
+lista (solo los id, nunca el correo) y no cambia nada.
 
 ## Apagar
 
@@ -209,6 +251,9 @@ docker compose -f infra/docker-compose.yml up -d --build --wait
 - `version-vigente` y `versiones/{numero}/paquete` no piden token ni consentimiento (no reciben datos del
   visitante) y no escriben nada en la base ni en los registros.
 - Los esquemas rechazan cualquier campo no declarado, así que ningún dato extra entra a la base.
+- Panel: la auditoría nunca guarda el correo tecleado, la contraseña, la IP ni el agente de usuario, y se conserva
+  90 días (purga al arrancar y diaria). El motor usa `hide_parameters=True` y los errores del panel no muestran SQL ni
+  trazas. Las contraseñas se guardan con Argon2id.
 
 ## Estructura
 
@@ -225,7 +270,13 @@ api/
 │   ├── errores.py           errores en español, sin trazas
 │   ├── modelos.py           SQLAlchemy 2 (DBML)
 │   ├── cargar_contenido.py  comando de carga del JSON de contenido
-│   └── generar_openapi.py   regenera openapi.json
+│   ├── generar_openapi.py   regenera openapi.json
+│   ├── crear_administrador.py comando del primer administrador y --restablecer
+│   ├── servicio_usuarios.py usuarios del panel: reglas, bloqueo del último administrador, auditoría
+│   ├── contrasenas.py       Argon2id, política 12-128, contraseña temporal
+│   ├── auditoria.py         registro (misma transacción) y purga de 90 días
+│   ├── reloj.py             hora UTC (simulable en las pruebas)
+│   └── panel/               SQLAdmin en /admin: ingreso, sesión, autorización, middlewares, vistas, plantillas
 ├── alembic/                 migraciones
 ├── herramientas_dev/        solo desarrollo: contenido_prueba_v4.json y su generador
 ├── pruebas/                 pytest (PostgreSQL real)

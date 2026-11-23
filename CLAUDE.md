@@ -32,6 +32,9 @@ de la visita son **anónimos** y se sincronizan con un servicio central solo si 
 - La línea `Co-Authored-By` de cada commit es la del modelo que escribió ese código: si lo hizo un subagente en Opus,
   va la de Opus; si la sesión principal, la de Sonnet. Nunca la cambies ni reescribas el historial para corregirla.
 - Nunca guardes datos personales (nombre, RUT, correo, ubicación precisa, fotos) (RNF09).
+- Ningún comando que borre (`docker image prune`, `docker compose down -v`, `rm`/`Remove-Item` de datos, `DROP`,
+  `DELETE` masivo) sin pedírselo antes al usuario, tampoco los subagentes. Vale también para imágenes, volúmenes y
+  contenedores que parezcan temporales: se borran solo los que el propio agente creó y por su nombre exacto.
 
 ## Estructura del repositorio (monorepo)
 ```

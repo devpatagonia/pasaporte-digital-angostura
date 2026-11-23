@@ -128,6 +128,16 @@ React ni de SQLite.
   `curl.exe` de Windows no lo soporta).
 - **Pendiente (etapa 6, HU15-HU18, RN10):** la carga por archivo audita «publicar» (con `id_usuario` nulo) pero no el
   retiro de la versión anterior. Al implementar publicar y retirar desde la administración, auditar **ambas** acciones.
+- **Pendiente (contraparte, etapa 6a):** que el centro apruebe la conservación de 90 días del registro de auditoría
+  (Informe 2, Anexo A, Tabla A1), que el panel ya aplica con una purga diaria.
+- **Pendiente (etapa 6a, por verificar):** el panel en Safari del iPad (envío de `Origin` y `Sec-Fetch-Site` en los
+  formularios, cookie `__Host-` con la CA local instalada). Probado solo con las pruebas automáticas y `curl.exe`.
+- **Pendiente del Informe 2 (etapa 6a, lo actualiza el usuario):** (a) la Tabla 26 no incluye la tabla `usuario_rol`
+  (sí está en el DBML y en el Anexo A); (b) la cobertura de CU-16 menciona una «cobertura de sesiones con
+  consentimiento» que el servidor no puede conocer (solo recibe las sesiones que aceptaron el envío); hay que
+  reformularla; (c) Tabla A1: `usuario_admin.debe_cambiar_contrasena` y `registro_auditoria.resultado`, y las acciones
+  de auditoría nuevas (retirar, desactivar, reactivar, desbloquear, asignar_rol, quitar_rol, restablecer_contrasena,
+  cambiar_contrasena, cambiar_pin).
 - **Pendiente (auditoría final):** configurar mypy en `api/` (dependencia de desarrollo y sección en `pyproject.toml`)
   y resolver los 19 errores que ya existían (`errores.py` líneas 108 y 117, `servicio_eventos.py:198` y
   `cargar_contenido.py`, donde se reutiliza la variable `e` en dos bucles y hay un tipo en `traducir_errores`).
@@ -153,6 +163,14 @@ describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06
 - **HTTPS con CA propia:** queda para el iPad (pendiente de probar, RNF07) y para el piloto con dominio real y
   certificado público.
 - **Opción futura, solo si se necesita:** un development build que declare la CA en su configuración de seguridad de red.
+- **Panel: bloqueo intencional de cuentas (riesgo aceptado, etapa 6a).** Cinco intentos fallidos bloquean una cuenta
+  15 minutos, así que alguien en la LAN que conozca un correo puede bloquearla a propósito. Se acepta: el panel es de
+  uso interno, el bloqueo es corto, la sesión ya abierta no se pierde y un administrador puede desbloquearla.
+- **Panel: control de red en la demostración.** Caddy limita `/admin` a IP privadas, pero con Docker Desktop toda
+  conexión llega desde la red interna de Docker (IP privada); el control real es el firewall de Windows (443 solo para
+  la red Privada y la subred local, `infra/README.md`, sección 5).
+- **Panel: sesiones en memoria.** El registro de sesiones vive en el proceso de la API: exige un solo proceso de Uvicorn
+  (sin `--workers`) y reiniciar la API cierra todas las sesiones del panel (no se pierde ningún dato).
 
 ## Casos de prueba verificados en el teléfono
 | Caso | Qué se verificó | Dispositivo | Fecha |
