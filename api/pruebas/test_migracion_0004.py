@@ -171,6 +171,81 @@ def test_0004_no_se_aplica_si_hay_filas_que_incumplen(
     bd.commit()
 
 
+@pytest.fixture
+def en_head_limpia(bd: Session) -> Iterator[Session]:
+    """En head y sin filas de administracion; al terminar vuelve a head aunque la prueba falle."""
+    vaciar_administracion(bd)
+    try:
+        yield bd
+    finally:
+        vaciar_administracion(bd)
+        command.upgrade(_config_alembic(), "head")
+
+
+@pytest.mark.parametrize(
+    ("sql", "detalle", "filas"),
+    [
+        (
+            "INSERT INTO registro_auditoria (accion, entidad, id_entidad, ocurrido_en, resultado) "
+            "VALUES ('acceder', 'usuario_admin', '-', now(), 'fallo'), "
+            "('acceder', 'usuario_admin', '-', now(), 'bloqueado')",
+            "2 fila(s) de registro_auditoria con resultado distinto de 'exito'",
+            (2, 0),
+        ),
+        (
+            "INSERT INTO usuario_admin (correo, hash_contrasena, activo, debe_cambiar_contrasena) "
+            "VALUES ('temporal@ejemplo.cl', 'x', true, true)",
+            "1 cuenta(s) de usuario_admin con debe_cambiar_contrasena = true",
+            (0, 1),
+        ),
+    ],
+)
+def test_downgrade_no_se_aplica_si_perderia_informacion(
+    en_head_limpia: Session, sql: str, detalle: str, filas: tuple[int, int]
+) -> None:
+    bd = en_head_limpia
+    bd.execute(text(sql))
+    bd.commit()
+    with pytest.raises(RuntimeError, match="Reversa de la migracion 0004 no aplicada") as error:
+        command.downgrade(_config_alembic(), "0003")
+    assert detalle in str(error.value)
+    assert "No se cambio nada." in str(error.value)
+    assert "temporal@ejemplo.cl" not in str(error.value)  # solo conteos, sin datos
+    assert _revision(bd) == "0004"
+    assert _restricciones(bd) >= NUEVAS
+    assert "resultado" in _columnas(bd, "registro_auditoria")
+    assert "debe_cambiar_contrasena" in _columnas(bd, "usuario_admin")
+    assert "ix_registro_auditoria_ocurrido_en" in _indices(bd)
+    # Las filas siguen ahi, intactas.
+    assert (
+        bd.execute(text("SELECT count(*) FROM registro_auditoria")).scalar_one(),
+        bd.execute(text("SELECT count(*) FROM usuario_admin")).scalar_one(),
+    ) == filas
+
+
+def test_downgrade_sin_esas_filas_se_aplica(en_head_limpia: Session) -> None:
+    bd = en_head_limpia
+    bd.execute(
+        text(
+            "INSERT INTO usuario_admin (correo, hash_contrasena, activo, debe_cambiar_contrasena) "
+            "VALUES ('normal@ejemplo.cl', 'x', true, false)"
+        )
+    )
+    bd.execute(
+        text(
+            "INSERT INTO registro_auditoria (accion, entidad, id_entidad, ocurrido_en, resultado) "
+            "VALUES ('publicar', 'version_recorrido', '1', now(), 'exito')"
+        )
+    )
+    bd.commit()
+    command.downgrade(_config_alembic(), "0003")
+    assert _revision(bd) == "0003"
+    assert "resultado" not in _columnas(bd, "registro_auditoria")
+    assert "debe_cambiar_contrasena" not in _columnas(bd, "usuario_admin")
+    assert bd.execute(text("SELECT count(*) FROM registro_auditoria")).scalar_one() == 1
+    assert bd.execute(text("SELECT count(*) FROM usuario_admin")).scalar_one() == 1
+
+
 def _auditoria(**cambios: object) -> RegistroAuditoria:
     datos: dict[str, object] = {
         "accion": "acceder",

@@ -13,6 +13,13 @@ Cambios (decisiones del guia P2, P3 y P5):
 Antes de agregar los CHECK se buscan filas que los incumplan; si hay alguna, la migracion falla con
 un mensaje claro y no cambia nada (Alembic corre cada migracion de PostgreSQL en una transaccion).
 
+Reversa (downgrade): quitar las columnas borraria informacion que el esquema 0003 no puede guardar.
+Por eso, si hay filas de registro_auditoria con resultado distinto de 'exito' (fallos, bloqueos y
+rechazos del panel) o cuentas con debe_cambiar_contrasena = true (contrasena temporal pendiente),
+la reversa falla sin cambiar nada y dice CUANTAS hay (solo conteos: ni correos ni id). Para bajar
+igual hay que resolverlas antes a proposito (por ejemplo, que esas cuentas cambien su contrasena y
+respaldar o purgar la auditoria). Sin esas filas la reversa deja el esquema como en 0003.
+
 Revision: 0004
 Anterior: 0003
 Creada: 2026-11-22
@@ -119,6 +126,30 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    conexion = op.get_bind()
+    resultados = conexion.execute(
+        sa.text("SELECT count(*) FROM registro_auditoria WHERE resultado <> 'exito'")
+    ).scalar_one()
+    temporales = conexion.execute(
+        sa.text("SELECT count(*) FROM usuario_admin WHERE debe_cambiar_contrasena")
+    ).scalar_one()
+    problemas = []
+    if resultados:
+        problemas.append(
+            f"{resultados} fila(s) de registro_auditoria con resultado distinto de 'exito'"
+        )
+    if temporales:
+        problemas.append(
+            f"{temporales} cuenta(s) de usuario_admin con debe_cambiar_contrasena = true"
+        )
+    if problemas:
+        raise RuntimeError(
+            "Reversa de la migracion 0004 no aplicada: hay "
+            + " y ".join(problemas)
+            + ". Bajar a 0003 borraria esa informacion. Resuelvala antes a proposito (ver el "
+            "docstring de la migracion). No se cambio nada."
+        )
+
     op.drop_index("ix_registro_auditoria_ocurrido_en", table_name="registro_auditoria")
     op.drop_constraint(op.f("ck_registro_auditoria_accion"), "registro_auditoria", type_="check")
     op.drop_constraint(op.f("ck_registro_auditoria_resultado"), "registro_auditoria", type_="check")
