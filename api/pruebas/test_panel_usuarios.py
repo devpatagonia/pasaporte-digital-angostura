@@ -219,6 +219,105 @@ def test_editar_correo_y_roles_audita_cada_cambio(
     ]
 
 
+PATRON_CASILLA = re.compile(
+    r'<input id="rol-(\w+)" name="roles" type="checkbox" value="\w+"( checked)?>'
+)
+PATRON_CORREO = re.compile(r'<input id="correo" name="correo" type="email" [^>]*value="([^"]*)"')
+
+
+def _marcados(html: str) -> set[str]:
+    casillas = PATRON_CASILLA.findall(html)
+    assert len(casillas) == 4, html  # las cuatro casillas de rol siempre estan
+    return {rol for rol, marcada in casillas if marcada}
+
+
+def _correo_mostrado(html: str) -> str:
+    encontrado = PATRON_CORREO.search(html)
+    assert encontrado, html
+    return encontrado.group(1)
+
+
+def _editar(panel: TestClient, id_usuario: int, correo: str, elegidos: list[str]):
+    return panel.post(
+        f"/admin/usuarios/edit/{id_usuario}",
+        data={"correo": correo, "roles": elegidos, "save": "Save"},
+    )
+
+
+@pytest.mark.parametrize("intento", [[], ["editor"], ["editor", "publicador"]])
+def test_rechazo_por_quitarse_el_rol_muestra_los_roles_y_el_correo_reales(
+    panel: TestClient, administracion_vacia: Session, admin, intento: list[str]
+) -> None:
+    """Captura 19: tras el rechazo el formulario mostraba lo marcado en el intento (nada)."""
+    servicio_usuarios.editar_usuario(
+        administracion_vacia,
+        admin.id_usuario,
+        admin.id_usuario,
+        admin.correo,
+        ["administrador", "encargado"],
+    )
+    r = _editar(panel, admin.id_usuario, "cambiado@ejemplo.cl", intento)
+    assert r.status_code == 400 and MENSAJE_PROPIO_ROL in r.text
+    assert _marcados(r.text) == {"administrador", "encargado"}
+    assert _correo_mostrado(r.text) == admin.correo
+    assert "cambiado@ejemplo.cl" not in r.text
+    assert "No se guardó ningún cambio." in r.text
+    assert roles(administracion_vacia, admin.id_usuario) == {"administrador", "encargado"}
+
+
+def test_correo_con_formato_invalido_muestra_lo_escrito_y_los_roles_reales(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
+    otro = crear_usuario(administracion_vacia, "otro@ejemplo.cl", ("editor",))
+    r = _editar(panel, otro.id_usuario, "  Sin-Arroba ", ["publicador"])
+    assert r.status_code == 400 and "Ingrese un correo válido" in r.text
+    # Lo escrito (normalizado) se deja para corregirlo, marcado como invalido.
+    assert _correo_mostrado(r.text) == "sin-arroba"
+    assert 'aria-invalid="true"' in r.text
+    assert _marcados(r.text) == {"editor"}
+    assert "corrija el correo" in r.text
+    # Lo escrito se escapa: no puede inyectar marcado en la pagina.
+    r = _editar(panel, otro.id_usuario, '"><b>x', ["publicador"])
+    assert r.status_code == 400 and "<b>x" not in r.text
+    assert _correo_mostrado(r.text) == "&#34;&gt;&lt;b&gt;x"
+    assert usuario(administracion_vacia, otro.id_usuario).correo == "otro@ejemplo.cl"
+    assert roles(administracion_vacia, otro.id_usuario) == {"editor"}
+    assert [f[1] for f in auditoria(administracion_vacia)] == ["acceder"]
+
+
+def test_rol_invalido_o_correo_repetido_muestran_el_correo_y_los_roles_reales(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
+    otro = crear_usuario(administracion_vacia, "otro@ejemplo.cl", ("editor", "encargado"))
+    # Rol fuera de la lista (formulario armado a mano).
+    r = _editar(panel, otro.id_usuario, "nuevo@ejemplo.cl", ["dios", "publicador"])
+    assert r.status_code == 400 and "Elija roles de la lista." in r.text
+    assert _marcados(r.text) == {"editor", "encargado"}
+    assert _correo_mostrado(r.text) == "otro@ejemplo.cl"
+    # Correo de otra cuenta (regla del servicio, 409 dentro de la transaccion).
+    r = _editar(panel, otro.id_usuario, admin.correo, ["publicador"])
+    assert r.status_code == 400 and "Ya existe un usuario con ese correo." in r.text
+    assert _marcados(r.text) == {"editor", "encargado"}
+    assert _correo_mostrado(r.text) == "otro@ejemplo.cl"
+    assert usuario(administracion_vacia, otro.id_usuario).correo == "otro@ejemplo.cl"
+    assert roles(administracion_vacia, otro.id_usuario) == {"editor", "encargado"}
+
+
+def test_formulario_de_edicion_y_de_creacion_sin_rechazo(
+    panel: TestClient, administracion_vacia: Session, admin
+) -> None:
+    otro = crear_usuario(administracion_vacia, "otro@ejemplo.cl", ("editor", "encargado"))
+    r = panel.get(f"/admin/usuarios/edit/{otro.id_usuario}")
+    assert r.status_code == 200 and "No se guardó" not in r.text
+    assert _marcados(r.text) == {"editor", "encargado"}
+    assert _correo_mostrado(r.text) == "otro@ejemplo.cl"
+    # Crear con error conserva lo elegido en el intento (no hay roles reales que mostrar).
+    r = panel.post("/admin/usuarios/create", data={"correo": "sin-arroba", "roles": ["publicador"]})
+    assert r.status_code == 400
+    assert _marcados(r.text) == {"publicador"}
+    assert _correo_mostrado(r.text) == "sin-arroba"
+
+
 def test_desactivar_cierra_sesiones_reactivar_y_nunca_se_borra(
     panel: TestClient, administracion_vacia: Session, admin
 ) -> None:

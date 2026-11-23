@@ -1,11 +1,13 @@
+{#- La edicion rechazada pasa correo_mostrado y roles_mostrados (los reales); si no, el formulario. -#}
+{% set correo_valor = correo_mostrado if correo_mostrado is defined else form.correo.data %}
+{% set elegidos = roles_mostrados if roles_mostrados is defined else (form.roles.data or []) %}
 <p class="campo">
   <label for="correo">Correo institucional</label>
-  <input id="correo" name="correo" type="email" maxlength="120" required value="{{ form.correo.data or '' }}"{% if form.correo.errors %} aria-invalid="true" aria-describedby="correo-error"{% endif %}>
+  <input id="correo" name="correo" type="email" maxlength="120" required value="{{ correo_valor or '' }}"{% if form.correo.errors %} aria-invalid="true" aria-describedby="correo-error"{% endif %}>
   {% for mensaje in form.correo.errors %}<span id="correo-error" class="error-campo">Error: {{ mensaje }}</span>{% endfor %}
 </p>
 <fieldset>
   <legend>Roles</legend>
-  {% set elegidos = form.roles.data or [] %}
   {% for valor, etiqueta in form.roles.choices %}
   <p class="casilla">
     <input id="rol-{{ valor }}" name="roles" type="checkbox" value="{{ valor }}"{% if valor in elegidos %} checked{% endif %}>
