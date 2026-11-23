@@ -24,7 +24,7 @@ from starlette.routing import BaseRoute, Route
 
 from app.bd import fabrica_sesiones, obtener_motor
 from app.config import Configuracion
-from app.panel import acceso
+from app.panel import acceso, formato
 from app.panel.autenticacion import AutenticacionPanel
 from app.panel.autorizacion import AutorizacionPanel
 from app.panel.middlewares import CabecerasPanel, ErroresPanel, OrigenPanel, ProtocoloDesdeProxy
@@ -168,6 +168,7 @@ def montar_panel(app: FastAPI, configuracion: Configuracion) -> ContextoPanel | 
     admin.templates.env.globals.update(
         bloqueo_vigente=bloqueo_vigente, puede_desbloquearse=puede_desbloquearse
     )
+    formato.registrar_filtros(admin.templates.env.filters)
     for vista in (VistaUsuarios, VistaRoles, VistaAuditoria, VistaMiContrasena):
         # SQLAdmin guarda la referencia al Admin en la CLASE de la vista: una subclase por
         # montaje evita que un segundo crear_app() (en las pruebas) le cambie el panel al primero.

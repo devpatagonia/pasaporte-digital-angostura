@@ -3,7 +3,7 @@
 {% block contenido %}
 <h1>Registro de auditoría {{ model.id_registro }}</h1>
 <dl class="ficha">
-  <dt>Fecha y hora (UTC)</dt><dd>{{ model.ocurrido_en.strftime("%Y-%m-%d %H:%M:%S") }}</dd>
+  <dt>Fecha y hora (hora de Chile)</dt><dd>{{ model.ocurrido_en|hora_chile }} ({{ model.ocurrido_en|desfase_chile }})</dd>
   <dt>Usuario</dt><dd>{% if model.usuario %}{{ model.usuario.correo }} ({{ model.id_usuario }}){% else %}herramienta del servidor o cuenta inexistente{% endif %}</dd>
   <dt>Acción</dt><dd>{{ model.accion }}</dd>
   <dt>Entidad</dt><dd>{{ model.entidad }}</dd>

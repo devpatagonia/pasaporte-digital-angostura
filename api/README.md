@@ -171,6 +171,13 @@ correspondía) con `id_usuario` nulo. Las sesiones abiertas de esa cuenta dejan 
 contenedor `api` cierra todas las sesiones del panel; hay que volver a ingresar. Vencen tras 30 minutos sin actividad
 o 8 horas desde el ingreso.
 
+**Horas.** La base guarda las fechas en UTC y no cambia; el panel (Auditoría y bloqueo de usuarios) las muestra en hora
+de Chile (`America/Santiago`), con horario de verano (UTC-3) e invierno (UTC-4) según la fecha; la ficha de un registro
+de auditoría agrega el desfase para distinguir la hora que se repite al terminar el verano. Los datos de zonas
+horarias vienen del paquete `tzdata` del sistema de la imagen `python:3.13.18-slim-trixie` (Debian), por eso no se
+agrega el paquete `tzdata` de pip. Si una imagen futura no los trae, `pruebas/test_panel_hora_chile.py` falla y habría
+que fijar `tzdata` en `requirements.txt`.
+
 ## Probar a mano (PowerShell)
 
 ```powershell

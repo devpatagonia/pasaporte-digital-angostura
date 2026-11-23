@@ -8,7 +8,7 @@
   <dt>Roles</dt><dd>{% for r in model.roles %}{{ r.rol }}{% if not loop.last %}, {% endif %}{% else %}sin rol{% endfor %}</dd>
   <dt>Contraseña</dt><dd>{% if model.debe_cambiar_contrasena %}Temporal: debe cambiarla al ingresar{% else %}Definida por la persona{% endif %}</dd>
   <dt>Intentos fallidos seguidos</dt><dd>{{ model.intentos_fallidos or 0 }}</dd>
-  <dt>Bloqueo</dt><dd>{% if bloqueo_vigente(model) %}Bloqueado hasta {{ model.bloqueado_hasta.strftime("%Y-%m-%d %H:%M") }} UTC{% elif model.bloqueado_hasta %}No (el bloqueo ya venció){% else %}No{% endif %}</dd>
+  <dt>Bloqueo</dt><dd>{% if bloqueo_vigente(model) %}Bloqueado hasta {{ model.bloqueado_hasta|hora_chile("%Y-%m-%d %H:%M") }} (hora de Chile){% elif model.bloqueado_hasta %}No (el bloqueo ya venció){% else %}No{% endif %}</dd>
 </dl>
 <p><a class="boton" href="{{ url_for('admin:edit', identity=model_view.identity, pk=model.id_usuario) }}">Editar correo y roles</a></p>
 <h2>Acciones</h2>
