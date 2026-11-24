@@ -262,6 +262,26 @@ def test_advertencia_de_umbral_inalcanzable_no_bloquea(
     )
 
 
+@pytest.mark.parametrize(
+    ("regla", "fragmento"),
+    [
+        ("estaciones_visitadas", "pide 2, pero la versión tiene 1 estación; nadie podría"),
+        ("especies_descubiertas", "pide 2, pero la versión tiene 1 especie en las estaciones;"),
+        ("desafios_respondidos", "pide 2, pero la versión tiene 1 estación con desafío;"),
+    ],
+)
+def test_advertencia_de_umbral_en_singular_con_uno(
+    v3: ContenidoVersion, regla: str, fragmento: str
+) -> None:
+    """Concordancia de numero: «tiene 1 estación», no «tiene 1 estaciones»."""
+    una = replace(v3, estaciones=v3.estaciones[:1])
+    una = _estacion(una, 0, especies=una.estaciones[0].especies[:1])
+    variacion = _insignia(una, "INS-01", tipo_regla=regla, umbral=2)
+    advertencias = " | ".join(revisar(variacion).advertencias)
+    assert fragmento in advertencias
+    assert "tiene 1 estaciones" not in advertencias and "tiene 1 especies" not in advertencias
+
+
 def test_los_mensajes_no_copian_texto_del_contenido(v3: ContenidoVersion) -> None:
     marcador = "MARCADOR-CONTENIDO"
     variacion = _estacion(v3, 0, nombre=marcador * 10, imagen_ruta=marcador)

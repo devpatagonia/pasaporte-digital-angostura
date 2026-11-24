@@ -190,18 +190,25 @@ def revisar(contenido: ContenidoVersion) -> Revision:
             errores.append(
                 f"{quien} (recorrido completo): el umbral debe ser {total}, el total de estaciones."
             )
+        # (cuantos hay, en singular, en plural): «tiene 1 estación», «tiene 8 estaciones».
         alcanzable = {
-            "estaciones_visitadas": (total, "estaciones"),
-            "especies_descubiertas": (len(usadas & set(claves)), "especies en las estaciones"),
+            "estaciones_visitadas": (total, "estación", "estaciones"),
+            "especies_descubiertas": (
+                len(usadas & set(claves)),
+                "especie en las estaciones",
+                "especies en las estaciones",
+            ),
             "desafios_respondidos": (
                 sum(e.desafio is not None for e in estaciones),
+                "estación con desafío",
                 "estaciones con desafío",
             ),
         }.get(i.tipo_regla)
         if alcanzable is not None and i.umbral > alcanzable[0]:
+            cuantos, singular, plural = alcanzable
             advertencias.append(
-                f"{quien}: pide {i.umbral}, pero la versión tiene {alcanzable[0]} "
-                f"{alcanzable[1]}; nadie podría obtenerla."
+                f"{quien}: pide {i.umbral}, pero la versión tiene {cuantos} "
+                f"{segun_numero(cuantos, singular, plural)}; nadie podría obtenerla."
             )
     repetidas = sorted(
         c for c, n in Counter(i.codigo for i in contenido.insignias).items() if n > 1
