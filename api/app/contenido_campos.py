@@ -306,6 +306,19 @@ def leer_especie(datos: Mapping[str, object]) -> DatosEspecie:
     return DatosEspecie(nombre_comun, nombre_cientifico, grupo, estado, descripcion, lugar)
 
 
+LARGO_OBSERVACION = 2000
+
+
+def leer_observacion(datos: Mapping[str, object]) -> str:
+    """Observacion del publicador al devolver el borrador (parte 6c): 1 a 2000 caracteres, con
+    saltos de linea y las mismas reglas de caracteres que los textos largos del contenido."""
+    v = Validador(datos)
+    texto = v.texto("observacion", "Observación", LARGO_OBSERVACION, multilinea=True)
+    v.terminar()
+    assert texto
+    return texto
+
+
 def leer_insignia(datos: Mapping[str, object]) -> DatosInsignia:
     v = Validador(datos)
     nombre = v.texto("nombre", "Nombre", 80)

@@ -1,0 +1,15 @@
+{#- Observaciones del publicador al devolver el borrador (SP2.2), la mas nueva primero. Se borran
+    al publicar y al descartar el borrador. -#}
+{% if estado_revision and estado_revision.observaciones %}
+<section aria-labelledby="t-observaciones">
+  <h2 id="t-observaciones">Observaciones del publicador</h2>
+  <p class="nota">El borrador fue devuelto con estas observaciones (la más nueva primero). Se borran al publicar o al
+  descartar el borrador.</p>
+  <ul>
+    {% for o in estado_revision.observaciones %}
+    <li><span class="nota">{{ o.creada_en|hora_chile("%Y-%m-%d %H:%M") }} (hora de Chile):</span>
+      <span class="texto-largo">{{ o.texto }}</span></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}

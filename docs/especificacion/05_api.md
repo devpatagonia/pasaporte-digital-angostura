@@ -428,9 +428,11 @@ contrato `/api/v1`: la app ve la versión nueva por `version-vigente` (su ETag c
 
 | Método y ruta | Quién | Qué hace |
 |---|---|---|
-| `GET, POST /admin/contenido/borrador/publicar/{id}` | publicador | Página de revisión (contenido completo, completitud y antigüedad) y publicación |
+| `GET, POST /admin/contenido/borrador/publicar/{id}` | publicador | Página de revisión (contenido completo, completitud, antigüedad y observaciones) y publicación |
+| `POST /admin/contenido/borrador/devolver/{id}` | publicador | Devuelve el borrador con una observación (SP2.2) |
 
-**Matriz.** La acción propia `publicar` de la vista «Contenido» es solo del rol publicador (revisar y publicar). La
+**Matriz.** La acción propia `publicar` de la vista «Contenido» es solo del rol publicador (revisar, devolver y
+publicar). La
 página «Roles» sale de la matriz. El editor, el administrador y el encargado reciben 403 (el POST se audita como
 `rechazado`; el GET no). En la ficha del borrador, el publicador ve «Revisar y publicar». Origin y Sec-Fetch-Site como todo POST del panel (403 «Solicitud rechazada»,
 sin auditar).
@@ -441,7 +443,8 @@ sin auditar).
    de las claves foráneas: `POST /api/v1/sesiones` sobre la versión vigente no espera a la publicación). Si un
    bloqueo no llega en 5 s: 409 «Hay cambios en curso; intente de nuevo.», auditado.
 2. Solo un borrador (409 si ya está publicada o retirada); rol publicador activo (403).
-3. **P11:** quien aparece en `usuarios_que_tocaron_borrador` (creó o editó con éxito; un rechazo no cuenta) recibe
+3. **P11:** quien aparece en `usuarios_que_tocaron_borrador` (creó o editó con éxito; un rechazo o devolver no
+   cuentan) recibe
    403 «Usted creó o editó este borrador: por separación de funciones, debe publicarlo otra persona con el rol de
    publicador. No se publicó nada.» La página de revisión se lo avisa y no le muestra el botón. Con el historial incompleto (fila `crear` purgada), 409
    `MENSAJE_HISTORIAL_INCOMPLETO`. La base respalda con `ck_version_recorrido_separacion_funciones`, traducida con el
@@ -462,6 +465,16 @@ transacción; lo que no existe (404) no se audita (C4). Después de publicar, la
 
 **Transiciones (migración 0007, P3).** Solo borrador → publicada y publicada → retirada; retirada es terminal y nada
 vuelve a borrador. Un borrador con observaciones no pasa a publicada (publicar las borra antes).
+
+**Devolver con observaciones (SP2.2).** En la página de revisión, el publicador escribe una observación para el
+equipo editor (1 a 2000 caracteres, con las mismas reglas que los textos largos del contenido: `\r\n` → `\n`, sin
+espacios a los lados, sin NUL, controles, U+2028/U+2029 ni controles bidi; el formulario advierte «No escriba datos
+personales»). Se guarda en `observacion_revision` y se audita `devolver` (entidad `version_recorrido`, `id_version`)
+**sin el texto**, en la misma transacción; el texto nunca va a la auditoría ni a los registros. El editor la ve en la
+ficha del borrador, la más nueva primero. Se borran al publicar (en la misma transacción) y al descartar el borrador
+(en cascada). Devolver **no** cuenta como haber tocado el borrador para P11. Texto inválido: 422 junto al campo, sin
+guardar ni auditar; rol que no es publicador (403) o versión que no es borrador (409): `rechazado`; lo que no existe
+(404): sin auditar.
 
 **Antigüedad (P5).** La ficha del borrador y la página de revisión muestran cuándo se creó (su fila `crear` de la
 auditoría, sin columna nueva) y hace cuántos días; desde los 60 días avisan que a los 90 la purga de la auditoría

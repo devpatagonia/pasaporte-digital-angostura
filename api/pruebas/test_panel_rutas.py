@@ -33,6 +33,7 @@ INVENTARIO = {
     ("/contenido/borrador/descartar/{pk}", "GET HEAD POST"),
     # Parte 6c: revisar y publicar.
     ("/contenido/borrador/publicar/{pk}", "GET HEAD POST"),
+    ("/contenido/borrador/devolver/{pk}", "POST"),
     *(
         (ruta.format(tipo=tipo), "GET HEAD POST")
         for tipo in ("estacion", "especie", "insignia")
@@ -150,6 +151,9 @@ CASOS = [
     ("GET", "/admin/contenido/borrador/publicar/999999", "publicador", 404),
     ("GET", "/admin/contenido/borrador/publicar/{ver}x", "publicador", 404),
     ("PUT", "/admin/contenido/borrador/publicar/{ver}", "metodo", 405),
+    # Devolver con observaciones: sin texto, 422 (antes de mirar la version, sin auditar).
+    ("POST", "/admin/contenido/borrador/devolver/{ver}", "publicador", 422),
+    ("GET", "/admin/contenido/borrador/devolver/{ver}", "metodo", 405),
     ("DELETE", "/admin/contenido/delete?pks={ver}", "sin_ruta", 404),
     ("GET", "/admin/contenido/export/csv", "sin_ruta", 404),
     ("GET", "/admin/contenido/borrador/crear", "metodo", 405),

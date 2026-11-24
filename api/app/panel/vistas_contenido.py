@@ -6,6 +6,7 @@ lectura) y rutas propias para el borrador (formularios propios, no las vistas CR
   POST       /contenido/borrador/crear
   GET, POST  /contenido/borrador/descartar/{pk}
   GET, POST  /contenido/borrador/publicar/{pk}      (parte 6c: revisar y publicar)
+  POST       /contenido/borrador/devolver/{pk}      (parte 6c: devolver con observaciones)
   GET, POST  /contenido/estacion/nueva/{pk}       /contenido/estacion/editar/{pk}/{codigo}
   GET, POST  /contenido/estacion/eliminar/{pk}/{codigo}
   (lo mismo con especie e insignia)
@@ -61,6 +62,7 @@ from app.contenido_campos import (
     leer_especie,
     leer_estacion,
     leer_insignia,
+    leer_observacion,
 )
 from app.contenido_completitud import revisar
 from app.modelos import VersionRecorrido
@@ -100,6 +102,7 @@ from app.servicio_publicacion import (
     LIMITE_DIAS,
     MENSAJE_SOLO_BORRADOR_SE_PUBLICA,
     EstadoRevision,
+    devolver_borrador,
     estado_revision,
     publicar_borrador,
 )
@@ -496,6 +499,47 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
                 request, actual, error=error.mensaje, codigo=error.codigo
             )
         return self._a_la_version(request, pk)
+
+    @expose("/borrador/devolver/{pk}", methods=["POST"])
+    async def borrador_devolver(self, request: Request) -> Response:
+        """El publicador devuelve el borrador con una observacion (SP2.2).
+
+        Un texto invalido da 422 junto al campo (sin auditar ni guardar); los rechazos del
+        servicio (rol, version que no es borrador) se muestran en la pagina de revision.
+        """
+        pk = self._pk(request)
+        await self._exigir(
+            request, autorizacion.PUBLICAR, "devolver", "version_recorrido", str(pk) if pk else "-"
+        )
+        if pk is None:
+            raise HTTPException(status_code=404)
+        contenido = await self._contenido(pk)
+        formulario = await request.form()
+        datos = {"observacion": formulario.get("observacion")}
+        try:
+            texto = leer_observacion(datos)
+        except ErroresCampo as error:
+            return await self._pagina_revision(
+                request,
+                contenido,
+                error="Revise la observación. No se guardó nada.",
+                codigo=422,
+                errores=error.errores,
+                valores=_mostrables(datos),
+            )
+        try:
+            await self._cambiar(
+                devolver_borrador, request.state.usuario_panel.id_usuario, pk, texto
+            )
+        except ErrorContenidoPanel as error:
+            if error.codigo == 404:
+                raise HTTPException(status_code=404) from None
+            actual = await self._contenido(pk)
+            return await self._pagina_revision(
+                request, actual, error=error.mensaje, codigo=error.codigo
+            )
+        destino = request.url_for("admin:view-contenido-borrador_publicar", pk=pk)
+        return RedirectResponse(destino, status_code=303)
 
     async def _rechazo(
         self,

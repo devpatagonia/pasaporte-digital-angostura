@@ -1,4 +1,5 @@
 {% extends "panel/base.html" %}
+{% import "panel/contenido/_campos.html" as f %}
 {#- Revision del borrador por el publicador (HU17, CU-15): todo el contenido, su completitud, la
     antiguedad y el formulario de publicar con la huella de lo que se muestra (SP2.2). -#}
 {% block titulo %}Revisar la versión {{ contenido.numero }}{% endblock %}
@@ -12,6 +13,7 @@
 <p>Revise el contenido completo, más abajo. Al publicar, la versión queda inmutable con su huella SHA-256; la versión
 publicada hoy pasa a retirada (las sesiones que ya la usan siguen en ella, RN01) y todo queda en la auditoría.</p>
 {% include "panel/contenido/_estado_borrador.html" %}
+{% include "panel/contenido/_observaciones.html" %}
 {% include "panel/contenido/_revision.html" %}
 
 <h2 id="publicar">Publicar</h2>
@@ -30,6 +32,15 @@ publicada hoy pasa a retirada (las sesiones que ya la usan siguen en ella, RN01)
 {% else %}
 <p class="aviso error" role="status"><strong>No se puede publicar todavía:</strong> el borrador está incompleto (vea «Revisión del borrador»).</p>
 {% endif %}
+
+<h2 id="devolver">Devolver con observaciones</h2>
+<p>Si algo debe corregirse, devuelva el borrador con una observación para el equipo editor. La verán en la ficha del
+borrador; no cambia el contenido ni cuenta como haberlo editado. Queda en la auditoría (sin el texto).</p>
+<form class="formulario ancho" method="post" action="{{ url_for('admin:view-contenido-borrador_devolver', pk=c.id_version) }}">
+  <p class="aviso" role="note"><strong>No escriba datos personales</strong> (nombres, RUT, correos, teléfonos ni datos de visitantes) en la observación.</p>
+  {{ f.area("observacion", "Observación para el equipo editor", valores, errores, 2000, ayuda="Hasta 2000 caracteres. Indique qué revisar (por ejemplo, el código de la estación).") }}
+  <p class="acciones"><button type="submit" class="boton secundario">Devolver con esta observación</button></p>
+</form>
 {% endif %}
 
 <h2 id="contenido-revisado">Contenido de la versión {{ c.numero }}</h2>

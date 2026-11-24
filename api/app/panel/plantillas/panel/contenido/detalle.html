@@ -13,6 +13,7 @@
 
 {% if es_borrador %}
 {% include "panel/contenido/_estado_borrador.html" %}
+{% include "panel/contenido/_observaciones.html" %}
 {% include "panel/contenido/_revision.html" %}
 {% if puede_revisar %}
 <p><a class="boton" href="{{ url_for('admin:view-contenido-borrador_publicar', pk=c.id_version) }}">Revisar y publicar</a></p>

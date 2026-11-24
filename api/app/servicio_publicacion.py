@@ -1,5 +1,8 @@
 """Revisar, devolver y publicar el borrador desde el panel (HU17, CU-15, parte 6c).
 
+Devolver (SP2.2): el publicador deja una observacion para el equipo editor (devolver_borrador);
+se audita «devolver» sin el texto y no cuenta como haber tocado el borrador.
+
 Reglas de la publicacion (decisiones del guia), todas en UNA transaccion:
 - Solo el rol publicador (activo, releido de la base) y que NO este en
   usuarios_que_tocaron_borrador (P11, separacion de funciones; un rechazo no cuenta como haber
@@ -37,6 +40,7 @@ from sqlalchemy.orm import Session
 from app import reloj
 from app.cargar_contenido import CLAVE_BLOQUEO_CARGA, paquete_publicable
 from app.contenido import ContenidoVersion, ErrorContenido, ErrorPaqueteGrande, huella_version
+from app.contenido_campos import ErroresCampo, leer_observacion
 from app.contenido_completitud import revisar
 from app.modelos import ObservacionRevision, RegistroAuditoria, VersionRecorrido
 from app.redaccion import segun_numero
@@ -50,6 +54,7 @@ from app.servicio_contenido import (
     _auditar,
     _leer,
     _Rechazo,
+    bloquear_version,
     en_transaccion,
     usuarios_que_tocaron_borrador,
 )
@@ -198,6 +203,56 @@ def _paquete(contenido: ContenidoVersion) -> bytes:
         # revisar() ya acepto el contenido, asi que no deberia ocurrir; el mensaje de
         # validar_paquete podria citar valores, por eso uno generico.
         raise _Rechazo(409, MENSAJE_PAQUETE_INVALIDO) from None
+
+
+# ---------------------------------------------------------------------------
+# Devolver el borrador con observaciones (SP2.2)
+# ---------------------------------------------------------------------------
+MENSAJE_SIN_PERMISO_DEVOLVER = "Su cuenta no tiene permiso para devolver borradores."
+MENSAJE_SOLO_BORRADOR_SE_DEVUELVE = (
+    "Solo se devuelve un borrador: esta versión ya está publicada o retirada. No se guardó la "
+    "observación."
+)
+
+
+def devolver_borrador(bd: Session, id_actor: int, id_version: int, texto: str) -> None:
+    """El publicador devuelve el borrador con una observacion para el equipo editor.
+
+    Guarda la observacion (el texto, validado como un texto largo del contenido, de 1 a 2000
+    caracteres) y audita «devolver» SIN el texto, en la misma transaccion. Toma la version con
+    FOR SHARE: espera a una publicacion o un descarte en curso y ve su resultado. Devolver no
+    cuenta como haber tocado el borrador (P11): usuarios_que_tocaron_borrador solo mira crear,
+    editar y eliminar. Rol o version que no es borrador: rechazo auditado; texto invalido (422) o
+    version inexistente (404): sin auditar.
+    """
+    try:
+        texto_limpio = leer_observacion({"observacion": texto})
+    except ErroresCampo as error:
+        raise ErrorContenidoPanel(422, next(iter(error.errores.values()))) from None
+
+    def cambio() -> None:
+        if bloquear_version(bd, id_version, para_cambiar=False) != "borrador":
+            raise _Rechazo(409, MENSAJE_SOLO_BORRADOR_SE_DEVUELVE)
+        bd.add(
+            ObservacionRevision(
+                id_version=id_version,
+                id_autor=id_actor,
+                texto=texto_limpio,
+                creada_en=reloj.ahora(),
+            )
+        )
+        bd.flush()
+        _auditar(bd, id_actor, "devolver", ENTIDAD_VERSION, str(id_version))
+
+    en_transaccion(
+        bd,
+        id_actor,
+        _intento("devolver", id_version),
+        cambio,
+        rol=ROL_PUBLICADOR,
+        sin_permiso=MENSAJE_SIN_PERMISO_DEVOLVER,
+        a_la_vez=MENSAJE_CAMBIOS_EN_CURSO,
+    )
 
 
 # ---------------------------------------------------------------------------
