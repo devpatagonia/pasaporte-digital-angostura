@@ -156,6 +156,7 @@ def test_el_contenido_de_una_version_publicada_o_retirada_no_se_escribe(
     if estado == "retirada":
         bd.execute(text("UPDATE version_recorrido SET estado = 'retirada'"))
         bd.commit()
+    exigir_base_de_pruebas(bd)  # algunas son DELETE
     with pytest.raises(IntegrityError) as error:
         bd.execute(text(sql), {"v": v3})
     assert _rechazo(error) == SOLO_BORRADOR
@@ -170,6 +171,7 @@ def test_borrar_una_estacion_o_especie_publicada_tambien_se_rechaza(v3: int, bd:
         "DELETE FROM especie WHERE id_version = :v",
         f"DELETE FROM desafio WHERE id_estacion IN ({ESTACIONES_DE})",
     ):
+        exigir_base_de_pruebas(bd)
         with pytest.raises(IntegrityError) as error:
             bd.execute(text(sql), {"v": v3})
         assert _rechazo(error) == SOLO_BORRADOR, sql
@@ -214,6 +216,7 @@ def test_en_un_borrador_si_se_inserta_cambia_y_borra(v3: int, bd: Session) -> No
         "DELETE FROM insignia WHERE id_version = :v",
         "DELETE FROM version_recorrido WHERE id_version = :v",
     ):
+        exigir_base_de_pruebas(bd)
         bd.execute(text(sql), {"d": desafio, "e": estacion, "s": especie, "v": borrador})
     bd.commit()
     assert bd.execute(text("SELECT count(*) FROM version_recorrido")).scalar_one() == 1
@@ -269,6 +272,7 @@ def test_la_version_publicada_o_retirada_es_inmutable(
     if estado == "retirada":
         bd.execute(text("UPDATE version_recorrido SET estado = 'retirada'"))
         bd.commit()
+    exigir_base_de_pruebas(bd)  # una es «DELETE FROM version_recorrido» sin WHERE
     with pytest.raises(IntegrityError) as error:
         bd.execute(text(sql))
     assert _rechazo(error) == INMUTABLE
