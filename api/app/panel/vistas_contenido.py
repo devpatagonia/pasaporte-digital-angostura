@@ -92,10 +92,11 @@ from app.servicio_contenido import (
 )
 
 registro = logging.getLogger("pasaporte.panel")
+# Codigos de la ruta; se comparan con fullmatch (todo el texto, sin salto de linea final).
 _CODIGO = {
-    "estacion": re.compile(r"^EST-[0-9]{2}$"),
-    "especie": re.compile(r"^ESP-[0-9]{2}$"),
-    "insignia": re.compile(r"^INS-[0-9]{2}$"),
+    "estacion": re.compile(r"EST-[0-9]{2}"),
+    "especie": re.compile(r"ESP-[0-9]{2}"),
+    "insignia": re.compile(r"INS-[0-9]{2}"),
 }
 PREFIJO = {"estacion": "EST", "especie": "ESP", "insignia": "INS"}
 NOMBRE = {"estacion": "la estación", "especie": "la especie", "insignia": "la insignia"}
@@ -308,7 +309,8 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
     @staticmethod
     def _codigo(request: Request, tipo: str) -> str | None:
         codigo = request.path_params.get("codigo", "")
-        return codigo if isinstance(codigo, str) and _CODIGO[tipo].match(codigo) else None
+        # fullmatch: con match y $, «EST-01%0A» (salto de linea final) pasaria como codigo valido.
+        return codigo if isinstance(codigo, str) and _CODIGO[tipo].fullmatch(codigo) else None
 
     def _a_la_version(self, request: Request, pk: int) -> Response:
         destino = request.url_for("admin:details", identity=self.identity, pk=pk)

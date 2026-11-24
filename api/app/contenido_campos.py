@@ -42,10 +42,11 @@ LARGO_TEXTO_LARGO = 5000
 MAXIMO_OPCIONES = 4
 ORDEN_MAXIMO = 99
 UMBRAL_MAXIMO = 32767
+# Se comparan con fullmatch: todo el texto, sin salto de linea final.
 PATRONES_CODIGO = {
-    "EST": re.compile(r"^EST-[0-9]{2}$"),
-    "ESP": re.compile(r"^ESP-[0-9]{2}$"),
-    "INS": re.compile(r"^INS-[0-9]{2}$"),
+    "EST": re.compile(r"EST-[0-9]{2}"),
+    "ESP": re.compile(r"ESP-[0-9]{2}"),
+    "INS": re.compile(r"INS-[0-9]{2}"),
 }
 _POSICION = re.compile(r"^[0-9]{1,3}(?:\.[0-9]{1,2})?$")
 _POSICION_MAS_DECIMALES = re.compile(r"^[0-9]{1,3}\.[0-9]{3,}$")
@@ -114,7 +115,7 @@ class Validador:
 
     def codigo(self, campo: str, etiqueta: str, prefijo: str) -> str | None:
         valor = self._crudo(campo).upper()
-        if not PATRONES_CODIGO[prefijo].match(valor):
+        if not PATRONES_CODIGO[prefijo].fullmatch(valor):
             self.error(
                 campo,
                 f"«{etiqueta}» debe tener el formato {prefijo}-NN (por ejemplo, {prefijo}-01).",
@@ -230,7 +231,7 @@ def leer_estacion(datos: Mapping[str, object]) -> DatosEstacion:
     especies = []
     for codigo in v.lista("especies"):
         codigo = codigo.upper()
-        if not PATRONES_CODIGO["ESP"].match(codigo):
+        if not PATRONES_CODIGO["ESP"].fullmatch(codigo):
             v.error("especies", "Elija las especies de la lista.")
         elif codigo not in especies:
             especies.append(codigo)

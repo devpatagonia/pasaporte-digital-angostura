@@ -8,12 +8,14 @@ normalizacion de \\r\\n y paginas sin codigo en linea.
 import re
 from collections.abc import Iterator
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.contenido import huella_estacion, leer_version
+from app.panel.vistas_contenido import VistaContenido
 from app.principal import app
 from app.servicio_contenido import editar_estacion
 from pruebas.conftest import ORIGEN_PANEL, _contexto_panel
@@ -155,6 +157,9 @@ def test_editar_y_eliminar_del_borrador_son_botones_solo_para_el_editor(
         "/admin/contenido/estacion/editar/{v}/EST-99",
         "/admin/contenido/estacion/editar/{v}/est-01",
         "/admin/contenido/especie/editar/{v}/ESP-1",
+        "/admin/contenido/estacion/editar/{v}/EST-01%0A",
+        "/admin/contenido/especie/editar/{v}/ESP-01%0A",
+        "/admin/contenido/insignia/eliminar/{v}/INS-01%0A",
         "/admin/contenido/borrador/descartar/x",
     ],
 )
@@ -415,6 +420,35 @@ def test_post_de_contenido_negado_por_rol_se_audita_y_da_403(
     assert len(auditoria(entorno.bd)) == antes + len(casos)
     # Nada cambio en el borrador.
     assert _estacion(entorno, pk, "EST-01") is not None
+
+
+@pytest.mark.parametrize(
+    ("tipo", "codigo", "esperado"),
+    [
+        ("estacion", "EST-01", "EST-01"),
+        ("estacion", "EST-01\n", None),
+        ("especie", "ESP-04\n", None),
+        ("insignia", "INS-02\n", None),
+        ("estacion", "EST-٠١", None),
+    ],
+)
+def test_el_codigo_de_la_ruta_se_compara_completo(
+    tipo: str, codigo: str, esperado: str | None
+) -> None:
+    """Con match y $, un codigo con salto de linea final pasaba (y llegaba asi a id_entidad)."""
+    peticion = SimpleNamespace(path_params={"codigo": codigo})
+    assert VistaContenido._codigo(peticion, tipo) == esperado  # type: ignore[arg-type]
+
+
+def test_un_codigo_con_salto_de_linea_en_la_ruta_da_404_y_no_llega_a_la_auditoria(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    pk = _borrador(entorno, clientes)
+    ruta = f"/admin/contenido/estacion/editar/{pk}/EST-01%0A"
+    assert clientes["editor"].get(ruta).status_code == 404
+    assert clientes["editor"].post(ruta, data={"nombre": "x", "huella": "x"}).status_code == 404
+    assert clientes["publicador"].post(ruta, data={"nombre": "x"}).status_code in (403, 404)
+    assert not any("\n" in fila[3] for fila in auditoria(entorno.bd))
 
 
 def test_ninguna_pagina_del_contenido_tiene_codigo_en_linea(
