@@ -185,6 +185,19 @@ React ni de SQLite.
   sus bytes originales. La app lo acepta (`movil/src/actualizacion/paqueteCanonico.test.ts`). Pruebas clave comprobadas
   fallando sin su corrección: P11, historial incompleto, huella revisada, completitud, bytes idénticos, transiciones y
   borrado de observaciones.
+- **Casos verificados en la prueba manual de la 6c (guía, 2026-11-24, capturas `etapa-6/54` a `76`):** migración 0007
+  aplicada con respaldo previo (54); la app con la v4 y la sesión S1 con el texto `[PRUEBA v4]` (55, 56, 58); el
+  borrador 5 con `[PRUEBA v5]` y su antigüedad (57, 59), que no llega a la app; el editor con «Sin permiso» en
+  `/borrador/publicar` (60, CP-14); P11, donde el revisor con roles de editor y publicador ve «No puede publicar este
+  borrador» (61); publicación de la versión 5 por un publicador que no tocó el borrador (62, 63), con `retirar` y
+  `publicar` en la auditoría (64, CP-15); huella, tamaño y ETag del paquete iguales en el PC, con 304 con
+  `If-None-Match` y 200 sin él (65); la app instaló la versión 5 (66); S1 siguió en `[PRUEBA v4]` y la sesión nueva S2
+  mostró `[PRUEBA v5]` (67 a 69, RN01); sesiones por versión 3→5, 4→4 y 5→1, y `/versiones/3` y `/versiones/4` con 200
+  (70); con el borrador 6, huella vieja rechazada con 409 (71), devolver con observaciones, que el editor ve sin autor
+  (72, 74), un cambio en EST-04 (73) y el descarte del borrador (75), todo en la auditoría (76).
+- **Pendiente (emulador):** actualizar Expo Go del emulador a la 58.0.6; se pospuso para no alterar la prueba de la 6c.
+- **Para la demostración:** la versión 5 publicada es contenido de prueba (`[PRUEBA]`); el contenido real irá en una
+  versión posterior, publicada desde el panel.
 - **Decisión (guía, 6c):** las observaciones de revisión se borran al publicar (misma transacción) y al descartar
   (cascada); la ficha del borrador muestra su antigüedad y avisa desde los 60 días; el 404 al publicar no se audita.
 - **Pendiente (parte 6f, imágenes):** la API no distribuye imágenes; un `imagen_ruta` nuevo publicado desde el panel no
@@ -193,7 +206,8 @@ React ni de SQLite.
   que reiniciarlo aplica migraciones sin respaldo previo (ya pasó con la 0006 y pasará con la 0007). Propuesta, sin
   aplicar: una variable `MIGRAR_AL_ARRANCAR` (por omisión `0` en el piloto y `1` en desarrollo) que el comando de
   arranque lea; con `0` la API solo comprueba que `alembic current` sea `head` y se niega a arrancar si no lo es, con un
-  mensaje que pide correr `infraespaldar_bd.ps1` y después `docker compose run --rm api alembic upgrade head`. Así la
+  mensaje que pide correr `infra
+espaldar_bd.ps1` y después `docker compose run --rm api alembic upgrade head`. Así la
   migración es un paso explícito, precedido de respaldo.
 - **Decisión (guía, revisión de la 6b): falla cerrado si la auditoría del borrador está incompleta.** La auditoría se
   purga a los 90 días (`api/app/auditoria.py`, `purgar`), así que un borrador más antiguo perdería el rastro de quién lo
