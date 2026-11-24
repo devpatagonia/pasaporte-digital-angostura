@@ -53,7 +53,7 @@ def test_descartar_borra_todo_el_borrador_y_se_audita(entorno: Entorno) -> None:
         str(id_borrador),
         "exito",
     )
-    assert usuarios_que_tocaron_borrador(entorno.bd, id_borrador) == {
+    assert usuarios_que_tocaron_borrador(entorno.bd, id_borrador).usuarios == {
         entorno.editor.id_usuario,
         entorno.editor2.id_usuario,
     }

@@ -209,8 +209,33 @@ def borrador_actual(bd: Session) -> int | None:
     )
 
 
-def usuarios_que_tocaron_borrador(bd: Session, id_version: int) -> set[int]:
+@dataclass(frozen=True)
+class TocaronBorrador:
+    """Quienes tocaron el borrador y si la auditoria conserva su historial completo.
+
+    historial_completo es False si ya no esta la fila «crear» de la version (con exito): la
+    auditoria se purga a los 90 dias (app/auditoria.py) y entonces `usuarios` puede estar
+    incompleto. La parte 6c niega la publicacion en ese caso con MENSAJE_HISTORIAL_INCOMPLETO.
+    """
+
+    usuarios: frozenset[int]
+    historial_completo: bool
+
+
+MENSAJE_HISTORIAL_INCOMPLETO = (
+    "El borrador tiene más de 90 días y su historial ya no está completo. "
+    "Descártelo y cree uno nuevo."
+)
+
+
+def usuarios_que_tocaron_borrador(bd: Session, id_version: int) -> TocaronBorrador:
     """Quienes crearon o cambiaron con exito el borrador id_version, segun la auditoria (P11).
+
+    Falla cerrado: si la fila «crear» / «version_recorrido» / «<id_version>» con resultado «exito»
+    ya no existe, historial_completo es False. Basta con esa fila: todo borrador nace con ella
+    (crear_borrador; la carga por archivo no deja borradores, publica al instante), es la fila mas
+    antigua del borrador y la purga borra por fecha (ocurrido_en < ahora - 90 dias), asi que si
+    ella sigue, todas las posteriores tambien.
 
     Cuenta toda fila con resultado «exito», id_usuario no nulo, entidad de contenido
     (ENTIDADES_CONTENIDO: version, estaciones, desafios y opciones, especies, relaciones e
@@ -242,7 +267,16 @@ def usuarios_que_tocaron_borrador(bd: Session, id_version: int) -> set[int]:
         )
         .distinct()
     )
-    return {f for f in filas if f is not None}
+    usuarios = frozenset(f for f in filas if f is not None)
+    nacimiento = select(
+        exists().where(
+            RegistroAuditoria.resultado == "exito",
+            RegistroAuditoria.accion == "crear",
+            RegistroAuditoria.entidad == ENTIDAD_VERSION,
+            RegistroAuditoria.id_entidad == clave,
+        )
+    )
+    return TocaronBorrador(usuarios, bool(bd.scalar(nacimiento)))
 
 
 # ---------------------------------------------------------------------------

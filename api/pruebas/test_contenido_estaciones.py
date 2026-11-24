@@ -67,7 +67,8 @@ def test_editar_campos_audita_con_id_version(entorno: Entorno, borrador: int) ->
     assert _nuevas(entorno, n) == [
         (entorno.editor2.id_usuario, "editar", "estacion", f"{borrador}:EST-03", "exito")
     ]
-    assert entorno.editor2.id_usuario in usuarios_que_tocaron_borrador(entorno.bd, borrador)
+    tocaron = usuarios_que_tocaron_borrador(entorno.bd, borrador)
+    assert entorno.editor2.id_usuario in tocaron.usuarios and tocaron.historial_completo
     # La publicada no cambio.
     publicada = _leida(entorno, entorno.id_version(3), "EST-03")
     assert publicada.nombre != "Otro nombre"
@@ -326,7 +327,8 @@ def test_solo_el_editor(entorno: Entorno, borrador: int) -> None:
     assert error.value.codigo == 403
     assert auditoria(entorno.bd)[-1][0] == entorno.publicador.id_usuario
     assert auditoria(entorno.bd)[-1][4] == "rechazado"
-    assert entorno.publicador.id_usuario not in usuarios_que_tocaron_borrador(entorno.bd, borrador)
+    tocaron = usuarios_que_tocaron_borrador(entorno.bd, borrador).usuarios
+    assert entorno.publicador.id_usuario not in tocaron
 
 
 def test_si_falla_la_auditoria_no_se_guarda(

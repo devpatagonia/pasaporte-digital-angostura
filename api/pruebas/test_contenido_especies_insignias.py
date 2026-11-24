@@ -85,7 +85,7 @@ def test_crear_editar_y_eliminar_una_especie(entorno: Entorno, borrador: int) ->
         ("editar", "especie", f"{borrador}:ESP-15", "exito"),
         ("eliminar", "especie", f"{borrador}:ESP-15", "exito"),
     ]
-    assert yo in usuarios_que_tocaron_borrador(entorno.bd, borrador)
+    assert yo in usuarios_que_tocaron_borrador(entorno.bd, borrador).usuarios
 
 
 def test_eliminar_una_especie_en_uso_se_rechaza_con_la_lista(
@@ -290,7 +290,7 @@ def test_usuarios_que_tocaron_borrador_incluye_todo_cambio_y_excluye_lo_demas(
     with pytest.raises(ErrorContenidoPanel):
         editar_insignia(bd, rechazado, borrador, "INS-03", replace(datos_i, umbral=1), huella_i)
 
-    tocaron = usuarios_que_tocaron_borrador(bd, borrador)
+    tocaron = usuarios_que_tocaron_borrador(bd, borrador).usuarios
     assert tocaron == {
         entorno.editor.id_usuario,  # creo el borrador
         estacion,
@@ -302,7 +302,8 @@ def test_usuarios_que_tocaron_borrador_incluye_todo_cambio_y_excluye_lo_demas(
     }
     assert mirador not in tocaron and rechazado not in tocaron
     # Cambios en OTRA version (p. ej. un id que empieza igual) no cuentan.
-    assert usuarios_que_tocaron_borrador(bd, borrador * 10 + 1) == set()
+    otra = usuarios_que_tocaron_borrador(bd, borrador * 10 + 1)
+    assert otra.usuarios == set() and not otra.historial_completo
 
 
 def test_crear_o_editar_la_cuenta_con_el_mismo_id_no_es_tocar_el_borrador(
@@ -329,5 +330,4 @@ def test_crear_o_editar_la_cuenta_con_el_mismo_id_no_es_tocar_el_borrador(
     servicio_usuarios.editar_usuario(bd, admin, borrador, "cuenta.editada@ejemplo.cl", roles)
     filas = [f for f in auditoria(bd) if f[0] == admin]
     assert (admin, "editar", "usuario_admin", str(borrador), "exito") in filas
-    assert admin not in usuarios_que_tocaron_borrador(bd, borrador)
-    assert usuarios_que_tocaron_borrador(bd, borrador) == {entorno.editor.id_usuario}
+    assert usuarios_que_tocaron_borrador(bd, borrador).usuarios == {entorno.editor.id_usuario}

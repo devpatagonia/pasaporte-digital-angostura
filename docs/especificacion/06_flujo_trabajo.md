@@ -177,8 +177,18 @@ React ni de SQLite.
   `usuarios_que_tocaron_borrador` de `api/app/servicio_contenido.py`; los rechazados no cuentan como haber editado), y
   publicar exige la huella de toda la versión que el publicador revisó (SP2.2, «Revisar contenido»: la huella ya está en
   `api/app/contenido.py`). Publicar toma `FOR UPDATE` sobre la versión, valida con `revisar` (completitud), arma el
-  paquete con `serializar`, retira la anterior y audita `publicar` y `retirar`. Ojo: la auditoría se purga a los 90 días;
-  un borrador que dure más perdería el rastro de quién lo tocó (en la 6c, decidir si se bloquea o se conserva).
+  paquete con `serializar`, retira la anterior y audita `publicar` y `retirar`.
+- **Decisión (guía, revisión de la 6b): falla cerrado si la auditoría del borrador está incompleta.** La auditoría se
+  purga a los 90 días (`api/app/auditoria.py`, `purgar`), así que un borrador más antiguo perdería el rastro de quién lo
+  tocó. `usuarios_que_tocaron_borrador` devuelve `TocaronBorrador(usuarios, historial_completo)`; `historial_completo`
+  es falso si ya no existe la fila `crear` / `version_recorrido` / `<id_version>` con resultado `exito`, y la 6c niega
+  la publicación con `MENSAJE_HISTORIAL_INCOMPLETO` («El borrador tiene más de 90 días y su historial ya no está
+  completo. Descártelo y cree uno nuevo.»). **Por qué basta con esa fila:** (1) todo borrador nace con ella
+  (`crear_borrador` la escribe en la misma transacción; la carga por archivo no deja borradores, publica al instante);
+  (2) es la fila más antigua del borrador, porque todo cambio posterior se audita después; (3) la purga borra por fecha
+  (`ocurrido_en < ahora - 90 días`), es decir, en orden cronológico: si la fila `crear` sigue, todas las posteriores
+  del mismo borrador también siguen. Un `crear` rechazado (segundo borrador) lleva el mismo `id_entidad` pero no cuenta,
+  porque se exige `resultado = 'exito'`. Pruebas: `test_contenido_borrador.py`.
 - **Pendiente (piloto, P13):** rol de base de datos de mínimo privilegio para la API. Hoy la API se conecta como
   superusuario de PostgreSQL y por eso podría saltarse los triggers de la migración 0005 (por ejemplo con
   `SET session_replication_role = replica`) o el CHECK de auditoría. En el piloto, un rol sin superusuario, dueño de

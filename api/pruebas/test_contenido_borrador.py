@@ -6,23 +6,32 @@ EST-01 y ESP-01) y termina sin contenido, borradores ni administracion (fixture 
 
 import hashlib
 import threading
+from datetime import timedelta
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
-from app import servicio_contenido
+from app import reloj, servicio_contenido
+from app.auditoria import purgar
 from app.bd import fabrica_sesiones
 from app.contenido import leer_version, serializar
+from app.contenido_campos import DatosInsignia
 from app.servicio_contenido import (
     MENSAJE_HAY_BORRADOR,
+    MENSAJE_HISTORIAL_INCOMPLETO,
     MENSAJE_SIN_PERMISO,
     ErrorContenidoPanel,
+    TocaronBorrador,
     crear_borrador,
+    crear_insignia,
     usuarios_que_tocaron_borrador,
 )
 from pruebas.conftest import cuerpo_sesion
 from pruebas.contenido_ayuda import IMAGEN, LICENCIA, Entorno, auditoria, vaciar_todo
+from pruebas.guardia_base import exigir_base_de_pruebas
+
+INSIGNIA = DatosInsignia("Explorador [PRUEBA]", "Visita dos estaciones", "estaciones_visitadas", 2)
 
 
 def _version(entorno: Entorno, id_version: int) -> tuple:
@@ -75,7 +84,9 @@ def test_crear_copia_fielmente_la_publicada(entorno: Entorno) -> None:
         str(id_borrador),
         "exito",
     )
-    assert usuarios_que_tocaron_borrador(bd, id_borrador) == {entorno.editor.id_usuario}
+    assert usuarios_que_tocaron_borrador(bd, id_borrador) == TocaronBorrador(
+        frozenset({entorno.editor.id_usuario}), historial_completo=True
+    )
 
 
 def test_el_numero_es_el_mayor_mas_uno_contando_las_retiradas(entorno: Entorno) -> None:
@@ -134,7 +145,7 @@ def test_un_segundo_borrador_se_rechaza_y_se_audita(entorno: Entorno) -> None:
     )
     assert bd.execute(text("SELECT count(*) FROM version_recorrido")).scalar_one() == 2
     # El rechazado no cuenta como haber tocado el borrador (P11).
-    assert usuarios_que_tocaron_borrador(bd, primero) == {entorno.editor.id_usuario}
+    assert usuarios_que_tocaron_borrador(bd, primero).usuarios == {entorno.editor.id_usuario}
 
 
 @pytest.mark.parametrize("rol", ["publicador", "administrador", "encargado"])
@@ -212,3 +223,45 @@ def test_si_falla_la_auditoria_no_queda_borrador(
     assert bd.execute(text("SELECT count(*) FROM version_recorrido")).scalar_one() == 1
     assert bd.execute(text("SELECT count(*) FROM estacion")).scalar_one() == 8
     assert auditoria(bd) == antes
+
+
+# ---------------------------------------------------------------------------
+# P11 con la auditoria purgada (90 dias): falla cerrado
+# ---------------------------------------------------------------------------
+def test_sin_la_fila_crear_el_historial_no_esta_completo(
+    entorno: Entorno, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Un borrador de hace 91 dias pierde su fila «crear» en la purga: historial incompleto."""
+    bd = entorno.bd
+    hace_91_dias = reloj.ahora() - timedelta(days=91)
+    with monkeypatch.context() as m:
+        m.setattr(reloj, "ahora", lambda: hace_91_dias)
+        id_borrador = crear_borrador(bd, entorno.editor.id_usuario)
+    crear_insignia(bd, entorno.editor2.id_usuario, id_borrador, "INS-09", INSIGNIA)
+    assert usuarios_que_tocaron_borrador(bd, id_borrador).historial_completo
+    bd.rollback()
+    exigir_base_de_pruebas(bd)
+    assert purgar(bd) >= 1  # se lleva la fila «crear» del borrador
+    tocaron = usuarios_que_tocaron_borrador(bd, id_borrador)
+    # Quien lo creo ya no aparece: por eso la 6c no debe confiar en `usuarios`.
+    assert tocaron == TocaronBorrador(
+        frozenset({entorno.editor2.id_usuario}), historial_completo=False
+    )
+    # Un «crear» rechazado con el mismo id_entidad (segundo borrador) no cuenta como nacimiento.
+    with pytest.raises(ErrorContenidoPanel):
+        crear_borrador(bd, entorno.editor2.id_usuario)
+    assert auditoria(bd)[-1] == (
+        entorno.editor2.id_usuario,
+        "crear",
+        "version_recorrido",
+        str(id_borrador),
+        "rechazado",
+    )
+    assert not usuarios_que_tocaron_borrador(bd, id_borrador).historial_completo
+
+
+def test_mensaje_del_historial_incompleto() -> None:
+    assert MENSAJE_HISTORIAL_INCOMPLETO == (
+        "El borrador tiene más de 90 días y su historial ya no está completo. "
+        "Descártelo y cree uno nuevo."
+    )

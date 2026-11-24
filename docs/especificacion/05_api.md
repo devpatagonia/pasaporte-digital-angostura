@@ -389,3 +389,9 @@ WHERE resultado = 'exito' AND id_usuario IS NOT NULL
   AND entidad IN ('version_recorrido', 'estacion', 'desafio', 'especie', 'estacion_especie', 'insignia')
   AND (id_entidad = :v OR id_entidad LIKE :v || ':%');
 ```
+
+Devuelve `TocaronBorrador(usuarios, historial_completo)`. **Falla cerrado:** `historial_completo` es `false` si ya no
+está la fila `crear` / `version_recorrido` / `<id_version>` con resultado `exito` (la auditoría se purga a los 90
+días); entonces la 6c niega la publicación con «El borrador tiene más de 90 días y su historial ya no está completo.
+Descártelo y cree uno nuevo.» (`MENSAJE_HISTORIAL_INCOMPLETO`). Por qué basta esa fila: ver
+`06_flujo_trabajo.md`, parte 6c.
