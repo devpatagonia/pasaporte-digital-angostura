@@ -53,8 +53,8 @@
     {% else %}Sin desafío{% endif %}</dd>
   </dl>
   {% if editable %}
-  <p class="acciones"><a href="{{ url_for('admin:view-contenido-estacion_editar', pk=c.id_version, codigo=e.codigo) }}">Editar {{ e.codigo }}</a>
-  {% if puede_eliminar %}<a href="{{ url_for('admin:view-contenido-estacion_eliminar', pk=c.id_version, codigo=e.codigo) }}">Eliminar {{ e.codigo }}</a>{% endif %}</p>
+  <p class="acciones"><a class="boton" href="{{ url_for('admin:view-contenido-estacion_editar', pk=c.id_version, codigo=e.codigo) }}">Editar {{ e.codigo }}</a>
+  {% if puede_eliminar %}<a class="boton secundario" href="{{ url_for('admin:view-contenido-estacion_eliminar', pk=c.id_version, codigo=e.codigo) }}">Eliminar {{ e.codigo }}</a>{% endif %}</p>
   {% endif %}
 </section>
 {% else %}
@@ -76,8 +76,8 @@
     <dt>Aparece en</dt><dd>{{ c.estaciones_con_especie(s.codigo)|join(", ") or "Ninguna estación" }}</dd>
   </dl>
   {% if editable %}
-  <p class="acciones"><a href="{{ url_for('admin:view-contenido-especie_editar', pk=c.id_version, codigo=s.codigo) }}">Editar {{ s.codigo }}</a>
-  {% if puede_eliminar %}<a href="{{ url_for('admin:view-contenido-especie_eliminar', pk=c.id_version, codigo=s.codigo) }}">Eliminar {{ s.codigo }}</a>{% endif %}</p>
+  <p class="acciones"><a class="boton" href="{{ url_for('admin:view-contenido-especie_editar', pk=c.id_version, codigo=s.codigo) }}">Editar {{ s.codigo }}</a>
+  {% if puede_eliminar %}<a class="boton secundario" href="{{ url_for('admin:view-contenido-especie_eliminar', pk=c.id_version, codigo=s.codigo) }}">Eliminar {{ s.codigo }}</a>{% endif %}</p>
   {% endif %}
 </section>
 {% else %}
@@ -95,8 +95,8 @@
     <tr>
       <td>{{ i.codigo }}</td><td>{{ i.nombre }}</td><td>{{ i.descripcion }}</td>
       <td>{{ etiquetas_regla.get(i.tipo_regla, i.tipo_regla) }}</td><td>{{ i.umbral }}</td>
-      {% if editable %}<td><a href="{{ url_for('admin:view-contenido-insignia_editar', pk=c.id_version, codigo=i.codigo) }}">Editar {{ i.codigo }}</a>
-      {% if puede_eliminar %}<a href="{{ url_for('admin:view-contenido-insignia_eliminar', pk=c.id_version, codigo=i.codigo) }}">Eliminar {{ i.codigo }}</a>{% endif %}</td>{% endif %}
+      {% if editable %}<td><div class="acciones"><a class="boton" href="{{ url_for('admin:view-contenido-insignia_editar', pk=c.id_version, codigo=i.codigo) }}">Editar {{ i.codigo }}</a>
+      {% if puede_eliminar %}<a class="boton secundario" href="{{ url_for('admin:view-contenido-insignia_eliminar', pk=c.id_version, codigo=i.codigo) }}">Eliminar {{ i.codigo }}</a>{% endif %}</div></td>{% endif %}
     </tr>
     {% endfor %}
   </tbody>

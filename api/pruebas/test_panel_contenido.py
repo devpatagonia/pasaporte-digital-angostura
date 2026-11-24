@@ -111,6 +111,39 @@ def test_detalle_del_borrador_con_revision_y_acciones_segun_rol(
     assert "/contenido/estacion/editar/" not in publicador and "Descartar" not in publicador
 
 
+def _enlace_boton(clase: str, ruta: str, texto: str) -> re.Pattern[str]:
+    """Un enlace <a> con aspecto de boton (clase exacta), hacia `ruta` y con ese texto."""
+    return re.compile(rf'<a class="{clase}" href="[^"]*{re.escape(ruta)}">{re.escape(texto)}</a>')
+
+
+def test_editar_y_eliminar_del_borrador_son_botones_solo_para_el_editor(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    pk = _borrador(entorno, clientes)
+    entorno.bd.rollback()
+    contenido = leer_version(entorno.bd, pk)
+    assert contenido is not None
+    partes = [
+        *(("estacion", e.codigo) for e in contenido.estaciones),
+        *(("especie", s.codigo) for s in contenido.especies),
+        *(("insignia", i.codigo) for i in contenido.insignias),
+    ]
+    assert {t for t, _ in partes} == {"estacion", "especie", "insignia"}
+    editor = clientes["editor"].get(f"/admin/contenido/details/{pk}").text
+    publicador = clientes["publicador"].get(f"/admin/contenido/details/{pk}").text
+    for tipo, codigo in partes:
+        editar = f"/admin/contenido/{tipo}/editar/{pk}/{codigo}"
+        eliminar = f"/admin/contenido/{tipo}/eliminar/{pk}/{codigo}"
+        # Editor: «Editar X» con la clase de boton y «Eliminar X» con la variante secundaria.
+        assert _enlace_boton("boton", editar, f"Editar {codigo}").search(editor), codigo
+        assert _enlace_boton("boton secundario", eliminar, f"Eliminar {codigo}").search(editor)
+        # Publicador (solo lectura): ni los enlaces ni su texto.
+        assert editar not in publicador and eliminar not in publicador
+        assert f"Editar {codigo}<" not in publicador and f"Eliminar {codigo}<" not in publicador
+    # Ningun enlace de edicion o eliminacion queda como texto sin clase de boton.
+    assert not re.search(r'<a href="[^"]*/(editar|eliminar)/', editor)
+
+
 @pytest.mark.parametrize(
     "ruta",
     [
