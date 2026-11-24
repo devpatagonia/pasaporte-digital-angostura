@@ -186,7 +186,22 @@ React ni de SQLite.
 - **Pendiente del Informe 2 (parte 6b, lo actualiza el usuario):** Tabla 26 y Anexo A con `especie.codigo` (ESP-NN,
   único por versión), la acción de auditoría `eliminar`, el índice de un solo borrador y los triggers de inmutabilidad;
   CU-14 con la copia del borrador desde la publicada y la regla de un solo borrador.
-- **Hecho (parte 6b, pruebas automáticas; falta la prueba manual del guía en el PC):** migración 0005 (relleno de
+- **Casos verificados en la prueba manual de la 6b (guía, 2026-11-23 y 2026-11-24, capturas `etapa-6/24` a `53`):**
+  cuentas de los cuatro roles (24); versión publicada en solo lectura, con estaciones, desafío, especies e
+  insignias (25 a 29); crear el borrador como copia de la publicada, con «Completo» (30); código fijo al editar una
+  estación (31); editar el tema (32) y mover la opción correcta del desafío (33, 34); decimal de tres cifras
+  rechazado sin redondear, con «No se guardó nada» (35 a 37); quitar una especie de su única estación, con la
+  completitud en «Incompleto», y volver a ponerla, otra vez «Completo» (38, 39, 43); edición simultánea rechazada con
+  los datos actuales a la vista (40); eliminar una especie en uso, con aviso previo y rechazo al confirmar (41, 42);
+  publicador con el borrador en solo lectura y «Sin permiso» al intentar editar (44 a 46); encargado sin la sección
+  Contenido (47, 48); descartar el borrador con confirmación (49, 50); y la auditoría con `id_version`, en el panel y
+  por SQL (51 a 53). Quedaron sin probar a mano: el panel en Safari del iPad y la publicación (parte 6c).
+- **Decisión (auditoría de la 6b): qué no se audita.** Los errores de validación de campo (por ejemplo un decimal de
+  tres cifras) no llegan al servicio y no dejan fila; tampoco las navegaciones GET denegadas (el «Sin permiso» al abrir
+  una página). Se audita todo POST que llega al servicio y se niega o falla por una regla, como «rechazado».
+- **Estado del borrador de la prueba:** el borrador (versión 5, id 3) se descartó al final de la prueba (captura 50);
+  la parte 6c creará uno nuevo. El descarte quedó en la auditoría (fila 54, `eliminar`, `version_recorrido`, id 3).
+- **Hecho (parte 6b, pruebas automáticas):** migración 0005 (relleno de
   `especie.codigo` desde el paquete, triggers, un borrador, reversa), carga por archivo como borrador y su negativa con
   un borrador (R1), crear, editar y descartar el borrador con huella, validación de campo, completitud equivalente a
   `validar_paquete`, roles y auditoría de rechazos, y no fuga de texto a registros ni auditoría. Cada prueba de
