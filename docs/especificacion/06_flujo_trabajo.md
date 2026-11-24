@@ -172,12 +172,29 @@ React ni de SQLite.
   `idna`); (b) fijar la imagen base del `Dockerfile` (`python:3.13.18-slim-trixie`) y las de Compose por digest
   (`@sha256:…`), no solo por etiqueta.
 
-- **Pendiente (parte 6c, P11 y SP2.2):** publicar desde el panel (HU17, CU-15, R4). Reglas ya acordadas: nadie que
-  haya creado o editado el borrador puede publicarlo (según la auditoría por `id_version`, con
-  `usuarios_que_tocaron_borrador` de `api/app/servicio_contenido.py`; los rechazados no cuentan como haber editado), y
-  publicar exige la huella de toda la versión que el publicador revisó (SP2.2, «Revisar contenido»: la huella ya está en
-  `api/app/contenido.py`). Publicar toma `FOR UPDATE` sobre la versión, valida con `revisar` (completitud), arma el
-  paquete con `serializar`, retira la anterior y audita `publicar` y `retirar`.
+- **Hecho (parte 6c, pruebas automáticas; falta la prueba manual del guía con el emulador):** publicar desde el panel
+  (HU17, CU-15, CP-14, CP-15, R4, P11, SP2.2) en `api/app/servicio_publicacion.py`. Orden de bloqueos: candado
+  consultivo `CLAVE_BLOQUEO_CARGA` (el mismo de la carga por archivo y de `crear_borrador`) → borrador `FOR UPDATE` →
+  publicada `FOR NO KEY UPDATE` (no bloquea el registro de sesiones) y `SET LOCAL lock_timeout = '5s'` traducido a 409.
+  Verifica rol publicador, P11 (con historial completo), huella de contenido revisada, completitud (`revisar`), R4, paquete
+  canónico con `validar_paquete` y tope de 80 MB; retira la anterior, publica con un único `UPDATE`, borra las
+  observaciones y audita `retirar` y `publicar`. Toda negativa queda como `rechazado` (el 404 no se audita, decisión C4).
+  Migración 0007: tabla `observacion_revision`, acción `devolver` (no cuenta como haber tocado el borrador) y transiciones
+  de estado solo borrador→publicada y publicada→retirada. El paquete de la carga por archivo y el del panel pasan por
+  `generar_paquete` (JSON canónico de una línea, sin `aviso` ni `estado`): mismo contenido, mismos bytes; v3 y v4 conservan
+  sus bytes originales. La app lo acepta (`movil/src/actualizacion/paqueteCanonico.test.ts`). Pruebas clave comprobadas
+  fallando sin su corrección: P11, historial incompleto, huella revisada, completitud, bytes idénticos, transiciones y
+  borrado de observaciones.
+- **Decisión (guía, 6c):** las observaciones de revisión se borran al publicar (misma transacción) y al descartar
+  (cascada); la ficha del borrador muestra su antigüedad y avisa desde los 60 días; el 404 al publicar no se audita.
+- **Pendiente (parte 6f, imágenes):** la API no distribuye imágenes; un `imagen_ruta` nuevo publicado desde el panel no
+  llega a la app. Se resuelve en la 6f.
+- **Pendiente (piloto, migraciones explícitas):** hoy el contenedor `api` ejecuta `alembic upgrade head` al arrancar, así
+  que reiniciarlo aplica migraciones sin respaldo previo (ya pasó con la 0006 y pasará con la 0007). Propuesta, sin
+  aplicar: una variable `MIGRAR_AL_ARRANCAR` (por omisión `0` en el piloto y `1` en desarrollo) que el comando de
+  arranque lea; con `0` la API solo comprueba que `alembic current` sea `head` y se niega a arrancar si no lo es, con un
+  mensaje que pide correr `infraespaldar_bd.ps1` y después `docker compose run --rm api alembic upgrade head`. Así la
+  migración es un paso explícito, precedido de respaldo.
 - **Decisión (guía, revisión de la 6b): falla cerrado si la auditoría del borrador está incompleta.** La auditoría se
   purga a los 90 días (`api/app/auditoria.py`, `purgar`), así que un borrador más antiguo perdería el rastro de quién lo
   tocó. `usuarios_que_tocaron_borrador` devuelve `TocaronBorrador(usuarios, historial_completo)`; `historial_completo`
