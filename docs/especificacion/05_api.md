@@ -377,4 +377,15 @@ la vista) ni un POST sin sesión (no hay usuario: redirige al ingreso).
 
 **Para la parte 6c (P11).** `usuarios_que_tocaron_borrador(id_version)` (en el servicio) devuelve quienes crearon o
 cambiaron con éxito el borrador según la auditoría (`resultado = 'exito'`, `accion` crear, editar o eliminar,
-`id_entidad = id` o que empieza por `id:`). Los rechazados no cuentan como haber editado.
+`entidad` de contenido —`version_recorrido`, `estacion`, `desafio`, `especie`, `estacion_especie` o `insignia`— e
+`id_entidad = id` o que empieza por `id:`). La entidad se filtra porque las cuentas también se auditan con un id
+numérico: editar la cuenta 12 (`usuario_admin`, `12`) no es tocar el borrador 12. Los rechazados no cuentan como haber
+editado. Consulta exacta:
+
+```sql
+SELECT DISTINCT id_usuario FROM registro_auditoria
+WHERE resultado = 'exito' AND id_usuario IS NOT NULL
+  AND accion IN ('crear', 'editar', 'eliminar')
+  AND entidad IN ('version_recorrido', 'estacion', 'desafio', 'especie', 'estacion_especie', 'insignia')
+  AND (id_entidad = :v OR id_entidad LIKE :v || ':%');
+```

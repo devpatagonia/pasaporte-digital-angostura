@@ -54,6 +54,15 @@ from app.redaccion import frase_estaciones, segun_numero
 
 ROL_EDITOR = "editor"
 ENTIDAD_VERSION = "version_recorrido"
+# Entidades de la auditoria que son contenido de una version (id_entidad empieza por id_version).
+ENTIDADES_CONTENIDO = (
+    ENTIDAD_VERSION,
+    "estacion",
+    "desafio",
+    "especie",
+    "estacion_especie",
+    "insignia",
+)
 
 MENSAJE_SIN_PERMISO = "Su cuenta no tiene permiso para cambiar el contenido."
 MENSAJE_HAY_BORRADOR = "Ya existe un borrador. Edítelo o descártelo antes de crear otro."
@@ -203,14 +212,19 @@ def borrador_actual(bd: Session) -> int | None:
 def usuarios_que_tocaron_borrador(bd: Session, id_version: int) -> set[int]:
     """Quienes crearon o cambiaron con exito el borrador id_version, segun la auditoria (P11).
 
-    Cuenta toda fila con resultado «exito», id_usuario no nulo e id_entidad igual a «<id_version>»
-    o que empieza por «<id_version>:» (version, estaciones, desafios y opciones, especies,
-    relaciones e insignias). Los rechazados NO cuentan como haber editado, y mirar no se audita.
-    La parte 6c la usara para negar la publicacion a quien toco el borrador. Consulta exacta:
+    Cuenta toda fila con resultado «exito», id_usuario no nulo, entidad de contenido
+    (ENTIDADES_CONTENIDO: version, estaciones, desafios y opciones, especies, relaciones e
+    insignias) e id_entidad igual a «<id_version>» o que empieza por «<id_version>:». La entidad se
+    filtra porque otras entidades tambien usan un id numerico: editar la cuenta 12 («usuario_admin»,
+    «12») no es tocar el borrador 12. Los rechazados NO cuentan como haber editado, y mirar no se
+    audita. La parte 6c la usara para negar la publicacion a quien toco el borrador.
+    Consulta exacta:
 
         SELECT DISTINCT id_usuario FROM registro_auditoria
         WHERE resultado = 'exito' AND id_usuario IS NOT NULL
           AND accion IN ('crear', 'editar', 'eliminar')
+          AND entidad IN ('version_recorrido', 'estacion', 'desafio', 'especie',
+                          'estacion_especie', 'insignia')
           AND (id_entidad = :v OR id_entidad LIKE :v || ':%')
     """
     from app.modelos import RegistroAuditoria  # evita un ciclo en la importacion
@@ -222,6 +236,7 @@ def usuarios_que_tocaron_borrador(bd: Session, id_version: int) -> set[int]:
             RegistroAuditoria.resultado == "exito",
             RegistroAuditoria.id_usuario.is_not(None),
             RegistroAuditoria.accion.in_(("crear", "editar", "eliminar")),
+            RegistroAuditoria.entidad.in_(ENTIDADES_CONTENIDO),
             (RegistroAuditoria.id_entidad == clave)
             | RegistroAuditoria.id_entidad.startswith(f"{clave}:", autoescape=True),
         )

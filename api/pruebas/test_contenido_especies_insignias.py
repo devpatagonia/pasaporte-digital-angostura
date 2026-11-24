@@ -8,10 +8,12 @@ con la lista de estaciones.
 from dataclasses import replace
 
 import pytest
+from sqlalchemy import text
 
-from app import servicio_contenido
+from app import servicio_contenido, servicio_usuarios
 from app.contenido import huella_especie, huella_estacion, huella_insignia, leer_version
 from app.contenido_campos import DatosEspecie, DatosInsignia
+from app.modelos import UsuarioAdmin
 from app.servicio_contenido import (
     MENSAJE_NO_ES_BORRADOR,
     ErrorContenidoPanel,
@@ -26,6 +28,7 @@ from app.servicio_contenido import (
     usuarios_que_tocaron_borrador,
 )
 from pruebas.contenido_ayuda import Entorno, auditoria, datos_de
+from pruebas.guardia_base import exigir_base_de_pruebas
 
 ESPECIE = DatosEspecie("Coigüe [PRUEBA]", "Nothofagus dombeyi", "flora", None, "Árbol.", None)
 INSIGNIA = DatosInsignia("Explorador [PRUEBA]", "Visita dos estaciones", "estaciones_visitadas", 2)
@@ -300,3 +303,31 @@ def test_usuarios_que_tocaron_borrador_incluye_todo_cambio_y_excluye_lo_demas(
     assert mirador not in tocaron and rechazado not in tocaron
     # Cambios en OTRA version (p. ej. un id que empieza igual) no cuentan.
     assert usuarios_que_tocaron_borrador(bd, borrador * 10 + 1) == set()
+
+
+def test_crear_o_editar_la_cuenta_con_el_mismo_id_no_es_tocar_el_borrador(
+    entorno: Entorno, borrador: int
+) -> None:
+    """La cuenta con id_usuario igual al id_version audita «usuario_admin», «<id>»: no cuenta."""
+    bd = entorno.bd
+    admin = entorno.administrador.id_usuario
+    bd.rollback()
+    cuenta = bd.get(UsuarioAdmin, borrador)
+    if cuenta is None:
+        # La proxima cuenta tendra id_usuario == id_version (solo en la base de pruebas).
+        exigir_base_de_pruebas(bd)
+        bd.execute(
+            text("SELECT setval(pg_get_serial_sequence('usuario_admin', 'id_usuario'), :v, false)"),
+            {"v": borrador},
+        )
+        bd.commit()
+        creada = servicio_usuarios.crear_usuario(bd, admin, "cuenta@ejemplo.cl", ["encargado"])
+        assert creada.id_usuario == borrador
+        roles = ["encargado"]
+    else:
+        roles = [r.rol for r in cuenta.roles]
+    servicio_usuarios.editar_usuario(bd, admin, borrador, "cuenta.editada@ejemplo.cl", roles)
+    filas = [f for f in auditoria(bd) if f[0] == admin]
+    assert (admin, "editar", "usuario_admin", str(borrador), "exito") in filas
+    assert admin not in usuarios_que_tocaron_borrador(bd, borrador)
+    assert usuarios_que_tocaron_borrador(bd, borrador) == {entorno.editor.id_usuario}
