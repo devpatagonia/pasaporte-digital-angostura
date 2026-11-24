@@ -345,7 +345,12 @@ línea de comandos ni por el registro), comprueba que `pg_restore --list` lo lee
 `infra\respaldos\<base>_AAAAMMDD_HHmmss.dump` (crea la carpeta si falta) y compara tamaño y SHA-256 con el del
 contenedor. Imprime `OK` con la ruta, el tamaño y la huella, o `FALLA` con el motivo. Códigos de salida: `0` respaldo
 verificado, `1` Docker o el servicio `bd` no disponibles, `2` falló `pg_dump`, `3` `pg_restore --list` no lo lee,
-`4` la copia local falta, está vacía o no coincide.
+`4` la copia local falta, está vacía o no coincide, `5` error inesperado (una excepción de PowerShell; el mensaje dice
+su tipo). Cualquier código distinto de `0` significa que **no hay respaldo nuevo**: no se sigue con el trabajo sobre la
+base hasta resolverlo. Con el servicio `bd` detenido sale con `1` antes de escribir nada (verificado el 24-11-2026).
+Los `docker` del guion corren con `$ErrorActionPreference = 'Continue'` solo dentro de la llamada y se juzgan por su
+código de salida: en Windows PowerShell 5.1 una línea en stderr (por ejemplo el avance de `docker compose cp`) podría
+detener el guion aunque el comando haya salido bien.
 
 **El respaldo contiene datos de la base**: hashes de contraseña y correos de las cuentas del panel, auditoría y
 sesiones anónimas. `infra/respaldos/` y `*.dump` están en `.gitignore`: **no se sube al repositorio ni se comparte**

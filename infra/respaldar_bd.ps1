@@ -16,12 +16,18 @@
   El respaldo contiene los datos de la base (hashes de contrasena, correos del panel, sesiones anonimas):
   no se sube al repositorio ni se comparte. Restauracion: infra\README.md, seccion 8.
 
+  Los ejecutables (docker) se llaman con Invoke-Nativo: en Windows PowerShell 5.1, con
+  $ErrorActionPreference = 'Stop', una linea que un ejecutable escribe en stderr (docker compose cp informa su
+  avance por stderr) puede convertirse en un error que detiene el guion aunque el comando haya salido bien.
+  Invoke-Nativo baja la preferencia a 'Continue' solo dentro de la llamada y decide por $LASTEXITCODE.
+
   Codigos de salida:
     0  respaldo creado y verificado
     1  Docker o el servicio bd no estan disponibles
     2  pg_dump fallo
     3  pg_restore --list no pudo leer el respaldo
     4  la copia local no existe, esta vacia o no coincide con la del contenedor
+    5  error inesperado (excepcion de PowerShell); el mensaje dice su tipo
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File infra\respaldar_bd.ps1
@@ -34,6 +40,7 @@ $ErrorActionPreference = 'Stop'
 $compose = Join-Path $PSScriptRoot 'docker-compose.yml'
 $carpeta = Join-Path $PSScriptRoot 'respaldos'
 $argumentosCompose = @('compose', '-f', $compose)
+$script:codigoNativo = 0
 
 function Exit-Respaldo {
     param([int]$Codigo, [string]$Mensaje)
@@ -45,14 +52,22 @@ function Exit-Respaldo {
     exit $Codigo
 }
 
+# docker con los argumentos dados; deja el codigo de salida en $script:codigoNativo y devuelve stdout como arreglo.
+# stderr no se captura: se ve en la consola, pero no detiene el guion (ver .DESCRIPTION).
+function Invoke-Nativo {
+    param([string[]]$Argumentos)
+    $ErrorActionPreference = 'Continue'
+    $salida = & docker @Argumentos
+    $script:codigoNativo = $LASTEXITCODE
+    return , @($salida)
+}
+
 # "docker compose exec -T bd sh -c <guion>". El guion va entre comillas simples de PowerShell (sin expandir):
 # $POSTGRES_USER y $POSTGRES_DB los expande el sh del contenedor. Sin comillas dobles internas: PowerShell 5.1
 # no las escapa bien al pasar argumentos a un ejecutable.
 function Invoke-EnBd {
     param([string]$Guion)
-    $salida = & docker @($argumentosCompose + @('exec', '-T', 'bd', 'sh', '-c', $Guion))
-    $script:codigoBd = $LASTEXITCODE
-    return , @($salida)
+    return , (Invoke-Nativo ($argumentosCompose + @('exec', '-T', 'bd', 'sh', '-c', $Guion)))
 }
 
 function New-Respaldo {
@@ -60,22 +75,25 @@ function New-Respaldo {
     try {
         # --- pg_dump dentro del contenedor (solo lectura de la base) ---------------------------------------
         Invoke-EnBd ('pg_dump -Fc -U $POSTGRES_USER -d $POSTGRES_DB -f ' + $Temporal) | Out-Null
-        if ($script:codigoBd -ne 0) {
-            return @(2, "pg_dump termino con codigo $($script:codigoBd)")
+        if ($script:codigoNativo -ne 0) {
+            return @(2, "pg_dump termino con codigo $($script:codigoNativo)")
         }
 
         # --- pg_restore --list y SHA-256 en el contenedor ----------------------------------------------------
         $lista = Invoke-EnBd ('pg_restore --list ' + $Temporal)
-        $codigoLista = $script:codigoBd
+        $codigoLista = $script:codigoNativo
         $entradas = @($lista | Where-Object { $_ -and ($_ -notmatch '^\s*;') }).Count
         if (($codigoLista -ne 0) -or ($entradas -eq 0)) {
             return @(3, 'pg_restore --list no pudo leer el respaldo')
         }
         $hashContenedor = ((Invoke-EnBd ('sha256sum ' + $Temporal)) -join '').Trim().Split(' ')[0].ToLowerInvariant()
+        if (($script:codigoNativo -ne 0) -or ($hashContenedor -notmatch '^[0-9a-f]{64}$')) {
+            return @(4, 'no se pudo calcular el SHA-256 del respaldo en el contenedor')
+        }
 
         # --- Copia al PC y comparacion ------------------------------------------------------------------------
-        & docker @($argumentosCompose + @('cp', "bd:$Temporal", $Destino)) | Out-Null
-        if (($LASTEXITCODE -ne 0) -or (-not (Test-Path $Destino))) {
+        Invoke-Nativo ($argumentosCompose + @('cp', "bd:$Temporal", $Destino)) | Out-Null
+        if (($script:codigoNativo -ne 0) -or (-not (Test-Path $Destino))) {
             return @(4, 'no se pudo copiar el respaldo desde el contenedor')
         }
         $archivo = Get-Item $Destino
@@ -93,35 +111,46 @@ function New-Respaldo {
     }
 }
 
-# --- Docker y el servicio bd ---------------------------------------------------------------------------------
-if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-    Exit-Respaldo 1 'no se encontro docker en el PATH'
-}
-$idBd = & docker @($argumentosCompose + @('ps', '--status', 'running', '-q', 'bd'))
-if (($LASTEXITCODE -ne 0) -or (-not "$idBd".Trim())) {
-    Exit-Respaldo 1 'el servicio bd no esta corriendo (docker compose -f infra/docker-compose.yml up -d --wait)'
+# Todo el respaldo; devuelve @(codigo, mensaje). No escribe nada hasta comprobar que Docker y bd responden.
+function Invoke-Respaldo {
+    # --- Docker y el servicio bd -----------------------------------------------------------------------------
+    if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+        return @(1, 'no se encontro docker en el PATH')
+    }
+    $idBd = Invoke-Nativo ($argumentosCompose + @('ps', '--status', 'running', '-q', 'bd'))
+    if (($script:codigoNativo -ne 0) -or (-not ("$idBd".Trim()))) {
+        return @(1, 'el servicio bd no esta corriendo (docker compose -f infra/docker-compose.yml up -d --wait)')
+    }
+
+    $base = ((Invoke-EnBd 'printf %s $POSTGRES_DB') -join '').Trim()
+    # El nombre va en la ruta del archivo: solo letras, digitos y guion bajo.
+    if (($script:codigoNativo -ne 0) -or ($base -notmatch '^[A-Za-z0-9_]+$')) {
+        return @(1, 'no se pudo leer POSTGRES_DB del contenedor bd')
+    }
+
+    $nombre = "${base}_$(Get-Date -Format 'yyyyMMdd_HHmmss').dump"
+    $temporal = "/tmp/respaldo_$nombre"
+    $destino = Join-Path $carpeta $nombre
+
+    if (-not (Test-Path $carpeta)) {
+        New-Item -ItemType Directory -Path $carpeta | Out-Null
+    }
+    if (Test-Path $destino) {
+        return @(4, "ya existe $destino (no se sobrescribe)")
+    }
+
+    Write-Host "Respaldando la base '$base' (pg_dump -Fc, solo lectura) ..."
+    $resultado = New-Respaldo -Temporal $temporal -Destino $destino
+    if ($resultado[0] -eq 0) {
+        Write-Host 'El respaldo tiene datos de la base (hashes de contrasena, correos): no se sube al repositorio ni se comparte.' -ForegroundColor Yellow
+    }
+    return $resultado
 }
 
-$base = ((Invoke-EnBd 'printf %s $POSTGRES_DB') -join '').Trim()
-# El nombre va en la ruta del archivo: solo letras, digitos y guion bajo.
-if (($script:codigoBd -ne 0) -or ($base -notmatch '^[A-Za-z0-9_]+$')) {
-    Exit-Respaldo 1 'no se pudo leer POSTGRES_DB del contenedor bd'
-}
-
-$nombre = "${base}_$(Get-Date -Format 'yyyyMMdd_HHmmss').dump"
-$temporal = "/tmp/respaldo_$nombre"
-$destino = Join-Path $carpeta $nombre
-
-if (-not (Test-Path $carpeta)) {
-    New-Item -ItemType Directory -Path $carpeta | Out-Null
-}
-if (Test-Path $destino) {
-    Exit-Respaldo 4 "ya existe $destino (no se sobrescribe)"
-}
-
-Write-Host "Respaldando la base '$base' (pg_dump -Fc, solo lectura) ..."
-$resultado = New-Respaldo -Temporal $temporal -Destino $destino
-if ($resultado[0] -eq 0) {
-    Write-Host 'El respaldo tiene datos de la base (hashes de contrasena, correos): no se sube al repositorio ni se comparte.' -ForegroundColor Yellow
+try {
+    $resultado = Invoke-Respaldo
+} catch {
+    # Cualquier excepcion no prevista (un cmdlet que falla, un permiso de archivo): codigo propio, nunca 0.
+    $resultado = @(5, "error inesperado ($($_.Exception.GetType().Name)): $($_.Exception.Message)")
 }
 Exit-Respaldo $resultado[0] $resultado[1]
