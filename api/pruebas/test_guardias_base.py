@@ -144,7 +144,9 @@ def _ejecutar(guion: str, base: str, **marcas: str) -> subprocess.CompletedProce
 
 def _sin_secretos(salida: str) -> None:
     contrasena = obtener_configuracion().contrasena_bd
-    assert contrasena not in salida
+    # Sin contrasena configurada, «"" not in salida» fallaria siempre: "" esta en todo texto.
+    if contrasena:
+        assert contrasena not in salida
     assert "postgresql+psycopg://" not in salida
 
 
