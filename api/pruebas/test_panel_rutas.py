@@ -31,6 +31,8 @@ INVENTARIO = {
     # Contenido (parte 6b): formularios propios del borrador.
     ("/contenido/borrador/crear", "POST"),
     ("/contenido/borrador/descartar/{pk}", "GET HEAD POST"),
+    # Parte 6c: revisar y publicar.
+    ("/contenido/borrador/publicar/{pk}", "GET HEAD POST"),
     *(
         (ruta.format(tipo=tipo), "GET HEAD POST")
         for tipo in ("estacion", "especie", "insignia")
@@ -83,6 +85,7 @@ ACTORES = ("sin_sesion", "sin_rol", "editor", "publicador", "encargado", "admini
 #   admin    -> solo el rol administrador (los demas: 403)
 #   nadie    -> 403 tambien para el administrador
 #   editor   -> solo el rol editor (los demas: 403); lector -> editor y publicador
+#   publicador -> solo el rol publicador (los demas: 403)
 #   sin_ruta -> la ruta no existe: 404 para todos (sin sesion tambien)
 #   metodo   -> 405 para todos
 CASOS = [
@@ -141,6 +144,12 @@ CASOS = [
     ("GET", "/admin/contenido/borrador/descartar/{ver}", "editor", 409),
     ("POST", "/admin/contenido/borrador/descartar/{ver}", "editor", 409),
     ("POST", "/admin/contenido/borrador/crear", "editor", 303),
+    # Publicar (parte 6c): solo el publicador; {ver} ya esta publicada (409).
+    ("GET", "/admin/contenido/borrador/publicar/{ver}", "publicador", 409),
+    ("POST", "/admin/contenido/borrador/publicar/{ver}", "publicador", 409),
+    ("GET", "/admin/contenido/borrador/publicar/999999", "publicador", 404),
+    ("GET", "/admin/contenido/borrador/publicar/{ver}x", "publicador", 404),
+    ("PUT", "/admin/contenido/borrador/publicar/{ver}", "metodo", 405),
     ("DELETE", "/admin/contenido/delete?pks={ver}", "sin_ruta", 404),
     ("GET", "/admin/contenido/export/csv", "sin_ruta", 404),
     ("GET", "/admin/contenido/borrador/crear", "metodo", 405),
@@ -158,6 +167,8 @@ def _esperado(actor: str, quien: str, codigo: int) -> int:
         return codigo if actor == "administrador" else 403
     if quien == "editor":
         return codigo if actor == "editor" else 403
+    if quien == "publicador":
+        return codigo if actor == "publicador" else 403
     if quien == "lector":
         return codigo if actor in ("editor", "publicador") else 403
     return 403  # nadie

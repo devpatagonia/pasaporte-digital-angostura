@@ -6,8 +6,11 @@ no esta en la matriz se niega. La pagina «Roles» se genera de esta misma matri
 - Todo usuario con sesion (con o sin rol) puede abrir «Cambiar mi contrasena» (PROPIAS).
 - Mientras debe_cambiar_contrasena sea true, solo eso (app/panel/autenticacion.py redirige ahi).
 - Contenido (parte 6b): el editor ve todas las versiones y cambia el borrador (crear, editar y
-  eliminar dentro de el, y descartarlo); el publicador las ve todas, incluido el borrador, solo
-  para leer. Encargado y administrador no ven el contenido. Publicar llega en la parte 6c.
+  eliminar dentro de el, y descartarlo); el publicador las ve todas, incluido el borrador, sin
+  cambiarlas. Encargado y administrador no ven el contenido.
+- Publicar (parte 6c, HU17): la accion propia PUBLICAR (no es de SQLAdmin) es solo del publicador:
+  revisar el borrador, devolverlo con observaciones y publicarlo. El servicio ademas niega publicar
+  a quien creo o edito el borrador (P11, app/servicio_publicacion.py).
 - Ninguna vista exporta ni importa; la auditoria es de solo lectura. El unico DELETE de la matriz
   es el del contenido, y no es la ruta de borrar de SQLAdmin (que el panel quita): son formularios
   propios con confirmacion.
@@ -25,6 +28,8 @@ AUDITORIA = "auditoria"
 ROLES = "roles"
 MI_CONTRASENA = "mi-contrasena"
 CONTENIDO = "contenido"
+# Accion propia de la vista de contenido (las de SQLAdmin son cadenas; esta tambien).
+PUBLICAR = "publicar"
 
 LEER = frozenset({Action.LIST})
 LEER_DETALLE = frozenset({Action.LIST, Action.DETAILS})
@@ -42,7 +47,7 @@ MATRIZ: dict[str, dict[str, frozenset[str]]] = {
             {Action.LIST, Action.DETAILS, Action.CREATE, Action.EDIT, Action.DELETE}
         ),
     },
-    "publicador": {CONTENIDO: LEER_DETALLE},
+    "publicador": {CONTENIDO: frozenset({Action.LIST, Action.DETAILS, PUBLICAR})},
     "encargado": {},
 }
 
@@ -55,7 +60,10 @@ ETIQUETAS_ROL = {
 DESCRIPCION_ROL = {
     "administrador": "Gestiona usuarios y roles y consulta la auditoría (CU-17).",
     "editor": "Prepara el contenido del recorrido en un borrador (HU16, CU-14).",
-    "publicador": "Revisa versiones y borrador; publicará versiones (HU17, parte siguiente).",
+    "publicador": (
+        "Revisa el borrador, lo devuelve con observaciones o lo publica (HU17, CU-15); no puede "
+        "publicar un borrador que creó o editó."
+    ),
     "encargado": "Consultará y exportará indicadores (HU18, parte siguiente).",
 }
 ETIQUETAS_VISTA = {
@@ -71,6 +79,7 @@ ETIQUETAS_ACCION = {
     Action.CREATE: "crear",
     Action.EDIT: "editar",
     Action.DELETE: "eliminar",
+    PUBLICAR: "publicar",
 }
 # Lo que significa cada accion en una vista concreta (si no esta aqui, ETIQUETAS_ACCION).
 ETIQUETAS_ACCION_VISTA: dict[str, dict[str, str]] = {
@@ -83,10 +92,21 @@ ETIQUETAS_ACCION_VISTA: dict[str, dict[str, str]] = {
         Action.CREATE: "crear el borrador y agregar estaciones, especies e insignias",
         Action.EDIT: "editar el borrador",
         Action.DELETE: "eliminar dentro del borrador y descartarlo",
+        PUBLICAR: (
+            "revisar el borrador, devolverlo con observaciones y publicarlo (si no lo creó ni "
+            "lo editó)"
+        ),
     },
 }
 # Orden en que se listan las acciones en la pagina «Roles».
-ORDEN_ACCIONES = (Action.LIST, Action.DETAILS, Action.CREATE, Action.EDIT, Action.DELETE)
+ORDEN_ACCIONES = (
+    Action.LIST,
+    Action.DETAILS,
+    Action.CREATE,
+    Action.EDIT,
+    Action.DELETE,
+    PUBLICAR,
+)
 
 
 def etiqueta_accion(vista: str, accion: str) -> str:

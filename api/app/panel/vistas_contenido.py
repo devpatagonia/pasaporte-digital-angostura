@@ -5,15 +5,20 @@ lectura) y rutas propias para el borrador (formularios propios, no las vistas CR
 
   POST       /contenido/borrador/crear
   GET, POST  /contenido/borrador/descartar/{pk}
+  GET, POST  /contenido/borrador/publicar/{pk}      (parte 6c: revisar y publicar)
   GET, POST  /contenido/estacion/nueva/{pk}       /contenido/estacion/editar/{pk}/{codigo}
   GET, POST  /contenido/estacion/eliminar/{pk}/{codigo}
   (lo mismo con especie e insignia)
 
 Las rutas create y edit de SQLAdmin responden 403 a todos (can_create y can_edit en False).
 
-- Permisos (app/panel/autorizacion.py): editor LIST, DETAILS, CREATE, EDIT y DELETE; publicador LIST
-  y DETAILS. Un POST con sesion llega siempre al handler (_RechazosAuditados): si el rol no puede,
-  se audita «rechazado» y responde 403. Un GET negado responde 403 sin auditar.
+- Permisos (app/panel/autorizacion.py): editor LIST, DETAILS, CREATE, EDIT y DELETE; publicador
+  LIST, DETAILS y PUBLICAR. Un POST con sesion llega siempre al handler (_RechazosAuditados): si el
+  rol no puede, se audita «rechazado» y responde 403. Un GET negado responde 403 sin auditar.
+- Publicar (parte 6c, app/servicio_publicacion.py): la pagina de revision muestra todo el
+  contenido, su completitud, la antiguedad del borrador y el formulario con la huella de lo que se
+  muestra. Las negativas del servicio (P11, historial, huella, completitud, R4, tope, bloqueos) se
+  muestran en la misma pagina con el contenido actual y su codigo (403 o 409).
 - Cada cambio va al servicio (app/servicio_contenido.py) en un hilo: valida y audita en la misma
   transaccion. Los errores de campo se muestran junto al campo (422); los rechazos (409) con el
   mensaje del servicio; lo que ya no existe da 404. Nunca se muestra str(error) ni texto de la base.
@@ -89,6 +94,14 @@ from app.servicio_contenido import (
     eliminar_estacion,
     eliminar_insignia,
     id_entidad,
+)
+from app.servicio_publicacion import (
+    AVISO_DIAS,
+    LIMITE_DIAS,
+    MENSAJE_SOLO_BORRADOR_SE_PUBLICA,
+    EstadoRevision,
+    estado_revision,
+    publicar_borrador,
 )
 
 registro = logging.getLogger("pasaporte.panel")
@@ -276,7 +289,10 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
         contenido = await ejecutar(leer_version, int(pk))
         if contenido is None:
             raise HTTPException(status_code=404)
-        return self._contexto_version(request, contenido)
+        return {
+            **self._contexto_version(request, contenido),
+            "estado_revision": await self._estado_revision(request, contenido),
+        }
 
     def _contexto_version(self, request: Request, contenido: ContenidoVersion) -> dict[str, Any]:
         es_borrador = contenido.estado == "borrador"
@@ -287,8 +303,20 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
             "editable": es_borrador and self.has_permission(request, Action.EDIT),
             "puede_crear": es_borrador and self.has_permission(request, Action.CREATE),
             "puede_eliminar": es_borrador and self.has_permission(request, Action.DELETE),
+            "puede_revisar": es_borrador and self.has_permission(request, autorizacion.PUBLICAR),
             "etiquetas_regla": ETIQUETAS_TIPO_REGLA,
+            "aviso_dias": AVISO_DIAS,
+            "limite_dias": LIMITE_DIAS,
         }
+
+    async def _estado_revision(
+        self, request: Request, contenido: ContenidoVersion
+    ) -> EstadoRevision | None:
+        """Antiguedad, P11 y observaciones del borrador (None si no es borrador)."""
+        if contenido.estado != "borrador":
+            return None
+        actor = request.state.usuario_panel.id_usuario
+        return await ejecutar(estado_revision, contenido.id_version, actor)
 
     # ------------------------------------------------------------------ comun
     async def _exigir(
@@ -395,6 +423,79 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
         return RedirectResponse(
             request.url_for("admin:list", identity=self.identity), status_code=303
         )
+
+    # ------------------------------------------------------------------ revisar y publicar
+    async def _pagina_revision(
+        self,
+        request: Request,
+        contenido: ContenidoVersion,
+        *,
+        error: str | None = None,
+        codigo: int = 200,
+        errores: dict[str, str] | None = None,
+        valores: dict[str, Any] | None = None,
+    ) -> Response:
+        """Pagina de revision: todo el contenido, su completitud y el formulario de publicar.
+
+        El formulario lleva oculta la huella de la version que se muestra (SP2.2): se publica
+        exactamente lo revisado. Sin boton si el actor toco el borrador (P11), si el historial esta
+        incompleto o si faltan cosas; el servicio lo niega igual.
+        """
+        estado = await self._estado_revision(request, contenido)
+        contexto = self._contexto_version(request, contenido)
+        revision = contexto["revision"]
+        puede_publicar = (
+            estado is not None
+            and estado.historial_completo
+            and not estado.tocado_por_mi
+            and revision.completa
+        )
+        contexto.update(
+            editable=False,
+            puede_crear=False,
+            puede_eliminar=False,
+            estado_revision=estado,
+            huella=huella_version(contenido),
+            puede_publicar=puede_publicar,
+            errores=errores or {},
+            valores=valores or {},
+        )
+        if error:
+            contexto["error"] = error
+        return await self._pagina(request, "panel/contenido/revisar.html", contexto, codigo)
+
+    @expose("/borrador/publicar/{pk}", methods=["GET", "POST"])
+    async def borrador_publicar(self, request: Request) -> Response:
+        pk = self._pk(request)
+        await self._exigir(
+            request, autorizacion.PUBLICAR, "publicar", "version_recorrido", str(pk) if pk else "-"
+        )
+        if pk is None:
+            raise HTTPException(status_code=404)
+        contenido = await self._contenido(pk)
+        if request.method == "GET":
+            if contenido.estado != "borrador":
+                return await self._pagina_revision(
+                    request, contenido, error=MENSAJE_SOLO_BORRADOR_SE_PUBLICA, codigo=409
+                )
+            return await self._pagina_revision(request, contenido)
+        formulario = await request.form()
+        try:
+            await self._cambiar(
+                publicar_borrador,
+                request.state.usuario_panel.id_usuario,
+                pk,
+                _seguro(formulario.get("huella")),
+            )
+        except ErrorContenidoPanel as error:
+            if error.codigo == 404:
+                raise HTTPException(status_code=404) from None
+            # Se vuelve a leer: la pagina muestra el contenido y la huella actuales.
+            actual = await self._contenido(pk)
+            return await self._pagina_revision(
+                request, actual, error=error.mensaje, codigo=error.codigo
+            )
+        return self._a_la_version(request, pk)
 
     async def _rechazo(
         self,

@@ -19,7 +19,7 @@ de la app; se envían al registrar la sesión). **La app nunca borra eventos con
 | `POST /api/v1/eventos` | Recibe un lote (≤ 200) | `Authorization: Bearer <token>` (401 si no coincide); 201 eventos → 413. `INSERT … ON CONFLICT (uuid_evento) DO NOTHING`; responde `{aceptados: [uuid], rechazados: [{uuid, motivo}]}`. Un UUID ya aceptado cuenta como aceptado. Los eventos identifican el contenido por claves estables (ver abajo) |
 | `DELETE /api/v1/sesiones/{uuid}` | Borrado a solicitud (HU14) | Cascada; ≤ 7 días (RNF09) |
 | `GET /e/{codigo}` | Página informativa estática (sin la app) | Servida por Caddy desde `infra/sitio/e/` (parte 5d): un solo `index.html` para todos los códigos |
-| `/admin` | Panel SQLAdmin con roles (HU15–HU18) | Solo red interna (IP privadas en Caddy). Parte 6a: ingreso, usuarios, roles, auditoría y «Cambiar mi contraseña» (ver «Panel de administración»). Parte 6b: contenido en borrador (ver «Contenido en borrador») |
+| `/admin` | Panel SQLAdmin con roles (HU15–HU18) | Solo red interna (IP privadas en Caddy). Parte 6a: ingreso, usuarios, roles, auditoría y «Cambiar mi contraseña» (ver «Panel de administración»). Parte 6b: contenido en borrador (ver «Contenido en borrador»). Parte 6c: revisar y publicar (ver «Revisar y publicar») |
 
 
 ## Decisiones de la etapa 5 (guía, 17/11/2026)
@@ -384,7 +384,7 @@ no, 404.
   restricción; nunca se muestra `str(error)`; ningún formulario da 500 por lo que se envíe.
 
 **Roles.** Editor: ver, crear, editar y eliminar dentro del borrador, y descartarlo. Publicador: ver todas las
-versiones, incluido el borrador (solo lectura). Administrador y encargado: sin contenido. La página «Roles» sale de la
+versiones, incluido el borrador, sin editarlas (desde la parte 6c además revisa y publica; ver más abajo). Administrador y encargado: sin contenido. La página «Roles» sale de la
 matriz.
 
 **Auditoría.** Acciones `crear`, `editar` y `eliminar` en la misma transacción que el cambio. `id_entidad` usa siempre
@@ -417,3 +417,52 @@ está la fila `crear` / `version_recorrido` / `<id_version>` con resultado `exit
 días); entonces la 6c niega la publicación con «El borrador tiene más de 90 días y su historial ya no está completo.
 Descártelo y cree uno nuevo.» (`MENSAJE_HISTORIAL_INCOMPLETO`). Por qué basta esa fila: ver
 `06_flujo_trabajo.md`, parte 6c.
+
+## Revisar y publicar (etapa 6, parte 6c: HU17, CU-15, CP-14, CP-15)
+
+Servicio `api/app/servicio_publicacion.py`; vista en `api/app/panel/vistas_contenido.py`. Tampoco forma parte del
+contrato `/api/v1`: la app ve la versión nueva por `version-vigente` (su ETag cambia al publicar). Decisiones del guía
+(24/11/2026) C1, C2, C4, P2, P3, P5 y P11.
+
+**Rutas** (además de las de las partes 6a y 6b; inventario en `api/pruebas/test_panel_rutas.py`):
+
+| Método y ruta | Quién | Qué hace |
+|---|---|---|
+| `GET, POST /admin/contenido/borrador/publicar/{id}` | publicador | Página de revisión (contenido completo, completitud y antigüedad) y publicación |
+
+**Matriz.** La acción propia `publicar` de la vista «Contenido» es solo del rol publicador (revisar y publicar). La
+página «Roles» sale de la matriz. El editor, el administrador y el encargado reciben 403 (el POST se audita como
+`rechazado`; el GET no). En la ficha del borrador, el publicador ve «Revisar y publicar». Origin y Sec-Fetch-Site como todo POST del panel (403 «Solicitud rechazada»,
+sin auditar).
+
+**Publicar (todo en una transacción).**
+1. `SET LOCAL lock_timeout = '5s'`; luego, en este orden, `pg_advisory_xact_lock(50001)` (el de la carga por archivo
+   y de crear borrador), el borrador `FOR UPDATE` y la publicada `FOR NO KEY UPDATE` (no choca con el `FOR KEY SHARE`
+   de las claves foráneas: `POST /api/v1/sesiones` sobre la versión vigente no espera a la publicación). Si un
+   bloqueo no llega en 5 s: 409 «Hay cambios en curso; intente de nuevo.», auditado.
+2. Solo un borrador (409 si ya está publicada o retirada); rol publicador activo (403).
+3. **P11:** quien aparece en `usuarios_que_tocaron_borrador` (creó o editó con éxito; un rechazo no cuenta) recibe
+   403 «Usted creó o editó este borrador: por separación de funciones, debe publicarlo otra persona con el rol de
+   publicador. No se publicó nada.» La página de revisión se lo avisa y no le muestra el botón. Con el historial incompleto (fila `crear` purgada), 409
+   `MENSAJE_HISTORIAL_INCOMPLETO`. La base respalda con `ck_version_recorrido_separacion_funciones`, traducida con el
+   mismo mensaje.
+4. **Huella revisada (SP2.2):** el formulario lleva oculta `huella_version` de lo que se mostró; si el borrador
+   cambió, 409 «El borrador cambió desde que usted lo revisó; se muestra el contenido actual…» y la página muestra lo
+   actual con su huella nueva.
+5. **Completitud obligatoria** (`revisar` sin errores; si no, 409 «El borrador está incompleto (N puntos por
+   resolver)…»), **R4** (número del borrador mayor que el de la publicada; 409) y el **paquete canónico**
+   (`paquete_publicable`: `validar_paquete` y tope de 80 MB; 409 si lo supera).
+6. Borra las observaciones (P2), retira la publicada, publica el borrador con un único `UPDATE` (estado, paquete,
+   `huella_sha256`, `tamano_bytes`, `id_publicador`, `publicada_en`) y audita `retirar` y `publicar` (con el
+   publicador). La huella publicada es la que se revisó.
+
+Toda negativa queda `rechazado` (acción `publicar`, entidad `version_recorrido`, `id_version`) en su propia
+transacción; lo que no existe (404) no se audita (C4). Después de publicar, la versión es inmutable (triggers de la
+0005 a la 0007).
+
+**Transiciones (migración 0007, P3).** Solo borrador → publicada y publicada → retirada; retirada es terminal y nada
+vuelve a borrador. Un borrador con observaciones no pasa a publicada (publicar las borra antes).
+
+**Antigüedad (P5).** La ficha del borrador y la página de revisión muestran cuándo se creó (su fila `crear` de la
+auditoría, sin columna nueva) y hace cuántos días; desde los 60 días avisan que a los 90 la purga de la auditoría
+impedirá publicarlo; sin esa fila, «Historial incompleto» y no se ofrece publicar.

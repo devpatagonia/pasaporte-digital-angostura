@@ -1,0 +1,14 @@
+{#- Antiguedad del borrador (P5): dias desde su fila «crear» de la auditoria, aviso desde
+    aviso_dias y, sin esa fila (purgada a los limite_dias), historial incompleto. -#}
+{% set e = estado_revision %}
+{% if e %}
+<dl class="ficha">
+  <dt>Creado (hora de Chile)</dt>
+  <dd>{% if e.creado_en %}{{ e.creado_en|hora_chile("%Y-%m-%d %H:%M") }}, hace {{ e.dias }} {{ e.dias|segun_numero("día", "días") }}{% else %}Sin dato en la auditoría{% endif %}</dd>
+</dl>
+{% if not e.historial_completo %}
+<p class="aviso error" role="status"><strong>Historial incompleto:</strong> el borrador tiene más de {{ limite_dias }} días y su historial ya no está completo. No se puede publicar: descártelo y cree uno nuevo.</p>
+{% elif e.aviso_antiguedad %}
+<p class="aviso" role="status"><strong>Aviso:</strong> este borrador tiene {{ e.dias }} días. A los {{ limite_dias }} días la auditoría borra su historial y ya no se podrá publicar: publíquelo o descártelo antes.</p>
+{% endif %}
+{% endif %}

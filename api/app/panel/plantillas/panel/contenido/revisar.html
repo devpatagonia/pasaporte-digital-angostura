@@ -1,0 +1,38 @@
+{% extends "panel/base.html" %}
+{#- Revision del borrador por el publicador (HU17, CU-15): todo el contenido, su completitud, la
+    antiguedad y el formulario de publicar con la huella de lo que se muestra (SP2.2). -#}
+{% block titulo %}Revisar la versión {{ contenido.numero }}{% endblock %}
+{% block contenido %}
+{% set c = contenido %}
+<h1>Revisar y publicar la versión {{ c.numero }}{% if es_borrador %} (borrador){% endif %}</h1>
+{% if not es_borrador %}
+<p>Esta versión ya está {% if c.estado == "publicada" %}publicada{% else %}retirada{% endif %}: solo se publica un borrador.</p>
+<p><a href="{{ url_for('admin:details', identity='contenido', pk=c.id_version) }}">Volver a la versión</a></p>
+{% else %}
+<p>Revise el contenido completo, más abajo. Al publicar, la versión queda inmutable con su huella SHA-256; la versión
+publicada hoy pasa a retirada (las sesiones que ya la usan siguen en ella, RN01) y todo queda en la auditoría.</p>
+{% include "panel/contenido/_estado_borrador.html" %}
+{% include "panel/contenido/_revision.html" %}
+
+<h2 id="publicar">Publicar</h2>
+{% if puede_publicar %}
+<form method="post" action="{{ url_for('admin:view-contenido-borrador_publicar', pk=c.id_version) }}">
+  <input type="hidden" name="huella" value="{{ huella }}">
+  <p class="nota">Se publica exactamente el contenido de esta página (huella {{ huella[:12] }}…). Si alguien lo
+  cambia mientras tanto, no se publica nada y se muestra el contenido actual.</p>
+  <p class="acciones"><button type="submit" class="boton">Publicar la versión {{ c.numero }}</button>
+  <a href="{{ url_for('admin:details', identity='contenido', pk=c.id_version) }}">Volver sin publicar</a></p>
+</form>
+{% elif estado_revision and not estado_revision.historial_completo %}
+<p class="aviso error" role="status"><strong>No se puede publicar:</strong> el borrador tiene más de {{ limite_dias }} días y su historial ya no está completo. Descártelo y cree uno nuevo.</p>
+{% elif estado_revision and estado_revision.tocado_por_mi %}
+<p class="aviso" role="status"><strong>No puede publicar este borrador:</strong> usted lo creó o lo editó. Por separación de funciones, debe publicarlo otra persona con el rol de publicador.</p>
+{% else %}
+<p class="aviso error" role="status"><strong>No se puede publicar todavía:</strong> el borrador está incompleto (vea «Revisión del borrador»).</p>
+{% endif %}
+{% endif %}
+
+<h2 id="contenido-revisado">Contenido de la versión {{ c.numero }}</h2>
+{% include "panel/contenido/_contenido.html" %}
+<p><a href="{{ url_for('admin:details', identity='contenido', pk=c.id_version) }}">Volver a la versión</a></p>
+{% endblock %}
