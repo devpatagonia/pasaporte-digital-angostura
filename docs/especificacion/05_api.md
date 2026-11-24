@@ -357,7 +357,8 @@ no, 404.
   muestran los datos actuales. No se guardó nada.». El descarte se confirma con la huella de toda la versión.
 - **Validación en dos niveles.** (1) De campo en cada guardado (`api/app/contenido_campos.py`): `\r\n` pasa a `\n` y
   se quitan espacios a los lados antes de validar y de calcular huellas; se rechazan NUL, caracteres de control,
-  surrogates y textos solo con espacios; largos de cada columna (textos largos hasta 5000); códigos `EST-NN`, `ESP-NN`,
+  surrogates, los separadores U+2028 y U+2029 y los controles bidi U+202A–U+202E y U+2066–U+2069 (en todo campo,
+  también en los de varias líneas), y textos solo con espacios; largos de cada columna (textos largos hasta 5000); códigos `EST-NN`, `ESP-NN`,
   `INS-NN`; posiciones de 0 a 100 con a lo más 2 decimales (más decimales se rechazan, nunca se redondea); orden 1 a
   99; umbral 1 a 32767. Error → 422 con el mensaje junto a cada campo. (2) Completitud de la versión
   (`api/app/contenido_completitud.py`), reutilizable en la 6c: la misma regla que `validar_paquete` (probado: sin

@@ -6,8 +6,9 @@ esta en app/contenido_completitud.py y no impide guardar.
 - Todo texto se normaliza ANTES de validar y de calcular huellas: \\r\\n y \\r pasan a \\n y se
   quitan los espacios a los lados. Un texto solo con espacios queda vacio (y si es obligatorio, se
   rechaza).
-- Se rechazan NUL, caracteres de control (salvo el salto de linea en los textos largos) y
-  surrogates (no se pueden guardar en UTF-8). El largo maximo es el de la columna (varchar(n)
+- Se rechazan NUL, caracteres de control (salvo el salto de linea en los textos largos),
+  surrogates (no se pueden guardar en UTF-8), los separadores U+2028 y U+2029 y los controles
+  bidi U+202A-U+202E y U+2066-U+2069 (PROHIBIDOS). El largo maximo es el de la columna (varchar(n)
   cuenta caracteres); los textos largos (columna text) admiten hasta LARGO_TEXTO_LARGO.
 - Codigos: EST-NN, ESP-NN, INS-NN (digitos ASCII). Se aceptan en minusculas y se guardan en
   mayusculas.
@@ -68,9 +69,17 @@ def normalizar(valor: object) -> str:
     return valor.replace("\r\n", "\n").replace("\r", "\n").strip()
 
 
+# Separadores de linea y de parrafo Unicode (U+2028, U+2029: cortan la linea como un \n, tambien
+# en la app) y controles de direccion bidi (U+202A-U+202E, U+2066-U+2069: pueden mostrar el texto
+# en otro orden que el guardado). No se admiten en ningun campo, ni de una linea ni multilinea.
+PROHIBIDOS = frozenset("\u2028\u2029\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
+
+
 def _caracter_valido(caracter: str, multilinea: bool) -> bool:
     if caracter == "\n":
         return multilinea
+    if caracter in PROHIBIDOS:
+        return False
     return unicodedata.category(caracter) not in ("Cc", "Cs")
 
 
