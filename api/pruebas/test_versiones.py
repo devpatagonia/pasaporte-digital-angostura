@@ -56,10 +56,20 @@ def vacia(bd: Session) -> Iterator[Session]:
     _vaciar(bd)
 
 
+def _guardado(bd: Session, numero: int) -> bytes:
+    """El paquete que guardo la carga: el canonico de lo cargado (C1, parte 6c)."""
+    bd.rollback()
+    return bytes(
+        bd.execute(
+            text("SELECT paquete FROM version_recorrido WHERE numero = :n"), {"n": numero}
+        ).scalar_one()
+    )
+
+
 @pytest.fixture
 def v3(vacia: Session) -> bytes:
     assert cargar_archivo(vacia, RUTA_V3).resultado == "cargada"
-    return RUTA_V3.read_bytes()
+    return _guardado(vacia, 3)
 
 
 # ---------------------------------------------------------------------------
@@ -105,8 +115,13 @@ def test_el_paquete_coincide_byte_a_byte_con_su_huella_y_tamano(
     assert int(respuesta.headers["content-length"]) == vigente["tamano_bytes"]
     assert _sha(respuesta.content) == vigente["sha256"]
     assert respuesta.headers["etag"] == f'"{vigente["sha256"]}"'
-    # Mismo esquema que contenido_prueba.json (es el mismo archivo) y valido para el servidor.
+    # Mismo esquema que contenido_prueba.json (el archivo sin «aviso» ni el «estado» de prueba)
+    # y valido para el servidor.
     assert respuesta.json() == json.loads(v3)
+    archivo = json.loads(RUTA_V3.read_bytes())
+    archivo.pop("aviso")
+    archivo["version"] = {"numero": 3}
+    assert respuesta.json() == archivo
     validar_paquete(respuesta.json())
 
 
@@ -191,13 +206,13 @@ def test_el_archivo_v4_esta_al_dia_con_la_v3() -> None:
 
 
 def test_cargar_la_v4_retira_la_v3_que_sigue_disponible(
-    cliente: TestClient, v3: bytes, capsys: pytest.CaptureFixture[str]
+    cliente: TestClient, v3: bytes, bd: Session, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    v4 = RUTA_V4.read_bytes()
     assert main(["--ruta", str(RUTA_V4)]) == 0
     assert capsys.readouterr().out.strip() == (
         "Versión 4 cargada y publicada. La versión 3 quedó retirada."
     )
+    v4 = _guardado(bd, 4)
 
     assert cliente.get(VIGENTE).json() == {"numero": 4, "tamano_bytes": len(v4), "sha256": _sha(v4)}
     # La app con la v3 ve el cambio: su ETag ya no coincide.

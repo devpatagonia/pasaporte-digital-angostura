@@ -105,10 +105,13 @@ def obtener_version_vigente(bd: BaseDatos, if_none_match: SinCambios = None) -> 
     response_model=None,
     summary="Paquete de contenido de una versión publicada o retirada",
     description=(
-        "Mismo formato que `contenido/contenido_prueba.json` (03_contenido.md). El cuerpo son los "
-        "bytes exactos guardados al cargar la versión: su SHA-256 y su tamaño coinciden con "
-        "`/version-vigente`. No requiere token ni consentimiento y no registra nada. "
-        'ETag = `"<sha256>"`; con `If-None-Match` igual responde 304 sin cuerpo. '
+        "Mismo formato que `contenido/contenido_prueba.json` (03_contenido.md), sin `aviso` ni "
+        "`version.estado`. El cuerpo son los bytes exactos guardados al publicar la versión, "
+        "servidos tal cual: el paquete canónico (JSON UTF-8 sin BOM, claves ordenadas, sin "
+        "espacios ni saltos de línea), el mismo para la carga por archivo y el panel. Las "
+        "versiones publicadas antes de la parte 6c conservan los bytes de su archivo. Su SHA-256 "
+        "y su tamaño coinciden con `/version-vigente`. No requiere token ni consentimiento y no "
+        'registra nada. ETag = `"<sha256>"`; con `If-None-Match` igual responde 304 sin cuerpo. '
         "404 si el número no existe o es un borrador."
     ),
     responses={

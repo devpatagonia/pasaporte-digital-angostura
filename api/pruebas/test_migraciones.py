@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from alembic import command
 from app.cargar_contenido import ErrorContenido, cargar_archivo
 from app.config import obtener_configuracion
+from app.contenido import generar_paquete, leer_version
 from app.modelos import VersionRecorrido
 from pruebas.guardia_base import config_alembic, config_alembic_de_pruebas, exigir_base_de_pruebas
 
@@ -61,8 +62,17 @@ def _existe_check(bd: Session) -> bool:
 
 
 def _sin_paquete(bd: Session) -> None:
-    """Deja las versiones como quedaban al cargarlas antes de la migracion 0002."""
-    bd.execute(text("UPDATE version_recorrido SET paquete = NULL, tamano_bytes = NULL"))
+    """Deja las versiones como quedaban al cargarlas antes de la migracion 0002.
+
+    Sin paquete ni tamano y con la huella de los bytes del ARCHIVO, como la calculaba entonces el
+    comando (hoy la carga guarda el paquete canonico, con otra huella).
+    """
+    bd.execute(
+        text(
+            "UPDATE version_recorrido SET paquete = NULL, tamano_bytes = NULL, huella_sha256 = :h"
+        ),
+        {"h": hashlib.sha256(RUTA.read_bytes()).hexdigest()},
+    )
     bd.commit()
 
 
@@ -159,7 +169,10 @@ def test_publicada_o_retirada_con_paquete_valido_si_se_inserta(vacia: Session, e
 def test_la_carga_siempre_publica_con_paquete_huella_y_tamano(vacia: Session) -> None:
     assert cargar_archivo(vacia, RUTA).resultado == "cargada"
     vacia.rollback()
-    crudo = RUTA.read_bytes()
+    id_version = vacia.execute(text("SELECT id_version FROM version_recorrido")).scalar_one()
+    contenido = leer_version(vacia, id_version)
+    assert contenido is not None
+    crudo = generar_paquete(contenido)  # el paquete canonico (C1, parte 6c)
     fila = vacia.execute(
         text("SELECT estado, paquete, huella_sha256, tamano_bytes FROM version_recorrido")
     ).one()

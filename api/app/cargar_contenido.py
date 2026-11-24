@@ -10,12 +10,19 @@ Por omision lee RUTA_CONTENIDO (en Docker: /contenido/contenido_prueba.json, mon
   escribe solo mientras la version es borrador, como exige la base desde la migracion 0005.
 - RN10: en esa misma transaccion deja la accion «publicar» en registro_auditoria con id_usuario
   nulo (herramienta de despliegue, sin usuario del panel). Si la carga falla, no queda auditoria.
-- Guarda los bytes exactos del archivo como paquete descargable, con su SHA-256 y su tamano: la
-  API los sirve tal cual (GET /api/v1/versiones/{numero}/paquete), sin regenerarlos.
+- Guarda como paquete descargable el PAQUETE CANONICO de lo que quedo en la base
+  (generar_paquete(leer_version(...)), app/contenido.py; decision C1 de la parte 6c), con su SHA-256
+  y su tamano: el mismo que arma la publicacion del panel para el mismo contenido. La API sirve esos
+  bytes tal cual (GET /api/v1/versiones/{numero}/paquete), sin regenerarlos. El paquete pasa por
+  validar_paquete y por el tope de 80 MB (RNF12) antes de publicarse (paquete_publicable).
+- Las posiciones del mapa (pos_x, pos_y) admiten a lo mas 2 decimales, como en el panel: la base
+  guarda numeric(5,2) y nunca se redondea en silencio.
 - Idempotente por numero de version: si ese numero ya existe publicado o retirado, no hace nada.
-  Excepcion: si se cargo antes de la migracion 0002 (sin paquete) y el archivo tiene la misma
-  huella, guarda su paquete. Es el paso previo a la migracion 0003, que exige paquete en toda
-  version publicada o retirada.
+  Si el contenido del archivo (sin «aviso» ni «estado», con las listas ordenadas) no es el mismo
+  que el de esa version, lo avisa (huella distinta). Excepcion: si se cargo antes de la migracion
+  0002 (sin paquete) y el archivo tiene la misma huella, guarda sus bytes como paquete (la huella
+  de esas versiones se calculo sobre el archivo). Es el paso previo a la migracion 0003, que exige
+  paquete en toda version publicada o retirada; solo ocurre con la base en 0002.
 - Convivencia con el panel (R1, parte 6b): despues de esa comprobacion, si existe un borrador
   (cualquiera, tambien uno con el mismo numero) la carga falla con salida 1 y no cambia nada: hay
   que publicarlo o descartarlo en el panel. Crear un borrador toma el mismo pg_advisory_xact_lock.
@@ -28,15 +35,36 @@ import json
 import re
 import sys
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    field_validator,
+    model_validator,
+)
 from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
 
+from app import contenido as modulo_contenido
 from app.bd import fabrica_sesiones
 from app.config import obtener_configuracion
+from app.contenido import (
+    ContenidoVersion,
+    DesafioLeido,
+    ErrorContenido,
+    ErrorPaqueteGrande,
+    EspecieLeida,
+    EstacionLeida,
+    InsigniaLeida,
+    OpcionLeida,
+    generar_paquete,
+    leer_version,
+)
 from app.errores import traducir_errores
 from app.modelos import (
     Desafio,
@@ -113,6 +141,15 @@ class PaqueteEstacion(_Modelo):
     licencia_imagen: str | None = Field(default=None, max_length=200)
     especies: list[str]
     desafio: PaqueteDesafio | None = None
+
+    @field_validator("pos_x", "pos_y")
+    @classmethod
+    def _dos_decimales(cls, valor: float) -> float:
+        # numeric(5,2) en la base: con mas decimales se redondearia en silencio (como en el panel,
+        # app/contenido_campos.py, se rechaza). repr da el decimal mas corto que lee el JSON.
+        if Decimal(repr(valor)).as_tuple().exponent < -2:  # type: ignore[operator]
+            raise ValueError("admite a lo más 2 decimales (no se redondea)")
+        return valor
 
     @model_validator(mode="after")
     def _reglas(self) -> Self:
@@ -199,10 +236,6 @@ class Paquete(_Modelo):
         return self
 
 
-class ErrorContenido(ValueError):
-    """El paquete no cumple las validaciones (o hay un borrador); no se escribio nada."""
-
-
 def mensaje_hay_borrador(numero: int) -> str:
     return (
         f"Hay un borrador del panel (versión {numero}). Publíquelo o descártelo en el panel "
@@ -256,15 +289,99 @@ def leer_json(crudo: bytes) -> object:
         raise ErrorContenido(f"El archivo no es JSON válido (línea {error.lineno}).") from error
 
 
+def contenido_de_paquete(paquete: Paquete) -> ContenidoVersion:
+    """El contenido de un paquete validado, como lo leeria leer_version una vez guardado.
+
+    Sirve para comparar un archivo con una version ya cargada por su contenido (no por sus bytes):
+    generar_paquete de ambos coincide si y solo si el contenido es el mismo. Las posiciones pasan
+    por Decimal como en la columna numeric(5,2) (el paquete ya admite a lo mas 2 decimales).
+    """
+    return ContenidoVersion(
+        id_version=0,
+        numero=paquete.version.numero,
+        estado="",
+        origen="archivo",
+        id_creador=None,
+        publicada_en=None,
+        estaciones=tuple(
+            EstacionLeida(
+                id_estacion=0,
+                codigo=e.codigo,
+                orden=e.orden,
+                nombre=e.nombre,
+                tema=e.tema,
+                autoguiada=e.autoguiada,
+                pos_x=Decimal(repr(e.pos_x)),
+                pos_y=Decimal(repr(e.pos_y)),
+                texto=e.texto,
+                fuente=e.fuente,
+                imagen_ruta=e.imagen,
+                licencia_imagen=e.licencia_imagen,
+                especies=tuple(e.especies),
+                desafio=None
+                if e.desafio is None
+                else DesafioLeido(
+                    enunciado=e.desafio.enunciado,
+                    retroalimentacion=e.desafio.retroalimentacion,
+                    opciones=tuple(
+                        OpcionLeida(o.orden, o.texto, o.es_correcta) for o in e.desafio.opciones
+                    ),
+                ),
+            )
+            for e in paquete.estaciones
+        ),
+        especies=tuple(
+            EspecieLeida(
+                id_especie=0,
+                codigo=s.clave,
+                nombre_comun=s.nombre_comun,
+                nombre_cientifico=s.nombre_cientifico,
+                grupo=s.grupo,
+                estado_conservacion=s.estado_conservacion,
+                descripcion=s.descripcion,
+                lugar_observacion=s.lugar_observacion,
+                imagen_ruta=s.imagen,
+                licencia_imagen=s.licencia_imagen,
+            )
+            for s in paquete.especies
+        ),
+        insignias=tuple(
+            InsigniaLeida(0, i.codigo, i.nombre, i.descripcion, i.tipo_regla, i.umbral)
+            for i in paquete.insignias
+        ),
+    )
+
+
+def mensaje_paquete_grande(tamano: int) -> str:
+    megas = modulo_contenido.TAMANO_MAXIMO_PAQUETE // (1024 * 1024)
+    return (
+        f"El paquete pesa {tamano / (1024 * 1024):.1f} MB y supera el máximo de {megas} MB "
+        "(RNF12). No se publicó nada."
+    )
+
+
+def paquete_publicable(contenido: ContenidoVersion) -> bytes:
+    """El paquete canonico listo para publicar: generar_paquete, validar_paquete y tope de 80 MB.
+
+    Lo usan la carga por archivo y la publicacion del panel (app/servicio_publicacion.py), asi las
+    dos guardan exactamente los mismos bytes para el mismo contenido. ErrorPaqueteGrande si supera
+    TAMANO_MAXIMO_PAQUETE (se lee en cada llamada: las pruebas lo reducen).
+    """
+    paquete = generar_paquete(contenido)
+    if len(paquete) > modulo_contenido.TAMANO_MAXIMO_PAQUETE:
+        raise ErrorPaqueteGrande(mensaje_paquete_grande(len(paquete)))
+    validar_paquete(leer_json(paquete))
+    return paquete
+
+
 def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
     """Valida y carga un paquete (bytes del JSON) en una sola transaccion.
 
-    Los mismos bytes quedan como paquete descargable, con su SHA-256 y su tamano. Confirma solo si
-    todo sale bien.
+    Queda como paquete descargable el paquete canonico de lo guardado (paquete_publicable), con su
+    SHA-256 y su tamano. Confirma solo si todo sale bien.
     """
     paquete = validar_paquete(leer_json(crudo))
     numero = paquete.version.numero
-    huella_sha256 = hashlib.sha256(crudo).hexdigest()
     try:
         bd.execute(text("SELECT pg_advisory_xact_lock(:clave)"), {"clave": CLAVE_BLOQUEO_CARGA})
         existente = bd.execute(
@@ -277,20 +394,33 @@ def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
         ).one_or_none()
         # Primero la idempotencia: un numero ya publicado (o retirado) no se vuelve a cargar.
         if existente is not None and existente.estado in ("publicada", "retirada"):
-            if existente.tamano_bytes is None and existente.huella_sha256 == huella_sha256:
-                # Cargada antes de la migracion 0002: mismo archivo, se guarda su paquete. Solo
-                # ocurre con la base aun en 0002; desde la 0003 la base no admite ese estado.
-                bd.execute(
-                    update(VersionRecorrido)
-                    .where(VersionRecorrido.id_version == existente.id_version)
-                    .values(paquete=crudo, tamano_bytes=len(crudo))
+            huella_archivo = hashlib.sha256(crudo).hexdigest()
+            if existente.tamano_bytes is None:
+                # Cargada antes de la migracion 0002 (sin paquete): solo ocurre con la base aun en
+                # 0002 (desde la 0003 la base no admite ese estado, y en 0002 a 0004 no existe
+                # especie.codigo, que leer_version necesita). Su huella se calculo sobre los bytes
+                # del archivo: con el mismo archivo se guardan esos bytes, tal cual.
+                if existente.huella_sha256 == huella_archivo:
+                    bd.execute(
+                        update(VersionRecorrido)
+                        .where(VersionRecorrido.id_version == existente.id_version)
+                        .values(paquete=crudo, tamano_bytes=len(crudo))
+                    )
+                    bd.commit()
+                    return ResultadoCarga("paquete_guardado", numero)
+                bd.rollback()
+                return ResultadoCarga("ya_cargada", numero, huella_distinta=True)
+            # Se compara el contenido (sin «aviso» ni «estado», listas ordenadas), no los bytes:
+            # una version cargada antes de la parte 6c guarda los bytes de su archivo y una de
+            # despues, el paquete canonico. Con los mismos bytes no hace falta leer nada.
+            distinta = False
+            if existente.huella_sha256 != huella_archivo:
+                guardada = leer_version(bd, existente.id_version)
+                distinta = guardada is None or generar_paquete(guardada) != generar_paquete(
+                    contenido_de_paquete(paquete)
                 )
-                bd.commit()
-                return ResultadoCarga("paquete_guardado", numero)
             bd.rollback()
-            return ResultadoCarga(
-                "ya_cargada", numero, huella_distinta=existente.huella_sha256 != huella_sha256
-            )
+            return ResultadoCarga("ya_cargada", numero, huella_distinta=distinta)
 
         # Luego, el borrador del panel (R1): mientras exista uno, la carga no cambia nada. Crear un
         # borrador toma el mismo bloqueo (CLAVE_BLOQUEO_CARGA), asi que no hay carrera entre ambos.
@@ -308,15 +438,9 @@ def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
                 f"La versión {numero} es menor que la publicada ({publicada.numero}); no se carga."
             )
 
-        # Primero como borrador: el contenido solo se escribe en una version en borrador.
-        version = VersionRecorrido(
-            numero=numero,
-            estado="borrador",
-            origen="archivo",
-            huella_sha256=huella_sha256,
-            paquete=crudo,
-            tamano_bytes=len(crudo),
-        )
+        # Primero como borrador: el contenido solo se escribe en una version en borrador. El
+        # paquete se genera al final, de lo que quedo guardado.
+        version = VersionRecorrido(numero=numero, estado="borrador", origen="archivo")
         bd.add(version)
         bd.flush()
 
@@ -390,6 +514,11 @@ def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
             )
         bd.flush()
 
+        # El paquete canonico de lo guardado (el mismo que arma el panel para este contenido).
+        guardada = leer_version(bd, version.id_version)
+        assert guardada is not None
+        canonico = paquete_publicable(guardada)
+
         # Al final, en la misma transaccion: se retira la publicada anterior y se publica esta.
         retirada = None
         if publicada is not None:
@@ -402,7 +531,13 @@ def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
         bd.execute(
             update(VersionRecorrido)
             .where(VersionRecorrido.id_version == version.id_version)
-            .values(estado="publicada", publicada_en=func.now())
+            .values(
+                estado="publicada",
+                huella_sha256=hashlib.sha256(canonico).hexdigest(),
+                paquete=canonico,
+                tamano_bytes=len(canonico),
+                publicada_en=func.now(),
+            )
         )
         # RN10: la publicacion queda auditada en la misma transaccion (now() es la hora de inicio
         # de la transaccion, asi que ocurrido_en = publicada_en). Sin usuario: carga por archivo.

@@ -111,7 +111,10 @@ RN02, RN05 y la insignia única los decide la base (índices únicos); el servid
 `es_correcta` se recalcula desde la opción. Un reintento (`es_primer_intento: false`) se acepta siempre.
 
 **Carga de contenido.** `python -m app.cargar_contenido [--ruta RUTA]` (ver `api/README.md`). Además de lo acordado
-en C3, una versión con número menor que la publicada no se carga (igual que en la app, `03_contenido.md`).
+en C3, una versión con número menor que la publicada no se carga (igual que en la app, `03_contenido.md`). Desde la
+parte 6c guarda el paquete canónico (ver la parte 5c), rechaza `pos_x` o `pos_y` con más de 2 decimales (la base
+guarda `numeric(5,2)` y nunca se redondea en silencio, como en el panel) y, si el número ya está cargado, compara el
+**contenido** (sin `aviso` ni `estado`, con las listas ordenadas) y no los bytes para avisar «huella distinta».
 RN10: la carga por archivo es una herramienta de despliegue sin usuario del panel, así que registra la acción
 `publicar` en `registro_auditoria` con `id_usuario` nulo (`entidad = 'version_recorrido'`, `id_entidad` = su
 `id_version`), en la **misma transacción** que la publicación: si la carga falla o no publica nada (versión ya
@@ -136,9 +139,22 @@ consentimiento (RN09)**, porque no envían ni reciben datos del visitante: la ap
 contenido publicada.» si no hay ninguna publicada.
 
 **`GET /api/v1/versiones/{numero}/paquete`.** 200 con el JSON de contenido, **mismo formato que
-`contenido/contenido_prueba.json`** (`03_contenido.md`). `Content-Type: application/json; charset=utf-8`. El cuerpo
-son los bytes que guardó el comando de carga al crear la versión (`version_recorrido.paquete`), servidos tal cual y
-nunca regenerados por pedido: `sha256(cuerpo) = sha256` y `len(cuerpo) = tamano_bytes` (bytes UTF-8, sin BOM).
+`contenido/contenido_prueba.json`** (`03_contenido.md`), sin `aviso` ni `version.estado` (no son del servidor).
+`Content-Type: application/json; charset=utf-8`. El cuerpo son los bytes que se guardaron al publicar la versión
+(`version_recorrido.paquete`), servidos tal cual y nunca regenerados por pedido: `sha256(cuerpo) = sha256` y
+`len(cuerpo) = tamano_bytes` (bytes UTF-8, sin BOM).
+- **Paquete canónico único (parte 6c, decisión C1).** Desde la parte 6c, la carga por archivo y la publicación del
+  panel guardan el mismo paquete para el mismo contenido: `generar_paquete(contenido) = canonico(serializar(contenido))`
+  (`api/app/contenido.py`). Es JSON UTF-8 sin BOM, con claves ordenadas y sin espacios ni saltos de línea (un salto
+  dentro de un texto va escapado como `\n`); estaciones por orden, especies e insignias por código, opciones por
+  orden y especies de cada estación por código; las posiciones del mapa como número con decimales (`46` → `46.0`).
+  No depende del orden del archivo ni de los id de la base, y cargar ese paquete como archivo da los mismos bytes.
+  La carga guarda `generar_paquete(leer_version(...))` de lo que quedó en la base, no los bytes del archivo; antes de
+  publicar pasa por `validar_paquete` y por el tope de 80 MB (`80 * 1024 * 1024` bytes, igual que la app, RNF12).
+  La huella de toda la versión que revisa el publicador (`huella_version`) es la del paquete que se publica. La app
+  verifica tamaño y SHA-256 sobre los bytes exactos recibidos y acepta un paquete sin `aviso` ni `estado` (pruebas de
+  Jest, commit `670a4c3`). Las versiones publicadas antes (la v3 y la v4 de la base de desarrollo) conservan los
+  bytes de su archivo.
 - Se entregan las versiones `publicada` y `retirada`: una retirada sigue disponible por su número (RN01).
 - Desde la parte 6b (migración 0005) la `clave` de cada especie tiene formato `ESP-NN` (en el esquema del paquete de
   `api/openapi.json`, `pattern: ^ESP-[0-9]{2}$`, hasta 12 caracteres) y el servidor la guarda como `especie.codigo`.

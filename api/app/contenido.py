@@ -4,12 +4,16 @@
   especies; insignias) con pocas consultas y sin tocar el paquete guardado.
 - `serializar` lo deja en el MISMO formato del paquete (03_contenido.md, el de
   contenido_prueba.json), sin «aviso» ni el «estado» de prueba de la version: estaciones por orden,
-  especies e insignias por codigo, opciones por orden y especies de cada estacion por codigo. La
-  parte 6c publicara exactamente esta serializacion; la completitud (app/contenido_completitud.py)
-  la valida igual que la carga por archivo (validar_paquete).
+  especies e insignias por codigo, opciones por orden y especies de cada estacion por codigo. Ordena
+  ella misma: el resultado no depende del orden de las filas ni de sus id. La completitud
+  (app/contenido_completitud.py) la valida igual que la carga por archivo (validar_paquete).
+- `generar_paquete` = canonico(serializar(contenido)): el PAQUETE CANONICO UNICO (decision C1 de
+  la parte 6c). Lo guardan la carga por archivo y la publicacion del panel, asi el mismo contenido
+  da siempre los mismos bytes (y la misma huella), venga de donde venga. Las versiones cargadas
+  antes (v3 y v4 de la base de desarrollo) conservan los bytes de su archivo.
 - Las huellas son SHA-256 de la serializacion canonica (JSON con claves ordenadas, sin espacios y
-  UTF-8): la de toda la version confirma el descarte y servira para publicar solo lo revisado
-  (parte 6c); las de una estacion (con su desafio, opciones y especies), una especie o una insignia
+  UTF-8): la de toda la version confirma el descarte y la publicacion (solo se publica lo
+  revisado); las de una estacion (con su desafio, opciones y especies), una especie o una insignia
   detectan la edicion simultanea en el panel.
 Nada de esto escribe en la base ni en los registros.
 """
@@ -33,6 +37,22 @@ from app.modelos import (
     Opcion,
     VersionRecorrido,
 )
+
+# RNF12: paquete de contenido de 80 MB o menos. Mismo limite que la app
+# (movil/src/dominio/actualizacion.ts, TAMANO_MAXIMO_PAQUETE = 80 * 1024 * 1024): lo que se
+# publica, la app lo acepta.
+TAMANO_MAXIMO_PAQUETE = 80 * 1024 * 1024
+
+
+class ErrorContenido(ValueError):
+    """El paquete no cumple las validaciones (o hay un borrador); no se escribio nada.
+
+    El mensaje va en espanol y no repite el texto del contenido.
+    """
+
+
+class ErrorPaqueteGrande(ErrorContenido):
+    """El paquete generado supera TAMANO_MAXIMO_PAQUETE (RNF12)."""
 
 
 @dataclass(frozen=True)
@@ -230,7 +250,7 @@ def serializar_desafio(desafio: DesafioLeido | None) -> dict[str, Any] | None:
         "retroalimentacion": desafio.retroalimentacion,
         "opciones": [
             {"orden": o.orden, "texto": o.texto, "es_correcta": o.es_correcta}
-            for o in desafio.opciones
+            for o in sorted(desafio.opciones, key=lambda o: o.orden)
         ],
     }
 
@@ -248,7 +268,7 @@ def serializar_estacion(estacion: EstacionLeida) -> dict[str, Any]:
         "fuente": estacion.fuente,
         "imagen": estacion.imagen_ruta,
         "licencia_imagen": estacion.licencia_imagen,
-        "especies": list(estacion.especies),
+        "especies": sorted(estacion.especies),
         "desafio": serializar_desafio(estacion.desafio),
     }
 
@@ -278,20 +298,51 @@ def serializar_insignia(insignia: InsigniaLeida) -> dict[str, Any]:
 
 
 def serializar(contenido: ContenidoVersion) -> dict[str, Any]:
-    """La version en el formato del paquete (sin «aviso» ni el «estado» de prueba)."""
+    """La version en el formato del paquete (sin «aviso» ni el «estado» de prueba).
+
+    Ordena aqui (estaciones por orden y codigo; especies e insignias por codigo; opciones por orden;
+    especies de cada estacion por codigo): el resultado no depende del orden en que llegaron las
+    filas ni de sus id.
+    """
+    estaciones = sorted(contenido.estaciones, key=lambda e: (e.orden, e.codigo))
     return {
         "version": {"numero": contenido.numero},
-        "estaciones": [serializar_estacion(e) for e in contenido.estaciones],
-        "especies": [serializar_especie(e) for e in contenido.especies],
-        "insignias": [serializar_insignia(i) for i in contenido.insignias],
+        "estaciones": [serializar_estacion(e) for e in estaciones],
+        "especies": [
+            serializar_especie(e) for e in sorted(contenido.especies, key=lambda e: e.codigo)
+        ],
+        "insignias": [
+            serializar_insignia(i) for i in sorted(contenido.insignias, key=lambda i: i.codigo)
+        ],
     }
 
 
 def canonico(datos: Any) -> bytes:
-    """JSON canonico: claves ordenadas, sin espacios, UTF-8 (no ASCII escapado)."""
+    """JSON canonico: claves ordenadas, sin espacios, UTF-8 (no ASCII escapado).
+
+    Sin BOM y sin saltos de linea: un salto dentro de un texto queda escapado (\\n).
+    """
     return json.dumps(
         datos, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False
     ).encode("utf-8")
+
+
+MENSAJE_NO_CODIFICABLE = (
+    "El contenido tiene caracteres que no se pueden guardar en UTF-8; no se generó el paquete."
+)
+
+
+def generar_paquete(contenido: ContenidoVersion) -> bytes:
+    """El paquete canonico unico: canonico(serializar(contenido)).
+
+    Un texto que no se puede codificar en UTF-8 (surrogates) es un error de contenido, con un
+    mensaje que no repite el texto. El tope de 80 MB y validar_paquete los aplica quien publica
+    (app/cargar_contenido.py, paquete_publicable).
+    """
+    try:
+        return canonico(serializar(contenido))
+    except UnicodeEncodeError:
+        raise ErrorContenido(MENSAJE_NO_CODIFICABLE) from None
 
 
 def huella_de(datos: Any) -> str:

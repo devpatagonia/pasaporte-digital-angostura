@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from app import cargar_contenido
 from app.cargar_contenido import ErrorContenido, cargar_archivo, cargar_paquete, main
 from app.config import obtener_configuracion
+from app.contenido import generar_paquete, leer_version
 from app.modelos import Especie, Estacion, Insignia, Opcion, RegistroAuditoria, VersionRecorrido
 from pruebas.guardia_base import exigir_base_de_pruebas
 
@@ -95,7 +96,10 @@ def test_carga_el_contenido_real_con_su_numero_y_campos(vacia: Session) -> None:
     version = bd.scalars(select(VersionRecorrido)).one()
     assert (version.estado, version.origen) == ("publicada", "archivo")
     assert version.id_creador is None and version.id_publicador is None
-    assert version.huella_sha256 == hashlib.sha256(RUTA.read_bytes()).hexdigest()
+    # La huella es la del paquete canonico de lo guardado (C1, parte 6c), no la del archivo.
+    contenido = leer_version(bd, version.id_version)
+    assert contenido is not None
+    assert version.huella_sha256 == hashlib.sha256(generar_paquete(contenido)).hexdigest()
     assert version.publicada_en is not None
 
     est08 = bd.scalars(select(Estacion).where(Estacion.codigo == "EST-08")).one()
@@ -234,26 +238,37 @@ def test_comando_de_carga(vacia: Session, capsys: pytest.CaptureFixture[str]) ->
     assert "No se pudo leer" in capsys.readouterr().err
 
 
-def test_guarda_los_bytes_exactos_del_archivo_como_paquete(vacia: Session) -> None:
+def test_guarda_el_paquete_canonico_de_lo_cargado(vacia: Session) -> None:
+    """Decision C1 (parte 6c): no los bytes del archivo, sino generar_paquete de lo guardado."""
     bd = vacia
     cargar_archivo(bd, RUTA)
     bd.rollback()
-    crudo = RUTA.read_bytes()
     fila = bd.execute(
         select(
-            VersionRecorrido.paquete, VersionRecorrido.tamano_bytes, VersionRecorrido.huella_sha256
+            VersionRecorrido.id_version,
+            VersionRecorrido.paquete,
+            VersionRecorrido.tamano_bytes,
+            VersionRecorrido.huella_sha256,
         )
     ).one()
-    assert fila.paquete == crudo
-    assert fila.tamano_bytes == len(crudo)
-    assert fila.huella_sha256 == hashlib.sha256(crudo).hexdigest()
+    contenido = leer_version(bd, fila.id_version)
+    assert contenido is not None
+    canonico = generar_paquete(contenido)
+    assert fila.paquete == canonico
+    assert fila.tamano_bytes == len(canonico)
+    assert fila.huella_sha256 == hashlib.sha256(canonico).hexdigest()
 
 
 def test_mismo_numero_con_otro_contenido_avisa_y_no_hace_nada(vacia: Session) -> None:
     bd = vacia
     cargar_archivo(bd, RUTA)
     antes = _conteos(bd)
-    resultado = cargar_paquete(bd, _sintetico(3))  # mismo numero, otros bytes
+    # Mismo contenido con otros bytes: no hay nada distinto que avisar.
+    mismo = cargar_paquete(bd, _sintetico(3))
+    assert (mismo.resultado, mismo.huella_distinta) == ("ya_cargada", False)
+    datos = _datos(3)
+    datos["insignias"][0]["nombre"] = "[PRUEBA] otro nombre"
+    resultado = cargar_paquete(bd, json.dumps(datos, ensure_ascii=False).encode("utf-8"))
     assert (resultado.resultado, resultado.huella_distinta) == ("ya_cargada", True)
     assert "huella distinta" in resultado.mensaje()
     assert _conteos(bd) == antes

@@ -71,8 +71,10 @@ docker compose -f infra/docker-compose.yml exec api python -m app.cargar_conteni
   cambió nada.» Una versión ya cargada sigue respondiendo «ya estaba cargada» (código 0).
 - La versión se guarda con `origen = 'archivo'` (sin creador ni publicador). El «PRUEBA» del JSON no es un estado
   del servidor.
-- Los bytes exactos del archivo quedan como paquete descargable (`version_recorrido.paquete`, con su SHA-256 y su
-  tamaño). Desde la migración 0003 la base **exige** paquete, huella y tamaño en toda versión `publicada` o
+- Queda como paquete descargable (`version_recorrido.paquete`, con su SHA-256 y su tamaño) el **paquete canónico**
+  de lo cargado, no los bytes del archivo: el mismo que publica el panel para el mismo contenido (JSON UTF-8 sin
+  espacios, claves ordenadas, sin `aviso` ni `estado`; ver `docs/especificacion/05_api.md`, parte 5c). Las
+  posiciones del mapa admiten a lo más 2 decimales y el paquete, 80 MB. Desde la migración 0003 la base **exige** paquete, huella y tamaño en toda versión `publicada` o
   `retirada` (`ck_version_recorrido_paquete_publicada`); solo un `borrador` puede no tenerlos.
 - Una versión cargada **antes de la migración 0002** no tiene paquete, y la 0003 no se aplica mientras exista
   alguna así: la API no arranca y el error dice cuáles son, sin cambiar nada. Se arregla con la base todavía en
