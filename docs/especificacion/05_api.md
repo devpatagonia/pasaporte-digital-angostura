@@ -340,7 +340,9 @@ forma `EST-NN`, `ESP-NN` o `INS-NN`, si no, 404.
   archivo (R2).
 - **Inmutabilidad en la base (migración 0005).** Triggers: el contenido solo se escribe en un borrador y una versión
   publicada o retirada solo cambia de estado. Cada guardado toma la versión con `FOR SHARE` (409 si ya no es borrador)
-  y la fila con `FOR UPDATE`; descartar (y publicar, en la 6c) toma `FOR UPDATE` sobre la versión.
+  y la fila con `FOR UPDATE`; descartar (y publicar, en la 6c) toma `FOR UPDATE` sobre la versión. La migración 0006
+  endurece esos triggers: un borrador tampoco cambia de `origen` ni de `id_creador`, y las tres funciones fijan
+  `search_path` (el esquema de las tablas y `pg_temp` al final), así una tabla temporal no las suplanta.
 - **Códigos fijos.** El código de estación, especie e insignia se escribe al crearla y no se edita. Una especie se
   asigna a estaciones de la misma versión desde el formulario de la estación. Eliminar una especie que usa alguna
   estación se rechaza con la lista de esas estaciones. Eliminar una estación quita su desafío, opciones y relaciones.

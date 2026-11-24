@@ -292,6 +292,60 @@ def test_un_solo_borrador(v3: int, bd: Session) -> None:
     bd.rollback()
 
 
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "UPDATE version_recorrido SET origen = 'panel' WHERE id_version = :b",
+        "UPDATE version_recorrido SET id_creador = 999999 WHERE id_version = :b",
+    ],
+)
+def test_un_borrador_no_cambia_de_origen_ni_de_creador(v3: int, bd: Session, sql: str) -> None:
+    """Migracion 0006: la rama del borrador tambien fija origen e id_creador."""
+    borrador = nuevo_borrador(bd)
+    bd.commit()
+    with pytest.raises(IntegrityError) as error:
+        bd.execute(text(sql), {"b": borrador})
+    assert _rechazo(error) == INMUTABLE
+    bd.rollback()
+    # El resto del borrador si cambia (p. ej. su numero).
+    bd.execute(
+        text("UPDATE version_recorrido SET numero = 51 WHERE id_version = :b"), {"b": borrador}
+    )
+    bd.commit()
+
+
+def test_los_triggers_no_se_dejan_suplantar_por_una_tabla_temporal(v3: int, bd: Session) -> None:
+    """Migracion 0006: search_path fijo. Una tabla temporal version_recorrido (pg_temp va primero
+    por omision) diria «borrador» para la publicada; el trigger debe seguir leyendo la real."""
+    bd.execute(text("CREATE TEMP TABLE version_recorrido (id_version integer, estado text)"))
+    bd.execute(text("INSERT INTO version_recorrido VALUES (:v, 'borrador')"), {"v": v3})
+    with pytest.raises(IntegrityError) as error:
+        bd.execute(text("UPDATE public.estacion SET nombre = 'x' WHERE id_version = :v"), {"v": v3})
+    assert _rechazo(error) == SOLO_BORRADOR
+    bd.rollback()  # la tabla temporal se crea en la transaccion y se va con el rollback
+
+
+def test_las_funciones_de_los_triggers_fijan_search_path(bd: Session) -> None:
+    configuracion = dict(
+        bd.execute(
+            text(
+                "SELECT proname, array_to_string(proconfig, ';') FROM pg_proc WHERE proname IN "
+                "('contenido_versiones', 'tg_contenido_solo_en_borrador', "
+                "'tg_version_recorrido_inmutable')"
+            )
+        )
+        .tuples()
+        .all()
+    )
+    bd.rollback()
+    assert set(configuracion) == {
+        "contenido_versiones",
+        "tg_contenido_solo_en_borrador",
+        "tg_version_recorrido_inmutable",
+    }
+    assert all(c == "search_path=public, pg_temp" for c in configuracion.values()), configuracion
+
+
 def test_truncate_no_lo_detienen_los_triggers(v3: int, bd: Session) -> None:
     exigir_base_de_pruebas(bd)
     bd.execute(text(VACIAR))

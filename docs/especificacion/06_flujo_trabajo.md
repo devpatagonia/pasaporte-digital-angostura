@@ -216,6 +216,14 @@ React ni de SQLite.
   un borrador (R1), crear, editar y descartar el borrador con huella, validación de campo, completitud equivalente a
   `validar_paquete`, roles y auditoría de rechazos, y no fuga de texto a registros ni auditoría. Cada prueba de
   seguridad clave se comprobó fallando sin su corrección (parche temporal restaurado con `git checkout`).
+- **Decisión (revisión de la 6b): migración 0006 en vez de editar la 0005.** Los triggers de la 0005 se endurecen
+  (un borrador no cambia de `origen` ni de `id_creador`; `SET search_path` en `contenido_versiones`,
+  `tg_contenido_solo_en_borrador` y `tg_version_recorrido_inmutable`) con una migración nueva, porque la 0005 ya está
+  aplicada en la base de desarrollo y publicada en la rama remota: Alembic no vuelve a correr una revisión aplicada, y
+  bajar la 0005 en `pasaporte` se niega a propósito (tiene filas `eliminar` en la auditoría). Editarla habría dejado
+  esa base con los triggers viejos sin aviso. Upgrade y downgrade probados en la base de pruebas
+  (`test_migracion_0006.py`). **Pendiente del guía:** aplicar la 0006 a `pasaporte` (respaldo antes; la API la aplica
+  sola al reiniciar, porque su contenedor corre `alembic upgrade head` al arrancar).
 - **Pendiente (respaldo habitual, después del incidente del 23-11-2026):** hoy el respaldo es manual
   (`infra\respaldar_bd.ps1`, antes de cada trabajo con la base de desarrollo). Falta decidir un respaldo programado o
   habitual (por ejemplo una tarea programada de Windows diaria o al cerrar cada sesión de trabajo) y cuántos respaldos
