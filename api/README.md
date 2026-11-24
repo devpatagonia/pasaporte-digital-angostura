@@ -265,7 +265,7 @@ docker compose -f infra/docker-compose.yml run --rm --no-deps api python -m app.
 # Tras cambiar app/modelos.py: generar una migración nueva (nunca editar una ya publicada) y revisarla a mano
 docker compose -f infra/docker-compose.yml run --rm api alembic revision --autogenerate -m "descripcion" --rev-id 0004
 docker compose -f infra/docker-compose.yml run --rm api alembic upgrade head
-docker compose -f infra/docker-compose.yml exec api alembic current    # revisión aplicada (hoy: 0005)
+docker compose -f infra/docker-compose.yml exec api alembic current    # revisión aplicada (head del código: 0007)
 ```
 
 `pruebas/test_migraciones.py` baja la base de pruebas a 0002 y la vuelve a subir (upgrade/downgrade/upgrade);
@@ -281,6 +281,16 @@ números de versión y no cambia nada (no inventa códigos). Su reversa falla si
 en un borrador; si no, pierde `especie.codigo`, que se recupera del paquete al volver a subir. Desde la 0005 el
 comando de carga ya no sirve con la base en 0002 a 0004 para cargar una versión nueva (escribe
 `especie.codigo`); sí para guardar el paquete de una ya cargada (paso previo a la 0003).
+
+La 0007 (revisión y publicación, parte 6c) agrega la tabla `observacion_revision` (observaciones del publicador al
+devolver un borrador; solo existen en un borrador y se borran al publicar o, en cascada, al descartar), la acción
+de auditoría `devolver` y endurece `tg_version_recorrido_inmutable`: las únicas transiciones de estado son
+borrador → publicada y publicada → retirada (retirada es terminal) y un borrador con observaciones no se publica.
+Su reversa falla sin cambiar nada si hay auditoría `devolver` u observaciones (dice solo cuántas).
+`pruebas/test_migracion_0007.py` la sube y la baja en una base temporal propia (`<POSTGRES_DB>_m0007_pruebas`,
+que crea y borra la prueba), sin tocar la base de pruebas común. **La API aplica las migraciones al arrancar**
+(`alembic upgrade head`): reiniciar su contenedor aplica la 0007 a la base de desarrollo; respáldela antes
+(`infra\respaldar_bd.ps1`).
 
 ## Apagar
 

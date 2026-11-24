@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.bd import fabrica_sesiones
@@ -279,12 +279,192 @@ def test_la_version_publicada_o_retirada_es_inmutable(
     bd.rollback()
 
 
-def test_retirar_y_volver_a_publicar_solo_cambia_el_estado(v3: int, bd: Session) -> None:
+def test_retirar_solo_cambia_el_estado_y_la_retirada_no_vuelve_a_publicarse(
+    v3: int, bd: Session
+) -> None:
+    """Migracion 0007 (P3): publicada -> retirada si; retirada es terminal."""
     bd.execute(text("UPDATE version_recorrido SET estado = 'retirada'"))
     bd.commit()
-    bd.execute(text("UPDATE version_recorrido SET estado = 'publicada'"))
+    with pytest.raises(IntegrityError) as error:
+        bd.execute(text("UPDATE version_recorrido SET estado = 'publicada'"))
+    assert _rechazo(error) == INMUTABLE
+    bd.rollback()
+    assert bd.execute(text("SELECT estado FROM version_recorrido")).scalar_one() == "retirada"
+
+
+# ---------------------------------------------------------------------------
+# Transiciones de estado (migracion 0007, P3): solo borrador -> publicada y publicada -> retirada
+# ---------------------------------------------------------------------------
+RETIRAR = "UPDATE version_recorrido SET estado = 'retirada' WHERE id_version = :v"
+PAQUETE_50 = b'{"version": {"numero": 50}}'
+PUBLICAR_50 = (
+    "UPDATE version_recorrido SET estado = 'publicada', paquete = :p, tamano_bytes = :t, "
+    "huella_sha256 = :h, publicada_en = now() WHERE id_version = :v"
+)
+
+
+def _con_paquete(id_version: int) -> dict[str, object]:
+    return {
+        "p": PAQUETE_50,
+        "t": len(PAQUETE_50),
+        "h": hashlib.sha256(PAQUETE_50).hexdigest(),
+        "v": id_version,
+    }
+
+
+def _version_en(bd: Session, v3: int, estado: str) -> int:
+    """id_version de una version en `estado`: un borrador nuevo, la v3 publicada o retirada."""
+    if estado == "borrador":
+        borrador = nuevo_borrador(bd)
+        bd.commit()
+        return borrador
+    if estado == "retirada":
+        bd.execute(text(RETIRAR), {"v": v3})
+        bd.commit()
+    return v3
+
+
+@pytest.mark.parametrize(
+    ("desde", "hacia"),
+    [
+        ("borrador", "retirada"),
+        ("publicada", "borrador"),
+        ("retirada", "publicada"),
+        ("retirada", "borrador"),
+    ],
+)
+def test_transiciones_de_estado_prohibidas_por_sql(
+    v3: int, bd: Session, desde: str, hacia: str
+) -> None:
+    # retirada -> publicada: no queda otra publicada, asi que lo unico que lo impide es el trigger.
+    version = _version_en(bd, v3, desde)
+    with pytest.raises(IntegrityError) as error:
+        # Con paquete, para que ningun CHECK lo rechace antes ni en lugar del trigger.
+        bd.execute(
+            text(
+                "UPDATE version_recorrido SET estado = :e, paquete = coalesce(paquete, :p), "
+                "tamano_bytes = coalesce(tamano_bytes, :t), "
+                "huella_sha256 = coalesce(huella_sha256, :h) WHERE id_version = :v"
+            ),
+            {**_con_paquete(version), "e": hacia},
+        )
+    assert _rechazo(error) == INMUTABLE
+    bd.rollback()
+    estado = bd.execute(
+        text("SELECT estado FROM version_recorrido WHERE id_version = :v"), {"v": version}
+    ).scalar_one()
+    assert estado == desde
+
+
+def test_transiciones_de_estado_permitidas_por_sql(v3: int, bd: Session) -> None:
+    borrador = nuevo_borrador(bd)
     bd.commit()
-    assert bd.execute(text("SELECT estado FROM version_recorrido")).scalar_one() == "publicada"
+    bd.execute(text(RETIRAR), {"v": v3})
+    bd.execute(text(PUBLICAR_50), _con_paquete(borrador))
+    bd.commit()
+    # Un UPDATE sin cambios no es una transicion (publicada -> publicada, retirada -> retirada).
+    bd.execute(text("UPDATE version_recorrido SET estado = estado"))
+    bd.commit()
+    estados = dict(
+        bd.execute(text("SELECT id_version, estado FROM version_recorrido")).tuples().all()
+    )
+    assert estados == {v3: "retirada", borrador: "publicada"}
+
+
+# ---------------------------------------------------------------------------
+# Observaciones de revision (migracion 0007): solo en un borrador; descartar las borra
+# ---------------------------------------------------------------------------
+def _usuario(bd: Session) -> int:
+    return bd.execute(
+        text(
+            "INSERT INTO usuario_admin (correo, hash_contrasena, activo) "
+            "VALUES ('observa@ejemplo.cl', 'x', true) RETURNING id_usuario"
+        )
+    ).scalar_one()
+
+
+def _observar(bd: Session, id_version: int, autor: int, texto: str = "[PRUEBA] revisar") -> int:
+    return bd.execute(
+        text(
+            "INSERT INTO observacion_revision (id_version, id_autor, texto) "
+            "VALUES (:v, :a, :t) RETURNING id_observacion"
+        ),
+        {"v": id_version, "a": autor, "t": texto},
+    ).scalar_one()
+
+
+def _observaciones(bd: Session) -> int:
+    bd.rollback()
+    return bd.execute(text("SELECT count(*) FROM observacion_revision")).scalar_one()
+
+
+@pytest.mark.parametrize("estado", ["publicada", "retirada"])
+def test_una_observacion_solo_se_agrega_a_un_borrador(v3: int, bd: Session, estado: str) -> None:
+    autor = _usuario(bd)
+    bd.commit()
+    version = _version_en(bd, v3, estado)
+    with pytest.raises(IntegrityError) as error:
+        _observar(bd, version, autor)
+    assert _rechazo(error) == SOLO_BORRADOR
+    bd.rollback()
+    assert _observaciones(bd) == 0
+
+
+def test_la_observacion_no_es_vacia_ni_supera_2000_caracteres(v3: int, bd: Session) -> None:
+    autor = _usuario(bd)
+    borrador = nuevo_borrador(bd)
+    bd.commit()
+    with pytest.raises(IntegrityError, match="ck_observacion_revision_texto"):
+        _observar(bd, borrador, autor, "   ")
+    bd.rollback()
+    with pytest.raises(DataError):
+        _observar(bd, borrador, autor, "x" * 2001)
+    bd.rollback()
+    _observar(bd, borrador, autor, "x" * 2000)
+    bd.commit()
+    assert _observaciones(bd) == 1
+
+
+def test_descartar_el_borrador_borra_sus_observaciones_en_cascada(v3: int, bd: Session) -> None:
+    autor = _usuario(bd)
+    borrador = nuevo_borrador(bd)
+    _observar(bd, borrador, autor)
+    _observar(bd, borrador, autor, "[PRUEBA] otra")
+    bd.commit()
+    exigir_base_de_pruebas(bd)
+    bd.execute(text("DELETE FROM version_recorrido WHERE id_version = :v"), {"v": borrador})
+    bd.commit()
+    assert _observaciones(bd) == 0
+
+
+def test_un_borrador_con_observaciones_no_se_publica_sin_borrarlas(v3: int, bd: Session) -> None:
+    """La base lo exige (P2): publicar borra las observaciones en la misma transaccion."""
+    autor = _usuario(bd)
+    borrador = nuevo_borrador(bd)
+    observacion = _observar(bd, borrador, autor)
+    bd.commit()
+    bd.execute(text(RETIRAR), {"v": v3})
+    with pytest.raises(IntegrityError) as error:
+        bd.execute(text(PUBLICAR_50), _con_paquete(borrador))
+    assert _rechazo(error) == INMUTABLE
+    bd.rollback()
+    # Borrandolas antes, en la misma transaccion, si se publica; despues ya no se tocan.
+    exigir_base_de_pruebas(bd)
+    bd.execute(text("DELETE FROM observacion_revision WHERE id_version = :v"), {"v": borrador})
+    bd.execute(text(RETIRAR), {"v": v3})
+    bd.execute(text(PUBLICAR_50), _con_paquete(borrador))
+    bd.commit()
+    assert _observaciones(bd) == 0
+    with pytest.raises(IntegrityError) as error:
+        bd.execute(
+            text(
+                "INSERT INTO observacion_revision (id_observacion, id_version, id_autor, texto) "
+                "OVERRIDING SYSTEM VALUE VALUES (:o, :v, :a, 'x')"
+            ),
+            {"o": observacion, "v": borrador, "a": autor},
+        )
+    assert _rechazo(error) == SOLO_BORRADOR
+    bd.rollback()
 
 
 def test_un_solo_borrador(v3: int, bd: Session) -> None:

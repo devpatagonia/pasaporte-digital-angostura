@@ -35,6 +35,10 @@ Table version_recorrido {
   Inmutabilidad (migración 0005, trigger tg_version_recorrido_inmutable): una versión publicada o retirada
   solo cambia de estado (nunca vuelve a borrador) y no se borra; numero, origen, huella_sha256, tamano_bytes,
   id_creador, id_publicador y publicada_en no cambian. Solo un borrador se elimina (descartar).
+  Un borrador no cambia de origen ni de creador (migración 0006).
+  Transiciones de estado (migración 0007, P3): solo borrador → publicada y publicada → retirada; retirada es
+  terminal. Un borrador con observaciones de revisión no pasa a publicada (publicar las borra antes, en la
+  misma transacción).
   El contenido (estacion, especie, estacion_especie, desafio, opcion, insignia) solo se inserta, cambia o borra
   si su versión está en borrador (trigger tg_contenido_solo_en_borrador, que lee la versión con FOR SHARE).
   La carga por archivo inserta la versión como borrador, escribe su contenido y al final la publica.
@@ -42,6 +46,24 @@ Table version_recorrido {
   y huella_sha256 = encode(sha256(paquete), 'hex').
   CHECK (paquete_publicada, migración 0003): estado = 'borrador' OR (paquete, huella_sha256 y tamano_bytes no nulos).
   Solo un borrador puede no tener paquete; toda versión publicada o retirada se puede descargar.
+  '''
+}
+
+Table observacion_revision {
+  id_observacion integer [pk, increment]
+  id_version integer [not null, note: 'Borrador al que se refiere. ON DELETE CASCADE: descartar el borrador borra sus observaciones']
+  id_autor integer [not null, note: 'Publicador que devolvió el borrador']
+  texto varchar(2000) [not null, note: 'CHECK ck_observacion_revision_texto: no vacío ni solo espacios (btrim). El panel lo valida como los campos del contenido y advierte no escribir datos personales. No se copia a la auditoría ni a los registros']
+  creada_en timestamptz [not null, default: `now()`]
+  indexes {
+    id_version [name: 'ix_observacion_revision_id_version']
+  }
+  Note: '''
+  Observaciones del publicador al devolver un borrador con observaciones (SP2.2, HU17; migración 0007).
+  Solo existen mientras la versión es borrador: trigger tg_observacion_revision_solo_en_borrador (el mismo
+  tg_contenido_solo_en_borrador del contenido). Publicar las borra en la misma transacción y descartar el
+  borrador, en cascada. La auditoría registra la acción «devolver» sin el texto. No figura en la Tabla 26 del
+  Informe 2 v4.
   '''
 }
 
@@ -228,7 +250,7 @@ Table usuario_rol {
 Table registro_auditoria {
   id_registro bigint [pk, increment]
   id_usuario integer [note: 'Nulo cuando la acción no la hace un usuario del panel: la carga por archivo (python -m app.cargar_contenido, etapa 5) registra «publicar» con id_usuario nulo, en la misma transacción que la publicación; el comando crear_administrador registra crear, asignar_rol y restablecer_contrasena con id_usuario nulo; un ingreso con un correo que no existe registra «acceder» con id_usuario nulo']
-  accion varchar [not null, note: 'CHECK ck_registro_auditoria_accion: crear, editar, eliminar, publicar, retirar, exportar, acceder, desactivar, reactivar, desbloquear, asignar_rol, quitar_rol, restablecer_contrasena, cambiar_contrasena o cambiar_pin (migración 0004; «eliminar» en la 0005: descartar el borrador o quitar algo dentro de él)']
+  accion varchar [not null, note: 'CHECK ck_registro_auditoria_accion: crear, editar, eliminar, publicar, retirar, exportar, acceder, desactivar, reactivar, desbloquear, asignar_rol, quitar_rol, restablecer_contrasena, cambiar_contrasena, cambiar_pin o devolver (migración 0004; «eliminar» en la 0005: descartar el borrador o quitar algo dentro de él; «devolver» en la 0007: el publicador devuelve el borrador con observaciones, sin guardar su texto)']
   entidad varchar [not null, note: 'usuario_admin, usuario_rol, version_recorrido, estacion, desafio (el desafío con sus opciones), especie, estacion_especie o insignia']
   id_entidad varchar [not null, note: 'Id del objeto; en usuario_rol, «<id_usuario>:<rol>»; en un ingreso con correo inexistente o un intento sin objeto, «-». Contenido (etapa 6b): siempre con id_version, nunca el número: «12» (versión), «12:EST-03» (estación y desafío), «12:ESP-04», «12:EST-03:ESP-04», «12:INS-02»']
   ocurrido_en timestamptz [not null, note: 'Conservación de 90 días (Informe 2, Anexo A, Tabla A1): la API purga lo más antiguo al arrancar y una vez al día. Índice ix_registro_auditoria_ocurrido_en']
@@ -269,6 +291,8 @@ Ref: desafio.id_estacion > estacion.id_estacion
 Ref: opcion.id_desafio > desafio.id_desafio
 Ref: version_recorrido.id_creador > usuario_admin.id_usuario
 Ref: version_recorrido.id_publicador > usuario_admin.id_usuario
+Ref: observacion_revision.id_version > version_recorrido.id_version [delete: cascade]
+Ref: observacion_revision.id_autor > usuario_admin.id_usuario
 
 // Visita (el borrado de una sesión elimina en cascada sus eventos y registros: HU14)
 Ref: sesion_visita.id_version > version_recorrido.id_version
@@ -295,6 +319,7 @@ Ref: configuracion_centro.actualizado_por > usuario_admin.id_usuario
 // ---------------------------------------------------------------------
 TableGroup contenido_versionado [color: #1F3A5F] {
   version_recorrido
+  observacion_revision
   estacion
   especie
   estacion_especie

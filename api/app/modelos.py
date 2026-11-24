@@ -8,7 +8,9 @@ publicada. La migracion alembic/versions/0001_esquema_inicial_segun_el_dbml.py c
 0003_paquete_obligatorio_al_publicar.py exige que toda version publicada o retirada lo tenga,
 0004_administracion_del_panel.py prepara la administracion del panel (etapa 6) y
 0005_contenido_en_borrador.py agrega la accion «eliminar», un solo borrador a la vez,
-especie.codigo y los triggers que dejan escribir contenido solo en un borrador (parte 6b).
+especie.codigo y los triggers que dejan escribir contenido solo en un borrador (parte 6b),
+0006_triggers_endurecidos.py los endurece y 0007_revision_y_publicacion.py agrega la accion
+«devolver», las observaciones de revision y las transiciones de estado permitidas (parte 6c).
 """
 
 import uuid
@@ -58,7 +60,7 @@ class Base(DeclarativeBase):
 # ---------------------------------------------------------------------------
 ROLES = ("administrador", "editor", "publicador", "encargado")
 
-# Acciones que admite registro_auditoria.accion (CHECK ck_registro_auditoria_accion, 0005).
+# Acciones que admite registro_auditoria.accion (CHECK ck_registro_auditoria_accion, 0007).
 ACCIONES_AUDITORIA = (
     "crear",
     "editar",
@@ -75,6 +77,8 @@ ACCIONES_AUDITORIA = (
     "restablecer_contrasena",
     "cambiar_contrasena",
     "cambiar_pin",
+    # 0007: el publicador devuelve el borrador con observaciones (sin guardar el texto aqui).
+    "devolver",
 )
 RESULTADOS_AUDITORIA = ("exito", "fallo", "bloqueado", "rechazado")
 
@@ -221,6 +225,29 @@ class VersionRecorrido(Base):
     id_creador: Mapped[int | None] = mapped_column(ForeignKey("usuario_admin.id_usuario"))
     id_publicador: Mapped[int | None] = mapped_column(ForeignKey("usuario_admin.id_usuario"))
     publicada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ObservacionRevision(Base):
+    """Observacion del publicador al devolver un borrador (SP2.2, migracion 0007).
+
+    Solo existe mientras la version es borrador (trigger tg_observacion_revision_solo_en_borrador):
+    publicar la borra en la misma transaccion y descartar el borrador, en cascada. La auditoria
+    registra la accion «devolver» sin el texto.
+    """
+
+    __tablename__ = "observacion_revision"
+    __table_args__ = (
+        CheckConstraint("btrim(texto) <> ''", name="texto"),
+        Index("ix_observacion_revision_id_version", "id_version"),
+    )
+
+    id_observacion: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    id_version: Mapped[int] = mapped_column(
+        ForeignKey("version_recorrido.id_version", ondelete="CASCADE")
+    )
+    id_autor: Mapped[int] = mapped_column(ForeignKey("usuario_admin.id_usuario"))
+    texto: Mapped[str] = mapped_column(String(2000))
+    creada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Estacion(Base):

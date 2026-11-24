@@ -94,7 +94,6 @@ def en_0005(bd: Session) -> Iterator[Session]:
 
 def test_bajar_a_0005_y_volver_a_subir(en_0005: Session) -> None:
     bd = en_0005
-    assert HEAD == "0006"
     assert _revision(bd) == "0005"
     # En 0005: sin search_path propio, y el creador de un borrador se podia cambiar (la FK lo
     # rechaza despues del trigger: llega a la clave foranea, no al trigger).
@@ -103,9 +102,13 @@ def test_bajar_a_0005_y_volver_a_subir(en_0005: Session) -> None:
         _cambiar_creador_de_un_borrador(bd)
     assert _restriccion(error) == "fk_version_recorrido_id_creador_usuario_admin"
 
-    command.upgrade(_config_alembic(), "head")
-    assert _revision(bd) == HEAD
+    # Solo la 0006 (la 0007 la prueba test_migracion_0007.py); la fixture vuelve a head.
+    command.upgrade(_config_alembic(), "0006")
+    assert _revision(bd) == "0006"
     assert _configuraciones(bd) == dict.fromkeys(FUNCIONES, "search_path=public, pg_temp")
     with pytest.raises(IntegrityError) as error:
         _cambiar_creador_de_un_borrador(bd)
     assert _restriccion(error) == "tg_version_recorrido_inmutable"
+    command.upgrade(_config_alembic(), "head")
+    assert _revision(bd) == HEAD
+    assert _configuraciones(bd) == dict.fromkeys(FUNCIONES, "search_path=public, pg_temp")

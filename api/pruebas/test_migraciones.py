@@ -115,13 +115,17 @@ def test_publicada_o_retirada_sin_paquete_no_se_inserta(vacia: Session, estado: 
     vacia.rollback()
 
 
-@pytest.mark.parametrize("estado", ["publicada", "retirada"])
+@pytest.mark.parametrize(
+    ("estado", "restriccion"),
+    # Desde la 0007 un borrador nunca pasa directo a retirada: lo rechaza antes el trigger.
+    [("publicada", CHECK), ("retirada", "tg_version_recorrido_inmutable")],
+)
 def test_un_borrador_sin_paquete_no_se_puede_publicar_ni_retirar(
-    vacia: Session, estado: str
+    vacia: Session, estado: str, restriccion: str
 ) -> None:
     vacia.add(VersionRecorrido(numero=6, estado="borrador", origen="archivo"))
     vacia.commit()
-    with pytest.raises(IntegrityError, match=CHECK):
+    with pytest.raises(IntegrityError, match=restriccion):
         vacia.execute(text("UPDATE version_recorrido SET estado = :e"), {"e": estado})
     vacia.rollback()
 
