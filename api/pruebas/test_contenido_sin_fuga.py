@@ -10,6 +10,7 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import text
 
 from app import servicio_contenido
 from app.panel import vistas_contenido
@@ -158,3 +159,67 @@ def test_el_contenido_no_llega_a_registros_ni_auditoria(
     for texto in (registros, caplog.text, salida.out, salida.err, auditoria_como_texto(entorno.bd)):
         assert marcador not in texto
     assert "RuntimeError" in caplog.text  # el tipo si se registra
+
+
+def test_publicar_no_filtra_el_contenido(
+    entorno: Entorno,
+    caplog: pytest.LogCaptureFixture,
+    capfd: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Parte 6c: ni los rechazos ni la publicacion copian el texto del contenido a mensajes,
+    registros o auditoria (solo accion, entidad, id_version y resultado)."""
+    from app import contenido as modulo_contenido
+    from app.contenido import huella_version, leer_version
+    from app.contenido_campos import DatosInsignia
+    from app.servicio_contenido import (
+        ErrorContenidoPanel,
+        crear_borrador,
+        crear_insignia,
+    )
+    from app.servicio_publicacion import publicar_borrador
+
+    marcador = f"MARCADOR6C{secrets.token_hex(6)}"
+    bd = entorno.bd
+    mensajes: list[str] = []
+    with caplog.at_level(logging.DEBUG):
+        pk = crear_borrador(bd, entorno.editor.id_usuario)
+        mal = DatosInsignia(marcador, marcador, "recorrido_completo", 3)  # incompleto
+        crear_insignia(bd, entorno.editor.id_usuario, pk, "INS-09", mal)
+
+        def huella() -> str:
+            bd.rollback()
+            contenido = leer_version(bd, pk)
+            assert contenido is not None
+            return huella_version(contenido)
+
+        intentos = [
+            (entorno.editor.id_usuario, huella()),  # rol
+            (entorno.publicador.id_usuario, "0" * 64),  # huella vieja
+            (entorno.publicador.id_usuario, huella()),  # incompleto
+        ]
+        for actor, revisada in intentos:
+            with pytest.raises(ErrorContenidoPanel) as error:
+                publicar_borrador(bd, actor, pk, revisada)
+            mensajes.append(error.value.mensaje)
+        bd.execute(
+            text("UPDATE insignia SET umbral = 8 WHERE id_version = :v AND codigo = 'INS-09'"),
+            {"v": pk},
+        )
+        bd.commit()
+        with monkeypatch.context() as m:
+            m.setattr(modulo_contenido, "TAMANO_MAXIMO_PAQUETE", 10)
+            with pytest.raises(ErrorContenidoPanel) as error:
+                publicar_borrador(bd, entorno.publicador.id_usuario, pk, huella())
+            mensajes.append(error.value.mensaje)
+        publicar_borrador(bd, entorno.publicador.id_usuario, pk, huella())
+
+    salida = capfd.readouterr()
+    for texto in (
+        *mensajes,
+        caplog.text,
+        salida.out,
+        salida.err,
+        auditoria_como_texto(entorno.bd),
+    ):
+        assert marcador not in texto

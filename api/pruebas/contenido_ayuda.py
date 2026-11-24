@@ -28,12 +28,14 @@ LICENCIA = "[PRUEBA] CC BY 4.0"
 
 
 def vaciar_todo(bd: Session) -> None:
+    """Sin contenido, borradores ni administracion. El contenido va primero: una version publicada
+    desde el panel (parte 6c) apunta a su creador y a su publicador."""
     bd.rollback()
     exigir_base_de_pruebas(bd)
     descartar_borradores(bd)
-    vaciar_administracion(bd)
     bd.execute(text(VACIAR_CONTENIDO))
     bd.commit()
+    vaciar_administracion(bd)
 
 
 def v3_con_imagenes() -> dict[str, Any]:

@@ -53,6 +53,7 @@ from app.modelos import (
 from app.redaccion import frase_estaciones, segun_numero
 
 ROL_EDITOR = "editor"
+ROL_PUBLICADOR = "publicador"
 ENTIDAD_VERSION = "version_recorrido"
 # Entidades de la auditoria que son contenido de una version (id_entidad empieza por id_version).
 ENTIDADES_CONTENIDO = (
@@ -94,8 +95,15 @@ MENSAJE_FK_ESPECIE = {
     "especie": MENSAJE_ESPECIE_EN_USO,
     "estacion": MENSAJE_ESPECIE_ELEGIDA_NO_EXISTE,
 }
-# Bloqueo mutuo o falla de serializacion: dos guardados se cruzaron; se reintenta a mano.
-ESTADOS_A_LA_VEZ = ("40P01", "40001")
+# Bloqueo mutuo, falla de serializacion o lock_timeout vencido (55P03, lo usa la publicacion):
+# dos cambios se cruzaron; se reintenta a mano.
+ESTADOS_A_LA_VEZ = ("40P01", "40001", "55P03")
+# P11 (separacion de funciones). Lo usa la publicacion (app/servicio_publicacion.py) y traduce la
+# restriccion ck_version_recorrido_separacion_funciones, su respaldo en la base.
+MENSAJE_SEPARACION_FUNCIONES = (
+    "Usted creó o editó este borrador: por separación de funciones, debe publicarlo otra persona "
+    "con el rol de publicador. No se publicó nada."
+)
 
 
 class ErrorContenidoPanel(Exception):
@@ -152,6 +160,7 @@ TRADUCCIONES: dict[str, tuple[int, str]] = {
     ),
     "uq_especie_id_version_codigo": (409, MENSAJE_CODIGO_REPETIDO.format(que="una especie")),
     "uq_insignia_id_version_codigo": (409, MENSAJE_CODIGO_REPETIDO.format(que="una insignia")),
+    "ck_version_recorrido_separacion_funciones": (403, MENSAJE_SEPARACION_FUNCIONES),
 }
 
 
@@ -186,25 +195,38 @@ def auditar_rechazo(bd: Session, id_actor: int | None, intento: Intento) -> None
     bd.commit()
 
 
-def es_editor(bd: Session, id_actor: int) -> bool:
+def tiene_rol(bd: Session, id_actor: int, rol: str) -> bool:
+    """La cuenta esta activa y tiene el rol (se relee de la base dentro de la transaccion)."""
     actor = bd.get(UsuarioAdmin, id_actor)
     if actor is None or not actor.activo:
         return False
-    consulta = select(
-        exists().where(UsuarioRol.id_usuario == id_actor, UsuarioRol.rol == ROL_EDITOR)
-    )
+    consulta = select(exists().where(UsuarioRol.id_usuario == id_actor, UsuarioRol.rol == rol))
     return bool(bd.scalar(consulta))
 
 
-def en_transaccion[T](bd: Session, id_actor: int, intento: Intento, cambio: Callable[[], T]) -> T:
-    """Ejecuta `cambio` como editor; confirma solo si todo sale bien.
+def es_editor(bd: Session, id_actor: int) -> bool:
+    return tiene_rol(bd, id_actor, ROL_EDITOR)
+
+
+def en_transaccion[T](
+    bd: Session,
+    id_actor: int,
+    intento: Intento,
+    cambio: Callable[[], T],
+    *,
+    rol: str = ROL_EDITOR,
+    sin_permiso: str = MENSAJE_SIN_PERMISO,
+    a_la_vez: str = MENSAJE_A_LA_VEZ,
+) -> T:
+    """Ejecuta `cambio` con el rol pedido (editor por omision); confirma solo si todo sale bien.
 
     Un rechazo (por rol, por regla o por una restriccion de la base) se audita como «rechazado»
-    con `intento` (o el del propio rechazo) y sale como ErrorContenidoPanel.
+    con `intento` (o el del propio rechazo) y sale como ErrorContenidoPanel. Un ErrorContenidoPanel
+    que lance `cambio` (p. ej. 404: la version no existe) sale sin auditar.
     """
     try:
-        if not es_editor(bd, id_actor):
-            raise _Rechazo(403, MENSAJE_SIN_PERMISO)
+        if not tiene_rol(bd, id_actor, rol):
+            raise _Rechazo(403, sin_permiso)
         resultado = cambio()
         bd.commit()
         return resultado
@@ -222,7 +244,7 @@ def en_transaccion[T](bd: Session, id_actor: int, intento: Intento, cambio: Call
             bd.rollback()
             raise
         auditar_rechazo(bd, id_actor, intento)
-        raise ErrorContenidoPanel(409, MENSAJE_A_LA_VEZ) from None
+        raise ErrorContenidoPanel(409, a_la_vez) from None
     except BaseException:
         bd.rollback()
         raise
