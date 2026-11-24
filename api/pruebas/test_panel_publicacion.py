@@ -164,12 +164,8 @@ def test_quien_toco_el_borrador_ve_el_aviso_y_no_puede_publicar(
     cliente.close()
 
 
-def test_huella_vieja_muestra_el_contenido_actual(
-    entorno: Entorno, clientes: dict[str, TestClient]
-) -> None:
-    pk = _borrador(clientes)
-    revisada = _huella(clientes["publicador"].get(_ruta(pk)).text)
-    # El editor cambia una insignia despues de la revision del publicador.
+def _editar_insignia_despues(clientes: dict[str, TestClient], pk: int) -> None:
+    """Otro editor cambia una insignia despues de la revision del publicador."""
     ruta = f"/admin/contenido/insignia/editar/{pk}/INS-01"
     formulario = clientes["editor2"].get(ruta).text
     datos = {
@@ -177,14 +173,74 @@ def test_huella_vieja_muestra_el_contenido_actual(
         "descripcion": "[PRUEBA] Descripción",
         "tipo_regla": "estaciones_visitadas",
         "umbral": "3",
-        "huella": re.search(r'name="huella" value="([0-9a-f]{64})"', formulario)[1],  # type: ignore[index]
+        "huella": _huella(formulario),
     }
     assert clientes["editor2"].post(ruta, data=datos).status_code == 303
+
+
+def test_huella_vieja_muestra_el_contenido_actual(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    pk = _borrador(clientes)
+    revisada = _huella(clientes["publicador"].get(_ruta(pk)).text)
+    _editar_insignia_despues(clientes, pk)
     respuesta = clientes["publicador"].post(_ruta(pk), data={"huella": revisada})
     assert respuesta.status_code == 409
     assert MENSAJE_BORRADOR_CAMBIO in respuesta.text
     assert "[PRUEBA] Nombre nuevo" in respuesta.text  # lo actual a la vista
     assert _huella(respuesta.text) != revisada
+    assert _estados(entorno) == {3: "publicada", 4: "borrador"}
+
+
+def test_se_publica_desde_la_pagina_del_409_por_huella_vieja(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    """El formulario de la pagina 409 lleva la huella actual: publicar desde ahi funciona.
+
+    Si llevara la huella vieja (o cualquier otra), cada intento daria otro 409 y otra fila
+    «rechazado», que es lo que se vio en la prueba manual.
+    """
+    pk = _borrador(clientes)
+    publicador = clientes["publicador"]
+    revisada = _huella(publicador.get(_ruta(pk)).text)
+    _editar_insignia_despues(clientes, pk)
+    antes = len(auditoria(entorno.bd))
+    negada = publicador.post(_ruta(pk), data={"huella": revisada})
+    assert negada.status_code == 409
+    assert MENSAJE_BORRADOR_CAMBIO in negada.text
+    assert "Publicar la versión 4" in negada.text  # la pagina 409 ofrece publicar lo actual
+    # Se publica con la huella que trae ESA pagina, sin volver a pedir la revision.
+    respuesta = publicador.post(_ruta(pk), data={"huella": _huella(negada.text)})
+    assert respuesta.status_code == 303, respuesta.text
+    assert respuesta.headers["location"].endswith(f"/admin/contenido/details/{pk}")
+    assert _estados(entorno) == {3: "retirada", 4: "publicada"}
+    id_publicador = entorno.publicador.id_usuario
+    assert auditoria(entorno.bd)[antes:] == [
+        (id_publicador, "publicar", "version_recorrido", str(pk), "rechazado"),
+        (id_publicador, "retirar", "version_recorrido", str(entorno.id_version(3)), "exito"),
+        (id_publicador, "publicar", "version_recorrido", str(pk), "exito"),
+    ]
+
+
+def test_reenviar_el_formulario_obsoleto_audita_cada_intento(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    """Doble clic o F5 sobre la respuesta del POST reenvian la huella vieja.
+
+    Cada POST negado se audita: dos envios del mismo formulario obsoleto dejan dos filas
+    «rechazado». Es lo esperado (un intento, una fila) y no publica nada.
+    """
+    pk = _borrador(clientes)
+    publicador = clientes["publicador"]
+    revisada = _huella(publicador.get(_ruta(pk)).text)
+    _editar_insignia_despues(clientes, pk)
+    antes = len(auditoria(entorno.bd))
+    for _ in range(2):
+        respuesta = publicador.post(_ruta(pk), data={"huella": revisada})
+        assert respuesta.status_code == 409
+        assert MENSAJE_BORRADOR_CAMBIO in respuesta.text
+    rechazo = (entorno.publicador.id_usuario, "publicar", "version_recorrido", str(pk), "rechazado")
+    assert auditoria(entorno.bd)[antes:] == [rechazo, rechazo]
     assert _estados(entorno) == {3: "publicada", 4: "borrador"}
 
 
