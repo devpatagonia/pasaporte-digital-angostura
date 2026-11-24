@@ -76,11 +76,24 @@ MENSAJE_A_LA_VEZ = (
     "Otro editor guardó al mismo tiempo. Vuelva a abrir el formulario e intente de nuevo. "
     "No se guardó nada."
 )
-# Respaldo de la llave foranea: la base no dice cuantas estaciones la usan (una o varias).
+# Respaldo de la llave foranea estacion_especie -> especie. La misma restriccion falla en dos
+# casos, y el mensaje depende de lo que se intentaba (Intento.entidad):
+# - al eliminar la especie (entidad «especie»): alguna estacion la usa todavia (la base no dice
+#   cuantas, una o varias);
+# - al guardar una estacion (entidad «estacion»): la especie elegida ya no existe, porque otro
+#   editor la elimino entre la lectura y el guardado.
+FK_ESPECIE_DE_ESTACION = "fk_estacion_especie_id_especie_especie"
 MENSAJE_ESPECIE_EN_USO = (
     "La especie todavía se usa en el borrador. Quítela de las estaciones que la usan antes "
     "de eliminarla. No se eliminó nada."
 )
+MENSAJE_ESPECIE_ELEGIDA_NO_EXISTE = (
+    "Una de las especies elegidas ya no existe en el borrador. No se guardó nada."
+)
+MENSAJE_FK_ESPECIE = {
+    "especie": MENSAJE_ESPECIE_EN_USO,
+    "estacion": MENSAJE_ESPECIE_ELEGIDA_NO_EXISTE,
+}
 # Bloqueo mutuo o falla de serializacion: dos guardados se cruzaron; se reintenta a mano.
 ESTADOS_A_LA_VEZ = ("40P01", "40001")
 
@@ -126,7 +139,6 @@ TRADUCCIONES: dict[str, tuple[int, str]] = {
     ),
     "uq_especie_id_version_codigo": (409, MENSAJE_CODIGO_REPETIDO.format(que="una especie")),
     "uq_insignia_id_version_codigo": (409, MENSAJE_CODIGO_REPETIDO.format(que="una insignia")),
-    "fk_estacion_especie_id_especie_especie": (409, MENSAJE_ESPECIE_EN_USO),
 }
 
 
@@ -134,9 +146,17 @@ def nombre_restriccion(error: IntegrityError) -> str | None:
     return getattr(getattr(error.orig, "diag", None), "constraint_name", None)
 
 
-def traducir_integridad(error: IntegrityError) -> tuple[int, str]:
-    """(codigo, mensaje en espanol) segun la restriccion; nunca el texto del error."""
-    return TRADUCCIONES.get(nombre_restriccion(error) or "", (409, MENSAJE_INTEGRIDAD))
+def traducir_integridad(error: IntegrityError, intento: Intento | None = None) -> tuple[int, str]:
+    """(codigo, mensaje en espanol) segun la restriccion; nunca el texto del error.
+
+    La llave foranea de la especie se traduce segun `intento.entidad` (MENSAJE_FK_ESPECIE); con
+    otra entidad, o sin intento, el mensaje es el generico.
+    """
+    nombre = nombre_restriccion(error) or ""
+    if nombre == FK_ESPECIE_DE_ESTACION:
+        entidad = intento.entidad if intento is not None else ""
+        return 409, MENSAJE_FK_ESPECIE.get(entidad, MENSAJE_INTEGRIDAD)
+    return TRADUCCIONES.get(nombre, (409, MENSAJE_INTEGRIDAD))
 
 
 def auditar_rechazo(bd: Session, id_actor: int | None, intento: Intento) -> None:
@@ -176,7 +196,7 @@ def en_transaccion[T](bd: Session, id_actor: int, intento: Intento, cambio: Call
         bd.commit()
         return resultado
     except IntegrityError as error:
-        codigo, mensaje = traducir_integridad(error)
+        codigo, mensaje = traducir_integridad(error, intento)
         auditar_rechazo(bd, id_actor, intento)
         raise ErrorContenidoPanel(codigo, mensaje) from None
     except _Rechazo as rechazo:
@@ -493,9 +513,7 @@ def _ids_especie(bd: Session, id_version: int, codigos: tuple[str, ...]) -> dict
         .all()
     )
     if len(filas) != len(set(codigos)):
-        raise _Rechazo(
-            409, "Una de las especies elegidas ya no existe en el borrador. No se guardó nada."
-        )
+        raise _Rechazo(409, MENSAJE_ESPECIE_ELEGIDA_NO_EXISTE)
     return filas
 
 

@@ -6,17 +6,28 @@ con la lista de estaciones.
 """
 
 from dataclasses import replace
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import text
 
 from app import servicio_contenido, servicio_usuarios
-from app.contenido import huella_especie, huella_estacion, huella_insignia, leer_version
+from app.contenido import (
+    ContenidoVersion,
+    huella_especie,
+    huella_estacion,
+    huella_insignia,
+    leer_version,
+)
 from app.contenido_campos import DatosEspecie, DatosInsignia
 from app.modelos import UsuarioAdmin
 from app.servicio_contenido import (
+    MENSAJE_ESPECIE_ELEGIDA_NO_EXISTE,
+    MENSAJE_ESPECIE_EN_USO,
+    MENSAJE_INTEGRIDAD,
     MENSAJE_NO_ES_BORRADOR,
     ErrorContenidoPanel,
+    Intento,
     crear_borrador,
     crear_especie,
     crear_insignia,
@@ -25,6 +36,7 @@ from app.servicio_contenido import (
     editar_insignia,
     eliminar_especie,
     eliminar_insignia,
+    traducir_integridad,
     usuarios_que_tocaron_borrador,
 )
 from pruebas.contenido_ayuda import Entorno, auditoria, datos_de
@@ -331,3 +343,72 @@ def test_crear_o_editar_la_cuenta_con_el_mismo_id_no_es_tocar_el_borrador(
     filas = [f for f in auditoria(bd) if f[0] == admin]
     assert (admin, "editar", "usuario_admin", str(borrador), "exito") in filas
     assert usuarios_que_tocaron_borrador(bd, borrador).usuarios == {entorno.editor.id_usuario}
+
+
+# ---------------------------------------------------------------------------
+# Respaldo de la llave foranea de la especie: mensaje segun lo que se intentaba
+# ---------------------------------------------------------------------------
+def test_llave_foranea_al_eliminar_una_especie_en_uso(
+    entorno: Entorno, borrador: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Si la comprobacion previa fallara, la base impide borrarla: «todavía se usa»."""
+    monkeypatch.setattr(ContenidoVersion, "estaciones_con_especie", lambda _c, _codigo: ())
+    _, huella = _datos_especie(entorno, borrador, "ESP-02")
+    with pytest.raises(ErrorContenidoPanel) as error:
+        eliminar_especie(entorno.bd, entorno.editor.id_usuario, borrador, "ESP-02", huella)
+    assert (error.value.codigo, error.value.mensaje) == (409, MENSAJE_ESPECIE_EN_USO)
+    assert auditoria(entorno.bd)[-1][1:] == (
+        "eliminar",
+        "especie",
+        f"{borrador}:ESP-02",
+        "rechazado",
+    )
+
+
+def test_llave_foranea_al_guardar_una_estacion_con_una_especie_que_ya_no_existe(
+    entorno: Entorno, borrador: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Otro editor elimino la especie entre la lectura y el guardado: no «todavía se usa»."""
+    est = _contenido(entorno, borrador).estacion("EST-03")
+    assert est is not None and "ESP-02" not in est.especies
+    # Simula la carrera: la especie se busca, pero su id ya no existe al insertar la relacion.
+    monkeypatch.setattr(
+        servicio_contenido, "_ids_especie", lambda _bd, _v, codigos: dict.fromkeys(codigos, -1)
+    )
+    with pytest.raises(ErrorContenidoPanel) as error:
+        editar_estacion(
+            entorno.bd,
+            entorno.editor.id_usuario,
+            borrador,
+            "EST-03",
+            replace(datos_de(est), especies=tuple(sorted(("ESP-02", *est.especies)))),
+            huella_estacion(est),
+        )
+    assert (error.value.codigo, error.value.mensaje) == (409, MENSAJE_ESPECIE_ELEGIDA_NO_EXISTE)
+    assert "todavía se usa" not in error.value.mensaje
+    assert auditoria(entorno.bd)[-1][1:] == (
+        "editar",
+        "estacion",
+        f"{borrador}:EST-03",
+        "rechazado",
+    )
+    assert _contenido(entorno, borrador).estacion("EST-03") == est  # no se guardo nada
+
+
+@pytest.mark.parametrize(
+    ("entidad", "mensaje"),
+    [
+        ("especie", MENSAJE_ESPECIE_EN_USO),
+        ("estacion", MENSAJE_ESPECIE_ELEGIDA_NO_EXISTE),
+        ("insignia", MENSAJE_INTEGRIDAD),
+        (None, MENSAJE_INTEGRIDAD),
+    ],
+)
+def test_traduccion_de_la_llave_foranea_segun_la_entidad(entidad: str | None, mensaje: str) -> None:
+    error = SimpleNamespace(
+        orig=SimpleNamespace(
+            diag=SimpleNamespace(constraint_name="fk_estacion_especie_id_especie_especie")
+        )
+    )
+    intento = None if entidad is None else Intento("editar", entidad, "1:X")
+    assert traducir_integridad(error, intento) == (409, mensaje)  # type: ignore[arg-type]
