@@ -216,6 +216,15 @@ React ni de SQLite.
   un borrador (R1), crear, editar y descartar el borrador con huella, validación de campo, completitud equivalente a
   `validar_paquete`, roles y auditoría de rechazos, y no fuga de texto a registros ni auditoría. Cada prueba de
   seguridad clave se comprobó fallando sin su corrección (parche temporal restaurado con `git checkout`).
+- **Limitación conocida (revisión de la 6b, no se corrige): reversa de la 0005 con versiones publicadas desde el
+  panel.** Al subir a la 0005, el relleno de `especie.codigo` (`_codigos_de_especie` y `_claves_del_paquete` en
+  `api/alembic/versions/0005_contenido_en_borrador.py`) empareja las filas de `especie` con las claves del paquete
+  **por orden de `id_especie`**, porque la carga por archivo inserta las especies en el orden del paquete. Una versión
+  que publique el panel (parte 6c) arma su paquete con `serializar`, que ordena las especies **por código**, y sus
+  filas pueden tener otro orden de `id_especie` (copiadas de la publicada y luego agregadas o eliminadas). Si se
+  bajara a 0004 y se volviera a subir, la 0005 no podría emparejarlas y se negaría con «el paquete no coincide»: falla
+  de forma segura, sin inventar claves ni cambiar nada. No se arregla porque la reversa de la 0005 es solo de
+  desarrollo (en la base de desarrollo ya se niega por las filas `eliminar` de la auditoría).
 - **Decisión (revisión de la 6b): migración 0006 en vez de editar la 0005.** Los triggers de la 0005 se endurecen
   (un borrador no cambia de `origen` ni de `id_creador`; `SET search_path` en `contenido_versiones`,
   `tg_contenido_solo_en_borrador` y `tg_version_recorrido_inmutable`) con una migración nueva, porque la 0005 ya está
