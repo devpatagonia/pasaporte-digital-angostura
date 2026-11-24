@@ -103,8 +103,9 @@ def test_eliminar_una_especie_en_uso_se_rechaza_con_la_lista(
     with pytest.raises(ErrorContenidoPanel) as error:
         eliminar_especie(entorno.bd, entorno.editor.id_usuario, borrador, "ESP-01", huella)
     assert error.value.codigo == 409
-    assert error.value.mensaje.startswith(
-        "La especie ESP-01 se usa en las estaciones EST-01, EST-03."
+    assert error.value.mensaje == (
+        "La especie ESP-01 se usa en las estaciones EST-01, EST-03. Quítela de esas estaciones "
+        "antes de eliminarla. No se eliminó nada."
     )
     assert _contenido(entorno, borrador).especie("ESP-01") is not None
     assert auditoria(entorno.bd)[-1][1:] == (
@@ -113,6 +114,22 @@ def test_eliminar_una_especie_en_uso_se_rechaza_con_la_lista(
         f"{borrador}:ESP-01",
         "rechazado",
     )
+
+
+def test_eliminar_una_especie_en_una_sola_estacion_usa_el_singular(
+    entorno: Entorno, borrador: int
+) -> None:
+    # ESP-02 solo esta en EST-01 (contenido de prueba).
+    assert _contenido(entorno, borrador).estaciones_con_especie("ESP-02") == ("EST-01",)
+    _, huella = _datos_especie(entorno, borrador, "ESP-02")
+    with pytest.raises(ErrorContenidoPanel) as error:
+        eliminar_especie(entorno.bd, entorno.editor.id_usuario, borrador, "ESP-02", huella)
+    assert error.value.codigo == 409
+    assert error.value.mensaje == (
+        "La especie ESP-02 se usa en la estación EST-01. Quítela de esa estación antes de "
+        "eliminarla. No se eliminó nada."
+    )
+    assert _contenido(entorno, borrador).especie("ESP-02") is not None
 
 
 def test_especie_codigo_repetido_huella_vencida_y_404(entorno: Entorno, borrador: int) -> None:

@@ -50,6 +50,7 @@ from app.modelos import (
     UsuarioRol,
     VersionRecorrido,
 )
+from app.redaccion import frase_estaciones, segun_numero
 
 ROL_EDITOR = "editor"
 ENTIDAD_VERSION = "version_recorrido"
@@ -66,9 +67,10 @@ MENSAJE_A_LA_VEZ = (
     "Otro editor guardó al mismo tiempo. Vuelva a abrir el formulario e intente de nuevo. "
     "No se guardó nada."
 )
+# Respaldo de la llave foranea: la base no dice cuantas estaciones la usan (una o varias).
 MENSAJE_ESPECIE_EN_USO = (
-    "La especie se usa en una estación del borrador. Quítela de esa estación antes de "
-    "eliminarla. No se eliminó nada."
+    "La especie todavía se usa en el borrador. Quítela de las estaciones que la usan antes "
+    "de eliminarla. No se eliminó nada."
 )
 # Bloqueo mutuo o falla de serializacion: dos guardados se cruzaron; se reintenta a mano.
 ESTADOS_A_LA_VEZ = ("40P01", "40001")
@@ -771,8 +773,9 @@ def eliminar_especie(bd: Session, id_actor: int, id_version: int, codigo: str, h
         if usada_en:
             raise _Rechazo(
                 409,
-                f"La especie {codigo} se usa en las estaciones {', '.join(usada_en)}. "
-                "Quítela de esas estaciones antes de eliminarla. No se eliminó nada.",
+                f"La especie {codigo} se usa en {frase_estaciones(usada_en)}. Quítela de "
+                f"{segun_numero(len(usada_en), 'esa estación', 'esas estaciones')} antes de "
+                "eliminarla. No se eliminó nada.",
             )
         bd.execute(delete(Especie).where(Especie.id_especie == especie.id_especie))
         _auditar(bd, id_actor, "eliminar", "especie", id_entidad(id_version, codigo))

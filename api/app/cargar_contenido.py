@@ -48,6 +48,7 @@ from app.modelos import (
     RegistroAuditoria,
     VersionRecorrido,
 )
+from app.redaccion import lista_codigos, segun_numero
 
 PATRON_ESTACION = re.compile(r"^EST-\d{2}$")
 PATRON_INSIGNIA = re.compile(r"^INS-\d{2}$")
@@ -170,12 +171,20 @@ class Paquete(_Modelo):
         usadas = {clave for e in self.estaciones for clave in e.especies}
         faltantes = usadas - set(claves)
         if faltantes:
-            raise ValueError(f"especies referenciadas que no existen: {sorted(faltantes)}")
+            inicio = segun_numero(
+                len(faltantes),
+                "especie referenciada que no existe",
+                "especies referenciadas que no existen",
+            )
+            raise ValueError(f"{inicio}: {lista_codigos(sorted(faltantes))}")
         sin_estacion = set(claves) - usadas
         if sin_estacion:
-            raise ValueError(
-                f"especies que no aparecen en ninguna estación: {sorted(sin_estacion)}"
+            inicio = segun_numero(
+                len(sin_estacion),
+                "especie que no aparece en ninguna estación",
+                "especies que no aparecen en ninguna estación",
             )
+            raise ValueError(f"{inicio}: {lista_codigos(sorted(sin_estacion))}")
         codigos_insignia = [i.codigo for i in self.insignias]
         if len(set(codigos_insignia)) != len(codigos_insignia):
             raise ValueError("los códigos de insignia deben ser únicos")

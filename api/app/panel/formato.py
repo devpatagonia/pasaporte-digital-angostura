@@ -4,12 +4,16 @@ La base guarda las fechas en UTC (timestamptz) y no cambia: solo la vista las co
 America/Santiago, con su horario de verano (UTC-3) y de invierno (UTC-4) segun la fecha de cada
 registro. Los datos de zonas vienen del paquete tzdata del sistema de la imagen (Debian), que
 zoneinfo lee de /usr/share/zoneinfo; pruebas/test_panel_hora_chile.py comprueba que esten.
+
+Tambien registra los filtros de concordancia de numero de app/redaccion.py.
 """
 
 from collections.abc import MutableMapping
 from datetime import UTC, datetime
 from typing import Any
 from zoneinfo import ZoneInfo
+
+from app.redaccion import frase_estaciones, segun_numero
 
 ZONA_CHILE = ZoneInfo("America/Santiago")
 FORMATO_SEGUNDOS = "%Y-%m-%d %H:%M:%S"
@@ -47,3 +51,6 @@ def desfase_chile(momento: datetime | None) -> str:
 def registrar_filtros(filtros: MutableMapping[str, Any]) -> None:
     filtros["hora_chile"] = hora_chile
     filtros["desfase_chile"] = desfase_chile
+    # Concordancia de numero en los avisos que listan codigos (los mismos textos que el servidor).
+    filtros["frase_estaciones"] = frase_estaciones
+    filtros["segun_numero"] = segun_numero

@@ -18,8 +18,8 @@ publicada y lo que ve la app no cambian. Queda en la auditoría.</p>
 siguen en el borrador). <strong>No se puede deshacer.</strong> Queda en la auditoría.</p>
 {% elif que == "especie" %}
 {% if usada_en %}
-<p class="aviso" role="status">La especie {{ codigo }} se usa en: {{ usada_en|join(", ") }}. Quítela de esas
-estaciones antes de eliminarla; si confirma ahora, se rechazará.</p>
+<p class="aviso" role="status">La especie {{ codigo }} se usa en {{ usada_en|frase_estaciones }}.
+Quítela de {{ usada_en|length|segun_numero("esa estación", "esas estaciones") }} antes de eliminarla; si confirma ahora, se rechazará.</p>
 {% endif %}
 <p>Se elimina la especie {{ codigo }} del borrador. <strong>No se puede deshacer.</strong> Queda en la auditoría.</p>
 {% else %}

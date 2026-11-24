@@ -19,6 +19,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 from app.contenido import ContenidoVersion, EstacionLeida
+from app.redaccion import lista_codigos, segun_numero
 
 PATRON_ESTACION = re.compile(r"^EST-\d{2}$")
 PATRON_ESPECIE = re.compile(r"^ESP-\d{2}$")
@@ -66,6 +67,12 @@ def _imagen(errores: list[str], quien: str, imagen: str | None, licencia: str | 
     _largo(errores, quien, "licencia de la imagen", licencia, 200, obligatorio=False)
     if imagen and not licencia:
         errores.append(f"{quien}: tiene imagen sin licencia.")
+
+
+def _codigos_repetidos(de: str, codigos: list[str]) -> str:
+    """«Código de estación repetido: EST-01.» o «Códigos de estación repetidos: EST-01, EST-02.»"""
+    inicio = segun_numero(len(codigos), f"Código de {de} repetido", f"Códigos de {de} repetidos")
+    return f"{inicio}: {lista_codigos(codigos)}."
 
 
 def _desafio(errores: list[str], estacion: EstacionLeida) -> None:
@@ -117,7 +124,7 @@ def revisar(contenido: ContenidoVersion) -> Revision:
         _desafio(errores, e)
     repetidos = sorted(c for c, n in Counter(e.codigo for e in estaciones).items() if n > 1)
     if repetidos:
-        errores.append("Códigos de estación repetidos: " + ", ".join(repetidos) + ".")
+        errores.append(_codigos_repetidos("estación", repetidos))
     ordenes = sorted(e.orden for e in estaciones)
     if ordenes != list(range(1, len(estaciones) + 1)):
         errores.append(
@@ -141,20 +148,28 @@ def revisar(contenido: ContenidoVersion) -> Revision:
     claves = [s.codigo for s in contenido.especies]
     repetidas = sorted(c for c, n in Counter(claves).items() if n > 1)
     if repetidas:
-        errores.append("Códigos de especie repetidos: " + ", ".join(repetidas) + ".")
+        errores.append(_codigos_repetidos("especie", repetidas))
     usadas = {c for e in estaciones for c in e.especies}
     faltantes = sorted(usadas - set(claves))
     if faltantes:
         errores.append(
-            "Especies nombradas en una estación que no existen en la versión: "
-            + ", ".join(faltantes)
+            segun_numero(
+                len(faltantes),
+                "Especie nombrada en una estación que no existe en la versión: ",
+                "Especies nombradas en una estación que no existen en la versión: ",
+            )
+            + lista_codigos(faltantes)
             + "."
         )
     sin_estacion = sorted(set(claves) - usadas)
     if sin_estacion:
         errores.append(
-            "Especies que no aparecen en ninguna estación (no se podrían descubrir): "
-            + ", ".join(sin_estacion)
+            segun_numero(
+                len(sin_estacion),
+                "Especie que no aparece en ninguna estación (no se podría descubrir): ",
+                "Especies que no aparecen en ninguna estación (no se podrían descubrir): ",
+            )
+            + lista_codigos(sin_estacion)
             + "."
         )
 
@@ -191,5 +206,5 @@ def revisar(contenido: ContenidoVersion) -> Revision:
         c for c, n in Counter(i.codigo for i in contenido.insignias).items() if n > 1
     )
     if repetidas:
-        errores.append("Códigos de insignia repetidos: " + ", ".join(repetidas) + ".")
+        errores.append(_codigos_repetidos("insignia", repetidas))
     return Revision(tuple(errores), tuple(advertencias))

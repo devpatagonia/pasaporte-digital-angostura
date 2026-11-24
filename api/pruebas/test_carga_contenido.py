@@ -174,7 +174,10 @@ def test_version_menor_que_la_publicada_no_se_carga(vacia: Session) -> None:
         (lambda d: d["estaciones"][1].update(orden=1), "orden"),
         (lambda d: d["especies"][0].update(grupo="hongo"), "valor no permitido"),
         (lambda d: d["estaciones"][0].update(imagen="a.webp"), "licencia_imagen"),
-        (lambda d: d["estaciones"][0]["especies"].append("ESP-99"), "no existen"),
+        (
+            lambda d: d["estaciones"][0]["especies"].append("ESP-99"),
+            "especie referenciada que no existe: ESP-99",
+        ),
         (lambda d: d["insignias"][3].update(umbral=5), "umbral 8"),
         # La clave de la especie se guarda como especie.codigo: formato ESP-NN (0005).
         (lambda d: d["especies"][0].update(clave="especie-1"), "clave"),
@@ -187,6 +190,31 @@ def test_contenido_invalido_no_escribe_nada(vacia: Session, alterar, mensaje: st
     with pytest.raises(ErrorContenido, match=mensaje):
         cargar_paquete(bd, json.dumps(datos).encode())
     assert _conteos(bd) == dict.fromkeys(TABLAS_CONTENIDO, 0)
+
+
+@pytest.mark.parametrize(
+    ("especies_est_01", "mensaje"),
+    [
+        (["ESP-01", "ESP-02", "ESP-99"], "especie referenciada que no existe: ESP-99"),
+        (
+            ["ESP-01", "ESP-02", "ESP-98", "ESP-99"],
+            "especies referenciadas que no existen: ESP-98, ESP-99",
+        ),
+        (["ESP-02"], "especie que no aparece en ninguna estación: ESP-01"),
+        ([], "especies que no aparecen en ninguna estación: ESP-01, ESP-02"),
+    ],
+)
+def test_mensajes_de_especies_con_uno_y_con_varios_codigos(
+    especies_est_01: list[str], mensaje: str
+) -> None:
+    # Solo valida (no escribe): la EST-01 del contenido real tiene ESP-01 y ESP-02.
+    datos = _datos(5)
+    assert datos["estaciones"][0]["especies"] == ["ESP-01", "ESP-02"]
+    datos["estaciones"][0]["especies"] = especies_est_01
+    with pytest.raises(ErrorContenido) as error:
+        cargar_contenido.validar_paquete(datos)
+    assert mensaje in str(error.value)
+    assert "[" not in str(error.value)  # sin la lista de Python ['ESP-99']
 
 
 def test_comando_de_carga(vacia: Session, capsys: pytest.CaptureFixture[str]) -> None:

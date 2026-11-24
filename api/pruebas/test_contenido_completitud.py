@@ -157,6 +157,12 @@ VARIACIONES: dict[str, Cambio] = {
     "especie-sin-licencia": lambda c: _especie(c, 0, imagen_ruta="a.webp"),
     "especie-inexistente": lambda c: _estacion(c, 0, especies=("ESP-01", "ESP-99")),
     "especie-sin-estacion": lambda c: _estacion(c, 0, especies=("ESP-02",)),
+    "especies-inexistentes": lambda c: _estacion(c, 0, especies=("ESP-01", "ESP-98", "ESP-99")),
+    "especies-sin-estacion": lambda c: _estacion(c, 0, especies=()),
+    "codigos-estacion-repetidos": lambda c: _estacion(
+        _estacion(c, 1, codigo="EST-01"), 3, codigo="EST-03"
+    ),
+    "codigo-insignia-repetido": lambda c: _insignia(c, "INS-02", codigo="INS-01"),
     "codigo-insignia": lambda c: _insignia(c, "INS-01", codigo="INS-1"),
     "umbral-cero": lambda c: _insignia(c, "INS-01", umbral=0),
     "regla": lambda c: _insignia(c, "INS-01", tipo_regla="otra"),
@@ -187,8 +193,27 @@ def test_sin_errores_si_y_solo_si_validar_paquete_acepta(v3: ContenidoVersion, n
         ("imagen-sin-licencia", "Estación EST-01: tiene imagen sin licencia."),
         ("dos-opciones", "Desafío de EST-01: debe tener 3 o 4 opciones (tiene 2)."),
         ("dos-correctas", "exactamente una opción correcta (tiene 2)"),
-        ("especie-inexistente", "no existen en la versión: ESP-99"),
-        ("especie-sin-estacion", "en ninguna estación (no se podrían descubrir): ESP-01"),
+        # Concordancia de numero: singular con un codigo, plural con varios.
+        (
+            "especie-inexistente",
+            "Especie nombrada en una estación que no existe en la versión: ESP-99.",
+        ),
+        (
+            "especies-inexistentes",
+            "Especies nombradas en una estación que no existen en la versión: ESP-98, ESP-99.",
+        ),
+        (
+            "especie-sin-estacion",
+            "Especie que no aparece en ninguna estación (no se podría descubrir): ESP-01.",
+        ),
+        (
+            "especies-sin-estacion",
+            "Especies que no aparecen en ninguna estación (no se podrían descubrir): "
+            "ESP-01, ESP-02.",
+        ),
+        ("codigo-estacion-repetido", "Código de estación repetido: EST-01."),
+        ("codigos-estacion-repetidos", "Códigos de estación repetidos: EST-01, EST-03."),
+        ("codigo-insignia-repetido", "Código de insignia repetido: INS-01."),
         ("recorrido-completo", "el umbral debe ser 8, el total de estaciones"),
         ("codigo-especie", "Especie E-1: el código debe tener el formato ESP-NN."),
     ],

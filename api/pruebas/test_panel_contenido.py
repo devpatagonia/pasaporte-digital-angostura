@@ -7,6 +7,7 @@ normalizacion de \\r\\n y paginas sin codigo en linea.
 
 import re
 from collections.abc import Iterator
+from dataclasses import replace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,8 +15,9 @@ from sqlalchemy import text
 
 from app.contenido import huella_estacion, leer_version
 from app.principal import app
+from app.servicio_contenido import editar_estacion
 from pruebas.conftest import ORIGEN_PANEL, _contexto_panel
-from pruebas.contenido_ayuda import Entorno, auditoria
+from pruebas.contenido_ayuda import Entorno, auditoria, datos_de
 from pruebas.panel_ayuda import ingresar
 
 ACTORES = ("editor", "editor2", "publicador", "administrador", "encargado")
@@ -304,7 +306,7 @@ def test_crear_especie_e_insignia_y_eliminar_con_confirmacion(
     assert c.post(f"/admin/contenido/insignia/nueva/{pk}", data=insignia).status_code == 303
     detalle = c.get(f"/admin/contenido/details/{pk}").text
     assert "pide 9, pero la versión tiene 8 estaciones" in detalle  # advertencia, no bloquea
-    assert "ESP-15" in detalle and "no aparecen en ninguna estación" in detalle
+    assert "Especie que no aparece en ninguna estación (no se podría descubrir): ESP-15." in detalle
 
     # Eliminar: primero una pagina de confirmacion (GET), luego el POST.
     confirmar = c.get(f"/admin/contenido/especie/eliminar/{pk}/ESP-15")
@@ -319,12 +321,44 @@ def test_crear_especie_e_insignia_y_eliminar_con_confirmacion(
     )
     # Una especie en uso: la confirmacion lo advierte y el POST se rechaza con la lista.
     en_uso = c.get(f"/admin/contenido/especie/eliminar/{pk}/ESP-01")
-    assert "se usa en: EST-01" in en_uso.text
+    assert "La especie ESP-01 se usa en la estación EST-01.\nQuítela de esa estación" in en_uso.text
     huella = re.search(r'name="huella" value="([0-9a-f]{64})"', en_uso.text)
     assert huella
     rechazo = c.post(f"/admin/contenido/especie/eliminar/{pk}/ESP-01", data={"huella": huella[1]})
     assert rechazo.status_code == 409
-    assert "La especie ESP-01 se usa en las estaciones EST-01" in rechazo.text
+    assert (
+        "La especie ESP-01 se usa en la estación EST-01. Quítela de esa estación antes de "
+        "eliminarla. No se eliminó nada." in rechazo.text
+    )
+
+
+def test_especie_en_varias_estaciones_se_nombra_en_plural(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    pk = _borrador(entorno, clientes)
+    est = _estacion(entorno, pk, "EST-03")
+    editar_estacion(
+        entorno.bd,
+        entorno.editor.id_usuario,
+        pk,
+        "EST-03",
+        replace(datos_de(est), especies=("ESP-01", *est.especies)),
+        huella_estacion(est),
+    )
+    c = clientes["editor"]
+    en_uso = c.get(f"/admin/contenido/especie/eliminar/{pk}/ESP-01")
+    assert (
+        "La especie ESP-01 se usa en las estaciones EST-01, EST-03.\nQuítela de esas estaciones"
+        in en_uso.text
+    )
+    huella = re.search(r'name="huella" value="([0-9a-f]{64})"', en_uso.text)
+    assert huella
+    rechazo = c.post(f"/admin/contenido/especie/eliminar/{pk}/ESP-01", data={"huella": huella[1]})
+    assert rechazo.status_code == 409
+    assert (
+        "La especie ESP-01 se usa en las estaciones EST-01, EST-03. Quítela de esas estaciones "
+        "antes de eliminarla. No se eliminó nada." in rechazo.text
+    )
 
 
 def test_descartar_con_confirmacion(entorno: Entorno, clientes: dict[str, TestClient]) -> None:
