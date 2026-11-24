@@ -519,8 +519,7 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
             if error.codigo in (403, 404):
                 raise HTTPException(status_code=error.codigo) from None
             contenido = await self._contenido(pk)
-            conflicto = codigo is not None and "Otro editor cambió" in error.mensaje
-            if conflicto:
+            if codigo is not None and error.conflicto:
                 # Edicion simultanea: se muestran los datos actuales con su huella nueva.
                 valores, huella = _valores_y_huella(contenido, tipo, codigo or "")
             else:

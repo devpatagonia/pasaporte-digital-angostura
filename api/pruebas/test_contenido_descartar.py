@@ -85,6 +85,7 @@ def test_descartar_exige_la_huella_vigente_y_el_rol(entorno: Entorno) -> None:
     with pytest.raises(ErrorContenidoPanel) as error:
         descartar_borrador(entorno.bd, entorno.editor.id_usuario, id_borrador, "0" * 64)
     assert (error.value.codigo, error.value.mensaje) == (409, MENSAJE_BORRADOR_CAMBIO)
+    assert error.value.conflicto
     with pytest.raises(ErrorContenidoPanel) as error:
         descartar_borrador(
             entorno.bd,

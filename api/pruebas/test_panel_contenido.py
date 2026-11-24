@@ -15,9 +15,10 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.contenido import huella_estacion, leer_version
+from app.panel import vistas_contenido
 from app.panel.vistas_contenido import VistaContenido
 from app.principal import app
-from app.servicio_contenido import editar_estacion
+from app.servicio_contenido import ErrorContenidoPanel, editar_estacion
 from pruebas.conftest import ORIGEN_PANEL, _contexto_panel
 from pruebas.contenido_ayuda import Entorno, auditoria, datos_de
 from pruebas.panel_ayuda import ingresar
@@ -235,6 +236,34 @@ def test_editar_una_estacion_por_el_formulario(
     assert "Otro editor cambió esta estación" in conflicto.text
     assert 'value="Nuevo nombre"' in conflicto.text
     assert _estacion(entorno, pk, "EST-03").nombre == "Nuevo nombre"
+
+
+@pytest.mark.parametrize("conflicto", [True, False])
+def test_el_panel_decide_el_conflicto_por_el_campo_no_por_el_texto(
+    entorno: Entorno,
+    clientes: dict[str, TestClient],
+    monkeypatch: pytest.MonkeyPatch,
+    conflicto: bool,
+) -> None:
+    """Con conflicto, los datos actuales; sin el, lo enviado. El texto del mensaje no importa."""
+    pk = _borrador(entorno, clientes)
+    ruta = f"/admin/contenido/estacion/editar/{pk}/EST-03"
+    datos = _formulario_estacion(clientes["editor"].get(ruta).text)
+    actual = _estacion(entorno, pk, "EST-03").nombre
+    datos["nombre"] = "Enviado por el editor"
+
+    def rechazar(*_a: object) -> None:
+        # Mensaje sin «Otro editor cambió»: antes el panel lo detectaba por ese texto.
+        raise ErrorContenidoPanel(409, "Rechazo de prueba.", conflicto=conflicto)
+
+    monkeypatch.setattr(vistas_contenido, "editar_estacion", rechazar)
+    respuesta = clientes["editor"].post(ruta, data=datos)
+    assert respuesta.status_code == 409 and "Rechazo de prueba." in respuesta.text
+    if conflicto:
+        assert f'value="{actual}"' in respuesta.text
+        assert 'value="Enviado por el editor"' not in respuesta.text
+    else:
+        assert 'value="Enviado por el editor"' in respuesta.text
 
 
 @pytest.mark.parametrize(

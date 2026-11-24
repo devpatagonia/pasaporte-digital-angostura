@@ -155,11 +155,14 @@ def test_especie_codigo_repetido_huella_vencida_y_404(entorno: Entorno, borrador
         409,
         "Ya existe una especie con ese código en el borrador.",
     )
+    assert not error.value.conflicto  # el panel muestra lo enviado, no los datos actuales
     datos, huella = _datos_especie(entorno, borrador, "ESP-02")
     editar_especie(entorno.bd, yo, borrador, "ESP-02", replace(datos, descripcion="Otra."), huella)
     with pytest.raises(ErrorContenidoPanel) as error:
         editar_especie(entorno.bd, yo, borrador, "ESP-02", replace(datos, grupo="flora"), huella)
     assert error.value.codigo == 409 and "esta especie" in error.value.mensaje
+    # Edicion simultanea: el panel lo sabe por el campo, no por el texto del mensaje.
+    assert error.value.conflicto
     with pytest.raises(ErrorContenidoPanel) as error:
         editar_especie(entorno.bd, yo, borrador, "ESP-77", datos, huella)
     assert error.value.codigo == 404
@@ -210,6 +213,7 @@ def test_insignia_codigo_repetido_huella_vencida_404_y_fuera_del_borrador(
     with pytest.raises(ErrorContenidoPanel) as error:
         eliminar_insignia(entorno.bd, yo, borrador, "INS-02", huella)
     assert error.value.codigo == 409 and "esta insignia" in error.value.mensaje
+    assert error.value.conflicto
     with pytest.raises(ErrorContenidoPanel) as error:
         eliminar_insignia(entorno.bd, yo, borrador, "INS-77", huella)
     assert error.value.codigo == 404

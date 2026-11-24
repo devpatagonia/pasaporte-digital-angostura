@@ -99,12 +99,17 @@ ESTADOS_A_LA_VEZ = ("40P01", "40001")
 
 
 class ErrorContenidoPanel(Exception):
-    """Regla incumplida. `mensaje` va en espanol y no repite datos tecleados ni contenido."""
+    """Regla incumplida. `mensaje` va en espanol y no repite datos tecleados ni contenido.
 
-    def __init__(self, codigo: int, mensaje: str) -> None:
+    `conflicto` es True cuando otro editor cambio lo que se estaba editando (huella vencida): el
+    panel vuelve a mostrar los datos actuales. Asi la vista no depende del texto del mensaje.
+    """
+
+    def __init__(self, codigo: int, mensaje: str, *, conflicto: bool = False) -> None:
         super().__init__(mensaje)
         self.codigo = codigo
         self.mensaje = mensaje
+        self.conflicto = conflicto
 
 
 @dataclass(frozen=True)
@@ -119,11 +124,19 @@ class Intento:
 class _Rechazo(Exception):
     """Cambio negado por una regla; se audita como «rechazado» tras revertir."""
 
-    def __init__(self, codigo: int, mensaje: str, intento: Intento | None = None) -> None:
+    def __init__(
+        self,
+        codigo: int,
+        mensaje: str,
+        intento: Intento | None = None,
+        *,
+        conflicto: bool = False,
+    ) -> None:
         super().__init__(mensaje)
         self.codigo = codigo
         self.mensaje = mensaje
         self.intento = intento
+        self.conflicto = conflicto
 
 
 # Restricciones con traduccion propia: (codigo HTTP, mensaje).
@@ -201,7 +214,9 @@ def en_transaccion[T](bd: Session, id_actor: int, intento: Intento, cambio: Call
         raise ErrorContenidoPanel(codigo, mensaje) from None
     except _Rechazo as rechazo:
         auditar_rechazo(bd, id_actor, rechazo.intento or intento)
-        raise ErrorContenidoPanel(rechazo.codigo, rechazo.mensaje) from None
+        raise ErrorContenidoPanel(
+            rechazo.codigo, rechazo.mensaje, conflicto=rechazo.conflicto
+        ) from None
     except OperationalError as error:
         if getattr(error.orig, "sqlstate", None) not in ESTADOS_A_LA_VEZ:
             bd.rollback()
@@ -448,7 +463,7 @@ def descartar_borrador(bd: Session, id_actor: int, id_version: int, huella: str)
             raise _Rechazo(409, MENSAJE_SOLO_BORRADOR_SE_DESCARTA)
         contenido = leer_version(bd, id_version)
         if contenido is None or huella_version(contenido) != huella:
-            raise _Rechazo(409, MENSAJE_BORRADOR_CAMBIO)
+            raise _Rechazo(409, MENSAJE_BORRADOR_CAMBIO, conflicto=True)
         estaciones = _ids_estaciones(id_version)
         desafios = select(Desafio.id_desafio).where(Desafio.id_estacion.in_(estaciones))
         bd.execute(delete(Opcion).where(Opcion.id_desafio.in_(desafios)))
@@ -704,7 +719,9 @@ def editar_estacion(
         estacion = _estacion_bloqueada(bd, id_version, codigo)
         leida = _leer(bd, id_version).estacion(codigo)
         if leida is None or huella_estacion(leida) != huella:
-            raise _Rechazo(409, MENSAJE_EDICION_SIMULTANEA.format(que="esta estación"))
+            raise _Rechazo(
+                409, MENSAJE_EDICION_SIMULTANEA.format(que="esta estación"), conflicto=True
+            )
         campos = _campos_estacion(datos)
         cambio_campos = any(getattr(estacion, k) != v for k, v in campos.items())
         orden_anterior = estacion.orden
@@ -747,7 +764,9 @@ def eliminar_estacion(
         estacion = _estacion_bloqueada(bd, id_version, codigo)
         leida = _leer(bd, id_version).estacion(codigo)
         if leida is None or huella_estacion(leida) != huella:
-            raise _Rechazo(409, MENSAJE_EDICION_SIMULTANEA.format(que="esta estación"))
+            raise _Rechazo(
+                409, MENSAJE_EDICION_SIMULTANEA.format(que="esta estación"), conflicto=True
+            )
         desafios = select(Desafio.id_desafio).where(Desafio.id_estacion == estacion.id_estacion)
         bd.execute(delete(Opcion).where(Opcion.id_desafio.in_(desafios)))
         bd.execute(delete(Desafio).where(Desafio.id_estacion == estacion.id_estacion))
@@ -813,7 +832,9 @@ def editar_especie(
         especie = _especie_bloqueada(bd, id_version, codigo)
         leida = _leer(bd, id_version).especie(codigo)
         if leida is None or huella_especie(leida) != huella:
-            raise _Rechazo(409, MENSAJE_EDICION_SIMULTANEA.format(que="esta especie"))
+            raise _Rechazo(
+                409, MENSAJE_EDICION_SIMULTANEA.format(que="esta especie"), conflicto=True
+            )
         campos = _campos_especie(datos)
         if all(getattr(especie, k) == v for k, v in campos.items()):
             return
@@ -835,7 +856,9 @@ def eliminar_especie(bd: Session, id_actor: int, id_version: int, codigo: str, h
         contenido = _leer(bd, id_version)
         leida = contenido.especie(codigo)
         if leida is None or huella_especie(leida) != huella:
-            raise _Rechazo(409, MENSAJE_EDICION_SIMULTANEA.format(que="esta especie"))
+            raise _Rechazo(
+                409, MENSAJE_EDICION_SIMULTANEA.format(que="esta especie"), conflicto=True
+            )
         usada_en = contenido.estaciones_con_especie(codigo)
         if usada_en:
             raise _Rechazo(
@@ -901,7 +924,9 @@ def editar_insignia(
         insignia = _insignia_bloqueada(bd, id_version, codigo)
         leida = _leer(bd, id_version).insignia(codigo)
         if leida is None or huella_insignia(leida) != huella:
-            raise _Rechazo(409, MENSAJE_EDICION_SIMULTANEA.format(que="esta insignia"))
+            raise _Rechazo(
+                409, MENSAJE_EDICION_SIMULTANEA.format(que="esta insignia"), conflicto=True
+            )
         campos = _campos_insignia(datos)
         if all(getattr(insignia, k) == v for k, v in campos.items()):
             return
@@ -923,7 +948,9 @@ def eliminar_insignia(
         insignia = _insignia_bloqueada(bd, id_version, codigo)
         leida = _leer(bd, id_version).insignia(codigo)
         if leida is None or huella_insignia(leida) != huella:
-            raise _Rechazo(409, MENSAJE_EDICION_SIMULTANEA.format(que="esta insignia"))
+            raise _Rechazo(
+                409, MENSAJE_EDICION_SIMULTANEA.format(que="esta insignia"), conflicto=True
+            )
         bd.execute(delete(Insignia).where(Insignia.id_insignia == insignia.id_insignia))
         _auditar(bd, id_actor, "eliminar", "insignia", id_entidad(id_version, codigo))
 

@@ -186,6 +186,7 @@ def test_edicion_simultanea_da_409_y_no_guarda(entorno: Entorno, borrador: int) 
             huella_estacion(vieja),
         )
     assert (error.value.codigo, error.value.mensaje) == (409, CONFLICTO)
+    assert error.value.conflicto
     actual = _leida(entorno, borrador, "EST-04")
     assert (actual.tema, actual.nombre) == ("Cambio de A", vieja.nombre)
     assert auditoria(entorno.bd)[-1] == (
@@ -312,6 +313,7 @@ def test_fuera_del_borrador_se_rechaza(entorno: Entorno, borrador: int) -> None:
             huella_estacion(leida),
         )
     assert (error.value.codigo, error.value.mensaje) == (409, MENSAJE_NO_ES_BORRADOR)
+    assert not error.value.conflicto
     assert auditoria(entorno.bd)[-1] == (
         entorno.editor.id_usuario,
         "editar",
