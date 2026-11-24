@@ -181,6 +181,11 @@ def test_version_menor_que_la_publicada_no_se_carga(vacia: Session) -> None:
         (lambda d: d["insignias"][3].update(umbral=5), "umbral 8"),
         # La clave de la especie se guarda como especie.codigo: formato ESP-NN (0005).
         (lambda d: d["especies"][0].update(clave="especie-1"), "clave"),
+        # Solo digitos ASCII: \d de Pydantic aceptaba otros digitos Unicode.
+        (lambda d: d["estaciones"][0].update(codigo="EST-٠١"), "codigo"),
+        (lambda d: d["especies"][0].update(clave="ESP-٠١"), "clave"),
+        (lambda d: d["insignias"][0].update(codigo="INS-٠١"), "codigo"),
+        (lambda d: d["estaciones"][0].update(codigo="EST-01\n"), "codigo"),
     ],
 )
 def test_contenido_invalido_no_escribe_nada(vacia: Session, alterar, mensaje: str) -> None:

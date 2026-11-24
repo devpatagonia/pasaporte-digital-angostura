@@ -50,10 +50,12 @@ from app.modelos import (
 )
 from app.redaccion import lista_codigos, segun_numero
 
-PATRON_ESTACION = re.compile(r"^EST-\d{2}$")
-PATRON_INSIGNIA = re.compile(r"^INS-\d{2}$")
+# Digitos ASCII: \d tambien acepta otros digitos Unicode (p. ej. «EST-٠١») en el motor de
+# Pydantic. Los usa Field(pattern=...), donde $ es el fin del texto (no admite un salto final).
+PATRON_ESTACION = re.compile(r"^EST-[0-9]{2}$")
+PATRON_INSIGNIA = re.compile(r"^INS-[0-9]{2}$")
 # La clave de la especie se guarda como especie.codigo (migracion 0005).
-PATRON_ESPECIE = re.compile(r"^ESP-\d{2}$")
+PATRON_ESPECIE = re.compile(r"^ESP-[0-9]{2}$")
 # Clave arbitraria para pg_advisory_xact_lock: dos cargas simultaneas no se pisan.
 CLAVE_BLOQUEO_CARGA = 50_001
 

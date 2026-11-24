@@ -110,6 +110,11 @@ VARIACIONES: dict[str, Cambio] = {
     "sin-estaciones": lambda c: replace(c, estaciones=(), especies=()),
     "codigo-estacion": lambda c: _estacion(c, 0, codigo="EST-1"),
     "codigo-estacion-repetido": lambda c: _estacion(c, 1, codigo="EST-01"),
+    # Solo digitos ASCII (en la carga, \d aceptaba otros digitos Unicode) y sin salto final.
+    "codigo-estacion-digitos-unicode": lambda c: _estacion(c, 0, codigo="EST-٠١"),
+    "codigo-estacion-salto-final": lambda c: _estacion(c, 0, codigo="EST-01\n"),
+    "codigo-especie-digitos-unicode": lambda c: _especie(c, 0, codigo="ESP-٠١"),
+    "codigo-insignia-digitos-unicode": lambda c: _insignia(c, "INS-01", codigo="INS-٠١"),
     "orden-con-hueco": lambda c: _estacion(c, 7, orden=9),
     "orden-repetido": lambda c: _estacion(c, 7, orden=1),
     "nombre-vacio": lambda c: _estacion(c, 0, nombre=""),
@@ -216,6 +221,11 @@ def test_sin_errores_si_y_solo_si_validar_paquete_acepta(v3: ContenidoVersion, n
         ("codigo-insignia-repetido", "Código de insignia repetido: INS-01."),
         ("recorrido-completo", "el umbral debe ser 8, el total de estaciones"),
         ("codigo-especie", "Especie E-1: el código debe tener el formato ESP-NN."),
+        (
+            "codigo-estacion-digitos-unicode",
+            "Estación EST-٠١: el código debe tener el formato EST-NN.",
+        ),
+        ("codigo-insignia-digitos-unicode", "el código debe tener el formato INS-NN."),
     ],
 )
 def test_mensajes_en_espanol_con_codigos(v3: ContenidoVersion, nombre: str, fragmento: str):

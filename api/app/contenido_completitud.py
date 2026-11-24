@@ -21,9 +21,10 @@ from dataclasses import dataclass
 from app.contenido import ContenidoVersion, EstacionLeida
 from app.redaccion import lista_codigos, segun_numero
 
-PATRON_ESTACION = re.compile(r"^EST-\d{2}$")
-PATRON_ESPECIE = re.compile(r"^ESP-\d{2}$")
-PATRON_INSIGNIA = re.compile(r"^INS-\d{2}$")
+# Digitos ASCII y fullmatch, igual que los patrones de la carga (app/cargar_contenido.py).
+PATRON_ESTACION = re.compile(r"EST-[0-9]{2}")
+PATRON_ESPECIE = re.compile(r"ESP-[0-9]{2}")
+PATRON_INSIGNIA = re.compile(r"INS-[0-9]{2}")
 GRUPOS = ("flora", "fauna")
 TIPOS_REGLA = (
     "estaciones_visitadas",
@@ -108,7 +109,7 @@ def revisar(contenido: ContenidoVersion) -> Revision:
     # Estaciones
     for e in estaciones:
         quien = f"Estación {e.codigo}"
-        if not PATRON_ESTACION.match(e.codigo) or len(e.codigo) > 12:
+        if not PATRON_ESTACION.fullmatch(e.codigo) or len(e.codigo) > 12:
             errores.append(f"{quien}: el código debe tener el formato EST-NN.")
         if e.orden < 1:
             errores.append(f"{quien}: el orden debe ser 1 o más.")
@@ -135,7 +136,7 @@ def revisar(contenido: ContenidoVersion) -> Revision:
     # Especies
     for s in contenido.especies:
         quien = f"Especie {s.codigo}"
-        if not PATRON_ESPECIE.match(s.codigo) or len(s.codigo) > 12:
+        if not PATRON_ESPECIE.fullmatch(s.codigo) or len(s.codigo) > 12:
             errores.append(f"{quien}: el código debe tener el formato ESP-NN.")
         _largo(errores, quien, "nombre común", s.nombre_comun, 80)
         _largo(errores, quien, "nombre científico", s.nombre_cientifico, 120)
@@ -177,7 +178,7 @@ def revisar(contenido: ContenidoVersion) -> Revision:
     total = len(estaciones)
     for i in contenido.insignias:
         quien = f"Insignia {i.codigo}"
-        if not PATRON_INSIGNIA.match(i.codigo) or len(i.codigo) > 12:
+        if not PATRON_INSIGNIA.fullmatch(i.codigo) or len(i.codigo) > 12:
             errores.append(f"{quien}: el código debe tener el formato INS-NN.")
         _largo(errores, quien, "nombre", i.nombre, 80)
         _largo(errores, quien, "descripción", i.descripcion, 200)

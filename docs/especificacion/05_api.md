@@ -141,7 +141,9 @@ son los bytes que guardó el comando de carga al crear la versión (`version_rec
 nunca regenerados por pedido: `sha256(cuerpo) = sha256` y `len(cuerpo) = tamano_bytes` (bytes UTF-8, sin BOM).
 - Se entregan las versiones `publicada` y `retirada`: una retirada sigue disponible por su número (RN01).
 - Desde la parte 6b (migración 0005) la `clave` de cada especie tiene formato `ESP-NN` (en el esquema del paquete de
-  `api/openapi.json`, `pattern: ^ESP-\d{2}$`, hasta 12 caracteres) y el servidor la guarda como `especie.codigo`.
+  `api/openapi.json`, `pattern: ^ESP-[0-9]{2}$`, hasta 12 caracteres) y el servidor la guarda como `especie.codigo`.
+  Los códigos `EST-NN`, `ESP-NN` e `INS-NN` llevan solo dígitos ASCII (`[0-9]`, no `\d`, que acepta otros dígitos
+  Unicode).
   El contenido de prueba ya la cumple; la forma del paquete no cambia.
 - 404 «La versión solicitada no existe o no está publicada.» para un borrador, un número inexistente o fuera de
   rango (el mensaje no distingue entre los casos ni repite el número). Un número no entero → 422.
@@ -330,7 +332,8 @@ ETag no cambian al crear o editar un borrador, y `POST /sesiones` con el número
 
 `/admin/contenido/create` y `/edit/{id}` (las de SQLAdmin) responden 403 a todos; borrar, exportar e importar no
 existen (404). `{id}` es el `id_version` (nunca el número, que se reutiliza tras descartar); `{código}` debe tener la
-forma `EST-NN`, `ESP-NN` o `INS-NN`, si no, 404.
+forma `EST-NN`, `ESP-NN` o `INS-NN` completa (dígitos ASCII, sin salto de línea final: `EST-01%0A` da 404), si
+no, 404.
 
 **Reglas.**
 - **Un solo borrador** (índice `uq_version_recorrido_borrador`). Se crea copiando por completo la publicada vigente
