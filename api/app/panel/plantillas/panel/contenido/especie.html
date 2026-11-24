@@ -3,7 +3,7 @@
 {% block titulo %}{% if nueva %}Agregar especie{% else %}Editar {{ codigo }}{% endif %}{% endblock %}
 {% block contenido %}
 {% set v = valores %}
-<h1>{% if nueva %}Agregar especie{% else %}Editar la especie {{ codigo }}{% endif %} · borrador {{ contenido.numero }}</h1>
+<h1>{% if nueva %}Agregar especie{% else %}Editar la especie {{ codigo }}{% endif %} · {% if contenido.estado == "borrador" %}borrador{% else %}versión{% endif %} {{ contenido.numero }}</h1>
 <p class="nota">La especie se asigna a las estaciones desde el formulario de cada estación.</p>
 {% if errores %}<p class="nota">No se guardó nada. Corrija los campos marcados con «Error».</p>{% endif %}
 {% set accion = url_for('admin:view-contenido-especie_nueva', pk=contenido.id_version) if nueva else url_for('admin:view-contenido-especie_editar', pk=contenido.id_version, codigo=codigo) %}
@@ -16,7 +16,12 @@
   {{ f.texto("estado_conservacion", "Estado de conservación", v, errores, 40, requerido=false) }}
   {{ f.area("descripcion", "Descripción", v, errores, 5000) }}
   {{ f.texto("lugar_observacion", "Lugar de observación", v, errores, 200, requerido=false) }}
+  {% if contenido.estado == "borrador" %}
   <p><button type="submit" class="boton">{% if nueva %}Agregar especie{% else %}Guardar cambios{% endif %}</button>
      <a href="{{ url_for('admin:details', identity='contenido', pk=contenido.id_version) }}">Cancelar</a></p>
+  {% else %}
+  <p class="nota">Esta versión está {{ contenido.estado }}: no se puede guardar.
+     <a href="{{ url_for('admin:details', identity='contenido', pk=contenido.id_version) }}">Volver a la versión</a></p>
+  {% endif %}
 </form>
 {% endblock %}

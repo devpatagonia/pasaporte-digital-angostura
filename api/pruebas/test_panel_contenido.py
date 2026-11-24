@@ -507,6 +507,31 @@ def test_ninguna_pagina_del_contenido_tiene_codigo_en_linea(
         assert "confirm(" not in html, ruta
 
 
+@pytest.mark.parametrize(
+    ("ruta", "boton"),
+    [
+        ("/admin/contenido/estacion/editar/{v}/EST-01", "Guardar cambios"),
+        ("/admin/contenido/especie/editar/{v}/ESP-01", "Guardar cambios"),
+        ("/admin/contenido/insignia/editar/{v}/INS-01", "Guardar cambios"),
+        ("/admin/contenido/estacion/nueva/{v}", "Agregar estación"),
+        ("/admin/contenido/especie/nueva/{v}", "Agregar especie"),
+        ("/admin/contenido/insignia/nueva/{v}", "Agregar insignia"),
+    ],
+)
+def test_el_boton_de_guardar_solo_aparece_en_el_borrador(
+    entorno: Entorno, clientes: dict[str, TestClient], ruta: str, boton: str
+) -> None:
+    pk = _borrador(entorno, clientes)
+    en_borrador = clientes["editor"].get(ruta.format(v=pk))
+    assert en_borrador.status_code == 200
+    assert f'<button type="submit" class="boton">{boton}</button>' in en_borrador.text
+    publicada = clientes["editor"].get(ruta.format(v=entorno.id_version(3)))
+    assert publicada.status_code == 409
+    assert '<button type="submit" class="boton">' not in publicada.text  # solo «Cerrar sesión»
+    assert "Esta versión está publicada: no se puede guardar." in publicada.text
+    assert "Volver a la versión" in publicada.text
+
+
 def test_el_formulario_de_una_publicada_no_guarda(
     entorno: Entorno, clientes: dict[str, TestClient]
 ) -> None:

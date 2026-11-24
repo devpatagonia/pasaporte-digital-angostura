@@ -3,7 +3,7 @@
 {% block titulo %}{% if nueva %}Agregar estación{% else %}Editar {{ codigo }}{% endif %}{% endblock %}
 {% block contenido %}
 {% set v = valores %}
-<h1>{% if nueva %}Agregar estación{% else %}Editar la estación {{ codigo }}{% endif %} · borrador {{ contenido.numero }}</h1>
+<h1>{% if nueva %}Agregar estación{% else %}Editar la estación {{ codigo }}{% endif %} · {% if contenido.estado == "borrador" %}borrador{% else %}versión{% endif %} {{ contenido.numero }}</h1>
 <p class="nota">Los cambios quedan en el borrador y en la auditoría; la app no los ve hasta que se publique.
 Si otro editor cambia esta estación mientras usted la edita, no se guarda nada y se muestran los datos actuales.</p>
 {% if errores %}<p class="nota">No se guardó nada. Corrija los campos marcados con «Error».</p>{% endif %}
@@ -51,7 +51,12 @@ Si otro editor cambia esta estación mientras usted la edita, no se guarda nada 
     {% if "correcta" in errores %}<span id="e-correcta" class="error-campo">Error: {{ errores["correcta"] }}</span>{% endif %}
     {% if "opciones" in errores %}<span id="e-opciones" class="error-campo">Error: {{ errores["opciones"] }}</span>{% endif %}
   </fieldset>
+  {% if contenido.estado == "borrador" %}
   <p><button type="submit" class="boton">{% if nueva %}Agregar estación{% else %}Guardar cambios{% endif %}</button>
      <a href="{{ url_for('admin:details', identity='contenido', pk=contenido.id_version) }}">Cancelar</a></p>
+  {% else %}
+  <p class="nota">Esta versión está {{ contenido.estado }}: no se puede guardar.
+     <a href="{{ url_for('admin:details', identity='contenido', pk=contenido.id_version) }}">Volver a la versión</a></p>
+  {% endif %}
 </form>
 {% endblock %}
