@@ -324,7 +324,12 @@ Están completas en `CLAUDE.md` e Informe 1, sección 3.2. Las que más condicio
   descartar; su texto nunca llega a logs ni auditoría. Aviso de antigüedad del borrador desde 60 días.
 - Si `validar_paquete` rechaza algo que la revisión aceptó, el log registra solo campo y regla, nunca valores.
 
-### 8.5 Indicadores del encargado (6d, HU18) – estado actual
+### 8.5 Indicadores del encargado (6d, HU18) – histórico al corte `526b30e`
+
+Esta sección conserva el estado al momento del traspaso. La regla vigente de disponibilidad y supresión está
+en [05 API, Indicadores](especificacion/05_api.md#indicadores-parte-6d-hu18-cu-16-kpi-01-kpi-04-kpi-05-cp-16)
+y en [06 Flujo de trabajo, decisiones de 6d](especificacion/06_flujo_trabajo.md).
+
 - Solo el rol **encargado** consulta (LIST) y exporta (acción `EXPORTAR`). Se audita `consultar` y `exportar`
   con `entidad='indicadores'` e `id_entidad` = mes (`2026-11`) más `:EST-NN` si se filtró. Nunca resultados.
 - Auditoría en la misma transacción que la lectura (`REPEATABLE READ`, `statement_timeout` de 10 s): si la
@@ -414,8 +419,8 @@ obligatorio y las reglas de la sección 1.3. Detalle en 06.
 | 28-11-2026 (sábado) | **Demostración de la app a la empresa** |
 
 El plan original fijaba la versión candidata para el 19-11-2026 (semana 12 de 16); el trabajo de la etapa 6
-la desplazó. Los totales actuales: pytest 1022 pasaron y 2 omitidos (mediciones de Argon2 y de indicadores);
-Jest 925 de 925 en 57 suites; ruff limpio.
+la desplazó. Al corte `526b30e`, pytest registró 1022 pruebas aprobadas y 2 omitidas (Argon2 e indicadores).
+Jest registró 925 de 925 en 57 suites y Ruff quedó limpio.
 
 ---
 
@@ -423,13 +428,13 @@ Jest 925 de 925 en 57 suites; ruff limpio.
 
 ### 11.1 Hecho
 - Etapas 0 a 5 completas, en `main`, con tag.
-- Etapa 6: 6a, 6b, 6c (cerradas y probadas a mano; iPad pendiente) y 6d implementada con dos correcciones
-  pendientes.
+- Etapa 6: 6a, 6b, 6c (cerradas y probadas a mano, con iPad pendiente) y 6d implementada. El cierre de 6d
+  está en el [punto actual de HU18](#114-punto-actual-de-hu18).
 
 ### 11.2 Lo que falta de la etapa 6 (en este orden)
 | Parte | Historia | Qué es |
 |---|---|---|
-| **6d** (cierre) | HU18 | Correcciones de la sección 12; prueba manual del encargado; capturas; 06 |
+| **6d** (cierre) | HU18 | Revisión corta del tramo local, push autorizado, prueba manual del encargado, capturas y registro en 06 |
 | 6e | HU14 | Borrar mis datos: `DELETE /api/v1/sesiones/{uuid}` (cascada) y opción en la app |
 | 6f | – | Imágenes: subida en el panel (300 KB o menos, licencia) y distribución en el paquete (hoy la API no distribuye imágenes) |
 | 6g | HU20 | Reinicio del dispositivo compartido con PIN (CU-12, `configuracion_centro`, `cambiar_pin`) |
@@ -451,7 +456,19 @@ Jest 925 de 925 en 57 suites; ruff limpio.
 
 ---
 
-## 12. Punto exacto actual y tu próxima tarea
+### 11.4 Punto actual de HU18
+
+El tramo `526b30e..0db2b02` se revisó de forma independiente y `0db2b02` es el último commit subido de
+`etapa-6-administracion` en este punto. Las correcciones posteriores se revisan en una sesión nueva sobre
+`0db2b02..HEAD` antes de subir la rama. Después queda la prueba manual de CP-16 con el encargado, incluida
+la exportación a Excel y la auditoría, y el registro de los resultados en 06.
+
+## 12. Punto de traspaso histórico al corte `526b30e`
+
+Las decisiones y los pasos de esta sección registran el traspaso inicial. El
+[punto actual de HU18](#114-punto-actual-de-hu18) y la regla vigente en
+[05 API, Indicadores](especificacion/05_api.md#indicadores-parte-6d-hu18-cu-16-kpi-01-kpi-04-kpi-05-cp-16)
+y [06 Flujo de trabajo](especificacion/06_flujo_trabajo.md) se actualizaron después de ese corte.
 
 ### 12.1 Último reporte de Claude Code (25-11-2026)
 Correcciones de la 6d subidas a `etapa-6-administracion` (`d925c60..526b30e`, 8 commits HU18):
@@ -486,7 +503,7 @@ incorrecto sobre el 403 en `vistas_indicadores.py:16`; (4) docstring de la 0009 
 | M4 | **No tocar**: la 0009 ya está aplicada; queda como histórica |
 | M5 | Corregir: una línea que explique las semillas 294 y 819 |
 
-### 12.4 Lo que debes hacer tú
+### 12.4 Pasos previstos al momento del traspaso
 1. **Primero, el informe inicial** (sección 15). Sin escribir nada.
 2. Cuando Gerald te autorice, en tu informe o en una fase 1 corta, **verifica además** si la misma fuga de
    «No calculable» frente a «Oculto» existe en KPI-04 y KPI-01, y si con I1 e I2 queda alguna celda oculta
@@ -571,8 +588,8 @@ Entrega un informe en español con estas secciones:
 3. **Estado del repositorio**: rama, último commit, árbol limpio o no, tags, coincidencia con este documento.
 4. **Lógica implementada** por área (app, sincronización, API, panel, publicación, indicadores), con las
    decisiones de diseño que identificaste.
-5. **Punto actual**: los hallazgos abiertos de la 6d, las decisiones del guía (12.3) y tu plan para
-   implementarlas (qué archivos, qué pruebas, qué commits), **sin implementarlo**.
+5. **Punto actual**: los pendientes de 6d según la sección 11.4, las decisiones del guía registradas en 06
+   y el plan para el próximo trabajo (archivos, pruebas y commits), en solo lectura.
 6. **Riesgos, contradicciones o dudas** entre informes, especificación, DBML, código y este documento, con
    archivo y línea.
 7. **Cómo vas a replicar los roles** de la sección 14 y cómo harás la revisión independiente.
