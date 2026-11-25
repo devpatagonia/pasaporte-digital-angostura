@@ -13,9 +13,10 @@
   todo el panel (403 antes de la vista o al ingreso).
 - Si la auditoria falla, no se muestra la pagina ni se entrega el CSV (la excepcion llega a
   ErroresPanel: pagina 500 sin traza).
-- Tras un error (422, 403 o 503), el formulario conserva el mes y la estacion escritos (M8): el
-  mes como texto (a lo mas LARGO_CONSERVADO caracteres imprimibles; Jinja lo escapa) y la estacion
-  solo si tiene la forma EST-NN. Nunca van a la auditoria ni a los registros.
+- El formulario de consulta conserva el mes y la estación tras un error del servicio (422, 403
+  por cambio de rol o 503). El formulario de exportación los conserva tras un 422 o un 503.
+  Jinja escapa el mes, acotado a LARGO_CONSERVADO caracteres imprimibles, y la estación se
+  conserva si tiene la forma EST-NN. Los rechazos auditados usan los datos ya validados.
 """
 
 from typing import Any
