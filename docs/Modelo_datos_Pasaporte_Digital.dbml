@@ -124,7 +124,7 @@ Table estacion_especie {
 
 Table desafio {
   id_desafio integer [pk, increment]
-  id_estacion integer [unique, not null, note: 'UNIQUE(id_estacion): un desafío por estación; los eventos lo identifican por el código de su estación']
+  id_estacion integer [unique, not null, note: 'Cada estación admite cero o un desafío. Cada desafío pertenece a una estación y los eventos lo identifican por su código.']
   enunciado varchar(300) [not null]
   retroalimentacion text [not null]
 }
@@ -295,7 +295,7 @@ Ref: especie.id_version > version_recorrido.id_version
 Ref: insignia.id_version > version_recorrido.id_version
 Ref: estacion_especie.id_estacion > estacion.id_estacion
 Ref: estacion_especie.id_especie > especie.id_especie
-Ref: desafio.id_estacion > estacion.id_estacion
+Ref: estacion.id_estacion - desafio.id_estacion
 Ref: opcion.id_desafio > desafio.id_desafio
 Ref: version_recorrido.id_creador > usuario_admin.id_usuario
 Ref: version_recorrido.id_publicador > usuario_admin.id_usuario
