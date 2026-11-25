@@ -120,12 +120,13 @@ def test_cp16_consulta_y_exportacion_con_diez_sesiones(
         assert ("KPI-04", codigo, valor, num, "10", "Calculado") in celdas
     assert ("KPI-05", "EST-01", "100,0 %", "10", "10", "Calculado") in celdas
     assert ("KPI-05", "EST-02", "90,0 %", "9", "10", "Calculado") in celdas
-    assert ("KPI-05", "EST-04", "100,0 %", "7", "7", "Calculado") in celdas
-    # EST-06 y EST-07 (las mismas 4 sesiones) se ocultan, y EST-03 por complemento.
-    for codigo in ("EST-03", "EST-06", "EST-07"):
+    for codigo in ("EST-03", "EST-04", "EST-05"):
+        assert ("KPI-05", codigo, "100,0 %", "7", "7", "Calculado") in celdas
+    # EST-06 y EST-07 (4 sesiones) se ocultan y, por ellas, el total de KPI-05 (I1).
+    for codigo in ("EST-06", "EST-07", "Total"):
         assert ("KPI-05", codigo, "—", "—", "—", OCULTO) in celdas
     assert ("KPI-05", "EST-08", "—", "—", "—", "Sin desafío") in celdas
-    assert ("KPI-05", "Total", "98,0 %", "48", "49", "Calculado") in celdas
+    assert "48" not in [c[3] for c in celdas] and "98,0 %" not in [c[2] for c in celdas]
 
     csv_resp = clientes["encargado"].post(RUTA_CSV, data={"mes": mes})
     assert csv_resp.status_code == 200, csv_resp.text
@@ -141,7 +142,8 @@ def test_cp16_consulta_y_exportacion_con_diez_sesiones(
     assert filas[0][2] == "Mes"
     assert filas[1][0] == "Aviso" and filas[1][6] == "Resultados provisionales"
     assert ["KPI-05", "EST-06", mes, "", "", "", OCULTO] in filas
-    assert ["KPI-05", "Total", mes, "48", "49", "98,0", "Calculado"] in filas
+    assert ["KPI-05", "Total", mes, "", "", "", OCULTO] in filas
+    assert ["KPI-05", "EST-03", mes, "7", "7", "100,0", "Calculado"] in filas
     # Pantalla y CSV dicen lo mismo, fila por fila.
     en_csv = {(f[0], f[1]): f[6] for f in filas[2:]}
     assert en_csv == {(c[0], c[1]): c[5] for c in celdas}
@@ -158,19 +160,20 @@ def test_filtro_por_estacion_y_su_auditoria(
 ) -> None:
     _cp16(TestClient(app))
     mes = _mes_actual()
-    html = clientes["encargado"].get(RUTA, params={"mes": mes, "estacion": "EST-03"}).text
+    html = clientes["encargado"].get(RUTA, params={"mes": mes, "estacion": "EST-01"}).text
     celdas = _celdas(html)
     assert [(c[0], c[1]) for c in celdas] == [
         ("KPI-01", "Todas"),
-        ("KPI-04", "EST-03"),
-        ("KPI-05", "EST-03"),
+        ("KPI-04", "EST-01"),
+        ("KPI-05", "EST-01"),
         ("KPI-05", "Total"),
     ]
-    # Filtrar no destapa la fila ocultada por complemento en la tabla completa.
-    assert ("KPI-05", "EST-03", "—", "—", "—", OCULTO) in celdas
-    respuesta = clientes["encargado"].post(RUTA_CSV, data={"mes": mes, "estacion": "EST-03"})
+    # Filtrar por una estacion visible no destapa el total, oculto en la tabla completa.
+    assert ("KPI-05", "EST-01", "100,0 %", "10", "10", "Calculado") in celdas
+    assert ("KPI-05", "Total", "—", "—", "—", OCULTO) in celdas
+    respuesta = clientes["encargado"].post(RUTA_CSV, data={"mes": mes, "estacion": "EST-01"})
     assert respuesta.status_code == 200
-    assert [r[3] for r in _filas_auditoria(entorno)] == [f"{mes}:EST-03", f"{mes}:EST-03"]
+    assert [r[3] for r in _filas_auditoria(entorno)] == [f"{mes}:EST-01", f"{mes}:EST-01"]
 
 
 def test_un_mes_sin_sesiones(entorno: Entorno, clientes: dict[str, TestClient]) -> None:

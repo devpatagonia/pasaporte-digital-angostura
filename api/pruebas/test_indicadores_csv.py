@@ -79,8 +79,8 @@ def test_formato_para_excel_en_chile() -> None:
 def test_las_filas_ocultas_van_sin_numeros_y_con_su_estado() -> None:
     filas = _leer(generar_csv(suprimir(_crudo(), CERRADO)))
     por_estacion = {(f[0], f[1]): f for f in filas[1:]}
-    # EST-02 (4 sesiones) se oculta y EST-03 (6) por complemento: la misma etiqueta.
-    for estacion in ("EST-02", "EST-03"):
+    # EST-02 (4 sesiones) se oculta y, por ella, el total de KPI-05: la misma etiqueta.
+    for estacion in ("EST-02", "Total"):
         assert por_estacion[("KPI-05", estacion)] == [
             "KPI-05",
             estacion,
@@ -90,8 +90,8 @@ def test_las_filas_ocultas_van_sin_numeros_y_con_su_estado() -> None:
             "",
             "Oculto (protección de datos)",
         ]
+    assert por_estacion[("KPI-05", "EST-03")][3:] == ["6", "6", "100,0", "Calculado"]
     assert por_estacion[("KPI-05", "EST-08")][3:] == ["", "", "", "Sin desafío"]
-    assert por_estacion[("KPI-05", "Total")][3:] == ["18", "20", "90,0", "Calculado"]
     # Ningun numero de una fila oculta llega al archivo (ni el 3 ni el 4 de EST-02).
     assert all(f[3:6] == ["", "", ""] for f in filas[1:] if f[6].startswith("Oculto"))
 

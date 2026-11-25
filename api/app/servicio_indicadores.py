@@ -21,9 +21,10 @@ Decisiones del guia (25/11/2026):
 Las consultas son agregadas en SQL (ninguna fila de sesion llega a Python), en una transaccion
 REPEATABLE READ (todas ven la misma foto) con statement_timeout.
 
-La supresion de grupos menores de cinco (RNF09) y la complementaria son funciones puras sobre los
-conteos crudos, siempre sobre la tabla completa; el filtro por estacion solo elige filas ya
-suprimidas, y la pantalla y el CSV salen del mismo resultado suprimido.
+La supresion de grupos menores de cinco (RNF09) es una funcion pura sobre los conteos crudos,
+siempre sobre la tabla completa: un grupo de 1 a 4 sesiones se oculta y, si alguna fila de KPI-05
+esta oculta, tambien su total. El filtro por estacion solo elige filas ya suprimidas, y la pantalla
+y el CSV salen del mismo resultado suprimido.
 
 El CSV es para Excel con la configuracion regional de Chile (punto y coma, coma decimal, UTF-8 con
 BOM y CRLF), solo con codigos y numeros, y toda celda pasa por celda_segura (inyeccion de formulas).
@@ -371,8 +372,7 @@ NO_CALCULABLE = "no_calculable"
 SIN_DESAFIO = "sin_desafio"
 ETIQUETAS_ESTADO = {
     CALCULADO: "Calculado",
-    # La misma etiqueta para la supresion primaria y la complementaria: no delata cual es la fila
-    # pequena.
+    # La misma etiqueta para una fila pequena y para el total de KPI-05 oculto por ella.
     OCULTO: "Oculto (protección de datos)",
     NO_CALCULABLE: "No calculable",
     SIN_DESAFIO: "Sin desafío",
@@ -436,47 +436,20 @@ def _fila(indicador: str, estacion: str, conteo: Conteo) -> Fila:
     )
 
 
-def _ocultar(fila: Fila) -> Fila:
-    return Fila(fila.indicador, fila.estacion, OCULTO)
-
-
-def _complementaria(crudo: Crudo, filas: dict[str, Fila]) -> dict[str, Fila]:
-    """KPI-05 es la unica tabla sumable: total - filas visibles = las filas ocultas juntas.
-
-    Si el total se ve y hay filas ocultas, la union de las ocultas debe ser un grupo de al menos
-    UMBRAL_GRUPO sesiones. Las filas se miden en sesiones, y una sesion puede estar en varias filas
-    (dos filas de 4 pueden ser las mismas 4 sesiones), asi que se usa una cota inferior de la
-    union: max(mayor grupo oculto, sesiones del total - suma de los grupos visibles). Mientras la
-    cota no llegue al umbral, se oculta tambien la fila visible de menor grupo (empate: por
-    codigo). Termina siempre: una fila visible tiene al menos UMBRAL_GRUPO sesiones, y sin filas
-    visibles la cota es el total, que se ve solo si tiene al menos UMBRAL_GRUPO sesiones.
-    """
-    ocultas = [c for c, f in filas.items() if f.estado == OCULTO]
-    if not ocultas:
-        return filas
-    visibles = [c for c, f in filas.items() if f.estado == CALCULADO]
-
-    def cota() -> int:
-        mayor_oculta = max(crudo.kpi05[c].sesiones for c in ocultas)
-        resto = crudo.kpi05_total.sesiones - sum(crudo.kpi05[c].sesiones for c in visibles)
-        return max(mayor_oculta, resto)
-
-    filas = dict(filas)
-    while cota() < UMBRAL_GRUPO:
-        menor = min(visibles, key=lambda c: (crudo.kpi05[c].sesiones, c))
-        visibles.remove(menor)
-        ocultas.append(menor)
-        filas[menor] = _ocultar(filas[menor])
-    return filas
-
-
 def suprimir(crudo: Crudo, periodo: Periodo) -> Publicable:
-    """Supresion primaria (grupos de 1 a 4) y complementaria, siempre sobre la tabla completa."""
+    """Supresion de grupos menores de cinco, siempre sobre la tabla completa.
+
+    - Toda fila: un grupo de 1 a UMBRAL_GRUPO - 1 sesiones se oculta; con 0, «No calculable».
+    - KPI-05 total (decision I1 de la revision): si al menos una fila de KPI-05 esta oculta, el
+      total tambien se oculta. El total es la unica cifra a la que suman las filas: oculto, ninguna
+      resta (total - filas visibles) despeja una fila oculta. Por eso no hay supresion
+      complementaria de filas. KPI-01 y KPI-04 no suman a nada visible: solo la primaria.
+    """
     filas04 = {c: _fila(KPI_04, c, conteo) for c, conteo in crudo.kpi04.items()}
     filas05 = {c: _fila(KPI_05, c, conteo) for c, conteo in crudo.kpi05.items()}
     total05 = _fila(KPI_05, TOTAL, crudo.kpi05_total)
-    if total05.estado == CALCULADO:
-        filas05 = _complementaria(crudo, filas05)
+    if any(f.estado == OCULTO for f in filas05.values()):
+        total05 = Fila(KPI_05, TOTAL, OCULTO)
     filas = (
         _fila(KPI_01, TODAS, crudo.kpi01),
         *(filas04[c] for c in sorted(filas04)),
