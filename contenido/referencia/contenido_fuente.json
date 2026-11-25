@@ -1,0 +1,84 @@
+{
+  "version": { "numero": 1, "estado": "PRUEBA" },
+  "aviso": "[PRUEBA] Contenido de referencia del paquete canónico (bytes exactos). No es contenido del centro.",
+  "estaciones": [
+    {
+      "codigo": "EST-02",
+      "orden": 2,
+      "nombre": "[PRUEBA] Estación guiada",
+      "tema": "[PRUEBA] Cierre sin desafío",
+      "autoguiada": false,
+      "pos_x": 46,
+      "pos_y": 12.5,
+      "texto": "[PRUEBA] Línea uno con «comillas» y \"dobles\".\nLínea dos con barra \\ y tabulación\tfinal.",
+      "fuente": "[PRUEBA] Fuente pendiente",
+      "imagen": null,
+      "licencia_imagen": null,
+      "especies": [],
+      "desafio": null
+    },
+    {
+      "codigo": "EST-01",
+      "orden": 1,
+      "nombre": "[PRUEBA] Ñandú, pingüino y 𠮷",
+      "tema": "[PRUEBA] Acentos: á é í ó ú ü ñ Á É Í Ó Ú Ü Ñ ¿¡",
+      "autoguiada": true,
+      "pos_x": 24.75,
+      "pos_y": 0,
+      "texto": "[PRUEBA] Texto de la estación 1 con un carácter de 4 bytes (𠮷, U+20BB7) que no es emoji.",
+      "fuente": "[PRUEBA] Fuente pendiente de validación",
+      "imagen": "imagenes/estacion_01.jpg",
+      "licencia_imagen": "[PRUEBA] Licencia pendiente",
+      "especies": ["ESP-02", "ESP-01"],
+      "desafio": {
+        "enunciado": "[PRUEBA] ¿Qué opción es la correcta?",
+        "retroalimentacion": "[PRUEBA] Explicación de la respuesta correcta (año, señal).",
+        "opciones": [
+          { "orden": 3, "texto": "[PRUEBA] Opción C", "es_correcta": false },
+          { "orden": 1, "texto": "[PRUEBA] Opción A (correcta)", "es_correcta": true },
+          { "orden": 2, "texto": "[PRUEBA] Opción B con 𠮷", "es_correcta": false }
+        ]
+      }
+    }
+  ],
+  "especies": [
+    {
+      "clave": "ESP-02",
+      "nombre_comun": "[PRUEBA] Especie dos (fauna)",
+      "nombre_cientifico": "Genus speciesdos",
+      "grupo": "fauna",
+      "estado_conservacion": null,
+      "descripcion": "[PRUEBA] Descripción con ñ y 𠮷.",
+      "lugar_observacion": null,
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-01",
+      "nombre_comun": "[PRUEBA] Especie uno (flora)",
+      "nombre_cientifico": "Genus speciesuno",
+      "grupo": "flora",
+      "estado_conservacion": "[PRUEBA] Pendiente",
+      "descripcion": "[PRUEBA] Descripción de la especie uno.",
+      "lugar_observacion": "[PRUEBA] Sendero de la estación 1",
+      "imagen": null,
+      "licencia_imagen": null
+    }
+  ],
+  "insignias": [
+    {
+      "codigo": "INS-02",
+      "nombre": "[PRUEBA] Recorrido completo",
+      "descripcion": "[PRUEBA] Visita las 2 estaciones",
+      "tipo_regla": "recorrido_completo",
+      "umbral": 2
+    },
+    {
+      "codigo": "INS-01",
+      "nombre": "[PRUEBA] Primeros pasos",
+      "descripcion": "[PRUEBA] Visita 1 estación",
+      "tipo_regla": "estaciones_visitadas",
+      "umbral": 1
+    }
+  ]
+}
