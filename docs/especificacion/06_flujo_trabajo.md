@@ -80,10 +80,9 @@ React ni de SQLite.
 - **Antes de cargar el contenido real:** la pantalla Estación (`VistaEstacion`) no muestra la **imagen** de la estación ni su
   **licencia** (`imagen`, `licencia_imagen`), que 01_pantallas.md pide «si hay». Hoy todas son `null`; hay que dibujarlas
   (con la licencia visible y texto alternativo) antes de publicar contenido con imágenes.
-- **Antes de cargar el contenido real (etapa 5 o antes):** hoy `cargarContenido` no instala una versión nueva si ya hay
-  una (devuelve `ya_instalada` aunque cambie `version.numero`), y para ver cambios hay que borrar los datos de Expo Go.
-  Hay que cargar una versión nueva cuando cambie la versión del JSON, **sin afectar la sesión activa**: RN01 mantiene
-  la sesión asociada a la versión con la que empezó hasta su cierre (convivencia de versiones en SQLite).
+- **Cerrado (carga local por versión):** [cargarContenido](../../movil/src/datos/cargaContenido.ts#L227) instala un
+  número de versión superior en una transacción y conserva las versiones que siguen referenciadas. La sesión
+  activa mantiene la versión con que empezó hasta su cierre (RN01).
 - **Cerrado (decisión aprobada, etapa 5):** `plataforma` y `version_app` viajan **una sola vez**, en
   `POST /api/v1/sesiones`; ningún lote de eventos los lleva. El aviso de datos sigue diciendo la verdad («La
   plataforma (Android o iOS) y la versión de la app» se envían, una vez, al registrar la sesión). La app (`movil/`)
@@ -132,12 +131,13 @@ React ni de SQLite.
   (Informe 2, Anexo A, Tabla A1), que el panel ya aplica con una purga diaria.
 - **Pendiente (etapa 6a, por verificar):** el panel en Safari del iPad (envío de `Origin` y `Sec-Fetch-Site` en los
   formularios, cookie `__Host-` con la CA local instalada). Probado solo con las pruebas automáticas y `curl.exe`.
-- **Pendiente del Informe 2 (etapa 6a, lo actualiza el usuario):** (a) la Tabla 26 no incluye la tabla `usuario_rol`
-  (sí está en el DBML y en el Anexo A); (b) la cobertura de CU-16 menciona una «cobertura de sesiones con
+- **Pendiente del Informe 2 (etapa 6a, lo actualiza el usuario):** (a) incorporar `usuario_rol` a la Tabla 26
+  y corregir la cardinalidad a cero o un desafío por estación (como en el DBML); (b) CU-16 menciona una «cobertura de sesiones con
   consentimiento» que el servidor no puede conocer (solo recibe las sesiones que aceptaron el envío); hay que
-  reformularla; (c) Tabla A1: `usuario_admin.debe_cambiar_contrasena` y `registro_auditoria.resultado`, y las acciones
-  de auditoría nuevas (retirar, desactivar, reactivar, desbloquear, asignar_rol, quitar_rol, restablecer_contrasena,
-  cambiar_contrasena, cambiar_pin).
+  reformularla; (c) en la Tabla A1, sustituir el campo `usuario_admin.rol` por la relación `usuario_rol`, que
+  admite varios roles por cuenta. Incorporar `usuario_admin.debe_cambiar_contrasena`, `registro_auditoria.resultado`
+  y las acciones de auditoría nuevas (retirar, desactivar, reactivar, desbloquear, asignar_rol, quitar_rol,
+  restablecer_contrasena, cambiar_contrasena, cambiar_pin).
 - **Pendiente (auditoría final):** configurar mypy en `api/` (dependencia de desarrollo y sección en `pyproject.toml`)
   y resolver los 19 errores que ya existían (`errores.py` líneas 108 y 117, `servicio_eventos.py:198` y
   `cargar_contenido.py`, donde se reutiliza la variable `e` en dos bucles y hay un tipo en `traducir_errores`).

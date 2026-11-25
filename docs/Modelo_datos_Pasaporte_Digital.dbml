@@ -26,7 +26,8 @@ Table version_recorrido {
   publicada_en timestamptz
   Note: '''
   Separación de funciones (origen = panel): CHECK (id_publicador <> id_creador).
-  CHECK: id_creador e id_publicador pueden ser nulos solo si origen = 'archivo'.
+  CHECK: origen = 'panel' exige id_creador. id_publicador puede ser nulo mientras la versión esté en borrador.
+  Una versión de origen 'panel' publicada o retirada exige id_publicador. Con origen 'archivo' ambos pueden ser nulos.
   El «PRUEBA» del JSON de contenido NO es un estado del servidor: una versión cargada desde archivo queda
   estado = 'publicada' (y retira la publicada anterior en la misma transacción).
   Solo una versión publicada a la vez: índice único parcial sobre estado WHERE estado = 'publicada'.
