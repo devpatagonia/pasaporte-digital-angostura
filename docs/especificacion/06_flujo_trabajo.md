@@ -196,19 +196,29 @@ React ni de SQLite.
   (70); con el borrador 6, huella vieja rechazada con 409 (71), devolver con observaciones, que el editor ve sin autor
   (72, 74), un cambio en EST-04 (73) y el descarte del borrador (75), todo en la auditoría (76).
 - **Pendiente (emulador):** actualizar Expo Go del emulador a la 58.0.6; se pospuso para no alterar la prueba de la 6c.
-- **Para la demostración:** la versión 5 publicada es contenido de prueba (`[PRUEBA]`); el contenido real irá en una
-  versión posterior, publicada desde el panel.
+- **Para la demostración:** la versión publicada de prueba es ahora la 6 (la 5 quedó retirada); es contenido de prueba
+  (`[PRUEBA]`) y el contenido real irá en una versión posterior, publicada desde el panel.
 - **Decisión (guía, 6c):** las observaciones de revisión se borran al publicar (misma transacción) y al descartar
   (cascada); la ficha del borrador muestra su antigüedad y avisa desde los 60 días; el 404 al publicar no se audita.
 - **Limitación conocida (publicación, M5 de la revisión de la 6c):** los guardados toman el borrador con `FOR SHARE` y
   no esperan detrás de un `FOR UPDATE` en cola, así que un flujo continuo de guardados puede demorar una publicación
   hasta el `lock_timeout` de 5 s, que responde 409 auditado como `rechazado` («Hay cambios en curso; intente de
   nuevo»). No hay interbloqueo y es poco probable (un editor guardando sin parar mientras otra persona publica).
-- **Pendiente manual obligatorio (I2 de la revisión de la 6c, el guía):** en Expo Go, en Android y en el iPad, con la
-  versión 58.0.6, instalar un paquete con tildes, ñ y un carácter de 4 bytes (U+20BB7, no emoji) y comprobar que la
-  huella y el tamaño instalados coinciden con los de `/api/v1/version-vigente`. Jest no puede cubrir
+- **Verificado (I2 de la revisión de la 6c, Android, guía, 2026-11-25, capturas `etapa-6/77` a `88`):** el editor creó
+  la versión 6 con el Tema «[PRUEBA v6] Año nuevo: ñandú, cañón, árbol y lluvia» más el carácter U+1F33F (hoja, de 4
+  bytes en UTF-8), escrito en el panel como contenido (81), y el publicador la publicó (83, 84; la versión 5 quedó
+  retirada). `/api/v1/version-vigente` pasó de la v5 (10369 bytes, `cb136ba7…`, captura 82) a la v6 (10384 bytes,
+  huella `b2aa3454b717fb6c596c58f235e7ec7725ee21124a35a7f98c91939cf2970896`, con el mismo `etag`, captura 85). En el
+  emulador con Expo Go 58.0.5 la app instaló la versión 6 («Se instaló la versión 6», 86); la sesión anterior siguió
+  en la v5 (87, RN01) y una sesión nueva mostró el texto exacto, con ñ, tildes y el carácter dibujados bien (88). Antes:
+  77 a 80 (ajustes, versión 5 instalada, mapa y estación 1 con el texto v5). Así se comprobó en un dispositivo
+  Android que la huella se calcula sobre los bytes UTF-8 (`Crypto.digestStringAsync`) y que `respuesta.text()` los
+  decodifica bien. La prueba automática de referencia sigue con U+20BB7 (`contenido/referencia/`), sin cambios.
+- **Pendiente (I2 en el iPad):** repetir la prueba anterior en el iPad, junto con la prueba HTTPS del iPad (RNF07, CA
+  local de Caddy instalada y de confianza): instalar un paquete con tildes, ñ y un carácter de 4 bytes y comprobar que
+  la huella y el tamaño instalados coinciden con los de `/api/v1/version-vigente`. Jest no cubre
   `Crypto.digestStringAsync` (`movil/src/actualizacion/expo/dependenciasActualizacionExpo.ts`) ni la decodificación UTF-8
-  de `respuesta.text()` en cada sistema. El paquete de referencia para la prueba está en `contenido/referencia/`.
+  de `respuesta.text()` en cada sistema.
 - **Pendiente (parte 6f, imágenes):** la API no distribuye imágenes; un `imagen_ruta` nuevo publicado desde el panel no
   llega a la app. Se resuelve en la 6f.
 - **Pendiente (piloto, migraciones explícitas):** hoy el contenedor `api` ejecuta `alembic upgrade head` al arrancar, así
