@@ -549,8 +549,9 @@ retiradas cuentan igual, contra su propio contenido.
 Los reintentos (`es_primer_intento = false`) quedan fuera del cálculo. «Mal y después bien» cuenta como mal.
 En KPI-05, un desafío está disponible si al menos una sesión del mes lo tenía en esa estación en su propia
 versión. Una estación disponible para alguna sesión que carecía de desafío en todas esas versiones se muestra
-como «Sin desafío». La versión publicada aporta la lista de estaciones, incluidas las que ninguna sesión tenía.
-Estas últimas se muestran como «No calculable».
+como «Sin desafío». La lista reúne los códigos de las versiones de las sesiones del mes y los de la versión
+publicada. Así, una estación retirada sigue apareciendo si alguna sesión del mes la tenía. Los códigos que
+solo aporta la versión publicada se muestran como «No calculable».
 
 **Supresión (RNF09, `UMBRAL_GRUPO = 5`).** Una estación está disponible si su código existe en la versión de al menos
 una sesión del mes. En KPI-04 y KPI-05, «No calculable» indica disponibilidad cero. Si está disponible, un denominador
