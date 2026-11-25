@@ -30,7 +30,7 @@ from app.servicio_indicadores import (
 )
 
 NOV = Mes(2026, 11)
-CERRADO = Periodo(Mes(2026, 10), Mes(2026, 10), provisional=False)
+CERRADO = Periodo(Mes(2026, 10), provisional=False)
 
 
 def _crudo() -> Crudo:
@@ -66,15 +66,14 @@ def test_formato_para_excel_en_chile() -> None:
     assert filas[0] == [
         "Indicador",
         "Estación",
-        "Periodo desde",
-        "Periodo hasta",
+        "Mes",
         "Numerador",
         "Denominador",
         "Porcentaje",
         "Estado",
     ]
-    assert filas[1] == ["KPI-01", "Todas", "2026-10", "2026-10", "4", "10", "40,0", "Calculado"]
-    assert ["KPI-04", "EST-02", "2026-10", "2026-10", "7", "10", "70,0", "Calculado"] in filas
+    assert filas[1] == ["KPI-01", "Todas", "2026-10", "4", "10", "40,0", "Calculado"]
+    assert ["KPI-04", "EST-02", "2026-10", "7", "10", "70,0", "Calculado"] in filas
 
 
 def test_las_filas_ocultas_van_sin_numeros_y_con_su_estado() -> None:
@@ -86,22 +85,21 @@ def test_las_filas_ocultas_van_sin_numeros_y_con_su_estado() -> None:
             "KPI-05",
             estacion,
             "2026-10",
-            "2026-10",
             "",
             "",
             "",
             "Oculto (protección de datos)",
         ]
-    assert por_estacion[("KPI-05", "EST-08")][4:] == ["", "", "", "Sin desafío"]
-    assert por_estacion[("KPI-05", "Total")][4:] == ["18", "20", "90,0", "Calculado"]
+    assert por_estacion[("KPI-05", "EST-08")][3:] == ["", "", "", "Sin desafío"]
+    assert por_estacion[("KPI-05", "Total")][3:] == ["18", "20", "90,0", "Calculado"]
     # Ningun numero de una fila oculta llega al archivo (ni el 3 ni el 4 de EST-02).
-    assert all(f[4:7] == ["", "", ""] for f in filas[1:] if f[7].startswith("Oculto"))
+    assert all(f[3:6] == ["", "", ""] for f in filas[1:] if f[6].startswith("Oculto"))
 
 
 def test_periodo_provisional_lo_dice_en_el_csv() -> None:
-    provisional = Periodo(Mes(2026, 10), NOV, provisional=True)
+    provisional = Periodo(NOV, provisional=True)
     filas = _leer(generar_csv(suprimir(_crudo(), provisional)))
-    assert filas[1] == ["Aviso", "", "2026-10", "2026-11", "", "", "", AVISO_PROVISIONAL]
+    assert filas[1] == ["Aviso", "", "2026-11", "", "", "", AVISO_PROVISIONAL]
     assert AVISO_PROVISIONAL == "Resultados provisionales"
     assert not any(f[0] == "Aviso" for f in _leer(generar_csv(suprimir(_crudo(), CERRADO))))
 
@@ -110,7 +108,7 @@ def test_el_csv_sale_del_mismo_resultado_que_la_pantalla() -> None:
     """Pantalla y CSV salen del mismo Publicable: mismas filas, mismo orden, mismos valores."""
     publicable = filtrar(suprimir(_crudo(), CERRADO), "EST-02")
     filas = _leer(generar_csv(publicable))[1:]
-    assert [(f[0], f[1], f[7]) for f in filas] == [
+    assert [(f[0], f[1], f[6]) for f in filas] == [
         (p.indicador, p.estacion, p.etiqueta) for p in publicable.filas
     ]
 
@@ -152,7 +150,7 @@ def test_toda_celda_pasa_por_celda_segura(monkeypatch: pytest.MonkeyPatch) -> No
     )
     filas = filas_csv(peligrosa)
     assert filas[1][:2] == ["'=HIPERVINCULO(1)", "'+EST"]
-    assert filas[1][6] == "'-50,0"
+    assert filas[1][5] == "'-50,0"
     for fila in _leer(generar_csv(peligrosa)):
         for celda in fila:
             assert not celda.startswith(servicio_indicadores.INICIO_PELIGROSO), celda
@@ -160,12 +158,11 @@ def test_toda_celda_pasa_por_celda_segura(monkeypatch: pytest.MonkeyPatch) -> No
 
 def test_nombre_del_archivo_en_hora_de_chile() -> None:
     ahora = datetime(2026, 11, 25, 12, 48, tzinfo=UTC)  # 09:48 en Chile
-    assert nombre_csv(Periodo(NOV, NOV, True), ahora) == "indicadores_2026-11_20261125-0948.csv"
-    assert (
-        nombre_csv(Periodo(Mes(2026, 10), NOV, True), ahora)
-        == "indicadores_2026-10_2026-11_20261125-0948.csv"
+    assert nombre_csv(Periodo(NOV, True), ahora) == "indicadores_2026-11_20261125-0948.csv"
+    assert nombre_csv(Periodo(Mes(2026, 10), False), ahora) == (
+        "indicadores_2026-10_20261125-0948.csv"
     )
     # 2026-12-01 01:30 UTC sigue siendo 30 de noviembre en Chile.
     tarde = datetime(2026, 12, 1, 1, 30, tzinfo=UTC)
-    assert nombre_csv(Periodo(NOV, NOV, True), tarde).endswith("_20261130-2230.csv")
-    assert nombre_csv(Periodo(NOV, NOV, True), ahora).isascii()
+    assert nombre_csv(Periodo(NOV, True), tarde).endswith("_20261130-2230.csv")
+    assert nombre_csv(Periodo(NOV, True), ahora).isascii()

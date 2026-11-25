@@ -1,6 +1,6 @@
 """Vista «Indicadores» del panel (HU18, CU-16; parte 6d). Servicio: app/servicio_indicadores.py.
 
-- GET /admin/indicadores: formulario (desde, hasta y estacion) y resultados. Solo el rol
+- GET /admin/indicadores: formulario (mes y estacion) y resultados de UN mes. Solo el rol
   encargado (accion LIST de la matriz). Cada consulta se audita como «consultar» en la misma
   transaccion que la lectura. GET sin permiso: 403 sin auditar (decision de la 6b). HEAD no
   consulta (no audita ni calcula).
@@ -8,7 +8,8 @@
   propia EXPORTAR); se audita «exportar». Un POST sin permiso responde 403 y queda auditado como
   «rechazado» (negar_post). La ruta se llama «view-indicadores_csv» y no «export»: RUTAS_QUITADAS
   (app/panel/aplicacion.py) borra las rutas de SQLAdmin con ese nombre.
-- Un periodo o una estacion invalidos dan 422 sin auditar; Origin invalido o sin sesion, como en
+- Un mes o una estacion invalidos dan 422 sin auditar, y tambien los campos «desde» o «hasta» de la
+  antigua consulta por rango (no se ignoran en silencio); Origin invalido o sin sesion, como en
   todo el panel (403 antes de la vista o al ingreso).
 - Si la auditoria falla, no se muestra la pagina ni se entrega el CSV (la excepcion llega a
   ErroresPanel: pagina 500 sin traza).
@@ -44,18 +45,15 @@ from app.servicio_indicadores import (
     leer_estacion,
     leer_periodo,
     nombre_csv,
+    rechazar_rango,
 )
 
 IDENTIDAD_CSV = "indicadores_csv"
 
 
-def _campos(datos: QueryParams | FormData) -> tuple[object, object, object]:
-    return datos.get("desde"), datos.get("hasta"), datos.get("estacion")
-
-
 def _leer(datos: QueryParams | FormData) -> tuple[Periodo, str | None]:
-    desde, hasta, estacion = _campos(datos)
-    return leer_periodo(desde, hasta, reloj.ahora()), leer_estacion(estacion)
+    rechazar_rango(datos)
+    return leer_periodo(datos.get("mes"), reloj.ahora()), leer_estacion(datos.get("estacion"))
 
 
 def _id_rechazo(datos: QueryParams | FormData) -> str:

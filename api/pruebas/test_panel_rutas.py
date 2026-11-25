@@ -163,7 +163,8 @@ CASOS = [
     ("GET", "/admin/contenido/borrador/crear", "metodo", 405),
     # Indicadores (parte 6d): solo el encargado; sin datos, el mes en curso.
     ("GET", "/admin/indicadores", "encargado", 200),
-    ("GET", "/admin/indicadores?desde=2026-13", "encargado", 422),
+    ("GET", "/admin/indicadores?mes=2026-13", "encargado", 422),
+    ("GET", "/admin/indicadores?desde=2026-10", "encargado", 422),
     ("POST", "/admin/indicadores/csv", "encargado", 200),
     ("GET", "/admin/indicadores/csv", "metodo", 405),
     ("POST", "/admin/indicadores", "metodo", 405),

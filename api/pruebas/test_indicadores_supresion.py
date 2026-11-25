@@ -39,7 +39,7 @@ from app.servicio_indicadores import (
     suprimir,
 )
 
-PERIODO = Periodo(Mes(2026, 10), Mes(2026, 10), provisional=False)
+PERIODO = Periodo(Mes(2026, 10), provisional=False)
 
 
 def _crudo(

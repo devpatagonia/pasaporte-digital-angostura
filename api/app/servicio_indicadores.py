@@ -1,11 +1,11 @@
 """Indicadores agregados del encargado (HU18, CU-16; KPI-01, KPI-04 y KPI-05; parte 6d).
 
 Decisiones del guia (25/11/2026):
-- Periodo: meses calendario completos, «desde» y «hasta» como AAAA-MM (hasta por omision = desde;
-  por omision el mes en curso), a lo mas 12 meses, sin meses futuros. Los limites son las 00:00
-  del primer dia de cada mes en hora de Chile (America/Santiago, con su horario de verano),
-  convertidas a UTC: el periodo es [inicio, fin). Si incluye el mes en curso, los resultados son
-  provisionales.
+- Periodo: UN solo mes calendario por consulta, AAAA-MM (por omision el mes en curso; nunca un mes
+  futuro). Con rangos de meses, restar dos consultas que se solapan revelaria un mes con menos de
+  cinco sesiones (decision I2 de la revision). Los limites son las 00:00 del dia 1 del mes y del
+  siguiente en hora de Chile (America/Santiago, con su horario de verano), convertidas a UTC: el
+  periodo es [inicio, fin). Si es el mes en curso, los resultados son provisionales.
 - El mes de una sesion lo define sesion_visita.creada_en (hora del servidor al registrarla). Todos
   los eventos aceptados de esa sesion cuentan, lleguen cuando lleguen.
 - Solo se cuentan las filas de visita_estacion y respuesta_desafio: existen solo para eventos
@@ -36,6 +36,7 @@ Nunca se registran resultados, conteos ni contenido.
 import csv
 import io
 import re
+from collections.abc import Callable, Container
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
@@ -48,15 +49,15 @@ from app import auditoria
 from app.panel.formato import ZONA_CHILE
 from app.servicio_contenido import tiene_rol
 
-MAXIMO_MESES = 12
 TIEMPO_MAXIMO = "10s"
 # SQLSTATE de PostgreSQL cuando se cumple statement_timeout (query_canceled).
 ESTADO_TIEMPO_AGOTADO = "57014"
 
 MENSAJE_FORMATO_MES = "Indique el mes como AAAA-MM (por ejemplo, 2026-11)."
-MENSAJE_INVERTIDO = "El mes inicial es posterior al mes final."
-MENSAJE_FUTURO = "El periodo no puede terminar en un mes futuro."
-MENSAJE_MAXIMO = f"El periodo puede abarcar como máximo {MAXIMO_MESES} meses."
+MENSAJE_FUTURO = "El mes no puede ser futuro."
+MENSAJE_UN_MES = "Los indicadores se consultan de un mes a la vez: indique solo el mes (AAAA-MM)."
+# Campos de la consulta por rango, que ya no existe: si llegan, 422 (no se ignoran en silencio).
+CAMPOS_DE_RANGO = ("desde", "hasta")
 MENSAJE_ESTACION = "Elija una estación de la lista."
 MENSAJE_TIEMPO = "La consulta tardó demasiado."
 
@@ -93,9 +94,6 @@ class Mes:
     def siguiente(self) -> "Mes":
         return Mes(self.anio + 1, 1) if self.mes == 12 else Mes(self.anio, self.mes + 1)
 
-    def indice(self) -> int:
-        return self.anio * 12 + self.mes - 1
-
     def inicio_utc(self) -> datetime:
         """Las 00:00 del dia 1 en hora de Chile, en UTC."""
         return datetime(self.anio, self.mes, 1, tzinfo=ZONA_CHILE).astimezone(UTC)
@@ -106,27 +104,22 @@ class Mes:
 
 @dataclass(frozen=True)
 class Periodo:
-    desde: Mes
-    hasta: Mes
+    """Un solo mes calendario (hora de Chile)."""
+
+    mes: Mes
     provisional: bool
 
     @property
     def inicio(self) -> datetime:
-        return self.desde.inicio_utc()
+        return self.mes.inicio_utc()
 
     @property
     def fin(self) -> datetime:
-        return self.hasta.siguiente().inicio_utc()
-
-    @property
-    def meses(self) -> int:
-        return self.hasta.indice() - self.desde.indice() + 1
+        return self.mes.siguiente().inicio_utc()
 
     def texto(self) -> str:
-        """«2026-11» o «2026-11:2026-12» (id_entidad de la auditoria y nombre del CSV)."""
-        if self.desde == self.hasta:
-            return self.desde.texto()
-        return f"{self.desde.texto()}:{self.hasta.texto()}"
+        """«2026-11» (id_entidad de la auditoria y nombre del CSV)."""
+        return self.mes.texto()
 
 
 def _leer_mes(valor: object) -> Mes | None:
@@ -141,23 +134,19 @@ def _leer_mes(valor: object) -> Mes | None:
     return Mes(int(encontrado[1]), int(encontrado[2]))
 
 
-def leer_periodo(desde: object, hasta: object, ahora: datetime) -> Periodo:
-    """Valida el periodo pedido (422 con un mensaje en espanol si no sirve)."""
+def leer_periodo(mes: object, ahora: datetime) -> Periodo:
+    """Valida el mes pedido (422 con un mensaje en espanol si no sirve); vacio = el mes en curso."""
     actual = Mes.de(ahora)
-    mes_desde = _leer_mes(desde)
-    mes_hasta = _leer_mes(hasta)
-    if mes_desde is None:
-        mes_desde = mes_hasta or actual
-    if mes_hasta is None:
-        mes_hasta = mes_desde
-    if mes_desde > mes_hasta:
-        raise ErrorIndicadores(422, MENSAJE_INVERTIDO)
-    if mes_hasta > actual:
+    elegido = _leer_mes(mes) or actual
+    if elegido > actual:
         raise ErrorIndicadores(422, MENSAJE_FUTURO)
-    periodo = Periodo(mes_desde, mes_hasta, provisional=mes_hasta == actual)
-    if periodo.meses > MAXIMO_MESES:
-        raise ErrorIndicadores(422, MENSAJE_MAXIMO)
-    return periodo
+    return Periodo(elegido, provisional=elegido == actual)
+
+
+def rechazar_rango(campos: Container[str]) -> None:
+    """422 si la consulta trae «desde» o «hasta» (la consulta por rango ya no existe)."""
+    if any(campo in campos for campo in CAMPOS_DE_RANGO):
+        raise ErrorIndicadores(422, MENSAJE_UN_MES)
 
 
 def leer_estacion(valor: object) -> str | None:
@@ -309,11 +298,20 @@ def es_tiempo_agotado(error: OperationalError) -> bool:
 
 
 def calcular(bd: Session, periodo: Periodo) -> Crudo:
-    """Conteos crudos del periodo (a lo mas unas decenas de filas agregadas).
+    """Conteos crudos del mes (a lo mas unas decenas de filas agregadas).
 
     Se llama dentro de una transaccion preparada con preparar_transaccion.
     """
-    limites = {"inicio": periodo.inicio, "fin": periodo.fin}
+    return _calcular_entre(bd, periodo.inicio, periodo.fin)
+
+
+def _calcular_entre(bd: Session, inicio: datetime, fin: datetime) -> Crudo:
+    """Conteos crudos de las sesiones con creada_en en [inicio, fin).
+
+    Interna: el panel solo consulta un mes (calcular). Las pruebas la usan para comprobar que dos
+    meses contiguos suman lo mismo que un calculo de ambos juntos.
+    """
+    limites = {"inicio": inicio, "fin": fin}
     fila01 = bd.execute(text(SQL_KPI_01), limites).one()
     kpi04 = {
         f.codigo: Conteo(f.numerador, f.denominador, f.denominador)
@@ -335,10 +333,14 @@ def calcular(bd: Session, periodo: Periodo) -> Crudo:
 
 def calcular_en_transaccion(bd: Session, periodo: Periodo) -> Crudo:
     """calcular en su propia transaccion de solo lectura (503 si se agota el tiempo)."""
+    return _leer_en_transaccion(bd, lambda: calcular(bd, periodo))
+
+
+def _leer_en_transaccion(bd: Session, lectura: Callable[[], Crudo]) -> Crudo:
     exigir_sin_transaccion(bd)  # antes del try: nunca deshace una transaccion ajena
     try:
         preparar_transaccion(bd)
-        crudo = calcular(bd, periodo)
+        crudo = lectura()
         bd.rollback()
         return crudo
     except OperationalError as error:
@@ -505,8 +507,7 @@ def filtrar(publicable: Publicable, estacion: str | None) -> Publicable:
 COLUMNAS_CSV = (
     "Indicador",
     "Estación",
-    "Periodo desde",
-    "Periodo hasta",
+    "Mes",
     "Numerador",
     "Denominador",
     "Porcentaje",
@@ -529,18 +530,16 @@ def _numero(valor: int | None) -> str:
 def filas_csv(publicable: Publicable) -> list[list[str]]:
     """Encabezado y filas, ya con celda_segura. Solo codigos y numeros: ningun texto del
     contenido. Las filas ocultas van sin numeros, con su estado."""
-    desde = publicable.periodo.desde.texto()
-    hasta = publicable.periodo.hasta.texto()
+    mes = publicable.periodo.texto()
     filas: list[list[str]] = [list(COLUMNAS_CSV)]
     if publicable.periodo.provisional:
-        filas.append(["Aviso", "", desde, hasta, "", "", "", AVISO_PROVISIONAL])
+        filas.append(["Aviso", "", mes, "", "", "", AVISO_PROVISIONAL])
     for fila in publicable.filas:
         filas.append(
             [
                 fila.indicador,
                 fila.estacion,
-                desde,
-                hasta,
+                mes,
                 _numero(fila.numerador),
                 _numero(fila.denominador),
                 formato_porcentaje(fila.porcentaje),
@@ -559,14 +558,11 @@ def generar_csv(publicable: Publicable) -> bytes:
 
 
 def nombre_csv(periodo: Periodo, ahora: datetime) -> str:
-    """indicadores_2026-11_20261125-0948.csv (hora de Chile); con rango, los dos meses."""
-    meses = periodo.desde.texto()
-    if periodo.hasta != periodo.desde:
-        meses += f"_{periodo.hasta.texto()}"
+    """indicadores_2026-11_20261125-0948.csv (el mes consultado y la hora de Chile)."""
     if ahora.tzinfo is None:
         ahora = ahora.replace(tzinfo=UTC)
     marca = ahora.astimezone(ZONA_CHILE).strftime("%Y%m%d-%H%M")
-    return f"indicadores_{meses}_{marca}.csv"
+    return f"indicadores_{periodo.texto()}_{marca}.csv"
 
 
 # ---------------------------------------------------------------------------

@@ -101,7 +101,7 @@ def test_cp16_consulta_y_exportacion_con_diez_sesiones(
 ) -> None:
     _cp16(TestClient(app))
     mes = _mes_actual()
-    respuesta = clientes["encargado"].get(RUTA, params={"desde": mes})
+    respuesta = clientes["encargado"].get(RUTA, params={"mes": mes})
     assert respuesta.status_code == 200, respuesta.text
     html = respuesta.text
     assert "Sesiones incluidas en este cálculo:</strong>\n  10" in html
@@ -127,7 +127,7 @@ def test_cp16_consulta_y_exportacion_con_diez_sesiones(
     assert ("KPI-05", "EST-08", "—", "—", "—", "Sin desafío") in celdas
     assert ("KPI-05", "Total", "98,0 %", "48", "49", "Calculado") in celdas
 
-    csv_resp = clientes["encargado"].post(RUTA_CSV, data={"desde": mes, "hasta": mes})
+    csv_resp = clientes["encargado"].post(RUTA_CSV, data={"mes": mes})
     assert csv_resp.status_code == 200, csv_resp.text
     assert csv_resp.headers["content-type"] == "text/csv; charset=utf-8"
     disposicion = csv_resp.headers["content-disposition"]
@@ -138,11 +138,12 @@ def test_cp16_consulta_y_exportacion_con_diez_sesiones(
     assert csv_resp.headers["x-content-type-options"] == "nosniff"
     assert csv_resp.content.startswith(b"\xef\xbb\xbf")
     filas = list(csv.reader(io.StringIO(csv_resp.content.decode("utf-8-sig")), delimiter=";"))
-    assert filas[1][0] == "Aviso" and filas[1][7] == "Resultados provisionales"
-    assert ["KPI-05", "EST-06", mes, mes, "", "", "", OCULTO] in filas
-    assert ["KPI-05", "Total", mes, mes, "48", "49", "98,0", "Calculado"] in filas
+    assert filas[0][2] == "Mes"
+    assert filas[1][0] == "Aviso" and filas[1][6] == "Resultados provisionales"
+    assert ["KPI-05", "EST-06", mes, "", "", "", OCULTO] in filas
+    assert ["KPI-05", "Total", mes, "48", "49", "98,0", "Calculado"] in filas
     # Pantalla y CSV dicen lo mismo, fila por fila.
-    en_csv = {(f[0], f[1]): f[7] for f in filas[2:]}
+    en_csv = {(f[0], f[1]): f[6] for f in filas[2:]}
     assert en_csv == {(c[0], c[1]): c[5] for c in celdas}
 
     id_encargado = entorno.encargado.id_usuario
@@ -157,7 +158,7 @@ def test_filtro_por_estacion_y_su_auditoria(
 ) -> None:
     _cp16(TestClient(app))
     mes = _mes_actual()
-    html = clientes["encargado"].get(RUTA, params={"desde": mes, "estacion": "EST-03"}).text
+    html = clientes["encargado"].get(RUTA, params={"mes": mes, "estacion": "EST-03"}).text
     celdas = _celdas(html)
     assert [(c[0], c[1]) for c in celdas] == [
         ("KPI-01", "Todas"),
@@ -167,21 +168,38 @@ def test_filtro_por_estacion_y_su_auditoria(
     ]
     # Filtrar no destapa la fila ocultada por complemento en la tabla completa.
     assert ("KPI-05", "EST-03", "—", "—", "—", OCULTO) in celdas
-    respuesta = clientes["encargado"].post(
-        RUTA_CSV, data={"desde": mes, "hasta": mes, "estacion": "EST-03"}
-    )
+    respuesta = clientes["encargado"].post(RUTA_CSV, data={"mes": mes, "estacion": "EST-03"})
     assert respuesta.status_code == 200
     assert [r[3] for r in _filas_auditoria(entorno)] == [f"{mes}:EST-03", f"{mes}:EST-03"]
 
 
-def test_un_periodo_sin_sesiones_y_un_rango(
-    entorno: Entorno, clientes: dict[str, TestClient]
-) -> None:
-    html = clientes["encargado"].get(RUTA, params={"desde": "2026-01", "hasta": "2026-03"}).text
-    assert "Periodo 2026-01 a 2026-03" in html
+def test_un_mes_sin_sesiones(entorno: Entorno, clientes: dict[str, TestClient]) -> None:
+    html = clientes["encargado"].get(RUTA, params={"mes": "2026-01"}).text
+    assert "Mes 2026-01" in html
     assert "Resultados provisionales" not in html
     assert ("KPI-01", "Todas", "—", "—", "—", "No calculable") in _celdas(html)
-    assert _filas_auditoria(entorno)[-1][3] == "2026-01:2026-03"
+    assert _filas_auditoria(entorno)[-1][3] == "2026-01"
+
+
+@pytest.mark.parametrize(
+    "datos",
+    [
+        {"desde": "2026-10", "hasta": "2026-11"},
+        {"mes": "2026-11", "hasta": "2026-11"},
+        {"desde": "2026-10"},
+        {"mes": "2026-10:2026-11"},
+    ],
+)
+def test_un_rango_de_meses_se_rechaza_sin_auditar(
+    entorno: Entorno, clientes: dict[str, TestClient], datos: dict[str, str]
+) -> None:
+    """Un mes por consulta (I2): con rangos, restar dos consultas revelaria un mes pequeno."""
+    encargado = clientes["encargado"]
+    for respuesta in (encargado.get(RUTA, params=datos), encargado.post(RUTA_CSV, data=datos)):
+        assert respuesta.status_code == 422
+        assert "text/csv" not in respuesta.headers["content-type"]
+        assert "Sesiones incluidas" not in respuesta.text
+    assert _filas_auditoria(entorno) == []
 
 
 # ---------------------------------------------------------------------------
@@ -193,7 +211,7 @@ def test_solo_el_encargado_consulta_y_exporta(
     mes = _mes_actual()
     for actor in ("editor", "publicador", "administrador"):
         assert clientes[actor].get(RUTA).status_code == 403
-        respuesta = clientes[actor].post(RUTA_CSV, data={"desde": mes})
+        respuesta = clientes[actor].post(RUTA_CSV, data={"mes": mes})
         assert respuesta.status_code == 403
         assert "text/csv" not in respuesta.headers["content-type"]
     # GET negado: sin auditar. POST negado: «rechazado» con el periodo y el usuario de la sesion.
@@ -207,7 +225,7 @@ def test_solo_el_encargado_consulta_y_exporta(
 def test_un_rechazo_con_periodo_invalido_se_audita_sin_lo_tecleado(
     entorno: Entorno, clientes: dict[str, TestClient]
 ) -> None:
-    respuesta = clientes["administrador"].post(RUTA_CSV, data={"desde": "=1+1", "estacion": "x"})
+    respuesta = clientes["administrador"].post(RUTA_CSV, data={"mes": "=1+1", "estacion": "x"})
     assert respuesta.status_code == 403
     assert _filas_auditoria(entorno) == [
         (entorno.administrador.id_usuario, "exportar", "indicadores", "-", "rechazado")
@@ -223,14 +241,14 @@ def test_sin_sesion_sin_origin_o_con_datos_invalidos_no_se_audita(
     assert anonimo.get(RUTA).status_code == 302
     assert anonimo.post(RUTA_CSV).status_code == 302
     sin_origin = clientes["administrador"].post(
-        RUTA_CSV, data={"desde": "2026-10"}, headers={"Origin": "https://otro.ejemplo"}
+        RUTA_CSV, data={"mes": "2026-10"}, headers={"Origin": "https://otro.ejemplo"}
     )
     assert sin_origin.status_code == 403 and "Solicitud rechazada" in sin_origin.text
     encargado = clientes["encargado"]
-    for datos in ({"desde": "2026-13"}, {"desde": "2026-11", "hasta": "2026-10"}):
+    for datos in ({"mes": "2026-13"}, {"mes": "2027-01"}):
         assert encargado.get(RUTA, params=datos).status_code == 422
         assert encargado.post(RUTA_CSV, data=datos).status_code == 422
-    invalido = encargado.get(RUTA, params={"desde": "２０２６-11"})
+    invalido = encargado.get(RUTA, params={"mes": "２０２６-11"})
     assert invalido.status_code == 422 and MENSAJE_FORMATO_MES in invalido.text
     assert "２０２６" not in invalido.text  # lo tecleado no se devuelve
     assert encargado.get(RUTA, params={"estacion": "EST-99"}).status_code == 422
@@ -306,8 +324,8 @@ def test_ni_la_auditoria_ni_los_registros_llevan_resultados(
     _cp16(TestClient(app))
     mes = _mes_actual()
     with caplog.at_level(logging.DEBUG):
-        clientes["encargado"].get(RUTA, params={"desde": mes, "estacion": "EST-02"})
-        clientes["encargado"].post(RUTA_CSV, data={"desde": mes})
+        clientes["encargado"].get(RUTA, params={"mes": mes, "estacion": "EST-02"})
+        clientes["encargado"].post(RUTA_CSV, data={"mes": mes})
     # Solo el periodo y la estacion: ningun conteo ni porcentaje.
     assert [f[3] for f in _filas_auditoria(entorno)] == [f"{mes}:EST-02", mes]
     for registro in caplog.records:

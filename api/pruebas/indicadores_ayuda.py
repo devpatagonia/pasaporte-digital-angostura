@@ -18,7 +18,14 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.panel.formato import ZONA_CHILE
-from app.servicio_indicadores import Crudo, Mes, Periodo, calcular_en_transaccion
+from app.servicio_indicadores import (
+    Crudo,
+    Mes,
+    Periodo,
+    _calcular_entre,
+    _leer_en_transaccion,
+    calcular_en_transaccion,
+)
 from pruebas.contenido_ayuda import vaciar_todo
 from pruebas.guardia_base import exigir_base_de_pruebas
 
@@ -34,8 +41,8 @@ def en_chile(anio: int, mes: int, dia: int, hora: int = 12, minuto: int = 0, **k
     return datetime(anio, mes, dia, hora, minuto, tzinfo=ZONA_CHILE, fold=fold, **kw)
 
 
-def periodo(desde: Mes, hasta: Mes | None = None) -> Periodo:
-    return Periodo(desde, hasta or desde, provisional=False)
+def periodo(mes: Mes) -> Periodo:
+    return Periodo(mes, provisional=False)
 
 
 class Datos:
@@ -201,6 +208,13 @@ class Datos:
     def calcular(self, p: Periodo) -> Crudo:
         self.bd.rollback()
         return calcular_en_transaccion(self.bd, p)
+
+    def calcular_meses(self, desde: Mes, hasta: Mes) -> Crudo:
+        """Calculo interno de varios meses juntos (solo para la invariante de suma; el panel
+        consulta un mes a la vez)."""
+        self.bd.rollback()
+        inicio, fin = desde.inicio_utc(), hasta.siguiente().inicio_utc()
+        return _leer_en_transaccion(self.bd, lambda: _calcular_entre(self.bd, inicio, fin))
 
 
 def vaciar(bd: Session) -> None:

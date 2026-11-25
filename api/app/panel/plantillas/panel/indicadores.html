@@ -24,16 +24,13 @@
 <h1>Indicadores de uso</h1>
 <p>Indicadores agregados del recorrido por mes calendario (hora de Chile): recorrido completo
 (KPI-01), uso por estación (KPI-04) y comprensión inmediata en el primer intento de cada desafío
-(KPI-05). Un grupo de menos de {{ umbral }} sesiones no se muestra.</p>
+(KPI-05), de un mes a la vez. Un grupo de menos de {{ umbral }} sesiones no se muestra.</p>
 <form method="get" action="{{ url_for('admin:view-indicadores') }}">
-  <p><label for="desde">Desde (mes)</label>
-    <input id="desde" name="desde" type="month" inputmode="numeric" placeholder="AAAA-MM"
-      value="{{ p.desde.texto() if p else '' }}" aria-describedby="ayuda-periodo"></p>
-  <p><label for="hasta">Hasta (mes)</label>
-    <input id="hasta" name="hasta" type="month" inputmode="numeric" placeholder="AAAA-MM"
-      value="{{ p.hasta.texto() if p else '' }}" aria-describedby="ayuda-periodo"></p>
-  <p id="ayuda-periodo" class="nota">Meses completos con el formato AAAA-MM, hasta 12 meses y sin
-  meses futuros. Sin «Desde», el mes en curso; sin «Hasta», el mismo mes de «Desde».</p>
+  <p><label for="mes">Mes</label>
+    <input id="mes" name="mes" type="month" inputmode="numeric" placeholder="AAAA-MM"
+      value="{{ p.texto() if p else '' }}" aria-describedby="ayuda-periodo"></p>
+  <p id="ayuda-periodo" class="nota">Un mes completo con el formato AAAA-MM, nunca un mes futuro. Sin
+  mes, el mes en curso.</p>
   <p><label for="estacion">Estación</label>
     <select id="estacion" name="estacion">
       <option value="">Todas</option>
@@ -44,10 +41,10 @@
   <p><button type="submit" class="boton">Consultar</button></p>
 </form>
 {% if resultado %}
-<h2>Periodo {{ p.desde.texto() }}{% if p.hasta != p.desde %} a {{ p.hasta.texto() }}{% endif %}{% if resultado.estacion %}, estación {{ resultado.estacion }}{% endif %}</h2>
+<h2>Mes {{ p.texto() }}{% if resultado.estacion %}, estación {{ resultado.estacion }}{% endif %}</h2>
 {% if p.provisional %}
-<p class="aviso" role="status"><strong>{{ aviso_provisional }}:</strong> el periodo incluye el mes en
-curso y puede cambiar cuando lleguen nuevas sesiones o envíos pendientes.</p>
+<p class="aviso" role="status"><strong>{{ aviso_provisional }}:</strong> es el mes en curso y puede
+cambiar cuando lleguen nuevas sesiones o envíos pendientes.</p>
 {% endif %}
 <p><strong>Sesiones incluidas en este cálculo:</strong>
   {% if resultado.sesiones is none %}menos de {{ umbral }}{% else %}{{ resultado.sesiones }}{% endif %}</p>
@@ -57,12 +54,11 @@ dispositivo compartido cuenta como una sesión (RN11).</p>
 <p class="nota">«Oculto (protección de datos)»: el valor corresponde a un grupo de menos de {{ umbral }}
 sesiones, o se oculta para que no se pueda deducir otro por resta. «No calculable»: no hay sesiones
 en el grupo.</p>
-{{ tabla(resultado.de(kpi01), "KPI-01 Recorrido completo: sesiones que visitaron todas las estaciones de su versión / sesiones del periodo.", "Estaciones") }}
+{{ tabla(resultado.de(kpi01), "KPI-01 Recorrido completo: sesiones que visitaron todas las estaciones de su versión / sesiones del mes.", "Estaciones") }}
 {{ tabla(resultado.de(kpi04), "KPI-04 Uso por estación: sesiones que visitaron la estación / sesiones cuya versión la tiene.", "Estación") }}
 {{ tabla(resultado.de(kpi05), "KPI-05 Comprensión inmediata: respuestas correctas en el primer intento / desafíos respondidos en el primer intento.", "Estación") }}
 <form method="post" action="{{ url_for('admin:view-indicadores_csv') }}">
-  <input type="hidden" name="desde" value="{{ p.desde.texto() }}">
-  <input type="hidden" name="hasta" value="{{ p.hasta.texto() }}">
+  <input type="hidden" name="mes" value="{{ p.texto() }}">
   <input type="hidden" name="estacion" value="{{ resultado.estacion or '' }}">
   <p><button type="submit" class="boton">Exportar CSV</button>
   <span class="nota">El archivo trae estos mismos indicadores, recalculados al exportar, separados por punto y

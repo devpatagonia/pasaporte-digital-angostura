@@ -1,6 +1,6 @@
 """Indicadores (HU18, parte 6d): periodo en hora de Chile y conteos agregados en SQL.
 
-Cubre: validacion del periodo (AAAA-MM, a lo mas 12 meses, sin futuro, solo digitos ASCII),
+Cubre: validacion del mes (AAAA-MM, uno por consulta, sin futuro, solo digitos ASCII),
 limites de cada mes en hora de Chile con los cambios de hora (2026-04-04 de 25 h y 2026-09-06 de
 23 h), KPI-01, KPI-04 y KPI-05 con versiones distintas (RN01), primeros intentos (RN05), eventos
 rechazados, sesiones borradas, el invariante de suma de periodos y el tiempo maximo de consulta.
@@ -8,7 +8,7 @@ La supresion de grupos menores de cinco se prueba en test_indicadores_supresion.
 """
 
 import random
-from collections.abc import Iterator
+from collections.abc import Container, Iterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -22,13 +22,11 @@ from app import servicio_indicadores
 from app.cargar_contenido import cargar_archivo
 from app.config import obtener_configuracion
 from app.servicio_indicadores import (
-    MAXIMO_MESES,
     MENSAJE_ESTACION,
     MENSAJE_FORMATO_MES,
     MENSAJE_FUTURO,
-    MENSAJE_INVERTIDO,
-    MENSAJE_MAXIMO,
     MENSAJE_TIEMPO,
+    MENSAJE_UN_MES,
     Conteo,
     Crudo,
     ErrorIndicadores,
@@ -38,6 +36,7 @@ from app.servicio_indicadores import (
     id_entidad,
     leer_estacion,
     leer_periodo,
+    rechazar_rango,
 )
 from pruebas.conftest import SesionPrueba
 from pruebas.indicadores_ayuda import CODIGOS_8, ESTACIONES_8, Datos, en_chile, periodo, vaciar
@@ -57,61 +56,60 @@ def datos(bd: Session) -> Iterator[Datos]:
 # Periodo
 # ---------------------------------------------------------------------------
 def test_por_omision_es_el_mes_en_curso_y_es_provisional() -> None:
-    p = leer_periodo(None, None, AHORA)
-    assert (p.desde, p.hasta, p.provisional) == (NOV, NOV, True)
+    p = leer_periodo(None, AHORA)
+    assert (p.mes, p.provisional) == (NOV, True)
     assert p.texto() == "2026-11"
-    assert leer_periodo("", "", AHORA) == p
+    assert leer_periodo("", AHORA) == p
+    assert leer_periodo("2026-11", AHORA) == p
 
 
-def test_hasta_por_omision_es_desde() -> None:
-    p = leer_periodo("2026-03", None, AHORA)
-    assert (p.desde, p.hasta, p.provisional) == (Mes(2026, 3), Mes(2026, 3), False)
-    assert leer_periodo(None, "2026-03", AHORA) == p
-
-
-def test_un_rango_que_incluye_el_mes_en_curso_es_provisional() -> None:
-    p = leer_periodo("2026-10", "2026-11", AHORA)
-    assert p.provisional and p.texto() == "2026-10:2026-11" and p.meses == 2
-    assert not leer_periodo("2026-09", "2026-10", AHORA).provisional
+def test_un_mes_cerrado_no_es_provisional() -> None:
+    p = leer_periodo("2026-03", AHORA)
+    assert (p.mes, p.provisional, p.texto()) == (Mes(2026, 3), False, "2026-03")
 
 
 def test_el_mes_en_curso_se_mide_en_hora_de_chile() -> None:
-    # 2026-12-01 02:00 UTC todavia es 30 de noviembre en Chile (UTC-3).
-    assert leer_periodo(None, None, datetime(2026, 12, 1, 2, 0, tzinfo=UTC)).desde == NOV
-    assert leer_periodo(None, None, datetime(2026, 12, 1, 3, 0, tzinfo=UTC)).desde == Mes(2026, 12)
+    # 2026-12-01 02:00 UTC todavia es 30 de noviembre en Chile (UTC-3): diciembre es futuro.
+    assert leer_periodo(None, datetime(2026, 12, 1, 2, 0, tzinfo=UTC)).mes == NOV
+    assert leer_periodo(None, datetime(2026, 12, 1, 3, 0, tzinfo=UTC)).mes == Mes(2026, 12)
+    with pytest.raises(ErrorIndicadores):
+        leer_periodo("2026-12", datetime(2026, 12, 1, 2, 0, tzinfo=UTC))
 
 
 @pytest.mark.parametrize(
-    ("desde", "hasta", "mensaje"),
+    ("mes", "mensaje"),
     [
-        ("2026-11", "2026-10", MENSAJE_INVERTIDO),
-        ("2026-12", None, MENSAJE_FUTURO),
-        ("2026-10", "2026-12", MENSAJE_FUTURO),
-        ("2025-10", "2026-10", MENSAJE_MAXIMO),
-        ("2026-13", None, MENSAJE_FORMATO_MES),
-        ("2026-00", None, MENSAJE_FORMATO_MES),
-        ("2026-1", None, MENSAJE_FORMATO_MES),
-        ("26-11", None, MENSAJE_FORMATO_MES),
-        ("1999-12", None, MENSAJE_FORMATO_MES),
-        ("２０２６-11", None, MENSAJE_FORMATO_MES),  # digitos de ancho completo
-        ("٢٠٢٦-11", None, MENSAJE_FORMATO_MES),  # digitos arabes
-        ("2026-11\n", None, MENSAJE_FORMATO_MES),
-        (" 2026-11", None, MENSAJE_FORMATO_MES),
-        ("2026-11-01", None, MENSAJE_FORMATO_MES),
-        ("2026/11", None, MENSAJE_FORMATO_MES),
-        (["2026-11"], None, MENSAJE_FORMATO_MES),
-        (None, "x", MENSAJE_FORMATO_MES),
+        ("2026-12", MENSAJE_FUTURO),
+        ("2027-01", MENSAJE_FUTURO),
+        # Un rango ya no es un mes valido (decision I2).
+        ("2026-10:2026-11", MENSAJE_FORMATO_MES),
+        ("2026-10/2026-11", MENSAJE_FORMATO_MES),
+        ("2026-13", MENSAJE_FORMATO_MES),
+        ("2026-00", MENSAJE_FORMATO_MES),
+        ("2026-1", MENSAJE_FORMATO_MES),
+        ("26-11", MENSAJE_FORMATO_MES),
+        ("1999-12", MENSAJE_FORMATO_MES),
+        ("２０２６-11", MENSAJE_FORMATO_MES),  # digitos de ancho completo
+        ("٢٠٢٦-11", MENSAJE_FORMATO_MES),  # digitos arabes
+        ("2026-11\n", MENSAJE_FORMATO_MES),
+        (" 2026-11", MENSAJE_FORMATO_MES),
+        ("2026-11-01", MENSAJE_FORMATO_MES),
+        ("2026/11", MENSAJE_FORMATO_MES),
+        (["2026-11"], MENSAJE_FORMATO_MES),
     ],
 )
-def test_periodos_invalidos_dan_422_en_espanol(desde: object, hasta: object, mensaje: str) -> None:
+def test_meses_invalidos_dan_422_en_espanol(mes: object, mensaje: str) -> None:
     with pytest.raises(ErrorIndicadores) as error:
-        leer_periodo(desde, hasta, AHORA)
+        leer_periodo(mes, AHORA)
     assert (error.value.codigo, error.value.mensaje) == (422, mensaje)
 
 
-def test_el_maximo_es_de_doce_meses() -> None:
-    assert MAXIMO_MESES == 12
-    assert leer_periodo("2025-12", "2026-11", AHORA).meses == 12
+@pytest.mark.parametrize("campos", [{"desde": "2026-10"}, {"hasta": "2026-11"}, {"mes", "desde"}])
+def test_los_campos_de_rango_se_rechazan(campos: Container[str]) -> None:
+    with pytest.raises(ErrorIndicadores) as error:
+        rechazar_rango(campos)
+    assert (error.value.codigo, error.value.mensaje) == (422, MENSAJE_UN_MES)
+    rechazar_rango({"mes": "2026-10", "estacion": "EST-01"})  # sin rango: no hace nada
 
 
 @pytest.mark.parametrize("valor", ["EST-1", "est-01", "EST-0１", "EST-01\n", "EST-001", "ESP-01"])
@@ -124,9 +122,9 @@ def test_estacion_invalida_da_422(valor: str) -> None:
 def test_estacion_valida_y_id_entidad() -> None:
     assert leer_estacion("EST-03") == "EST-03"
     assert leer_estacion("") is None and leer_estacion(None) is None
-    p = leer_periodo("2026-10", "2026-11", AHORA)
-    assert id_entidad(p, None) == "2026-10:2026-11"
-    assert id_entidad(p, "EST-03") == "2026-10:2026-11:EST-03"
+    p = leer_periodo("2026-10", AHORA)
+    assert id_entidad(p, None) == "2026-10"
+    assert id_entidad(p, "EST-03") == "2026-10:EST-03"
     assert id_entidad(periodo(NOV), "EST-08") == "2026-11:EST-08"
 
 
@@ -336,7 +334,7 @@ def test_por_la_api_solo_cuentan_los_eventos_aceptados(bd: Session, cliente: Tes
         assert sin_aceptar == 0
         actual = Mes.de(datetime.now(UTC))
         bd.rollback()  # la lectura de indicadores abre su propia transaccion
-        crudo = calcular_en_transaccion(bd, Periodo(actual, actual, provisional=True))
+        crudo = calcular_en_transaccion(bd, Periodo(actual, provisional=True))
         assert crudo.sesiones == 1
         assert crudo.kpi04["EST-01"] == Conteo(1, 1, 1)
         assert crudo.kpi05["EST-01"].denominador == 1
@@ -376,15 +374,18 @@ def _sumar(a: Crudo, b: Crudo) -> Crudo:
 
 
 @pytest.mark.parametrize("semilla", [7, 18, 2026])
-def test_un_periodo_es_la_suma_de_sus_meses(datos: Datos, semilla: int) -> None:
-    """Cada sesion pertenece a un solo mes: los conteos crudos de un rango suman los de sus meses.
+def test_dos_meses_contiguos_suman_su_calculo_conjunto(datos: Datos, semilla: int) -> None:
+    """Cada sesion pertenece a un solo mes: los conteos crudos de dos meses contiguos suman los de
+    un calculo interno de ambos juntos (_calcular_entre; el panel consulta un mes a la vez).
 
-    Incluye sesiones junto a los limites y en los dias de cambio de hora (abril y septiembre).
+    Incluye sesiones junto a los limites y en los dias de cambio de hora, dentro de los meses
+    (2026-04-04 de 25 h en abril y 2026-09-06 de 23 h en septiembre).
     """
     azar = random.Random(semilla)
     versiones = [datos.version(), datos.version(ESTACIONES_8[:7], estado="publicada")]
     momentos = [
         en_chile(2026, 3, 31, 23, 59),
+        en_chile(2026, 8, 31, 23, 59),
         en_chile(2026, 4, 1, 0, 0),
         en_chile(2026, 4, 4, 23, 30, fold=0),
         en_chile(2026, 4, 4, 23, 30, fold=1),
@@ -395,7 +396,7 @@ def test_un_periodo_es_la_suma_de_sus_meses(datos: Datos, semilla: int) -> None:
         en_chile(2026, 10, 1, 0, 0),
     ]
     momentos += [
-        en_chile(2026, azar.choice([3, 4, 5, 9, 10]), azar.randint(1, 28)) for _ in range(9)
+        en_chile(2026, azar.choice([3, 4, 5, 8, 9, 10]), azar.randint(1, 28)) for _ in range(9)
     ]
     for momento in momentos:
         version = azar.choice(versiones)
@@ -407,16 +408,13 @@ def test_un_periodo_es_la_suma_de_sus_meses(datos: Datos, semilla: int) -> None:
             if codigo != "EST-08" and azar.random() < 0.7:
                 datos.respuesta(s, codigo, correcta=azar.random() < 0.6)
 
-    for desde, hasta in ((Mes(2026, 3), Mes(2026, 5)), (Mes(2026, 9), Mes(2026, 10))):
-        meses = [desde]
-        while meses[-1] != hasta:
-            meses.append(meses[-1].siguiente())
-        suma = datos.calcular(periodo(meses[0]))
-        for mes in meses[1:]:
-            suma = _sumar(suma, datos.calcular(periodo(mes)))
-        assert datos.calcular(periodo(desde, hasta)) == suma
-    total = datos.calcular(periodo(Mes(2026, 3), Mes(2026, 10)))
-    assert total.sesiones == len(momentos)
+    for anio, primero in ((2026, 3), (2026, 4), (2026, 8), (2026, 9)):
+        mes, siguiente = Mes(anio, primero), Mes(anio, primero + 1)
+        suma = _sumar(datos.calcular(periodo(mes)), datos.calcular(periodo(siguiente)))
+        assert datos.calcular_meses(mes, siguiente) == suma, (mes, siguiente)
+    meses = [Mes(2026, m) for m in range(3, 11)]
+    assert sum(datos.calcular(periodo(m)).sesiones for m in meses) == len(momentos)
+    assert datos.calcular_meses(meses[0], meses[-1]).sesiones == len(momentos)
 
 
 # ---------------------------------------------------------------------------
