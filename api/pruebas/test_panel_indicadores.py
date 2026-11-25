@@ -4,6 +4,9 @@ CP-16 con 10 sesiones reales (POST /api/v1/sesiones y /eventos con la v3), autor
 (solo el encargado; sin superusuario implicito), auditoria de la consulta y de la exportacion
 (solo el periodo y la estacion), rechazos auditados, falla cerrado si la auditoria falla, CSV y
 que ni la auditoria ni los registros lleven resultados.
+
+No dependen de la hora real (M7): el reloj de la app queda fijo en el 2026-11-22 (reloj_falso) y
+las sesiones de CP-16 se registran en octubre de 2026 (mes cerrado); noviembre es el mes en curso.
 """
 
 import csv
@@ -26,12 +29,15 @@ from app.servicio_indicadores import MENSAJE_FORMATO_MES, MENSAJE_TIEMPO, Mes
 from pruebas.conftest import ORIGEN_PANEL, SesionPrueba, _contexto_panel
 from pruebas.contenido_ayuda import Entorno
 from pruebas.guardia_base import exigir_base_de_pruebas
-from pruebas.panel_ayuda import crear_usuario, ingresar
+from pruebas.panel_ayuda import RelojFalso, crear_usuario, ingresar
 
 ACTORES = ("editor", "publicador", "administrador", "encargado")
 RUTA = "/admin/indicadores"
 RUTA_CSV = "/admin/indicadores/csv"
 OCULTO = "Oculto (protección de datos)"
+MES = "2026-10"  # mes cerrado de las sesiones de CP-16
+MES_EN_CURSO = "2026-11"  # el del reloj fijo (2026-11-22)
+REGISTRO_CP16 = datetime(2026, 10, 15, 15, 0, tzinfo=UTC)
 
 
 @pytest.fixture
@@ -51,8 +57,11 @@ def clientes(entorno: Entorno) -> Iterator[dict[str, TestClient]]:
     registro.vaciar()
 
 
-def _mes_actual() -> str:
-    return Mes.de(datetime.now(UTC)).texto()
+@pytest.fixture(autouse=True)
+def reloj_fijo(reloj_falso: RelojFalso) -> RelojFalso:
+    """La hora de la app (mes en curso, auditoria, nombre del CSV y sesiones del panel), fija."""
+    assert Mes.de(reloj_falso()).texto() == MES_EN_CURSO
+    return reloj_falso
 
 
 def _filas_auditoria(entorno: Entorno) -> list[tuple[int | None, str, str, str, str]]:
@@ -66,7 +75,7 @@ def _filas_auditoria(entorno: Entorno) -> list[tuple[int | None, str, str, str, 
     return [tuple(f) for f in filas]  # type: ignore[misc]
 
 
-def _cp16(cliente: TestClient) -> None:
+def _cp16(cliente: TestClient, bd: Session) -> None:
     """Diez sesiones con la v3 (todas las opciones 1 son correctas; la 2, incorrecta).
 
     S1-S4 visitan las 8 estaciones y responden los 7 desafios (S1 falla EST-02); S5-S7 visitan y
@@ -83,6 +92,11 @@ def _cp16(cliente: TestClient) -> None:
         eventos.append(s.cierre())
         r = s.enviar(eventos)
         assert r.status_code == 200 and r.json()["rechazados"] == [], r.text
+    # El servidor las registro con su hora real (now()): se pasan a octubre de 2026.
+    bd.rollback()
+    exigir_base_de_pruebas(bd)
+    bd.execute(text("UPDATE sesion_visita SET creada_en = :c"), {"c": REGISTRO_CP16})
+    bd.commit()
 
 
 def _celdas(html: str) -> list[tuple[str, ...]]:
@@ -102,13 +116,13 @@ def _celdas(html: str) -> list[tuple[str, ...]]:
 def test_cp16_consulta_y_exportacion_con_diez_sesiones(
     entorno: Entorno, clientes: dict[str, TestClient]
 ) -> None:
-    _cp16(TestClient(app))
-    mes = _mes_actual()
+    _cp16(TestClient(app), entorno.bd)
+    mes = MES
     respuesta = clientes["encargado"].get(RUTA, params={"mes": mes})
     assert respuesta.status_code == 200, respuesta.text
     html = respuesta.text
     assert "Sesiones incluidas en este cálculo:</strong>\n  10" in html
-    assert "Resultados provisionales" in html  # el mes en curso
+    assert "Resultados provisionales" not in html  # octubre: mes cerrado
     assert "no sabe cuántas sesiones no aceptaron el envío" in html
     celdas = _celdas(html)
     assert ("KPI-01", "Todas", "40,0 %", "4", "10", "Calculado") in celdas
@@ -135,20 +149,19 @@ def test_cp16_consulta_y_exportacion_con_diez_sesiones(
     assert csv_resp.status_code == 200, csv_resp.text
     assert csv_resp.headers["content-type"] == "text/csv; charset=utf-8"
     disposicion = csv_resp.headers["content-disposition"]
-    assert re.fullmatch(
-        rf'attachment; filename="indicadores_{mes}_\d{{8}}-\d{{4}}\.csv"', disposicion
-    )
+    # 2026-11-22 12:00 UTC son las 09:00 en Chile.
+    assert disposicion == 'attachment; filename="indicadores_2026-10_20261122-0900.csv"'
     assert csv_resp.headers["cache-control"] == "no-store"
     assert csv_resp.headers["x-content-type-options"] == "nosniff"
     assert csv_resp.content.startswith(b"\xef\xbb\xbf")
     filas = list(csv.reader(io.StringIO(csv_resp.content.decode("utf-8-sig")), delimiter=";"))
     assert filas[0][2] == "Mes"
-    assert filas[1][0] == "Aviso" and filas[1][6] == "Resultados provisionales"
+    assert filas[1][:2] == ["KPI-01", "Todas"]  # sin la fila «Aviso»: mes cerrado
     assert ["KPI-05", "EST-06", mes, "", "", "", OCULTO] in filas
     assert ["KPI-05", "Total", mes, "", "", "", OCULTO] in filas
     assert ["KPI-05", "EST-03", mes, "7", "7", "100,0", "Calculado"] in filas
     # Pantalla y CSV dicen lo mismo, fila por fila.
-    en_csv = {(f[0], f[1]): f[6] for f in filas[2:]}
+    en_csv = {(f[0], f[1]): f[6] for f in filas[1:]}
     assert en_csv == {(c[0], c[1]): c[5] for c in celdas}
 
     id_encargado = entorno.encargado.id_usuario
@@ -158,11 +171,24 @@ def test_cp16_consulta_y_exportacion_con_diez_sesiones(
     ]
 
 
+def test_el_mes_en_curso_es_provisional(entorno: Entorno, clientes: dict[str, TestClient]) -> None:
+    """Sin mes, el en curso segun el reloj fijo (2026-11): pantalla y CSV dicen «provisionales»."""
+    html = clientes["encargado"].get(RUTA).text
+    assert f"Mes {MES_EN_CURSO}" in html and "Resultados provisionales" in html
+    respuesta = clientes["encargado"].post(RUTA_CSV)
+    assert respuesta.headers["content-disposition"] == (
+        'attachment; filename="indicadores_2026-11_20261122-0900.csv"'
+    )
+    filas = list(csv.reader(io.StringIO(respuesta.content.decode("utf-8-sig")), delimiter=";"))
+    assert filas[1] == ["Aviso", "", MES_EN_CURSO, "", "", "", "Resultados provisionales"]
+    assert [f[3] for f in _filas_auditoria(entorno)] == [MES_EN_CURSO, MES_EN_CURSO]
+
+
 def test_filtro_por_estacion_y_su_auditoria(
     entorno: Entorno, clientes: dict[str, TestClient]
 ) -> None:
-    _cp16(TestClient(app))
-    mes = _mes_actual()
+    _cp16(TestClient(app), entorno.bd)
+    mes = MES
     html = clientes["encargado"].get(RUTA, params={"mes": mes, "estacion": "EST-01"}).text
     celdas = _celdas(html)
     assert [(c[0], c[1]) for c in celdas] == [
@@ -214,7 +240,7 @@ def test_un_rango_de_meses_se_rechaza_sin_auditar(
 def test_solo_el_encargado_consulta_y_exporta(
     entorno: Entorno, clientes: dict[str, TestClient]
 ) -> None:
-    mes = _mes_actual()
+    mes = MES
     for actor in ("editor", "publicador", "administrador"):
         assert clientes[actor].get(RUTA).status_code == 403
         respuesta = clientes[actor].post(RUTA_CSV, data={"mes": mes})
@@ -256,8 +282,9 @@ def test_el_rol_quitado_entre_el_permiso_y_la_transaccion_se_rechaza_y_audita(
     assert _filas_auditoria(entorno) == [
         (entorno.encargado.id_usuario, "exportar", "indicadores", "2026-10", "rechazado")
     ]
-    # Ya sin el rol, la navegacion se niega antes de la vista y no se audita.
-    monkeypatch.undo()
+    # Ya sin el rol, la navegacion se niega antes de la vista y no se audita. (Sin
+    # monkeypatch.undo(): tambien desharia el reloj fijo de reloj_falso.)
+    monkeypatch.setattr(servicio_indicadores, "tiene_rol", original)
     assert clientes["encargado"].get(RUTA).status_code == 403
     assert len(_filas_auditoria(entorno)) == 1
 
@@ -328,7 +355,7 @@ def test_el_menu_y_la_pagina_de_roles(entorno: Entorno, clientes: dict[str, Test
 def test_si_la_auditoria_falla_no_se_muestra_ni_se_exporta_nada(
     entorno: Entorno, clientes: dict[str, TestClient], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _cp16(TestClient(app))
+    _cp16(TestClient(app), entorno.bd)
 
     def falla(*_args: object, **_kw: object) -> None:
         raise RuntimeError("auditoria no disponible")
@@ -361,8 +388,8 @@ def test_una_consulta_lenta_responde_503_sin_auditar(
 def test_ni_la_auditoria_ni_los_registros_llevan_resultados(
     entorno: Entorno, clientes: dict[str, TestClient], caplog: pytest.LogCaptureFixture
 ) -> None:
-    _cp16(TestClient(app))
-    mes = _mes_actual()
+    _cp16(TestClient(app), entorno.bd)
+    mes = MES
     with caplog.at_level(logging.DEBUG):
         clientes["encargado"].get(RUTA, params={"mes": mes, "estacion": "EST-02"})
         clientes["encargado"].post(RUTA_CSV, data={"mes": mes})

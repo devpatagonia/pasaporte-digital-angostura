@@ -39,6 +39,7 @@ from app.servicio_indicadores import (
     rechazar_rango,
 )
 from pruebas.conftest import SesionPrueba
+from pruebas.guardia_base import exigir_base_de_pruebas
 from pruebas.indicadores_ayuda import CODIGOS_8, ESTACIONES_8, Datos, en_chile, periodo, vaciar
 
 AHORA = datetime(2026, 11, 25, 12, 0, tzinfo=UTC)  # 09:00 del 25-11-2026 en Chile
@@ -350,9 +351,16 @@ def test_por_la_api_solo_cuentan_los_eventos_aceptados(bd: Session, cliente: Tes
             )
         ).scalar_one()
         assert sin_aceptar == 0
-        actual = Mes.de(datetime.now(UTC))
+        # Sin depender de la hora real (M7): la sesion se registra en octubre de 2026.
+        exigir_base_de_pruebas(bd)
+        bd.execute(
+            text("UPDATE sesion_visita SET creada_en = :c WHERE uuid_sesion = :u"),
+            {"c": en_chile(2026, 10, 15), "u": s.uuid},
+        )
+        bd.commit()
+        octubre = Mes(2026, 10)
         bd.rollback()  # la lectura de indicadores abre su propia transaccion
-        crudo = calcular_en_transaccion(bd, Periodo(actual, provisional=True))
+        crudo = calcular_en_transaccion(bd, Periodo(octubre, provisional=False))
         assert crudo.sesiones == 1
         assert crudo.kpi04["EST-01"] == Conteo(1, 1, 1)
         assert crudo.kpi05["EST-01"].denominador == 1
