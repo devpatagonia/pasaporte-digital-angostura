@@ -37,7 +37,12 @@ def _crudo() -> Crudo:
     return Crudo(
         sesiones=10,
         kpi01=Conteo(4, 10, 10),
-        kpi04={"EST-01": Conteo(10, 10, 10), "EST-02": Conteo(7, 10, 10)},
+        kpi04={
+            "EST-01": Conteo(10, 10, 10),
+            "EST-02": Conteo(7, 10, 10),
+            "EST-03": Conteo(6, 10, 10),
+            "EST-08": Conteo(4, 10, 10),
+        },
         kpi05={
             "EST-01": Conteo(9, 10, 10),
             "EST-02": Conteo(3, 4, 4),

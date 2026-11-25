@@ -1,15 +1,13 @@
 """Supresion de grupos menores de cinco (HU18, RNF09; funciones puras).
 
-- Un grupo de 1 a 4 sesiones se oculta («Oculto (protección de datos)», sin numeros); con 0,
-  «No calculable»; una estacion sin desafio, «Sin desafío» en KPI-05.
-- KPI-05 (decision I1): si alguna fila esta oculta, el total tambien. El total es la unica cifra a
-  la que suman las filas; oculto, ninguna resta despeja una fila oculta. Sin supresion
-  complementaria de filas.
-- El filtro por estacion solo elige filas ya suprimidas: nunca destapa una fila ni el total.
+- Una estación disponible con denominador de 0 a 4 se oculta. La disponibilidad cero se
+  informa como «No calculable» y se conserva «Sin desafío» cuando corresponde.
+- KPI-01 y el total de KPI-05 se ocultan si alguna fila de su indicador relacionado está oculta.
+- El filtro por estación solo elige filas ya suprimidas.
 """
 
 import random
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from decimal import Decimal
 
 import pytest
@@ -52,10 +50,13 @@ def _crudo(
 ) -> Crudo:
     """kpi05: codigo -> (numerador, denominador, sesiones), o None si no tiene desafio."""
     num01, den01 = kpi01 or (0, sesiones)
+    visitas = dict(kpi04 or {})
+    for codigo in kpi05 or {}:
+        visitas.setdefault(codigo, (0, sesiones))
     return Crudo(
         sesiones=sesiones,
         kpi01=Conteo(num01, den01, den01),
-        kpi04={c: Conteo(n, d, d) for c, (n, d) in (kpi04 or {}).items()},
+        kpi04={c: Conteo(n, d, d) for c, (n, d) in visitas.items()},
         kpi05={
             c: Conteo(0, 0, 0, con_desafio=False) if v is None else Conteo(v[0], v[1], v[2])
             for c, v in (kpi05 or {}).items()
@@ -186,10 +187,9 @@ def numeradores_posibles(publicable: Publicable) -> dict[str, set[int]]:
     """Para cada fila oculta de KPI-05, los numeradores compatibles con TODO lo visible.
 
     Lo que sabe quien mira la pantalla (o el CSV):
-    - Una fila oculta de KPI-05 es un grupo de 1 a UMBRAL_GRUPO - 1 respuestas (una por sesion).
-    - Cota de KPI-04: nadie responde el desafio de una estacion sin visitarla, asi que el
-      denominador de KPI-05 no supera las sesiones que visitaron la estacion (numerador de KPI-04,
-      si se ve) ni las que la tienen en su version (denominador de KPI-04).
+    - Una fila oculta de KPI-05 tiene de 0 a UMBRAL_GRUPO - 1 primeras respuestas.
+    - Su denominador no supera las sesiones que tienen la estación en su versión. Se usa
+      el denominador de KPI-04 cuando se ve. Una visita y una respuesta llegan por separado.
     - 0 <= numerador <= denominador.
     - Si el total de KPI-05 se ve: la suma de las filas ocultas es el total menos las visibles
       (numeradores y denominadores). Esa es la unica suma de la pantalla.
@@ -205,11 +205,9 @@ def numeradores_posibles(publicable: Publicable) -> dict[str, set[int]]:
     def opciones(codigo: str) -> list[tuple[int, int]]:
         tope = UMBRAL_GRUPO - 1
         visita = kpi04.get(codigo)
-        if visita is not None and visita.numerador is not None:
-            tope = min(tope, visita.numerador)
         if visita is not None and visita.denominador is not None:
             tope = min(tope, visita.denominador)
-        return [(n, d) for d in range(1, tope + 1) for n in range(d + 1)]
+        return [(n, d) for d in range(tope + 1) for n in range(d + 1)]
 
     if total.estado != CALCULADO:  # sin la suma, cada fila es independiente
         return {c: {n for n, _d in opciones(c)} for c in ocultas}
@@ -295,6 +293,7 @@ def test_una_fila_oculta_oculta_el_total() -> None:
 def test_sin_filas_ocultas_el_total_se_ve() -> None:
     crudo = _crudo(
         12,
+        kpi04={"EST-03": (0, 0)},
         kpi05={"EST-01": (9, 12, 12), "EST-02": (5, 6, 6), "EST-03": (0, 0, 0), "EST-08": None},
         total=(14, 18, 12),
     )
@@ -314,86 +313,183 @@ def test_datos_de_desarrollo_todas_las_filas_ocultas_y_el_total_tambien() -> Non
     assert all(f.estado == OCULTO for f in p.de(KPI_05))
 
 
-def test_kpi04_y_kpi01_solo_tienen_supresion_primaria() -> None:
-    """Sus filas no suman a nada visible: una fila oculta no oculta otras."""
-    p = suprimir(_crudo(10, kpi04={"EST-01": (10, 10), "EST-09": (1, 3)}), PERIODO)
-    assert _estados(p, KPI_04) == {"EST-01": CALCULADO, "EST-09": OCULTO}
-    assert _fila(p, KPI_01, TODAS).estado == CALCULADO
+def test_kpi01_se_oculta_si_kpi04_tiene_un_grupo_pequeno_en_otra_version() -> None:
+    """Tres sesiones de la v3 y cinco de diez de la v4 completan el recorrido."""
+    comunes = {f"EST-{n:02d}": (13, 13) for n in range(1, 8)}
+    crudo = _crudo(13, (8, 13), {**comunes, "EST-08": (3, 3), "EST-09": (5, 10)})
+    p = suprimir(crudo, PERIODO)
+    assert p.sesiones == 13
+    assert _fila(p, KPI_04, "EST-09") == Fila(KPI_04, "EST-09", CALCULADO, 5, 10, Decimal("50.0"))
+    assert _fila(p, KPI_04, "EST-08") == Fila(KPI_04, "EST-08", OCULTO)
+    assert _fila(p, KPI_01, TODAS) == Fila(KPI_01, TODAS, OCULTO)
+    alternativa = _crudo(13, (5, 13), {**comunes, "EST-08": (0, 3), "EST-09": (5, 10)})
+    assert suprimir(alternativa, PERIODO) == p
+    assert filtrar(p, "EST-09").de(KPI_01) == (Fila(KPI_01, TODAS, OCULTO),)
 
 
-CODIGOS_PROPIEDAD = [f"EST-0{n}" for n in range(1, 9)]  # EST-08 sin desafio
-# Semillas que la revision encontro con violaciones bajo la regla anterior (complementaria).
-SEMILLAS_FIJADAS = [177, 232, 294, 605, 774, 819]
+def test_kpi01_deducible_por_complemento_no_determina_las_visitas_ocultas() -> None:
+    """Sin visitas a EST-01, KPI-01 es cero con o sin una visita a EST-09."""
+    sin_visita = _crudo(6, (0, 6), {"EST-01": (0, 6), "EST-09": (0, 1)})
+    con_visita = _crudo(6, (0, 6), {"EST-01": (0, 6), "EST-09": (1, 1)})
+    p = suprimir(sin_visita, PERIODO)
+    assert p.sesiones == 6
+    assert _fila(p, KPI_04, "EST-01") == Fila(KPI_04, "EST-01", CALCULADO, 0, 6, Decimal("0.0"))
+    assert _fila(p, KPI_01, TODAS) == Fila(KPI_01, TODAS, OCULTO)
+    assert _fila(p, KPI_04, "EST-09") == Fila(KPI_04, "EST-09", OCULTO)
+    assert suprimir(con_visita, PERIODO) == p
 
 
-def _generar(semilla: int) -> tuple[Crudo, dict[str, list[int]], dict[str, int]]:
-    """Datos por sesion al azar: visitas y primeros intentos (solo en estaciones visitadas).
-
-    Devuelve los conteos crudos, las sesiones que respondieron cada desafio y los aciertos
-    verdaderos de cada estacion.
-    """
-    azar = random.Random(semilla)
-    sesiones = azar.randint(0, 25)
-    visitas: dict[int, set[str]] = {}
-    respuestas: dict[int, dict[str, bool]] = {}
-    for s in range(sesiones):
-        probabilidad = azar.choice([0.1, 0.5, 0.9, 1.0])
-        visitas[s] = {c for c in CODIGOS_PROPIEDAD if azar.random() < probabilidad}
-        respuestas[s] = {
-            c: azar.random() < 0.6
-            for c in sorted(visitas[s])
-            if c != "EST-08" and azar.random() < azar.choice([0.3, 0.8, 1.0])
-        }
-    por_codigo = {c: [s for s in respuestas if c in respuestas[s]] for c in CODIGOS_PROPIEDAD[:7]}
-    aciertos = {c: sum(respuestas[s][c] for s in ss) for c, ss in por_codigo.items()}
-    kpi05: dict[str, tuple[int, int, int] | None] = {
-        c: (aciertos[c], len(ss), len(ss)) for c, ss in por_codigo.items()
-    }
-    kpi05["EST-08"] = None
+def test_kpi05_estacion_disponible_sin_respuestas_se_oculta() -> None:
     crudo = _crudo(
-        sesiones,
-        kpi01=(sum(len(v) == len(CODIGOS_PROPIEDAD) for v in visitas.values()), sesiones),
-        kpi04={c: (sum(c in v for v in visitas.values()), sesiones) for c in CODIGOS_PROPIEDAD},
+        6,
+        kpi04={"EST-01": (2, 6), "EST-09": (0, 0), "EST-08": (0, 6)},
+        kpi05={"EST-01": (1, 2, 2), "EST-09": (0, 0, 0), "EST-08": None},
+        total=(1, 2, 2),
+    )
+    p = suprimir(crudo, PERIODO)
+    assert _fila(p, KPI_04, "EST-09") == Fila(KPI_04, "EST-09", NO_CALCULABLE)
+    assert _fila(p, KPI_05, "EST-09") == Fila(KPI_05, "EST-09", NO_CALCULABLE)
+    assert _fila(p, KPI_05, "EST-08") == Fila(KPI_05, "EST-08", SIN_DESAFIO)
+    sin_respuestas = replace(
+        crudo,
+        kpi05={**crudo.kpi05, "EST-01": Conteo(0, 0, 0)},
+        kpi05_total=Conteo(0, 0, 0),
+    )
+    assert suprimir(sin_respuestas, PERIODO) == p
+
+
+def test_kpi05_cero_y_una_respuesta_se_ven_igual_con_un_total_grande() -> None:
+    def datos(respuestas: int) -> Crudo:
+        return _crudo(
+            6,
+            kpi04={"EST-01": (5, 5), "EST-09": (1, 1)},
+            kpi05={"EST-01": (3, 5, 5), "EST-09": (0, respuestas, respuestas)},
+            total=(3, 5 + respuestas, 5 + respuestas),
+        )
+
+    p = suprimir(datos(0), PERIODO)
+    assert p.sesiones == 6
+    assert _fila(p, KPI_05, "EST-09") == Fila(KPI_05, "EST-09", OCULTO)
+    assert _fila(p, KPI_05, TOTAL) == Fila(KPI_05, TOTAL, OCULTO)
+    assert suprimir(datos(1), PERIODO) == p
+
+
+# Semillas que la revision encontro con violaciones bajo la regla anterior (complementaria).
+# 294 y 819 provienen del generador del revisor en la primera revisión de 6d. Con el generador
+# de esta prueba no fallaban y se conservaron porque el revisor las incluyó en su informe.
+SEMILLAS_FIJADAS = [177, 232, 294, 605, 774, 819]
+VERSIONES_PROPIEDAD = (
+    frozenset({"EST-01", "EST-02", "EST-08"}),
+    frozenset({"EST-01", "EST-02", "EST-09"}),
+)
+
+
+@dataclass(frozen=True)
+class SesionDePrueba:
+    estaciones: frozenset[str]
+    visitas: frozenset[str]
+    respuestas: dict[str, bool]
+
+
+def _generar(semilla: int) -> list[SesionDePrueba]:
+    azar = random.Random(semilla)
+    sesiones = []
+    for _ in range(azar.randint(0, 25)):
+        estaciones = azar.choice(VERSIONES_PROPIEDAD)
+        probabilidad = azar.choice([0.1, 0.5, 0.9, 1.0])
+        visitas = frozenset(c for c in sorted(estaciones) if azar.random() < probabilidad)
+        respuestas = {
+            c: azar.random() < 0.6
+            for c in sorted(estaciones - {"EST-08"})
+            if azar.random() < azar.choice([0.1, 0.3, 0.8, 1.0])
+        }
+        sesiones.append(SesionDePrueba(estaciones, visitas, respuestas))
+    return sesiones
+
+
+def _conteos(sesiones: list[SesionDePrueba]) -> Crudo:
+    codigos = VERSIONES_PROPIEDAD[1].union(*(s.estaciones for s in sesiones))
+    kpi04 = {}
+    kpi05: dict[str, tuple[int, int, int] | None] = {}
+    for codigo in codigos:
+        elegibles = [s for s in sesiones if codigo in s.estaciones]
+        respuestas = [s.respuestas[codigo] for s in elegibles if codigo in s.respuestas]
+        kpi04[codigo] = (sum(codigo in s.visitas for s in elegibles), len(elegibles))
+        kpi05[codigo] = (
+            None if codigo == "EST-08" else (sum(respuestas), len(respuestas), len(respuestas))
+        )
+    return _crudo(
+        len(sesiones),
+        kpi01=(sum(s.visitas == s.estaciones for s in sesiones), len(sesiones)),
+        kpi04=kpi04,
         kpi05=kpi05,
         total=(
-            sum(sum(r.values()) for r in respuestas.values()),
-            sum(len(r) for r in respuestas.values()),
-            sum(1 for r in respuestas.values() if r),
+            sum(sum(s.respuestas.values()) for s in sesiones),
+            sum(len(s.respuestas) for s in sesiones),
+            sum(bool(s.respuestas) for s in sesiones),
         ),
     )
-    return crudo, por_codigo, aciertos
 
 
 def _violaciones(semilla: int) -> list[str]:
-    """Las propiedades que no se cumplen con esa semilla (lista vacia si todas se cumplen)."""
-    crudo, por_codigo, aciertos = _generar(semilla)
+    """Busca historias con la misma pantalla y conteos de comportamiento distintos.
+
+    Las alternativas conservan las versiones y todo lo visible, incluido el encabezado.
+    Una deducción basada en esos datos también es igual entre alternativas. El denominador de
+    KPI-04 mide disponibilidad, que puede inferirse según M6. Los eventos aceptados de visita
+    y respuesta se pueden recibir por separado, según el contrato de la API.
+    """
+    sesiones = _generar(semilla)
+    crudo = _conteos(sesiones)
     p = suprimir(crudo, PERIODO)
-    problemas = []
-    # 1. Toda fila visible es un grupo de al menos UMBRAL_GRUPO sesiones (los tres indicadores).
+    problemas: list[str] = []
+
+    def comprobar(muestra: list[SesionDePrueba], indicador: str, codigo: str) -> None:
+        if suprimir(_conteos(muestra), PERIODO) != p:
+            problemas.append(f"{indicador} {codigo}: la alternativa cambia lo visible")
+
     for f in p.filas:
-        if f.estado != CALCULADO:
+        codigo = f.estacion
+        if f.indicador == KPI_04 and 0 < crudo.kpi04[codigo].sesiones < UMBRAL_GRUPO:
+            assert f.estado == OCULTO
+            indice = next(i for i, s in enumerate(sesiones) if codigo in s.estaciones)
+            muestra = [replace(s, visitas=s.visitas - {codigo}) for s in sesiones]
+            comprobar(muestra, KPI_04, codigo)
+            sesion = muestra[indice]
+            muestra[indice] = replace(sesion, visitas=sesion.visitas | {codigo})
+            comprobar(muestra, KPI_04, codigo)
+        if f.indicador != KPI_05 or codigo == TOTAL:
             continue
-        if f.indicador == KPI_05 and f.estacion != TOTAL:
-            grupo = len(por_codigo[f.estacion])
-        elif f.indicador == KPI_05:
-            grupo = crudo.kpi05_total.sesiones
-        else:
-            grupo = f.denominador or 0
-        if grupo < UMBRAL_GRUPO:
-            problemas.append(f"{f.indicador} {f.estacion} visible con {grupo} sesiones")
-    filas05 = {f.estacion: f for f in p.de(KPI_05)}
-    ocultas = [c for c, f in filas05.items() if c != TOTAL and f.estado == OCULTO]
-    # 2. Si alguna fila de KPI-05 esta oculta, el total esta oculto.
-    if ocultas and filas05[TOTAL].estado != OCULTO:
-        problemas.append("hay filas de KPI-05 ocultas y el total se ve")
-    # 3. Ninguna fila oculta se despeja con lo visible (KPI-01, KPI-04 y KPI-05), y el numerador
-    #    verdadero esta entre los posibles (el modelo del atacante es correcto).
-    posibles = numeradores_posibles(p)
-    for c in ocultas:
-        if len(posibles[c]) < 2:
-            problemas.append(f"{c} se despeja: {sorted(posibles[c])}")
-        if aciertos[c] not in posibles[c]:
-            problemas.append(f"{c}: el modelo excluye el valor verdadero")
+        conteo = crudo.kpi05[codigo]
+        if conteo.con_desafio and conteo.sesiones < UMBRAL_GRUPO and crudo.kpi04[codigo].sesiones:
+            assert f.estado == OCULTO
+            indice = next(i for i, s in enumerate(sesiones) if codigo in s.estaciones)
+            sin_respuestas = [
+                replace(
+                    s,
+                    respuestas={c: correcta for c, correcta in s.respuestas.items() if c != codigo},
+                )
+                for s in sesiones
+            ]
+            comprobar(sin_respuestas, KPI_05, codigo)
+            sesion = sin_respuestas[indice]
+            for correcta in (False, True):
+                muestra = sin_respuestas.copy()
+                muestra[indice] = replace(
+                    sesion, respuestas={**sesion.respuestas, codigo: correcta}
+                )
+                comprobar(muestra, KPI_05, codigo)
+    if 0 < crudo.sesiones < UMBRAL_GRUPO:
+        sesion, *resto = sesiones
+        for visitas in (frozenset(), sesion.estaciones):
+            comprobar([replace(sesion, visitas=visitas), *resto], KPI_01, TODAS)
+    if crudo.kpi05_total.sesiones < UMBRAL_GRUPO and _fila(p, KPI_05, TOTAL).estado == OCULTO:
+        sin_respuestas = [replace(s, respuestas={}) for s in sesiones]
+        comprobar(sin_respuestas, KPI_05, TOTAL)
+        sesion, *resto = sin_respuestas
+        codigo = min(sesion.estaciones - {"EST-08"})
+        for correcta in (False, True):
+            comprobar([replace(sesion, respuestas={codigo: correcta}), *resto], KPI_05, TOTAL)
     return problemas
 
 
@@ -403,7 +499,7 @@ def test_propiedades_en_las_semillas_fijadas(semilla: int) -> None:
 
 
 def test_propiedades_en_dos_mil_semillas() -> None:
-    """Propiedades 1 a 3 de _violaciones con las semillas 0 a 1999."""
+    """Comprueba historias alternativas con las semillas 0 a 1999."""
     encontradas = {s: v for s in range(2000) if (v := _violaciones(s))}
     assert encontradas == {}
 
