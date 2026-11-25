@@ -446,6 +446,11 @@ def _violaciones(semilla: int) -> list[str]:
     p = suprimir(crudo, PERIODO)
     problemas: list[str] = []
 
+    if any(f.estado == OCULTO for f in p.de(KPI_04)):
+        assert _fila(p, KPI_01, TODAS).estado == OCULTO
+    if any(f.estado == OCULTO for f in p.de(KPI_05) if f.estacion != TOTAL):
+        assert _fila(p, KPI_05, TOTAL).estado == OCULTO
+
     def comprobar(muestra: list[SesionDePrueba], indicador: str, codigo: str) -> None:
         if suprimir(_conteos(muestra), PERIODO) != p:
             problemas.append(f"{indicador} {codigo}: la alternativa cambia lo visible")
