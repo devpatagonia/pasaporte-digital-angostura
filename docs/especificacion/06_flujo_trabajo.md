@@ -320,6 +320,11 @@ espaldar_bd.ps1` y después `docker compose run --rm api alembic upgrade head`. 
   Una celda oculta solo por complemento, cuyo propio grupo es de 5 o más, puede ser deducible siempre que esa
   deducción no determine ninguna celda oculta por grupo pequeño. Se cubren con pruebas los tres casos discutidos
   en la fase 1 y las historias alternativas con dos versiones y el mismo resultado visible, incluido el encabezado.
+- **Decisión (guía, revisión independiente de 6d):** una estación que estaba disponible para las sesiones del mes
+  se muestra como «Sin desafío» en KPI-05 si ninguna de esas sesiones tenía un desafío en esa estación en su propia
+  versión. La versión publicada aporta códigos a la lista y las estaciones sin sesiones se muestran como «No
+  calculable». La regresión verifica que un desafío publicado después del mes deje visible el total histórico
+  de 5/5 en pantalla y CSV.
 - **Pendiente del Informe 2 (parte 6d, lo actualiza el usuario):**
   (a) CU-16 (Tabla 23), paso 3: «3. El sistema muestra los resultados, el número de sesiones incluidas en el cálculo y
   el aviso de que solo se consideran las sesiones cuyo envío fue aceptado y sincronizado; el servidor no conoce las

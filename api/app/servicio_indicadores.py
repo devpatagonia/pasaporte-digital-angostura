@@ -256,7 +256,9 @@ SQL_KPI_05 = f"""
 WITH {_SES}, {_VERSIONES}, {_PRIMEROS},
 codigos AS (
   SELECT e.codigo, bool_or(d.id_desafio IS NOT NULL) AS con_desafio
-  FROM estacion e LEFT JOIN desafio d ON d.id_estacion = e.id_estacion
+  FROM estacion e
+  LEFT JOIN desafio d ON d.id_estacion = e.id_estacion
+    AND e.id_version IN (SELECT id_version FROM ses)
   WHERE e.id_version IN (SELECT id_version FROM versiones)
   GROUP BY e.codigo
 )
@@ -419,10 +421,10 @@ def formato_porcentaje(valor: Decimal | None) -> str:
 
 
 def _fila(indicador: str, estacion: str, conteo: Conteo, *, disponible: bool) -> Fila:
-    if not conteo.con_desafio:
-        return Fila(indicador, estacion, SIN_DESAFIO)
     if not disponible:
         return Fila(indicador, estacion, NO_CALCULABLE)
+    if not conteo.con_desafio:
+        return Fila(indicador, estacion, SIN_DESAFIO)
     if conteo.sesiones < UMBRAL_GRUPO:
         return Fila(indicador, estacion, OCULTO)
     return Fila(

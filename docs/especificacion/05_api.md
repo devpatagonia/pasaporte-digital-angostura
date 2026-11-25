@@ -546,16 +546,18 @@ retiradas cuentan igual, contra su propio contenido.
 | KPI-05 Comprensión inmediata (por código) | Respuestas correctas en el primer intento | Respuestas en el primer intento (una por sesión y desafío, RN05) |
 | KPI-05 total | Suma de las correctas | Suma de las respuestas; el grupo se mide en **sesiones distintas** |
 
-Los reintentos (`es_primer_intento = false`) no cuentan; «mal y después bien» cuenta como mal. EST-08 aparece en KPI-05
-como «Sin desafío». Un mes sin sesiones lista las estaciones de la versión publicada como «No calculable». No hay
-desglose por versión.
+Los reintentos (`es_primer_intento = false`) quedan fuera del cálculo. «Mal y después bien» cuenta como mal.
+En KPI-05, un desafío está disponible si al menos una sesión del mes lo tenía en esa estación en su propia
+versión. Una estación disponible para alguna sesión que carecía de desafío en todas esas versiones se muestra
+como «Sin desafío». La versión publicada aporta la lista de estaciones, incluidas las que ninguna sesión tenía.
+Estas últimas se muestran como «No calculable».
 
 **Supresión (RNF09, `UMBRAL_GRUPO = 5`).** Una estación está disponible si su código existe en la versión de al menos
 una sesión del mes. En KPI-04 y KPI-05, «No calculable» indica disponibilidad cero. Si está disponible, un denominador
-de 0 a 4 muestra «Oculto (protección de datos)» sin números y de 5 o más muestra la fila calculada. En KPI-05 se mantiene
-«Sin desafío» donde corresponde. KPI-01 se muestra «No calculable» en un mes vacío y «Oculto» con 1 a 4 sesiones o si
-alguna fila de KPI-04 está oculta. El total de KPI-05 se oculta si alguna de sus filas está oculta. En un mes vacío
-los indicadores quedan «No calculable», con la excepción de las filas «Sin desafío».
+de 0 a 4 muestra «Oculto (protección de datos)» sin números y de 5 o más muestra la fila calculada. En KPI-05 el
+umbral aplica a las filas con desafío disponible. KPI-01 se muestra «No calculable» en un mes vacío y «Oculto»
+con 1 a 4 sesiones o si alguna fila de KPI-04 está oculta. El total de KPI-05 se oculta si alguna de sus filas
+está oculta. En un mes vacío todos los indicadores quedan «No calculable».
 
 Una celda oculta solo por complemento, cuyo propio grupo es de 5 o más, puede ser deducible siempre que esa deducción
 no determine ninguna celda oculta por grupo pequeño. Las pruebas de supresión generan sesiones de dos versiones y

@@ -29,6 +29,7 @@ from app.servicio_indicadores import MENSAJE_FORMATO_MES, MENSAJE_TIEMPO, Mes
 from pruebas.conftest import ORIGEN_PANEL, SesionPrueba, _contexto_panel
 from pruebas.contenido_ayuda import Entorno
 from pruebas.guardia_base import exigir_base_de_pruebas
+from pruebas.indicadores_ayuda import Datos
 from pruebas.panel_ayuda import RelojFalso, crear_usuario, ingresar
 
 ACTORES = ("editor", "publicador", "administrador", "encargado")
@@ -171,6 +172,31 @@ def test_cp16_consulta_y_exportacion_con_diez_sesiones(
     ]
 
 
+def test_desafio_publicado_despues_no_oculta_el_total_historico(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    datos = Datos(entorno.bd)
+    anterior = datos.version((("EST-01", False), ("EST-02", True)))
+    for _ in range(5):
+        sesion = datos.sesion(anterior, REGISTRO_CP16)
+        datos.visitas(sesion, ["EST-02"])
+        datos.respuesta(sesion, "EST-02", correcta=True)
+    datos.version((("EST-01", True), ("EST-02", True)))
+
+    encargado = clientes["encargado"]
+    respuesta = encargado.get(RUTA, params={"mes": MES})
+    assert respuesta.status_code == 200, respuesta.text
+    celdas = _celdas(respuesta.text)
+    assert ("KPI-05", "EST-01", "—", "—", "—", "Sin desafío") in celdas
+    assert ("KPI-05", "Total", "100,0 %", "5", "5", "Calculado") in celdas
+
+    respuesta = encargado.post(RUTA_CSV, data={"mes": MES})
+    assert respuesta.status_code == 200, respuesta.text
+    filas = list(csv.reader(io.StringIO(respuesta.content.decode("utf-8-sig")), delimiter=";"))
+    assert ["KPI-05", "EST-01", MES, "", "", "", "Sin desafío"] in filas
+    assert ["KPI-05", "Total", MES, "5", "5", "100,0", "Calculado"] in filas
+
+
 def test_el_mes_en_curso_es_provisional(entorno: Entorno, clientes: dict[str, TestClient]) -> None:
     """Sin mes, el en curso segun el reloj fijo (2026-11): pantalla y CSV dicen «provisionales»."""
     html = clientes["encargado"].get(RUTA).text
@@ -210,6 +236,7 @@ def test_un_mes_sin_sesiones(entorno: Entorno, clientes: dict[str, TestClient]) 
     assert "Mes 2026-01" in html
     assert "Resultados provisionales" not in html
     assert ("KPI-01", "Todas", "—", "—", "—", "No calculable") in _celdas(html)
+    assert all(f[-1] == "No calculable" for f in _celdas(html))
     assert _filas_auditoria(entorno)[-1][3] == "2026-01"
 
 

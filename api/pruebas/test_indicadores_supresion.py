@@ -120,7 +120,7 @@ def test_denominador_cero_es_no_calculable_y_sin_desafio() -> None:
     assert _fila(p, KPI_01, TODAS).estado == NO_CALCULABLE
     assert _fila(p, KPI_04, "EST-01").estado == NO_CALCULABLE
     assert _fila(p, KPI_05, "EST-01").estado == NO_CALCULABLE
-    assert _fila(p, KPI_05, "EST-08").estado == SIN_DESAFIO
+    assert _fila(p, KPI_05, "EST-08").estado == NO_CALCULABLE
     assert _fila(p, KPI_05, TOTAL).estado == NO_CALCULABLE
     assert p.sesiones == 0
     assert ETIQUETAS_ESTADO[NO_CALCULABLE] == "No calculable"
@@ -379,14 +379,15 @@ def test_kpi05_cero_y_una_respuesta_se_ven_igual_con_un_total_grande() -> None:
 # de esta prueba no fallaban y se conservaron porque el revisor las incluyó en su informe.
 SEMILLAS_FIJADAS = [177, 232, 294, 605, 774, 819]
 VERSIONES_PROPIEDAD = (
-    frozenset({"EST-01", "EST-02", "EST-08"}),
-    frozenset({"EST-01", "EST-02", "EST-09"}),
+    (frozenset({"EST-01", "EST-02", "EST-08"}), frozenset({"EST-02"})),
+    (frozenset({"EST-01", "EST-02", "EST-09"}), frozenset({"EST-01", "EST-02", "EST-09"})),
 )
 
 
 @dataclass(frozen=True)
 class SesionDePrueba:
     estaciones: frozenset[str]
+    desafios: frozenset[str]
     visitas: frozenset[str]
     respuestas: dict[str, bool]
 
@@ -395,29 +396,30 @@ def _generar(semilla: int) -> list[SesionDePrueba]:
     azar = random.Random(semilla)
     sesiones = []
     for _ in range(azar.randint(0, 25)):
-        estaciones = azar.choice(VERSIONES_PROPIEDAD)
+        estaciones, desafios = azar.choice(VERSIONES_PROPIEDAD)
         probabilidad = azar.choice([0.1, 0.5, 0.9, 1.0])
         visitas = frozenset(c for c in sorted(estaciones) if azar.random() < probabilidad)
         respuestas = {
             c: azar.random() < 0.6
-            for c in sorted(estaciones - {"EST-08"})
+            for c in sorted(desafios)
             if azar.random() < azar.choice([0.1, 0.3, 0.8, 1.0])
         }
-        sesiones.append(SesionDePrueba(estaciones, visitas, respuestas))
+        sesiones.append(SesionDePrueba(estaciones, desafios, visitas, respuestas))
     return sesiones
 
 
 def _conteos(sesiones: list[SesionDePrueba]) -> Crudo:
-    codigos = VERSIONES_PROPIEDAD[1].union(*(s.estaciones for s in sesiones))
+    publicadas, _ = VERSIONES_PROPIEDAD[1]
+    codigos = publicadas.union(*(s.estaciones for s in sesiones))
     kpi04 = {}
     kpi05: dict[str, tuple[int, int, int] | None] = {}
     for codigo in codigos:
         elegibles = [s for s in sesiones if codigo in s.estaciones]
         respuestas = [s.respuestas[codigo] for s in elegibles if codigo in s.respuestas]
         kpi04[codigo] = (sum(codigo in s.visitas for s in elegibles), len(elegibles))
-        kpi05[codigo] = (
-            None if codigo == "EST-08" else (sum(respuestas), len(respuestas), len(respuestas))
-        )
+        kpi05[codigo] = None
+        if any(codigo in s.desafios for s in elegibles):
+            kpi05[codigo] = (sum(respuestas), len(respuestas), len(respuestas))
     return _crudo(
         len(sesiones),
         kpi01=(sum(s.visitas == s.estaciones for s in sesiones), len(sesiones)),
@@ -463,7 +465,7 @@ def _violaciones(semilla: int) -> list[str]:
         conteo = crudo.kpi05[codigo]
         if conteo.con_desafio and conteo.sesiones < UMBRAL_GRUPO and crudo.kpi04[codigo].sesiones:
             assert f.estado == OCULTO
-            indice = next(i for i, s in enumerate(sesiones) if codigo in s.estaciones)
+            indice = next(i for i, s in enumerate(sesiones) if codigo in s.desafios)
             sin_respuestas = [
                 replace(
                     s,
@@ -487,7 +489,7 @@ def _violaciones(semilla: int) -> list[str]:
         sin_respuestas = [replace(s, respuestas={}) for s in sesiones]
         comprobar(sin_respuestas, KPI_05, TOTAL)
         sesion, *resto = sin_respuestas
-        codigo = min(sesion.estaciones - {"EST-08"})
+        codigo = min(sesion.desafios)
         for correcta in (False, True):
             comprobar([replace(sesion, respuestas={codigo: correcta}), *resto], KPI_05, TOTAL)
     return problemas
