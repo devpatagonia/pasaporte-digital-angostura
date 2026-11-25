@@ -138,8 +138,9 @@ docker compose -f infra/docker-compose.yml run --rm --no-deps -v "${PWD}/conteni
 
 ## Panel de administración (`/admin`, etapa 6)
 
-Contrato y reglas: `docs/especificacion/05_api.md`, secciones «Panel de administración» y «Contenido en borrador».
-Código en `app/panel/` (la vista del contenido en `app/panel/vistas_contenido.py`).
+Contrato y reglas: `docs/especificacion/05_api.md`, secciones «Panel de administración», «Contenido en borrador»,
+«Revisar y publicar» e «Indicadores, parte 6d». Código en `app/panel/` (la vista del contenido en
+`app/panel/vistas_contenido.py` y la de indicadores en `app/panel/vistas_indicadores.py`).
 
 **1. Activarlo.** Agrega `SECRETO_PANEL` (32 caracteres o más) a `infra/.env` como explica `infra/README.md`
 (sección 1) y reconstruye: `docker compose -f infra/docker-compose.yml up -d --build --wait`. Sin el secreto, `/admin`
@@ -232,6 +233,12 @@ try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8000/api/v1/version-vi
 catch { $_.Exception.Response.StatusCode.value__ }            # 304
 ```
 
+**Indicadores (parte 6d, HU18).** Solo el rol encargado ve «Indicadores» (`/admin/indicadores`): elige uno o más
+meses (`AAAA-MM`, hasta 12, sin meses futuros) y, si quiere, una estación, y ve KPI-01, KPI-04 y KPI-05 con los grupos
+de menos de cinco sesiones ocultos. «Exportar CSV» descarga lo mismo para Excel (punto y coma, coma decimal). Cada
+consulta y cada exportación queda en la auditoría (`consultar`, `exportar`) solo con el periodo y la estación. El
+servicio está en `app/servicio_indicadores.py`.
+
 ## Correr las pruebas
 
 Corren **dentro de Docker contra PostgreSQL real**, en una base aparte (`<POSTGRES_DB>_pruebas`) que se recrea y
@@ -256,6 +263,13 @@ antes de trabajar con ella se respalda (`infra\respaldar_bd.ps1`, ver `infra/REA
 ```powershell
 docker compose -f infra/docker-compose.yml run --rm api pytest
 docker compose -f infra/docker-compose.yml run --rm api pytest -v pruebas/test_eventos.py   # un archivo
+```
+
+Mediciones opcionales (se saltan en la suite normal; ver el encabezado de cada archivo):
+
+```powershell
+# Indicadores de un mes con 10.000 sesiones (meta: menos de 1 s)
+docker compose -f infra/docker-compose.yml run --rm -e MEDIR_INDICADORES=1 api pytest -q -s pruebas/test_indicadores_rendimiento.py
 ```
 
 ## Lint y formato (ruff)
@@ -313,6 +327,11 @@ Solo reemplaza el cuerpo de la función (con su `search_path`); la reversa vuelv
 `pruebas/test_migracion_0008.py` la sube y la baja en su base temporal (`<POSTGRES_DB>_m0008_pruebas`). Como con la
 0007, reiniciar el contenedor de la API la aplica a la base de desarrollo: respáldela antes.
 
+La 0009 (indicadores, parte 6d) agrega la acción de auditoría `consultar` y el índice `ix_sesion_visita_creada_en`
+(el mes de cada sesión en los indicadores). Su reversa falla sin cambiar nada si hay auditoría `consultar` (dice solo
+cuántas). `pruebas/test_migracion_0009.py` la sube y la baja en su base temporal (`<POSTGRES_DB>_m0009_pruebas`).
+Reiniciar el contenedor de la API la aplica a la base de desarrollo: respáldela antes.
+
 ## Apagar
 
 ```powershell
@@ -365,6 +384,7 @@ api/
 │   ├── contenido_campos.py  validación de campo del contenido del panel
 │   ├── contenido_completitud.py revisión de completitud (equivale a validar_paquete) y advertencias
 │   ├── servicio_contenido.py borrador: crear, descartar, estaciones, especies, insignias (auditado)
+│   ├── servicio_indicadores.py indicadores del encargado: periodo, consultas agregadas, supresión, CSV
 │   ├── reloj.py             hora UTC (simulable en las pruebas)
 │   └── panel/               SQLAdmin en /admin: ingreso, sesión, autorización, middlewares, vistas, plantillas
 ├── alembic/                 migraciones

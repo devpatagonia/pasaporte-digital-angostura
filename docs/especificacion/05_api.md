@@ -19,7 +19,7 @@ de la app; se envían al registrar la sesión). **La app nunca borra eventos con
 | `POST /api/v1/eventos` | Recibe un lote (≤ 200) | `Authorization: Bearer <token>` (401 si no coincide); 201 eventos → 413. `INSERT … ON CONFLICT (uuid_evento) DO NOTHING`; responde `{aceptados: [uuid], rechazados: [{uuid, motivo}]}`. Un UUID ya aceptado cuenta como aceptado. Los eventos identifican el contenido por claves estables (ver abajo) |
 | `DELETE /api/v1/sesiones/{uuid}` | Borrado a solicitud (HU14) | Cascada; ≤ 7 días (RNF09) |
 | `GET /e/{codigo}` | Página informativa estática (sin la app) | Servida por Caddy desde `infra/sitio/e/` (parte 5d): un solo `index.html` para todos los códigos |
-| `/admin` | Panel SQLAdmin con roles (HU15–HU18) | Solo red interna (IP privadas en Caddy). Parte 6a: ingreso, usuarios, roles, auditoría y «Cambiar mi contraseña» (ver «Panel de administración»). Parte 6b: contenido en borrador (ver «Contenido en borrador»). Parte 6c: revisar y publicar (ver «Revisar y publicar») |
+| `/admin` | Panel SQLAdmin con roles (HU15–HU18) | Solo red interna (IP privadas en Caddy). Parte 6a: ingreso, usuarios, roles, auditoría y «Cambiar mi contraseña» (ver «Panel de administración»). Parte 6b: contenido en borrador (ver «Contenido en borrador»). Parte 6c: revisar y publicar (ver «Revisar y publicar»). Parte 6d: indicadores del encargado (ver «Indicadores, parte 6d») |
 
 
 ## Decisiones de la etapa 5 (guía, 17/11/2026)
@@ -268,11 +268,11 @@ responde 404, el registro de la API deja una advertencia **sin valores** y el re
 | `GET /admin/auditoria/list`, `/details/{id}` | administrador | Auditoría (solo lectura) |
 | `GET /admin/statics/*` | público | `panel.css` (y los archivos de SQLAdmin), locales; sin CDN |
 
-No existen (404): borrar, exportar, importar, búsqueda ajax ni descarga de archivos de SQLAdmin. `/admin/auditoria/create`
+No existen (404): borrar, exportar (la de SQLAdmin; la de indicadores es una ruta propia, parte 6d), importar, búsqueda ajax ni descarga de archivos de SQLAdmin. `/admin/auditoria/create`
 y `/edit` responden 403 también al administrador. Ninguna vista usa `@action` (son GET); las acciones son POST.
 
 **Roles (sin superusuario implícito).** Administrador: usuarios, roles y auditoría. Editor, publicador y encargado: en
-la 6a solo «Cambiar mi contraseña» (sus vistas llegan en HU16–HU18; desde la 6b, editor y publicador ven «Contenido»). Ninguna vista borra, exporta ni importa. Los roles
+la 6a solo «Cambiar mi contraseña» (sus vistas llegan en HU16–HU18; desde la 6b, editor y publicador ven «Contenido»; desde la 6d, el encargado ve «Indicadores»). Ninguna vista borra, exporta ni importa. Los roles
 se asignan en el formulario de Usuarios (no hay vista de `usuario_rol`) y **se releen de la base en cada petición**.
 Un administrador **nunca** puede quitarse su propio rol de administrador ni desactivar su propia cuenta, aunque exista
 otro administrador activo: esos cambios los hace otro administrador. El intento propio se niega con un mensaje en
@@ -502,3 +502,83 @@ el texto escrito en el formulario (M4); ese texto solo va en esa respuesta, nunc
 **Antigüedad (P5).** La ficha del borrador y la página de revisión muestran cuándo se creó (su fila `crear` de la
 auditoría, sin columna nueva) y hace cuántos días; desde los 60 días avisan que a los 90 la purga de la auditoría
 impedirá publicarlo; sin esa fila, «Historial incompleto» y no se ofrece publicar.
+
+## Indicadores, parte 6d (HU18, CU-16, KPI-01, KPI-04, KPI-05, CP-16)
+
+Servicio `api/app/servicio_indicadores.py`; vista `api/app/panel/vistas_indicadores.py` (plantilla
+`panel/indicadores.html`). Tampoco forma parte del contrato `/api/v1`: `api/openapi.json` no cambia. Decisiones del
+guía (25/11/2026) 1 a 10.
+
+**Rutas** (además de las de las partes 6a a 6c; inventario en `api/pruebas/test_panel_rutas.py`):
+
+| Método y ruta | Quién | Qué hace |
+|---|---|---|
+| `GET /admin/indicadores` | encargado | Formulario (desde, hasta, estación) y resultados; audita `consultar`. `HEAD` responde 200 sin consultar ni auditar |
+| `POST /admin/indicadores/csv` | encargado | El mismo resultado como CSV; audita `exportar` |
+
+La ruta del CSV se llama `view-indicadores_csv`: el panel quita toda ruta de SQLAdmin llamada `export`
+(`RUTAS_QUITADAS`), y `/admin/indicadores/export/csv` sigue en 404.
+
+**Periodo.** Meses calendario completos: `desde` y `hasta` como `AAAA-MM` (solo dígitos ASCII, año 2000 o
+posterior). Sin `desde`, el mes en curso; sin `hasta`, el mismo mes de `desde`. A lo más 12 meses, `desde ≤ hasta` y
+`hasta` no futuro. Errores 422 en español, sin auditar: «Indique el mes como AAAA-MM (por ejemplo, 2026-11).», «El mes
+inicial es posterior al mes final.», «El periodo no puede terminar en un mes futuro.», «El periodo puede abarcar como
+máximo 12 meses.». Los límites son las 00:00 del día 1 de cada mes en hora de Chile (`America/Santiago`), convertidas
+a UTC, y el periodo es `[inicio, fin)`: abril de 2026 dura 30 días y 1 hora (el 2026-04-04 tiene 25 h) y septiembre
+30 días menos 1 hora (el 2026-09-06 tiene 23 h). Si el periodo incluye el mes en curso, la pantalla y el CSV dicen
+«Resultados provisionales». El filtro `estacion` es `EST-NN` (otra forma, o un código que no está en el periodo: 422
+«Elija una estación de la lista.»).
+
+**Qué sesión cuenta.** El mes de una sesión lo define `sesion_visita.creada_en` (hora del servidor al registrarla;
+índice `ix_sesion_visita_creada_en`, migración 0009). Cuentan todos sus eventos aceptados, lleguen cuando lleguen.
+Solo se leen `visita_estacion` y `respuesta_desafio`, que existen solo para eventos aceptados; cada unión con
+`estacion` exige `e.id_version = ses.id_version` (RN01). Las versiones retiradas cuentan igual, contra su propio
+contenido.
+
+| Indicador | Numerador | Denominador (grupo) |
+|---|---|---|
+| KPI-01 Recorrido completo | Sesiones que visitaron todas las estaciones de la versión de la sesión (EST-08 incluida) | Sesiones del periodo |
+| KPI-04 Uso por estación (por código EST-NN) | Sesiones que visitaron la estación | Sesiones cuya versión tiene ese código |
+| KPI-05 Comprensión inmediata (por código) | Respuestas correctas en el primer intento | Respuestas en el primer intento (una por sesión y desafío, RN05) |
+| KPI-05 total | Suma de las correctas | Suma de las respuestas; el grupo se mide en **sesiones distintas** |
+
+Los reintentos (`es_primer_intento = false`) no cuentan; «mal y después bien» cuenta como mal. EST-08 aparece en KPI-05
+como «Sin desafío». Un periodo sin sesiones lista las estaciones de la versión publicada como «No calculable». No hay
+desglose por versión.
+
+**Supresión (RNF09, `UMBRAL_GRUPO = 5`).** Un grupo de 1 a 4 sesiones se oculta: «Oculto (protección de datos)», sin
+porcentaje ni conteos; con 0, «No calculable». KPI-05 es la única tabla sumable (total − filas visibles = filas
+ocultas juntas): mientras haya filas ocultas, la unión de las ocultas debe ser un grupo de al menos 5 **sesiones**,
+medido con la cota `max(mayor grupo oculto, sesiones del total − suma de los grupos visibles)` (dos filas de 4 pueden
+ser las mismas 4 sesiones); si no alcanza, se oculta también la fila visible de menor grupo (empate: por código). Las
+dos supresiones usan la misma etiqueta. La supresión se calcula siempre sobre la tabla completa y el filtro por
+estación solo elige filas ya suprimidas (KPI-01, la fila de la estación en KPI-04 y KPI-05 y el total de KPI-05). La
+pantalla y el CSV salen del mismo resultado ya suprimido. «Sesiones incluidas en este cálculo: N» (o «menos de 5»),
+con la nota fija: «Solo incluye sesiones cuyo envío de datos fue aceptado y que llegaron al servidor. El servidor no
+sabe cuántas sesiones no aceptaron el envío ni cuántos eventos faltan por enviar. Un dispositivo compartido cuenta
+como una sesión (RN11).»
+
+**CSV.** `;` como separador, coma decimal, UTF-8 con BOM, CRLF, sin línea `sep=`. Columnas `Indicador;Estación;Periodo
+desde;Periodo hasta;Numerador;Denominador;Porcentaje;Estado`; porcentaje con un decimal (`ROUND_HALF_UP` con
+`Decimal`), sin el signo; estado «Calculado», «Oculto (protección de datos)», «No calculable» o «Sin desafío». Las
+filas ocultas van con los números vacíos. Si el periodo es provisional, la primera fila es `Aviso;;…;Resultados
+provisionales`. Solo códigos y números (ningún texto del contenido). Toda celda pasa por `celda_segura`: si empieza por
+`=`, `+`, `-`, `@`, tabulación o retorno de carro, se le antepone `'`. Archivo `indicadores_AAAA-MM_AAAAMMDD-HHMM.csv`
+(hora de Chile; con un rango, `indicadores_AAAA-MM_AAAA-MM_…`), `Content-Disposition: attachment`, `text/csv;
+charset=utf-8`, con las cabeceras del panel (`no-store`, `nosniff`).
+
+**Transacción y auditoría.** Las cuatro consultas son agregadas en SQL (ninguna fila de sesión llega a Python), en una
+transacción `REPEATABLE READ` con `SET LOCAL statement_timeout = '10s'` (si se agota: 503 «La consulta tardó
+demasiado.», sin auditar). En la misma transacción se relee el rol encargado y se audita `consultar` o `exportar`
+(entidad `indicadores`, `id_entidad` = el periodo, `2026-11` o `2026-11:2026-12`, más `:EST-03` si se filtró); nunca
+resultados, conteos ni contenido, y nada de eso va a los registros. Si la auditoría falla, no se muestra la página
+ni se entrega el CSV (página 500 sin traza).
+
+**Roles.** Solo el encargado (vista `indicadores`: `ver la lista` = consultar, y la acción propia `exportar`); sin
+superusuario implícito: el administrador, el editor y el publicador no ven la sección. Un GET sin permiso da 403 sin
+auditar; un POST de exportar sin permiso da 403 y queda `rechazado` (acción `exportar`, con el periodo si es válido o
+`-`, nunca lo tecleado). Sin sesión, con Origin inválido o con un periodo inválido: sin auditar, como en el resto del
+panel.
+
+**Rendimiento.** `pruebas/test_indicadores_rendimiento.py` (se activa con `MEDIR_INDICADORES=1`) siembra 10.000
+sesiones de un mes con 8 visitas y 7 primeros intentos cada una, más otras 10.000 en otro mes; meta: menos de 1 s.

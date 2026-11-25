@@ -271,6 +271,9 @@ Table registro_auditoria {
   o por la de la propia cuenta (quitarse el rol de administrador o desactivarse a sí mismo).
   Desde la etapa 6b, todo POST del panel negado por rol o por una regla del contenido también queda «rechazado»
   (con el usuario de la sesión); las navegaciones GET negadas no se auditan.
+  Indicadores (etapa 6d, HU18): «consultar» y «exportar» (entidad indicadores) van en la misma transacción que la
+  lectura de los indicadores: si la auditoría falla, no se muestra ni se entrega nada. Un POST de exportar sin el
+  rol encargado queda «rechazado». id_entidad lleva solo el periodo y la estación, nunca resultados.
   '''
 }
 
