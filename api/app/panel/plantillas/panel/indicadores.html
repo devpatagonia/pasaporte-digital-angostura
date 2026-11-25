@@ -30,7 +30,7 @@
 (KPI-05), de un mes a la vez. Un grupo de menos de {{ umbral }} sesiones no se muestra.</p>
 <form method="get" action="{{ url_for('admin:view-indicadores') }}">
   <p><label for="mes">Mes</label>
-    <input id="mes" name="mes" type="text" inputmode="numeric" autocomplete="off"
+    <input id="mes" name="mes" type="text" maxlength="7" pattern="[0-9]{4}-[0-9]{2}" autocomplete="off"
       placeholder="AAAA-MM" value="{{ mes_valor or '' }}" aria-describedby="ayuda-periodo"></p>
   <p id="ayuda-periodo" class="nota">Un mes completo con el formato AAAA-MM, nunca un mes futuro. Sin
   mes, el mes en curso.</p>
@@ -56,9 +56,9 @@ cambiar cuando lleguen nuevas sesiones o envíos pendientes.</p>
 <p class="nota">Solo incluye sesiones cuyo envío de datos fue aceptado y que llegaron al servidor. El
 servidor no sabe cuántas sesiones no aceptaron el envío ni cuántos eventos faltan por enviar. Un
 dispositivo compartido cuenta como una sesión (RN11).</p>
-<p class="nota">«Oculto (protección de datos)»: el valor corresponde a un grupo de menos de {{ umbral }}
-sesiones, o se oculta para que no se pueda deducir otro por resta. «No calculable»: no hay sesiones
-en el grupo.</p>
+<p class="nota">«Oculto (protección de datos)» corresponde a un denominador menor de {{ umbral }}
+o a un total que se oculta para proteger otra fila. «No calculable» indica que el contenido
+correspondiente no está disponible para ninguna sesión del mes.</p>
 {{ tabla(resultado.de(kpi01), "KPI-01 Recorrido completo: sesiones que visitaron todas las estaciones de su versión / sesiones del mes.", "Estaciones") }}
 {{ tabla(resultado.de(kpi04), "KPI-04 Uso por estación: sesiones que visitaron la estación / sesiones cuya versión la tiene.", "Estación") }}
 {{ tabla(resultado.de(kpi05), "KPI-05 Comprensión inmediata: respuestas correctas en el primer intento / desafíos respondidos en el primer intento.", "Estación") }}

@@ -332,6 +332,8 @@ def test_tras_un_422_el_formulario_conserva_lo_escrito(
     respuesta = encargado.get(RUTA, params={"mes": "2026-13", "estacion": "EST-03"})
     assert respuesta.status_code == 422
     assert 'name="mes" type="text"' in respuesta.text
+    assert 'maxlength="7" pattern="[0-9]{4}-[0-9]{2}"' in respuesta.text
+    assert 'inputmode="numeric"' not in respuesta.text
     assert 'value="2026-13"' in respuesta.text
     assert '<option value="EST-03" selected>EST-03</option>' in respuesta.text
     # Tambien en el POST del CSV (mes futuro) y con la estacion de la lista.
