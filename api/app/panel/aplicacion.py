@@ -1,11 +1,13 @@
-"""Monta el panel SQLAdmin en /admin (etapa 6: partes 6a, HU15, CU-13, CU-17, y 6b, HU16, CU-14).
+"""Monta el panel SQLAdmin en /admin (etapa 6: partes 6a, HU15, CU-13, CU-17; 6b, HU16, CU-14;
+6c, HU17, CU-15; y 6d, HU18, CU-16).
 
 - Sin SECRETO_PANEL valido (32 caracteres o mas) no se monta: /admin responde 404, el registro
   deja una advertencia SIN valores y la API sigue funcionando (decision P1).
 - Rutas propias de ingreso y salida (reemplazan las de SQLAdmin): la salida es POST (con la
   verificacion de Origin). Se quitan las rutas de SQLAdmin que el panel no usa (borrar, exportar,
-  importar, busqueda ajax y archivos): no responden (404). El inventario completo esta probado en
-  pruebas/test_panel_rutas.py.
+  importar, busqueda ajax y archivos): no responden (404). La exportacion de indicadores (6d) es
+  una ruta propia, «view-indicadores_csv»: si se llamara «export», se quitaria aqui. El inventario
+  completo esta probado en pruebas/test_panel_rutas.py.
 - Los registros de SQLAdmin pasan por un filtro que quita la traza y el texto de la excepcion.
 """
 
@@ -43,6 +45,7 @@ from app.panel.vistas import (
     puede_desbloquearse,
 )
 from app.panel.vistas_contenido import VistaContenido
+from app.panel.vistas_indicadores import VistaIndicadores
 
 registro = logging.getLogger("pasaporte.panel")
 
@@ -177,7 +180,14 @@ def montar_panel(app: FastAPI, configuracion: Configuracion) -> ContextoPanel | 
         bloqueo_vigente=bloqueo_vigente, puede_desbloquearse=puede_desbloquearse
     )
     formato.registrar_filtros(admin.templates.env.filters)
-    for vista in (VistaContenido, VistaUsuarios, VistaRoles, VistaAuditoria, VistaMiContrasena):
+    for vista in (
+        VistaContenido,
+        VistaIndicadores,
+        VistaUsuarios,
+        VistaRoles,
+        VistaAuditoria,
+        VistaMiContrasena,
+    ):
         # SQLAdmin guarda la referencia al Admin en la CLASE de la vista: una subclase por
         # montaje evita que un segundo crear_app() (en las pruebas) le cambie el panel al primero.
         admin.add_view(type(vista.__name__, (vista,), {}))

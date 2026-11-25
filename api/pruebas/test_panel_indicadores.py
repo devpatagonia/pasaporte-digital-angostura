@@ -1,0 +1,316 @@
+"""Vista «Indicadores» del panel por HTTP (HU18, CU-16, CP-16; parte 6d).
+
+CP-16 con 10 sesiones reales (POST /api/v1/sesiones y /eventos con la v3), autorizacion por rol
+(solo el encargado; sin superusuario implicito), auditoria de la consulta y de la exportacion
+(solo el periodo y la estacion), rechazos auditados, falla cerrado si la auditoria falla, CSV y
+que ni la auditoria ni los registros lleven resultados.
+"""
+
+import csv
+import io
+import logging
+import re
+from collections.abc import Iterator
+from datetime import UTC, datetime
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
+from app import auditoria as modulo_auditoria
+from app import servicio_indicadores
+from app.principal import app
+from app.servicio_indicadores import MENSAJE_FORMATO_MES, MENSAJE_TIEMPO, Mes
+from pruebas.conftest import ORIGEN_PANEL, SesionPrueba, _contexto_panel
+from pruebas.contenido_ayuda import Entorno
+from pruebas.panel_ayuda import crear_usuario, ingresar
+
+ACTORES = ("editor", "publicador", "administrador", "encargado")
+RUTA = "/admin/indicadores"
+RUTA_CSV = "/admin/indicadores/csv"
+OCULTO = "Oculto (protección de datos)"
+
+
+@pytest.fixture
+def clientes(entorno: Entorno) -> Iterator[dict[str, TestClient]]:
+    registro = _contexto_panel().registro
+    registro.vaciar()
+    resultado = {}
+    for actor in ACTORES:
+        cliente = TestClient(
+            app, base_url=ORIGEN_PANEL, follow_redirects=False, headers={"Origin": ORIGEN_PANEL}
+        )
+        ingresar(cliente, getattr(entorno, actor).correo)
+        resultado[actor] = cliente
+    yield resultado
+    for cliente in resultado.values():
+        cliente.close()
+    registro.vaciar()
+
+
+def _mes_actual() -> str:
+    return Mes.de(datetime.now(UTC)).texto()
+
+
+def _filas_auditoria(entorno: Entorno) -> list[tuple[int | None, str, str, str, str]]:
+    entorno.bd.rollback()
+    filas = entorno.bd.execute(
+        text(
+            "SELECT id_usuario, accion, entidad, id_entidad, resultado FROM registro_auditoria "
+            "WHERE entidad = 'indicadores' ORDER BY id_registro"
+        )
+    ).all()
+    return [tuple(f) for f in filas]  # type: ignore[misc]
+
+
+def _cp16(cliente: TestClient) -> None:
+    """Diez sesiones con la v3 (todas las opciones 1 son correctas; la 2, incorrecta).
+
+    S1-S4 visitan las 8 estaciones y responden los 7 desafios (S1 falla EST-02); S5-S7 visitan y
+    responden EST-01 a EST-05; S8-S10, EST-01 y EST-02.
+    """
+    codigos = [f"EST-0{n}" for n in range(1, 9)]
+    for n in range(10):
+        s = SesionPrueba(cliente, 3)
+        visitadas = codigos if n < 4 else codigos[:5] if n < 7 else codigos[:2]
+        eventos = [s.visita(c) for c in visitadas]
+        for c in visitadas:
+            if c != "EST-08":
+                eventos.append(s.respuesta(c, 2 if (n == 0 and c == "EST-02") else 1, True))
+        eventos.append(s.cierre())
+        r = s.enviar(eventos)
+        assert r.status_code == 200 and r.json()["rechazados"] == [], r.text
+
+
+def _celdas(html: str) -> list[tuple[str, ...]]:
+    """(caption corto, estacion, porcentaje, numerador, denominador, estado) de cada fila."""
+    filas = []
+    for tabla in re.findall(r"<table>(.*?)</table>", html, re.S):
+        titulo = re.search(r"<caption>(KPI-0\d)", tabla)[1]  # type: ignore[index]
+        for fila in re.findall(r"<tr>\s*<th scope=\"row\">(.*?)</th>(.*?)</tr>", tabla, re.S):
+            celdas = re.findall(r"<td>(.*?)</td>", fila[1], re.S)
+            filas.append((titulo, fila[0], *[c.strip() for c in celdas]))
+    return filas
+
+
+# ---------------------------------------------------------------------------
+# CP-16
+# ---------------------------------------------------------------------------
+def test_cp16_consulta_y_exportacion_con_diez_sesiones(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    _cp16(TestClient(app))
+    mes = _mes_actual()
+    respuesta = clientes["encargado"].get(RUTA, params={"desde": mes})
+    assert respuesta.status_code == 200, respuesta.text
+    html = respuesta.text
+    assert "Sesiones incluidas en este cálculo:</strong>\n  10" in html
+    assert "Resultados provisionales" in html  # el mes en curso
+    assert "no sabe cuántas sesiones no aceptaron el envío" in html
+    celdas = _celdas(html)
+    assert ("KPI-01", "Todas", "40,0 %", "4", "10", "Calculado") in celdas
+    for codigo, valor, num in (
+        ("EST-01", "100,0 %", "10"),
+        ("EST-02", "100,0 %", "10"),
+        ("EST-03", "70,0 %", "7"),
+        ("EST-05", "70,0 %", "7"),
+        ("EST-06", "40,0 %", "4"),
+        ("EST-08", "40,0 %", "4"),
+    ):
+        assert ("KPI-04", codigo, valor, num, "10", "Calculado") in celdas
+    assert ("KPI-05", "EST-01", "100,0 %", "10", "10", "Calculado") in celdas
+    assert ("KPI-05", "EST-02", "90,0 %", "9", "10", "Calculado") in celdas
+    assert ("KPI-05", "EST-04", "100,0 %", "7", "7", "Calculado") in celdas
+    # EST-06 y EST-07 (las mismas 4 sesiones) se ocultan, y EST-03 por complemento.
+    for codigo in ("EST-03", "EST-06", "EST-07"):
+        assert ("KPI-05", codigo, "—", "—", "—", OCULTO) in celdas
+    assert ("KPI-05", "EST-08", "—", "—", "—", "Sin desafío") in celdas
+    assert ("KPI-05", "Total", "98,0 %", "48", "49", "Calculado") in celdas
+
+    csv_resp = clientes["encargado"].post(RUTA_CSV, data={"desde": mes, "hasta": mes})
+    assert csv_resp.status_code == 200, csv_resp.text
+    assert csv_resp.headers["content-type"] == "text/csv; charset=utf-8"
+    disposicion = csv_resp.headers["content-disposition"]
+    assert re.fullmatch(
+        rf'attachment; filename="indicadores_{mes}_\d{{8}}-\d{{4}}\.csv"', disposicion
+    )
+    assert csv_resp.headers["cache-control"] == "no-store"
+    assert csv_resp.headers["x-content-type-options"] == "nosniff"
+    assert csv_resp.content.startswith(b"\xef\xbb\xbf")
+    filas = list(csv.reader(io.StringIO(csv_resp.content.decode("utf-8-sig")), delimiter=";"))
+    assert filas[1][0] == "Aviso" and filas[1][7] == "Resultados provisionales"
+    assert ["KPI-05", "EST-06", mes, mes, "", "", "", OCULTO] in filas
+    assert ["KPI-05", "Total", mes, mes, "48", "49", "98,0", "Calculado"] in filas
+    # Pantalla y CSV dicen lo mismo, fila por fila.
+    en_csv = {(f[0], f[1]): f[7] for f in filas[2:]}
+    assert en_csv == {(c[0], c[1]): c[5] for c in celdas}
+
+    id_encargado = entorno.encargado.id_usuario
+    assert _filas_auditoria(entorno) == [
+        (id_encargado, "consultar", "indicadores", mes, "exito"),
+        (id_encargado, "exportar", "indicadores", mes, "exito"),
+    ]
+
+
+def test_filtro_por_estacion_y_su_auditoria(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    _cp16(TestClient(app))
+    mes = _mes_actual()
+    html = clientes["encargado"].get(RUTA, params={"desde": mes, "estacion": "EST-03"}).text
+    celdas = _celdas(html)
+    assert [(c[0], c[1]) for c in celdas] == [
+        ("KPI-01", "Todas"),
+        ("KPI-04", "EST-03"),
+        ("KPI-05", "EST-03"),
+        ("KPI-05", "Total"),
+    ]
+    # Filtrar no destapa la fila ocultada por complemento en la tabla completa.
+    assert ("KPI-05", "EST-03", "—", "—", "—", OCULTO) in celdas
+    respuesta = clientes["encargado"].post(
+        RUTA_CSV, data={"desde": mes, "hasta": mes, "estacion": "EST-03"}
+    )
+    assert respuesta.status_code == 200
+    assert [r[3] for r in _filas_auditoria(entorno)] == [f"{mes}:EST-03", f"{mes}:EST-03"]
+
+
+def test_un_periodo_sin_sesiones_y_un_rango(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    html = clientes["encargado"].get(RUTA, params={"desde": "2026-01", "hasta": "2026-03"}).text
+    assert "Periodo 2026-01 a 2026-03" in html
+    assert "Resultados provisionales" not in html
+    assert ("KPI-01", "Todas", "—", "—", "—", "No calculable") in _celdas(html)
+    assert _filas_auditoria(entorno)[-1][3] == "2026-01:2026-03"
+
+
+# ---------------------------------------------------------------------------
+# Autorizacion y rechazos
+# ---------------------------------------------------------------------------
+def test_solo_el_encargado_consulta_y_exporta(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    mes = _mes_actual()
+    for actor in ("editor", "publicador", "administrador"):
+        assert clientes[actor].get(RUTA).status_code == 403
+        respuesta = clientes[actor].post(RUTA_CSV, data={"desde": mes})
+        assert respuesta.status_code == 403
+        assert "text/csv" not in respuesta.headers["content-type"]
+    # GET negado: sin auditar. POST negado: «rechazado» con el periodo y el usuario de la sesion.
+    assert _filas_auditoria(entorno) == [
+        (getattr(entorno, actor).id_usuario, "exportar", "indicadores", mes, "rechazado")
+        for actor in ("editor", "publicador", "administrador")
+    ]
+    assert clientes["encargado"].get(RUTA).status_code == 200
+
+
+def test_un_rechazo_con_periodo_invalido_se_audita_sin_lo_tecleado(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    respuesta = clientes["administrador"].post(RUTA_CSV, data={"desde": "=1+1", "estacion": "x"})
+    assert respuesta.status_code == 403
+    assert _filas_auditoria(entorno) == [
+        (entorno.administrador.id_usuario, "exportar", "indicadores", "-", "rechazado")
+    ]
+
+
+def test_sin_sesion_sin_origin_o_con_datos_invalidos_no_se_audita(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    anonimo = TestClient(
+        app, base_url=ORIGEN_PANEL, follow_redirects=False, headers={"Origin": ORIGEN_PANEL}
+    )
+    assert anonimo.get(RUTA).status_code == 302
+    assert anonimo.post(RUTA_CSV).status_code == 302
+    sin_origin = clientes["administrador"].post(
+        RUTA_CSV, data={"desde": "2026-10"}, headers={"Origin": "https://otro.ejemplo"}
+    )
+    assert sin_origin.status_code == 403 and "Solicitud rechazada" in sin_origin.text
+    encargado = clientes["encargado"]
+    for datos in ({"desde": "2026-13"}, {"desde": "2026-11", "hasta": "2026-10"}):
+        assert encargado.get(RUTA, params=datos).status_code == 422
+        assert encargado.post(RUTA_CSV, data=datos).status_code == 422
+    invalido = encargado.get(RUTA, params={"desde": "２０２６-11"})
+    assert invalido.status_code == 422 and MENSAJE_FORMATO_MES in invalido.text
+    assert "２０２６" not in invalido.text  # lo tecleado no se devuelve
+    assert encargado.get(RUTA, params={"estacion": "EST-99"}).status_code == 422
+    assert encargado.get(RUTA, params={"estacion": "EST-9"}).status_code == 422
+    assert encargado.head(RUTA).status_code == 200  # HEAD no consulta
+    assert _filas_auditoria(entorno) == []
+
+
+def test_con_contrasena_temporal_solo_puede_cambiarla(entorno: Entorno) -> None:
+    usuario = crear_usuario(entorno.bd, "temporal@ejemplo.cl", ("encargado",), debe_cambiar=True)
+    cliente = TestClient(
+        app, base_url=ORIGEN_PANEL, follow_redirects=False, headers={"Origin": ORIGEN_PANEL}
+    )
+    ingresar(cliente, usuario.correo)
+    for respuesta in (cliente.get(RUTA), cliente.post(RUTA_CSV)):
+        assert respuesta.status_code == 303
+        assert respuesta.headers["location"].endswith("/admin/mi-contrasena")
+    assert _filas_auditoria(entorno) == []
+
+
+def test_el_menu_y_la_pagina_de_roles(entorno: Entorno, clientes: dict[str, TestClient]) -> None:
+    for actor in ACTORES:
+        html = clientes[actor].get("/admin/").text
+        enlace = f'<a href="{ORIGEN_PANEL}{RUTA}"' in html and ">Indicadores</a>" in html
+        assert enlace == (actor == "encargado"), actor
+        assert "próximas partes" not in html
+    roles = clientes["administrador"].get("/admin/roles").text
+    assert (
+        "Indicadores: consultar los indicadores agregados por mes y estación, exportarlos a CSV"
+        in roles
+    )
+
+
+# ---------------------------------------------------------------------------
+# Falla cerrado, tiempo maximo y sin fugas
+# ---------------------------------------------------------------------------
+def test_si_la_auditoria_falla_no_se_muestra_ni_se_exporta_nada(
+    entorno: Entorno, clientes: dict[str, TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _cp16(TestClient(app))
+
+    def falla(*_args: object, **_kw: object) -> None:
+        raise RuntimeError("auditoria no disponible")
+
+    monkeypatch.setattr(modulo_auditoria, "registrar", falla)
+    pagina = clientes["encargado"].get(RUTA)
+    assert pagina.status_code == 500
+    assert "KPI-0" not in pagina.text and "Sesiones incluidas" not in pagina.text
+    archivo = clientes["encargado"].post(RUTA_CSV)
+    assert archivo.status_code == 500
+    assert "text/csv" not in archivo.headers["content-type"]
+    assert "attachment" not in archivo.headers.get("content-disposition", "")
+    monkeypatch.undo()
+    assert _filas_auditoria(entorno) == []
+
+
+def test_una_consulta_lenta_responde_503_sin_auditar(
+    entorno: Entorno, clientes: dict[str, TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def lenta(bd: object, _p: object) -> None:
+        bd.execute(text("SELECT pg_sleep(2)"))  # type: ignore[attr-defined]
+
+    monkeypatch.setattr(servicio_indicadores, "TIEMPO_MAXIMO", "100ms")
+    monkeypatch.setattr(servicio_indicadores, "calcular", lenta)
+    respuesta = clientes["encargado"].get(RUTA)
+    assert respuesta.status_code == 503 and MENSAJE_TIEMPO in respuesta.text
+    assert _filas_auditoria(entorno) == []
+
+
+def test_ni_la_auditoria_ni_los_registros_llevan_resultados(
+    entorno: Entorno, clientes: dict[str, TestClient], caplog: pytest.LogCaptureFixture
+) -> None:
+    _cp16(TestClient(app))
+    mes = _mes_actual()
+    with caplog.at_level(logging.DEBUG):
+        clientes["encargado"].get(RUTA, params={"desde": mes, "estacion": "EST-02"})
+        clientes["encargado"].post(RUTA_CSV, data={"desde": mes})
+    # Solo el periodo y la estacion: ningun conteo ni porcentaje.
+    assert [f[3] for f in _filas_auditoria(entorno)] == [f"{mes}:EST-02", mes]
+    for registro in caplog.records:
+        if registro.name.startswith("pasaporte"):
+            mensaje = registro.getMessage()
+            assert "KPI" not in mensaje and "%" not in mensaje and "98" not in mensaje, mensaje

@@ -34,6 +34,9 @@ INVENTARIO = {
     # Parte 6c: revisar y publicar.
     ("/contenido/borrador/publicar/{pk}", "GET HEAD POST"),
     ("/contenido/borrador/devolver/{pk}", "POST"),
+    # Parte 6d: indicadores (la exportacion es una ruta propia, no la «export» de SQLAdmin).
+    ("/indicadores", "GET HEAD"),
+    ("/indicadores/csv", "POST"),
     *(
         (ruta.format(tipo=tipo), "GET HEAD POST")
         for tipo in ("estacion", "especie", "insignia")
@@ -68,6 +71,7 @@ def test_las_vistas_no_borran_exportan_ni_importan() -> None:
         "roles",
         "mi-contrasena",
         "contenido",
+        "indicadores",
     }
     for vista in vistas:
         for bandera in ("can_delete", "can_export", "can_import"):
@@ -157,6 +161,13 @@ CASOS = [
     ("DELETE", "/admin/contenido/delete?pks={ver}", "sin_ruta", 404),
     ("GET", "/admin/contenido/export/csv", "sin_ruta", 404),
     ("GET", "/admin/contenido/borrador/crear", "metodo", 405),
+    # Indicadores (parte 6d): solo el encargado; sin datos, el mes en curso.
+    ("GET", "/admin/indicadores", "encargado", 200),
+    ("GET", "/admin/indicadores?desde=2026-13", "encargado", 422),
+    ("POST", "/admin/indicadores/csv", "encargado", 200),
+    ("GET", "/admin/indicadores/csv", "metodo", 405),
+    ("POST", "/admin/indicadores", "metodo", 405),
+    ("GET", "/admin/indicadores/export/csv", "sin_ruta", 404),
 ]
 
 
@@ -173,6 +184,8 @@ def _esperado(actor: str, quien: str, codigo: int) -> int:
         return codigo if actor == "editor" else 403
     if quien == "publicador":
         return codigo if actor == "publicador" else 403
+    if quien == "encargado":
+        return codigo if actor == "encargado" else 403
     if quien == "lector":
         return codigo if actor in ("editor", "publicador") else 403
     return 403  # nadie
@@ -232,7 +245,9 @@ def test_el_menu_solo_muestra_lo_permitido(clientes: dict[str, TestClient]) -> N
         for enlace in ("Usuarios", "Roles", "Auditoría"):
             assert f">{enlace}</a>" not in html, (actor, enlace)
         assert (">Contenido</a>" in html) == (actor in ("editor", "publicador")), actor
+        assert (">Indicadores</a>" in html) == (actor == "encargado"), actor
     assert ">Contenido</a>" not in administrador
+    assert ">Indicadores</a>" not in administrador
 
 
 def test_la_pagina_de_roles_sale_de_la_matriz(clientes: dict[str, TestClient]) -> None:

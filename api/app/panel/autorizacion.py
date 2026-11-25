@@ -11,9 +11,12 @@ no esta en la matriz se niega. La pagina «Roles» se genera de esta misma matri
 - Publicar (parte 6c, HU17): la accion propia PUBLICAR (no es de SQLAdmin) es solo del publicador:
   revisar el borrador, devolverlo con observaciones y publicarlo. El servicio ademas niega publicar
   a quien creo o edito el borrador (P11, app/servicio_publicacion.py).
-- Ninguna vista exporta ni importa; la auditoria es de solo lectura. El unico DELETE de la matriz
-  es el del contenido, y no es la ruta de borrar de SQLAdmin (que el panel quita): son formularios
-  propios con confirmacion.
+- Indicadores (parte 6d, HU18): solo el encargado los consulta (LIST) y los exporta a CSV (accion
+  propia EXPORTAR, que no es la exportacion de SQLAdmin: esa sigue quitada). Sin superusuario
+  implicito: el administrador no los ve (app/panel/vistas_indicadores.py).
+- Ninguna vista de SQLAdmin exporta ni importa; la auditoria es de solo lectura. El unico DELETE de
+  la matriz es el del contenido, y no es la ruta de borrar de SQLAdmin (que el panel quita): son
+  formularios propios con confirmacion.
 - Los roles se releen de la base en cada peticion (app/panel/autenticacion.py), no de la sesion.
 - Un POST negado por rol se audita como «rechazado» (app/panel/vistas.py, _RechazosAuditados).
 """
@@ -28,8 +31,11 @@ AUDITORIA = "auditoria"
 ROLES = "roles"
 MI_CONTRASENA = "mi-contrasena"
 CONTENIDO = "contenido"
-# Accion propia de la vista de contenido (las de SQLAdmin son cadenas; esta tambien).
+INDICADORES = "indicadores"
+# Acciones propias (las de SQLAdmin son cadenas; estas tambien): publicar en la vista de contenido
+# y exportar a CSV en la de indicadores.
 PUBLICAR = "publicar"
+EXPORTAR = "exportar"
 
 LEER = frozenset({Action.LIST})
 LEER_DETALLE = frozenset({Action.LIST, Action.DETAILS})
@@ -48,7 +54,7 @@ MATRIZ: dict[str, dict[str, frozenset[str]]] = {
         ),
     },
     "publicador": {CONTENIDO: frozenset({Action.LIST, Action.DETAILS, PUBLICAR})},
-    "encargado": {},
+    "encargado": {INDICADORES: frozenset({Action.LIST, EXPORTAR})},
 }
 
 ETIQUETAS_ROL = {
@@ -64,7 +70,10 @@ DESCRIPCION_ROL = {
         "Revisa el borrador, lo devuelve con observaciones o lo publica (HU17, CU-15); no puede "
         "publicar un borrador que creó o editó."
     ),
-    "encargado": "Consultará y exportará indicadores (HU18, parte siguiente).",
+    "encargado": (
+        "Consulta los indicadores agregados de uso por mes y estación y los exporta a CSV "
+        "(HU18, CU-16)."
+    ),
 }
 ETIQUETAS_VISTA = {
     USUARIOS: "Usuarios",
@@ -72,6 +81,7 @@ ETIQUETAS_VISTA = {
     AUDITORIA: "Auditoría",
     MI_CONTRASENA: "Cambiar mi contraseña",
     CONTENIDO: "Contenido",
+    INDICADORES: "Indicadores",
 }
 ETIQUETAS_ACCION = {
     Action.LIST: "ver la lista",
@@ -80,6 +90,7 @@ ETIQUETAS_ACCION = {
     Action.EDIT: "editar",
     Action.DELETE: "eliminar",
     PUBLICAR: "publicar",
+    EXPORTAR: "exportar",
 }
 # Lo que significa cada accion en una vista concreta (si no esta aqui, ETIQUETAS_ACCION).
 ETIQUETAS_ACCION_VISTA: dict[str, dict[str, str]] = {
@@ -97,6 +108,10 @@ ETIQUETAS_ACCION_VISTA: dict[str, dict[str, str]] = {
             "lo editó)"
         ),
     },
+    INDICADORES: {
+        Action.LIST: "consultar los indicadores agregados por mes y estación",
+        EXPORTAR: "exportarlos a CSV",
+    },
 }
 # Orden en que se listan las acciones en la pagina «Roles».
 ORDEN_ACCIONES = (
@@ -106,6 +121,7 @@ ORDEN_ACCIONES = (
     Action.EDIT,
     Action.DELETE,
     PUBLICAR,
+    EXPORTAR,
 )
 
 

@@ -13,7 +13,5 @@
     {% endif %}
   {% endfor %}
 </ul>
-{% if "administrador" not in usuario.roles %}
-<p class="nota">La publicación de versiones y los indicadores llegan en las próximas partes de la etapa 6.</p>
-{% endif %}
+<p class="nota">Solo se muestran las secciones que permiten sus roles (página «Roles» para el administrador).</p>
 {% endblock %}

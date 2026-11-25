@@ -27,6 +27,10 @@ suprimidas, y la pantalla y el CSV salen del mismo resultado suprimido.
 
 El CSV es para Excel con la configuracion regional de Chile (punto y coma, coma decimal, UTF-8 con
 BOM y CRLF), solo con codigos y numeros, y toda celda pasa por celda_segura (inyeccion de formulas).
+
+consultar() hace todo en una transaccion: relee el rol encargado, calcula, suprime, filtra y audita
+«consultar» o «exportar» (solo el periodo y la estacion). Si la auditoria falla, no se entrega nada.
+Nunca se registran resultados, conteos ni contenido.
 """
 
 import csv
@@ -40,7 +44,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 
+from app import auditoria
 from app.panel.formato import ZONA_CHILE
+from app.servicio_contenido import tiene_rol
 
 MAXIMO_MESES = 12
 TIEMPO_MAXIMO = "10s"
@@ -561,3 +567,56 @@ def nombre_csv(periodo: Periodo, ahora: datetime) -> str:
         ahora = ahora.replace(tzinfo=UTC)
     marca = ahora.astimezone(ZONA_CHILE).strftime("%Y%m%d-%H%M")
     return f"indicadores_{meses}_{marca}.csv"
+
+
+# ---------------------------------------------------------------------------
+# Consulta y exportacion, con su auditoria en la misma transaccion
+# ---------------------------------------------------------------------------
+ROL_ENCARGADO = "encargado"
+ENTIDAD = "indicadores"
+ACCION_CONSULTAR = "consultar"
+ACCION_EXPORTAR = "exportar"
+MENSAJE_SIN_PERMISO = "Sin permiso: solo el rol encargado consulta y exporta los indicadores."
+
+
+def consultar(
+    bd: Session,
+    id_actor: int,
+    periodo: Periodo,
+    estacion: str | None,
+    accion: str = ACCION_CONSULTAR,
+) -> Publicable:
+    """Calcula, suprime, filtra y audita («consultar» o «exportar») en UNA transaccion.
+
+    - El rol encargado se relee dentro de la transaccion (403 sin auditar aqui: la vista audita el
+      POST negado).
+    - La auditoria guarda solo el periodo y la estacion (id_entidad), nunca resultados.
+    - Falla cerrado: si la auditoria falla, la excepcion sale y no se entrega nada. Un tiempo
+      agotado da 503 sin auditar (tampoco se entrega nada); una estacion que no esta en el periodo,
+      422 sin auditar.
+    """
+    if accion not in (ACCION_CONSULTAR, ACCION_EXPORTAR):
+        raise ValueError("Accion de indicadores no contemplada.")
+    exigir_sin_transaccion(bd)  # antes del try: nunca deshace una transaccion ajena
+    try:
+        preparar_transaccion(bd)
+        if not tiene_rol(bd, id_actor, ROL_ENCARGADO):
+            raise ErrorIndicadores(403, MENSAJE_SIN_PERMISO)
+        resultado = filtrar(suprimir(calcular(bd, periodo), periodo), estacion)
+        auditoria.registrar(
+            bd,
+            accion=accion,
+            entidad=ENTIDAD,
+            id_entidad=id_entidad(periodo, estacion),
+            id_usuario=id_actor,
+        )
+        bd.commit()
+        return resultado
+    except OperationalError as error:
+        bd.rollback()
+        if es_tiempo_agotado(error):
+            raise ErrorIndicadores(503, MENSAJE_TIEMPO) from None
+        raise
+    except BaseException:
+        bd.rollback()
+        raise
