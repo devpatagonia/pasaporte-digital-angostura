@@ -96,8 +96,8 @@ HEAD = ScriptDirectory.from_config(config_alembic()).get_current_head()
 
 
 def test_las_listas_del_modelo_coinciden_con_la_decision_del_guia() -> None:
-    """La 0004 dejo 14 acciones; la 0005 agrega «eliminar» y la 0007 «devolver» (el modelo sigue
-    a la ultima)."""
+    """La 0004 dejo 14 acciones; la 0005 agrega «eliminar», la 0007 «devolver» y la 0009
+    «consultar» (el modelo sigue a la ultima)."""
     assert _migracion("0004").ACCIONES == (
         "crear",
         "editar",
@@ -114,8 +114,14 @@ def test_las_listas_del_modelo_coinciden_con_la_decision_del_guia() -> None:
         "cambiar_contrasena",
         "cambiar_pin",
     )
-    assert set(ACCIONES_AUDITORIA) == {*_migracion("0004").ACCIONES, "eliminar", "devolver"}
-    assert ACCIONES_AUDITORIA == _migracion("0007").ACCIONES
+    assert set(ACCIONES_AUDITORIA) == {
+        *_migracion("0004").ACCIONES,
+        "eliminar",
+        "devolver",
+        "consultar",
+    }
+    assert ACCIONES_AUDITORIA == _migracion("0009").ACCIONES
+    assert _migracion("0009").ACCIONES_0008 == _migracion("0007").ACCIONES
     assert _migracion("0007").ACCIONES_0006 == _migracion("0005").ACCIONES
     assert _migracion("0005").ACCIONES_0004 == _migracion("0004").ACCIONES
     assert RESULTADOS_AUDITORIA == ("exito", "fallo", "bloqueado", "rechazado")

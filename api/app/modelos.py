@@ -11,6 +11,9 @@ publicada. La migracion alembic/versions/0001_esquema_inicial_segun_el_dbml.py c
 especie.codigo y los triggers que dejan escribir contenido solo en un borrador (parte 6b),
 0006_triggers_endurecidos.py los endurece y 0007_revision_y_publicacion.py agrega la accion
 «devolver», las observaciones de revision y las transiciones de estado permitidas (parte 6c).
+0008_excepcion_delete_solo_observaciones.py limita la excepcion del DELETE sin version y
+0009_indicadores_del_encargado.py agrega la accion «consultar» y el indice por fecha de registro
+de la sesion (parte 6d, HU18).
 """
 
 import uuid
@@ -60,7 +63,7 @@ class Base(DeclarativeBase):
 # ---------------------------------------------------------------------------
 ROLES = ("administrador", "editor", "publicador", "encargado")
 
-# Acciones que admite registro_auditoria.accion (CHECK ck_registro_auditoria_accion, 0007).
+# Acciones que admite registro_auditoria.accion (CHECK ck_registro_auditoria_accion, 0009).
 ACCIONES_AUDITORIA = (
     "crear",
     "editar",
@@ -79,6 +82,8 @@ ACCIONES_AUDITORIA = (
     "cambiar_pin",
     # 0007: el publicador devuelve el borrador con observaciones (sin guardar el texto aqui).
     "devolver",
+    # 0009: el encargado consulta los indicadores (solo el periodo y la estacion, sin resultados).
+    "consultar",
 )
 RESULTADOS_AUDITORIA = ("exito", "fallo", "bloqueado", "rechazado")
 
@@ -362,7 +367,11 @@ class Insignia(Base):
 # ---------------------------------------------------------------------------
 class SesionVisita(Base):
     __tablename__ = "sesion_visita"
-    __table_args__ = (CheckConstraint("plataforma IN ('android', 'ios')", name="plataforma"),)
+    __table_args__ = (
+        CheckConstraint("plataforma IN ('android', 'ios')", name="plataforma"),
+        # creada_en define el mes de la sesion en los indicadores (HU18, migracion 0009).
+        Index("ix_sesion_visita_creada_en", "creada_en"),
+    )
 
     uuid_sesion: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     # RN01: la sesion queda ligada a una version existente.
