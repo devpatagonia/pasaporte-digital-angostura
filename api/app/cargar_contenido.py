@@ -8,8 +8,9 @@ Por omision lee RUTA_CONTENIDO (en Docker: /contenido/contenido_prueba.json, mon
   contenido (estaciones, especies, desafios, opciones e insignias) y AL FINAL pasa la publicada
   anterior a 'retirada' (sigue disponible por su numero) y esta a 'publicada'. Asi el contenido se
   escribe solo mientras la version es borrador, como exige la base desde la migracion 0005.
-- RN10: en esa misma transaccion deja la accion «publicar» en registro_auditoria con id_usuario
-  nulo (herramienta de despliegue, sin usuario del panel). Si la carga falla, no queda auditoria.
+- RN10: en esa misma transaccion deja en registro_auditoria «retirar» (si habia una publicada) y
+  «publicar», con id_usuario nulo (herramienta de despliegue, sin usuario del panel), como el
+  panel. Si la carga falla, no queda auditoria.
 - Guarda como paquete descargable el PAQUETE CANONICO de lo que quedo en la base
   (generar_paquete(leer_version(...)), app/contenido.py; decision C1 de la parte 6c), con su SHA-256
   y su tamano: el mismo que arma la publicacion del panel para el mismo contenido. La API sirve esos
@@ -527,6 +528,16 @@ def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
                 update(VersionRecorrido)
                 .where(VersionRecorrido.id_version == publicada.id_version)
                 .values(estado="retirada")
+            )
+            # RN10 (M3): retirar tambien queda auditado, sin usuario, como lo hace el panel.
+            bd.add(
+                RegistroAuditoria(
+                    id_usuario=None,
+                    accion="retirar",
+                    entidad="version_recorrido",
+                    id_entidad=str(publicada.id_version),
+                    ocurrido_en=func.now(),
+                )
             )
         bd.execute(
             update(VersionRecorrido)

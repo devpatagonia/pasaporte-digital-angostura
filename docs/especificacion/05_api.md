@@ -117,7 +117,8 @@ guarda `numeric(5,2)` y nunca se redondea en silencio, como en el panel) y, si e
 **contenido** (sin `aviso` ni `estado`, con las listas ordenadas) y no los bytes para avisar «huella distinta».
 RN10: la carga por archivo es una herramienta de despliegue sin usuario del panel, así que registra la acción
 `publicar` en `registro_auditoria` con `id_usuario` nulo (`entidad = 'version_recorrido'`, `id_entidad` = su
-`id_version`), en la **misma transacción** que la publicación: si la carga falla o no publica nada (versión ya
+`id_version`) y, si había una publicada, antes `retirar` de esa versión también con `id_usuario` nulo (M3, como el
+panel), en la **misma transacción** que la publicación: si la carga falla o no publica nada (versión ya
 cargada), no queda auditoría. La auditoría con usuario llega en la etapa 6 con el panel.
 
 **Convivencia con el borrador del panel (parte 6b, R1–R3).** La carga toma `pg_advisory_xact_lock(50001)` y, en

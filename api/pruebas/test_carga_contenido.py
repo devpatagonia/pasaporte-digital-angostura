@@ -283,19 +283,30 @@ def test_publicar_queda_auditado_sin_usuario_en_la_misma_transaccion(vacia: Sess
     cargar_archivo(bd, RUTA)
     registros = _auditoria(bd)
     versiones = {v.id_version: v for v in bd.scalars(select(VersionRecorrido))}
+    # M3: al cargar la 3 se retira la 2, y eso tambien queda auditado sin usuario (como el panel).
     assert [(r.accion, r.entidad, r.id_usuario) for r in registros] == [
         ("publicar", "version_recorrido", None),
+        ("retirar", "version_recorrido", None),
         ("publicar", "version_recorrido", None),
     ]
     numeros = [versiones[int(r.id_entidad)].numero for r in registros]
-    assert numeros == [2, 3]
-    # now() es la hora de inicio de la transaccion: igualdad exacta = misma transaccion.
-    for r in registros:
-        assert r.ocurrido_en == versiones[int(r.id_entidad)].publicada_en
+    assert numeros == [2, 2, 3]
+    # now() es la hora de inicio de la transaccion: igualdad exacta = misma transaccion. La fila
+    # «retirar» de la 2 es de la transaccion que publico la 3.
+    publicar_2, retirar_2, publicar_3 = registros
+    assert publicar_2.ocurrido_en == versiones[int(publicar_2.id_entidad)].publicada_en
+    assert retirar_2.ocurrido_en == publicar_3.ocurrido_en
+    assert publicar_3.ocurrido_en == versiones[int(publicar_3.id_entidad)].publicada_en
+    assert all(r.resultado == "exito" for r in registros)
 
     # Repetir una carga ya hecha no publica nada, asi que no audita nada.
     assert cargar_archivo(bd, RUTA).resultado == "ya_cargada"
-    assert len(_auditoria(bd)) == 2
+    assert len(_auditoria(bd)) == 3
+
+
+def test_sin_publicada_la_carga_no_audita_retirar(vacia: Session) -> None:
+    cargar_archivo(vacia, RUTA)
+    assert [(r.accion, r.id_usuario) for r in _auditoria(vacia)] == [("publicar", None)]
 
 
 def test_si_la_publicacion_falla_no_queda_auditoria(
