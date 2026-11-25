@@ -20,11 +20,16 @@ Decisiones del guia (25/11/2026):
 
 Las consultas son agregadas en SQL (ninguna fila de sesion llega a Python), en una transaccion
 REPEATABLE READ (todas ven la misma foto) con statement_timeout.
+
+La supresion de grupos menores de cinco (RNF09) y la complementaria son funciones puras sobre los
+conteos crudos, siempre sobre la tabla completa; el filtro por estacion solo elige filas ya
+suprimidas, y la pantalla y el CSV salen del mismo resultado suprimido.
 """
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import text
 from sqlalchemy.exc import OperationalError
@@ -333,3 +338,151 @@ def calcular_en_transaccion(bd: Session, periodo: Periodo) -> Crudo:
     except BaseException:
         bd.rollback()
         raise
+
+
+# ---------------------------------------------------------------------------
+# Supresion de grupos menores de cinco (funciones puras, RNF09)
+# ---------------------------------------------------------------------------
+# Un grupo de 1 a UMBRAL_GRUPO - 1 sesiones se oculta (HU18). Constante unica.
+UMBRAL_GRUPO = 5
+
+KPI_01 = "KPI-01"
+KPI_04 = "KPI-04"
+KPI_05 = "KPI-05"
+TODAS = "Todas"
+TOTAL = "Total"
+
+CALCULADO = "calculado"
+OCULTO = "oculto"
+NO_CALCULABLE = "no_calculable"
+SIN_DESAFIO = "sin_desafio"
+ETIQUETAS_ESTADO = {
+    CALCULADO: "Calculado",
+    # La misma etiqueta para la supresion primaria y la complementaria: no delata cual es la fila
+    # pequena.
+    OCULTO: "Oculto (protección de datos)",
+    NO_CALCULABLE: "No calculable",
+    SIN_DESAFIO: "Sin desafío",
+}
+
+
+@dataclass(frozen=True)
+class Fila:
+    indicador: str
+    estacion: str
+    estado: str
+    numerador: int | None = None
+    denominador: int | None = None
+    porcentaje: Decimal | None = None
+
+    @property
+    def etiqueta(self) -> str:
+        return ETIQUETAS_ESTADO[self.estado]
+
+
+@dataclass(frozen=True)
+class Publicable:
+    """El resultado ya suprimido: lo unico que se muestra o se exporta."""
+
+    periodo: Periodo
+    sesiones: int | None  # None: grupo de 1 a 4 sesiones («menos de 5»)
+    filas: tuple[Fila, ...]
+    codigos: tuple[str, ...]  # todas las estaciones del periodo (opciones del filtro)
+    estacion: str | None = None  # filtro aplicado
+
+    def de(self, indicador: str) -> tuple[Fila, ...]:
+        return tuple(f for f in self.filas if f.indicador == indicador)
+
+
+def porcentaje(numerador: int, denominador: int) -> Decimal:
+    """Con un decimal y redondeo comercial (ROUND_HALF_UP), con Decimal: nunca float."""
+    return (Decimal(numerador) * 100 / Decimal(denominador)).quantize(
+        Decimal("0.1"), rounding=ROUND_HALF_UP
+    )
+
+
+def formato_porcentaje(valor: Decimal | None) -> str:
+    """«40,0» (coma decimal, configuracion regional de Chile); vacio si no hay valor."""
+    return "" if valor is None else format(valor, "f").replace(".", ",")
+
+
+def _fila(indicador: str, estacion: str, conteo: Conteo) -> Fila:
+    if not conteo.con_desafio:
+        return Fila(indicador, estacion, SIN_DESAFIO)
+    if conteo.sesiones == 0 or conteo.denominador == 0:
+        return Fila(indicador, estacion, NO_CALCULABLE)
+    if conteo.sesiones < UMBRAL_GRUPO:
+        return Fila(indicador, estacion, OCULTO)
+    return Fila(
+        indicador,
+        estacion,
+        CALCULADO,
+        conteo.numerador,
+        conteo.denominador,
+        porcentaje(conteo.numerador, conteo.denominador),
+    )
+
+
+def _ocultar(fila: Fila) -> Fila:
+    return Fila(fila.indicador, fila.estacion, OCULTO)
+
+
+def _complementaria(crudo: Crudo, filas: dict[str, Fila]) -> dict[str, Fila]:
+    """KPI-05 es la unica tabla sumable: total - filas visibles = las filas ocultas juntas.
+
+    Si el total se ve y hay filas ocultas, la union de las ocultas debe ser un grupo de al menos
+    UMBRAL_GRUPO sesiones. Las filas se miden en sesiones, y una sesion puede estar en varias filas
+    (dos filas de 4 pueden ser las mismas 4 sesiones), asi que se usa una cota inferior de la
+    union: max(mayor grupo oculto, sesiones del total - suma de los grupos visibles). Mientras la
+    cota no llegue al umbral, se oculta tambien la fila visible de menor grupo (empate: por
+    codigo). Termina siempre: una fila visible tiene al menos UMBRAL_GRUPO sesiones, y sin filas
+    visibles la cota es el total, que se ve solo si tiene al menos UMBRAL_GRUPO sesiones.
+    """
+    ocultas = [c for c, f in filas.items() if f.estado == OCULTO]
+    if not ocultas:
+        return filas
+    visibles = [c for c, f in filas.items() if f.estado == CALCULADO]
+
+    def cota() -> int:
+        mayor_oculta = max(crudo.kpi05[c].sesiones for c in ocultas)
+        resto = crudo.kpi05_total.sesiones - sum(crudo.kpi05[c].sesiones for c in visibles)
+        return max(mayor_oculta, resto)
+
+    filas = dict(filas)
+    while cota() < UMBRAL_GRUPO:
+        menor = min(visibles, key=lambda c: (crudo.kpi05[c].sesiones, c))
+        visibles.remove(menor)
+        ocultas.append(menor)
+        filas[menor] = _ocultar(filas[menor])
+    return filas
+
+
+def suprimir(crudo: Crudo, periodo: Periodo) -> Publicable:
+    """Supresion primaria (grupos de 1 a 4) y complementaria, siempre sobre la tabla completa."""
+    filas04 = {c: _fila(KPI_04, c, conteo) for c, conteo in crudo.kpi04.items()}
+    filas05 = {c: _fila(KPI_05, c, conteo) for c, conteo in crudo.kpi05.items()}
+    total05 = _fila(KPI_05, TOTAL, crudo.kpi05_total)
+    if total05.estado == CALCULADO:
+        filas05 = _complementaria(crudo, filas05)
+    filas = (
+        _fila(KPI_01, TODAS, crudo.kpi01),
+        *(filas04[c] for c in sorted(filas04)),
+        *(filas05[c] for c in sorted(filas05)),
+        total05,
+    )
+    sesiones = None if 0 < crudo.sesiones < UMBRAL_GRUPO else crudo.sesiones
+    codigos = tuple(sorted(set(crudo.kpi04) | set(crudo.kpi05)))
+    return Publicable(periodo=periodo, sesiones=sesiones, filas=filas, codigos=codigos)
+
+
+def filtrar(publicable: Publicable, estacion: str | None) -> Publicable:
+    """Solo elige filas ya suprimidas: nunca recalcula ni destapa nada.
+
+    Con estacion quedan KPI-01, la fila de esa estacion en KPI-04 y KPI-05 y el total de KPI-05.
+    """
+    if estacion is None:
+        return publicable
+    if estacion not in publicable.codigos:
+        raise ErrorIndicadores(422, MENSAJE_ESTACION)
+    filas = tuple(f for f in publicable.filas if f.estacion in (estacion, TODAS, TOTAL))
+    return replace(publicable, filas=filas, estacion=estacion)
