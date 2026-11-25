@@ -216,19 +216,23 @@ def numeradores_posibles(publicable: Publicable) -> dict[str, set[int]]:
     visibles = [f for f in filas.values() if f.estado == CALCULADO]
     resto_num = total.numerador - sum(f.numerador for f in visibles)  # type: ignore[operator]
     resto_den = total.denominador - sum(f.denominador for f in visibles)  # type: ignore[operator]
-    posibles: dict[str, set[int]] = {c: set() for c in ocultas}
 
-    def recorrer(i: int, num: int, den: int, elegidos: list[int]) -> None:
-        if i == len(ocultas):
-            if (num, den) == (resto_num, resto_den):
-                for c, n in zip(ocultas, elegidos, strict=True):
-                    posibles[c].add(n)
-            return
-        for n, d in opciones(ocultas[i]):
-            recorrer(i + 1, num + n, den + d, [*elegidos, n])
+    def sumas(codigos: list[str]) -> set[tuple[int, int]]:
+        """Pares (numerador, denominador) que pueden sumar esas filas juntas (programacion
+        dinamica: a lo mas 7 filas de 1 a 4, sin enumerar todas las combinaciones)."""
+        alcanzables = {(0, 0)}
+        for c in codigos:
+            alcanzables = {(n + a, d + b) for n, d in alcanzables for a, b in opciones(c)}
+        return alcanzables
 
-    recorrer(0, 0, 0, [])
-    return posibles
+    return {
+        c: {
+            n
+            for n, d in opciones(c)
+            if (resto_num - n, resto_den - d) in sumas([o for o in ocultas if o != c])
+        }
+        for c in ocultas
+    }
 
 
 def test_cp16_est03_visible_est06_y_est07_ocultas_y_el_total_oculto() -> None:
@@ -317,38 +321,91 @@ def test_kpi04_y_kpi01_solo_tienen_supresion_primaria() -> None:
     assert _fila(p, KPI_01, TODAS).estado == CALCULADO
 
 
-@pytest.mark.parametrize("semilla", range(40))
-def test_lo_visible_nunca_permite_despejar_un_grupo_de_menos_de_cinco(semilla: int) -> None:
-    """Propiedad, con datos por sesion generados al azar (semilla fija):
+CODIGOS_PROPIEDAD = [f"EST-0{n}" for n in range(1, 9)]  # EST-08 sin desafio
+# Semillas que la revision encontro con violaciones bajo la regla anterior (complementaria).
+SEMILLAS_FIJADAS = [177, 232, 294, 605, 774, 819]
 
-    1. Toda fila visible es de 5 o mas sesiones.
-    2. Si el total se ve, no hay filas ocultas (total - visibles no despeja nada).
+
+def _generar(semilla: int) -> tuple[Crudo, dict[str, list[int]], dict[str, int]]:
+    """Datos por sesion al azar: visitas y primeros intentos (solo en estaciones visitadas).
+
+    Devuelve los conteos crudos, las sesiones que respondieron cada desafio y los aciertos
+    verdaderos de cada estacion.
     """
     azar = random.Random(semilla)
-    codigos = [f"EST-0{n}" for n in range(1, 8)]
     sesiones = azar.randint(0, 25)
-    respuestas = {  # sesion -> {codigo: correcta}
-        s: {c: azar.random() < 0.6 for c in codigos if azar.random() < azar.choice([0.1, 0.5, 0.9])}
-        for s in range(sesiones)
+    visitas: dict[int, set[str]] = {}
+    respuestas: dict[int, dict[str, bool]] = {}
+    for s in range(sesiones):
+        probabilidad = azar.choice([0.1, 0.5, 0.9, 1.0])
+        visitas[s] = {c for c in CODIGOS_PROPIEDAD if azar.random() < probabilidad}
+        respuestas[s] = {
+            c: azar.random() < 0.6
+            for c in sorted(visitas[s])
+            if c != "EST-08" and azar.random() < azar.choice([0.3, 0.8, 1.0])
+        }
+    por_codigo = {c: [s for s in respuestas if c in respuestas[s]] for c in CODIGOS_PROPIEDAD[:7]}
+    aciertos = {c: sum(respuestas[s][c] for s in ss) for c, ss in por_codigo.items()}
+    kpi05: dict[str, tuple[int, int, int] | None] = {
+        c: (aciertos[c], len(ss), len(ss)) for c, ss in por_codigo.items()
     }
-    por_codigo = {c: [s for s in respuestas if c in respuestas[s]] for c in codigos}
-    kpi05 = {
-        c: (sum(respuestas[s][c] for s in ss), len(ss), len(ss)) for c, ss in por_codigo.items()
-    }
-    con_respuesta = [s for s in respuestas if respuestas[s]]
-    total = (
-        sum(sum(r.values()) for r in respuestas.values()),
-        sum(len(r) for r in respuestas.values()),
-        len(con_respuesta),
+    kpi05["EST-08"] = None
+    crudo = _crudo(
+        sesiones,
+        kpi01=(sum(len(v) == len(CODIGOS_PROPIEDAD) for v in visitas.values()), sesiones),
+        kpi04={c: (sum(c in v for v in visitas.values()), sesiones) for c in CODIGOS_PROPIEDAD},
+        kpi05=kpi05,
+        total=(
+            sum(sum(r.values()) for r in respuestas.values()),
+            sum(len(r) for r in respuestas.values()),
+            sum(1 for r in respuestas.values() if r),
+        ),
     )
-    p = suprimir(_crudo(sesiones, kpi05=kpi05, total=total), PERIODO)
+    return crudo, por_codigo, aciertos
 
-    filas = {f.estacion: f for f in p.de(KPI_05)}
-    for c in codigos:
-        if filas[c].estado == CALCULADO:
-            assert len(por_codigo[c]) >= UMBRAL_GRUPO
-    if filas[TOTAL].estado == CALCULADO:
-        assert not any(filas[c].estado == OCULTO for c in codigos), semilla
+
+def _violaciones(semilla: int) -> list[str]:
+    """Las propiedades que no se cumplen con esa semilla (lista vacia si todas se cumplen)."""
+    crudo, por_codigo, aciertos = _generar(semilla)
+    p = suprimir(crudo, PERIODO)
+    problemas = []
+    # 1. Toda fila visible es un grupo de al menos UMBRAL_GRUPO sesiones (los tres indicadores).
+    for f in p.filas:
+        if f.estado != CALCULADO:
+            continue
+        if f.indicador == KPI_05 and f.estacion != TOTAL:
+            grupo = len(por_codigo[f.estacion])
+        elif f.indicador == KPI_05:
+            grupo = crudo.kpi05_total.sesiones
+        else:
+            grupo = f.denominador or 0
+        if grupo < UMBRAL_GRUPO:
+            problemas.append(f"{f.indicador} {f.estacion} visible con {grupo} sesiones")
+    filas05 = {f.estacion: f for f in p.de(KPI_05)}
+    ocultas = [c for c, f in filas05.items() if c != TOTAL and f.estado == OCULTO]
+    # 2. Si alguna fila de KPI-05 esta oculta, el total esta oculto.
+    if ocultas and filas05[TOTAL].estado != OCULTO:
+        problemas.append("hay filas de KPI-05 ocultas y el total se ve")
+    # 3. Ninguna fila oculta se despeja con lo visible (KPI-01, KPI-04 y KPI-05), y el numerador
+    #    verdadero esta entre los posibles (el modelo del atacante es correcto).
+    posibles = numeradores_posibles(p)
+    for c in ocultas:
+        if len(posibles[c]) < 2:
+            problemas.append(f"{c} se despeja: {sorted(posibles[c])}")
+        if aciertos[c] not in posibles[c]:
+            problemas.append(f"{c}: el modelo excluye el valor verdadero")
+    return problemas
+
+
+@pytest.mark.parametrize("semilla", SEMILLAS_FIJADAS)
+def test_propiedades_en_las_semillas_fijadas(semilla: int) -> None:
+    assert _violaciones(semilla) == []
+
+
+def test_propiedades_en_dos_mil_semillas() -> None:
+    """Propiedades 1 a 3 de _violaciones con las semillas 0 a 1999."""
+    encontradas = {s: v for s in range(2000) if (v := _violaciones(s))}
+    assert encontradas == {}
 
 
 # ---------------------------------------------------------------------------
