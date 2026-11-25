@@ -197,6 +197,35 @@ def test_desafio_publicado_despues_no_oculta_el_total_historico(
     assert ["KPI-05", "Total", MES, "5", "5", "100,0", "Calculado"] in filas
 
 
+def test_desafio_disponible_en_una_version_del_mes_oculta_el_total(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    datos = Datos(entorno.bd)
+    anterior = datos.version((("EST-01", False), ("EST-02", True)))
+    for _ in range(5):
+        sesion = datos.sesion(anterior, REGISTRO_CP16)
+        datos.visitas(sesion, ["EST-02"])
+        datos.respuesta(sesion, "EST-02", correcta=True)
+    vigente = datos.version((("EST-01", True), ("EST-02", True)))
+    sesion = datos.sesion(vigente, REGISTRO_CP16)
+    datos.visitas(sesion, ["EST-01"])
+
+    encargado = clientes["encargado"]
+    respuesta = encargado.get(RUTA, params={"mes": MES})
+    assert respuesta.status_code == 200, respuesta.text
+    celdas = _celdas(respuesta.text)
+    assert ("KPI-05", "EST-02", "100,0 %", "5", "5", "Calculado") in celdas
+    for codigo in ("EST-01", "Total"):
+        assert ("KPI-05", codigo, "—", "—", "—", OCULTO) in celdas
+
+    respuesta = encargado.post(RUTA_CSV, data={"mes": MES})
+    assert respuesta.status_code == 200, respuesta.text
+    filas = list(csv.reader(io.StringIO(respuesta.content.decode("utf-8-sig")), delimiter=";"))
+    assert ["KPI-05", "EST-02", MES, "5", "5", "100,0", "Calculado"] in filas
+    for codigo in ("EST-01", "Total"):
+        assert ["KPI-05", codigo, MES, "", "", "", OCULTO] in filas
+
+
 def test_el_mes_en_curso_es_provisional(entorno: Entorno, clientes: dict[str, TestClient]) -> None:
     """Sin mes, el en curso segun el reloj fijo (2026-11): pantalla y CSV dicen «provisionales»."""
     html = clientes["encargado"].get(RUTA).text
