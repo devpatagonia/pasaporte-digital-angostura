@@ -142,7 +142,7 @@ def clientes(entorno: Entorno) -> Iterator[dict[str, TestClient]]:
     registro = _contexto_panel().registro
     registro.vaciar()
     resultado = {}
-    for actor in ("editor", "publicador", "administrador"):
+    for actor in ("editor", "publicador", "administrador", "encargado"):
         cliente = TestClient(
             app, base_url=ORIGEN_PANEL, follow_redirects=False, headers={"Origin": ORIGEN_PANEL}
         )
@@ -221,7 +221,7 @@ def test_devolver_negado_por_rol_se_audita_y_da_403(
     entorno: Entorno, clientes: dict[str, TestClient]
 ) -> None:
     pk = _borrador(clientes)
-    for actor in ("editor", "administrador"):
+    for actor in ("editor", "administrador", "encargado"):
         respuesta = clientes[actor].post(_ruta(pk), data={"observacion": OBSERVACION})
         assert respuesta.status_code == 403 and "Sin permiso" in respuesta.text
         yo = getattr(entorno, actor).id_usuario
