@@ -21,22 +21,27 @@
 {% endmacro %}
 {% block contenido %}
 {% set p = resultado.periodo if resultado else none %}
+{#- Tras un error se conserva lo escrito (escapado por Jinja); con resultado, lo consultado. -#}
+{% set mes_valor = p.texto() if p else escrito.mes %}
+{% set estacion_valor = resultado.estacion if resultado else escrito.estacion %}
 <h1>Indicadores de uso</h1>
 <p>Indicadores agregados del recorrido por mes calendario (hora de Chile): recorrido completo
 (KPI-01), uso por estación (KPI-04) y comprensión inmediata en el primer intento de cada desafío
 (KPI-05), de un mes a la vez. Un grupo de menos de {{ umbral }} sesiones no se muestra.</p>
 <form method="get" action="{{ url_for('admin:view-indicadores') }}">
   <p><label for="mes">Mes</label>
-    <input id="mes" name="mes" type="month" inputmode="numeric" placeholder="AAAA-MM"
-      value="{{ p.texto() if p else '' }}" aria-describedby="ayuda-periodo"></p>
+    <input id="mes" name="mes" type="text" inputmode="numeric" autocomplete="off"
+      placeholder="AAAA-MM" value="{{ mes_valor or '' }}" aria-describedby="ayuda-periodo"></p>
   <p id="ayuda-periodo" class="nota">Un mes completo con el formato AAAA-MM, nunca un mes futuro. Sin
   mes, el mes en curso.</p>
   <p><label for="estacion">Estación</label>
     <select id="estacion" name="estacion">
       <option value="">Todas</option>
       {% if resultado %}{% for c in resultado.codigos %}
-      <option value="{{ c }}"{% if c == resultado.estacion %} selected{% endif %}>{{ c }}</option>
-      {% endfor %}{% endif %}
+      <option value="{{ c }}"{% if c == estacion_valor %} selected{% endif %}>{{ c }}</option>
+      {% endfor %}{% elif estacion_valor %}
+      <option value="{{ estacion_valor }}" selected>{{ estacion_valor }}</option>
+      {% endif %}
     </select></p>
   <p><button type="submit" class="boton">Consultar</button></p>
 </form>

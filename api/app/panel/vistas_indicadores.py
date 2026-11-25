@@ -13,6 +13,9 @@
   todo el panel (403 antes de la vista o al ingreso).
 - Si la auditoria falla, no se muestra la pagina ni se entrega el CSV (la excepcion llega a
   ErroresPanel: pagina 500 sin traza).
+- Tras un error (422, 403 o 503), el formulario conserva el mes y la estacion escritos (M8): el
+  mes como texto (a lo mas LARGO_CONSERVADO caracteres imprimibles; Jinja lo escapa) y la estacion
+  solo si tiene la forma EST-NN. Nunca van a la auditoria ni a los registros.
 """
 
 from typing import Any
@@ -49,11 +52,24 @@ from app.servicio_indicadores import (
 )
 
 IDENTIDAD_CSV = "indicadores_csv"
+LARGO_CONSERVADO = 20
 
 
 def _leer(datos: QueryParams | FormData) -> tuple[Periodo, str | None]:
     rechazar_rango(datos)
     return leer_periodo(datos.get("mes"), reloj.ahora()), leer_estacion(datos.get("estacion"))
+
+
+def _escrito(datos: QueryParams | FormData) -> dict[str, str]:
+    """Lo escrito en el formulario, para volver a mostrarlo tras un error (M8)."""
+    mes = datos.get("mes")
+    texto = mes if isinstance(mes, str) else ""
+    texto = "".join(c for c in texto[:LARGO_CONSERVADO] if c.isprintable())
+    try:
+        estacion = leer_estacion(datos.get("estacion"))
+    except ErrorIndicadores:
+        estacion = None
+    return {"mes": texto, "estacion": estacion or ""}
 
 
 def _id_rechazo(datos: QueryParams | FormData) -> str:
@@ -85,6 +101,7 @@ class VistaIndicadores(_RechazosAuditados, BaseView):
         resultado: Publicable | None = None,
         error: str | None = None,
         codigo: int = 200,
+        escrito: dict[str, str] | None = None,
     ) -> Response:
         return await self.templates.TemplateResponse(
             request,
@@ -92,6 +109,7 @@ class VistaIndicadores(_RechazosAuditados, BaseView):
             {
                 "resultado": resultado,
                 "error": error,
+                "escrito": escrito or {"mes": "", "estacion": ""},
                 "kpi01": KPI_01,
                 "kpi04": KPI_04,
                 "kpi05": KPI_05,
@@ -114,7 +132,12 @@ class VistaIndicadores(_RechazosAuditados, BaseView):
                 consultar, request.state.usuario_panel.id_usuario, periodo, estacion
             )
         except ErrorIndicadores as error:
-            return await self._pagina(request, error=error.mensaje, codigo=error.codigo)
+            return await self._pagina(
+                request,
+                error=error.mensaje,
+                codigo=error.codigo,
+                escrito=_escrito(request.query_params),
+            )
         return await self._pagina(request, resultado)
 
     @expose("/indicadores/csv", methods=["POST"], identity=IDENTIDAD_CSV)
@@ -134,7 +157,9 @@ class VistaIndicadores(_RechazosAuditados, BaseView):
         except ErrorIndicadores as error:
             if error.codigo == 403:  # el rol se quito entre la peticion y la transaccion
                 await negar_post(request, ACCION_EXPORTAR, ENTIDAD, _id_rechazo(formulario))
-            return await self._pagina(request, error=error.mensaje, codigo=error.codigo)
+            return await self._pagina(
+                request, error=error.mensaje, codigo=error.codigo, escrito=_escrito(formulario)
+            )
         return Response(
             generar_csv(resultado),
             media_type="text/csv; charset=utf-8",

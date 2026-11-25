@@ -317,10 +317,38 @@ def test_sin_sesion_sin_origin_o_con_datos_invalidos_no_se_audita(
         assert encargado.post(RUTA_CSV, data=datos).status_code == 422
     invalido = encargado.get(RUTA, params={"mes": "２０２６-11"})
     assert invalido.status_code == 422 and MENSAJE_FORMATO_MES in invalido.text
-    assert "２０２６" not in invalido.text  # lo tecleado no se devuelve
+    assert 'value="２０２６-11"' in invalido.text  # se conserva lo escrito (M8), escapado
     assert encargado.get(RUTA, params={"estacion": "EST-99"}).status_code == 422
     assert encargado.get(RUTA, params={"estacion": "EST-9"}).status_code == 422
     assert encargado.head(RUTA).status_code == 200  # HEAD no consulta
+    assert _filas_auditoria(entorno) == []
+
+
+def test_tras_un_422_el_formulario_conserva_lo_escrito(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    """M8: el mes y la estacion escritos vuelven al formulario, escapados y acotados."""
+    encargado = clientes["encargado"]
+    respuesta = encargado.get(RUTA, params={"mes": "2026-13", "estacion": "EST-03"})
+    assert respuesta.status_code == 422
+    assert 'name="mes" type="text"' in respuesta.text
+    assert 'value="2026-13"' in respuesta.text
+    assert '<option value="EST-03" selected>EST-03</option>' in respuesta.text
+    # Tambien en el POST del CSV (mes futuro) y con la estacion de la lista.
+    respuesta = encargado.post(RUTA_CSV, data={"mes": "2027-01", "estacion": "EST-05"})
+    assert respuesta.status_code == 422
+    assert 'value="2027-01"' in respuesta.text
+    assert '<option value="EST-05" selected>EST-05</option>' in respuesta.text
+    # Escapado: una etiqueta escrita no llega como HTML.
+    respuesta = encargado.get(RUTA, params={"mes": '"><script>alert(1)</script>'})
+    assert respuesta.status_code == 422
+    assert "<script>alert(1)" not in respuesta.text
+    assert 'value="&#34;&gt;&lt;script&gt;alert(1)&lt;/' in respuesta.text
+    # Acotado a 20 caracteres imprimibles; una estacion sin la forma EST-NN no se conserva.
+    respuesta = encargado.get(RUTA, params={"mes": "x" * 500 + "\t", "estacion": "<b>EST-03"})
+    assert respuesta.status_code == 422
+    assert f'value="{"x" * 20}"' in respuesta.text and "x" * 21 not in respuesta.text
+    assert "<b>EST-03" not in respuesta.text and "&lt;b&gt;" not in respuesta.text
     assert _filas_auditoria(entorno) == []
 
 
