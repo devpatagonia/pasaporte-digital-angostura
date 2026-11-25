@@ -312,6 +312,14 @@ espaldar_bd.ps1` y después `docker compose run --rm api alembic upgrade head`. 
   numerador de KPI-04. (M5) Rol quitado entre el permiso de la vista y la transacción: 403 y `rechazado`. (M7) Las
   pruebas HTTP no dependen de la hora real. (M8) Tras un error, el formulario conserva el mes y la estación escritos.
   (M6 y M9) Solo se documentan (ver «Limitaciones conocidas»).
+- **Decisión (guía, segunda revisión de 6d):** KPI-04 y KPI-05 muestran «No calculable» cuando ninguna sesión
+  del mes tiene la estación en su versión. Para una estación disponible, los denominadores de 0 a 4 se ocultan y
+  desde 5 se muestran. KPI-05 conserva «Sin desafío» y su total se oculta si alguna fila está oculta. KPI-01 muestra
+  «No calculable» con 0 sesiones y se oculta con 1 a 4 o si alguna fila de KPI-04 está oculta. La regla de
+  disponibilidad reemplaza la propuesta de tratar de forma especial los totales de KPI-05 con 1 a 4 sesiones.
+  Una celda oculta solo por complemento, cuyo propio grupo es de 5 o más, puede ser deducible siempre que esa
+  deducción no determine ninguna celda oculta por grupo pequeño. Se cubren con pruebas los tres casos discutidos
+  en la fase 1 y las historias alternativas con dos versiones y el mismo resultado visible, incluido el encabezado.
 - **Pendiente del Informe 2 (parte 6d, lo actualiza el usuario):**
   (a) CU-16 (Tabla 23), paso 3: «3. El sistema muestra los resultados, el número de sesiones incluidas en el cálculo y
   el aviso de que solo se consideran las sesiones cuyo envío fue aceptado y sincronizado; el servidor no conoce las
@@ -323,8 +331,10 @@ espaldar_bd.ps1` y después `docker compose run --rm api alembic upgrade head`. 
   aceptado)»; KPI-04 por estación: «sesiones cuya versión tiene la estación»; KPI-01: «todas las estaciones de la versión
   de la sesión, la guiada incluida».
   (d) Periodo de un mes por consulta (hora de Chile) y el mes de cada sesión según su registro en el servidor.
-  (e) Definición de grupo: las sesiones del denominador (en el total de KPI-05, sesiones distintas); de 1 a 4 se oculta,
-  con 0 es «no calculable»; si alguna fila de KPI-05 está oculta, también su total (sin supresión complementaria).
+  (e) Definición de grupo: sesiones del denominador (sesiones distintas para el total de KPI-05). Usar «No
+  calculable» para disponibilidad cero, «Oculto» para denominadores de 0 a 4 en estaciones disponibles y «Sin
+  desafío» donde corresponde. Registrar la supresión de KPI-01 por una fila oculta de KPI-04 y del total de KPI-05
+  por una fila oculta de KPI-05.
   (f) Tabla A1: entidad `indicadores` y acción `consultar` en `registro_auditoria` (con la `id_entidad` del mes).
   (g) CP-16 (Tabla 39), resultado esperado con las 10 sesiones de la prueba: KPI-01 40,0 % (4 de 10); KPI-04 100 % en
   EST-01 y EST-02, 70 % en EST-03 a EST-05 y 40 % en EST-06 a EST-08; KPI-05 visibles EST-01 (100 %), EST-02 (90 %)
@@ -440,10 +450,11 @@ describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06
 - **Indicadores: rangos de meses que se solapan (ya no existe, I2).** La primera versión de la 6d permitía «desde» y
   «hasta»: un rango menos otro daba un mes que por sí solo podía tener menos de cinco sesiones. Desde la revisión se
   consulta un solo mes por vez y esos campos dan 422.
-- **Indicadores: los denominadores de KPI-04 revelan cuántas sesiones hay por versión (riesgo aceptado, M6).** El
-  denominador de cada estación son las sesiones cuya versión la tiene; si las versiones difieren en estaciones, la
-  diferencia entre denominadores dice cuántas sesiones usaron cada versión, no qué hicieron. Se acepta: no es dato de
-  comportamiento ni personal, y no hay desglose por versión.
+- **Indicadores: tamaños de grupos por disponibilidad de contenido (riesgo aceptado, M6).** El encabezado y los
+  denominadores visibles de KPI-04 pueden revelar cuántas sesiones usaron una versión cuando las estaciones difieren.
+  «No calculable» también informa que la estación no estuvo disponible para ninguna sesión del mes. Se acepta esta
+  información sobre disponibilidad. KPI-01 se oculta por complemento para proteger los conteos de visitas de
+  estaciones con grupos pequeños. Su deducción es aceptable bajo la regla de la segunda revisión de 6d.
 - **Indicadores: `celda_segura` (M9).** Cubre la lista de OWASP para la inyección en CSV (celdas que empiezan por `=`,
   `+`, `-`, `@`, tabulación o retorno de carro). Hoy el CSV solo lleva códigos y números validados, así que es una
   defensa de más; si algún día se exporta texto del contenido, habría que revisar la lista.

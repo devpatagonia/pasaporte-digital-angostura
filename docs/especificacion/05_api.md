@@ -550,16 +550,19 @@ Los reintentos (`es_primer_intento = false`) no cuentan; «mal y después bien»
 como «Sin desafío». Un mes sin sesiones lista las estaciones de la versión publicada como «No calculable». No hay
 desglose por versión.
 
-**Supresión (RNF09, `UMBRAL_GRUPO = 5`).** Un grupo de 1 a 4 sesiones se oculta: «Oculto (protección de datos)», sin
-porcentaje ni conteos; con 0, «No calculable». **KPI-05 (I1):** si al menos una fila de KPI-05 está oculta, el total
-de KPI-05 también se oculta, con la misma etiqueta. El total es la única cifra a la que suman las filas: oculto,
-ninguna resta (total − filas visibles) despeja una fila oculta. Por eso no hay supresión complementaria de filas (la
-de la primera versión de la 6d se quitó). KPI-01 y KPI-04 no suman a nada visible: solo la supresión primaria. Las
-pruebas comprueban que, con todo lo visible (KPI-01, KPI-04 con su cota sobre los denominadores de KPI-05, y KPI-05),
-el numerador de una fila oculta queda indeterminado (`test_indicadores_supresion.py`, con 2000 semillas al azar y las
-semillas fijadas de la revisión). La supresión se calcula siempre sobre la tabla completa y el filtro por estación
-solo elige filas ya suprimidas (KPI-01, la fila de la estación en KPI-04 y KPI-05 y el total de KPI-05): filtrar por
-una estación visible no destapa el total. La pantalla y el CSV salen del mismo resultado ya suprimido. «Sesiones
+**Supresión (RNF09, `UMBRAL_GRUPO = 5`).** Una estación está disponible si su código existe en la versión de al menos
+una sesión del mes. En KPI-04 y KPI-05, «No calculable» indica disponibilidad cero. Si está disponible, un denominador
+de 0 a 4 muestra «Oculto (protección de datos)» sin números y de 5 o más muestra la fila calculada. En KPI-05 se mantiene
+«Sin desafío» donde corresponde. KPI-01 se muestra «No calculable» en un mes vacío y «Oculto» con 1 a 4 sesiones o si
+alguna fila de KPI-04 está oculta. El total de KPI-05 se oculta si alguna de sus filas está oculta. En un mes vacío
+los indicadores quedan «No calculable», con la excepción de las filas «Sin desafío».
+
+Una celda oculta solo por complemento, cuyo propio grupo es de 5 o más, puede ser deducible siempre que esa deducción
+no determine ninguna celda oculta por grupo pequeño. Las pruebas de supresión generan sesiones de dos versiones y
+comprueban historias con conteos de comportamiento distintos y el mismo resultado publicable, incluido su encabezado.
+Las visitas y primeras respuestas son eventos que el servidor recibe de forma independiente. La disponibilidad de
+contenido se trata según el riesgo residual M6. La supresión se calcula sobre la tabla completa y el filtro por
+estación selecciona filas ya suprimidas. La pantalla y el CSV salen del mismo resultado ya suprimido. «Sesiones
 incluidas en este cálculo: N» (o «menos de 5»), con la nota fija: «Solo incluye sesiones cuyo envío de datos fue
 aceptado y que llegaron al servidor. El servidor no sabe cuántas sesiones no aceptaron el envío ni cuántos eventos
 faltan por enviar. Un dispositivo compartido cuenta como una sesión (RN11).»
@@ -593,9 +596,10 @@ auditar; un POST de exportar sin permiso da 403 y queda `rechazado` (acción `ex
 lo audita igual como `rechazado` (M5). Sin sesión, con Origin inválido o con un mes inválido: sin auditar, como en el
 resto del panel.
 
-**Riesgos residuales (aceptados; ver `06_flujo_trabajo.md`, «Limitaciones conocidas»).** (a) Los denominadores de
-KPI-04 dicen cuántas sesiones del mes tienen cada estación en su versión, así que revelan cuántas sesiones hay por
-versión (si las versiones difieren en estaciones), no su comportamiento (M6). (b) El mes en curso consultado día a día
+**Riesgos residuales (aceptados, ver `06_flujo_trabajo.md`, «Limitaciones conocidas»).** (a) El encabezado y los
+denominadores visibles de KPI-04 pueden revelar el tamaño de grupos de disponibilidad cuando las versiones difieren
+en estaciones (M6). KPI-01 se oculta por complemento para proteger el conteo de visitas de los grupos pequeños.
+(b) El mes en curso consultado día a día
 revela las sesiones nuevas de cada día. (c) Los eventos que llegan tarde y los borrados de HU14 cambian un mes ya
 consultado.
 
