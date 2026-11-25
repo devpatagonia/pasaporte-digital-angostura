@@ -24,8 +24,13 @@ REPEATABLE READ (todas ven la misma foto) con statement_timeout.
 La supresion de grupos menores de cinco (RNF09) y la complementaria son funciones puras sobre los
 conteos crudos, siempre sobre la tabla completa; el filtro por estacion solo elige filas ya
 suprimidas, y la pantalla y el CSV salen del mismo resultado suprimido.
+
+El CSV es para Excel con la configuracion regional de Chile (punto y coma, coma decimal, UTF-8 con
+BOM y CRLF), solo con codigos y numeros, y toda celda pasa por celda_segura (inyeccion de formulas).
 """
 
+import csv
+import io
 import re
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -486,3 +491,73 @@ def filtrar(publicable: Publicable, estacion: str | None) -> Publicable:
         raise ErrorIndicadores(422, MENSAJE_ESTACION)
     filas = tuple(f for f in publicable.filas if f.estacion in (estacion, TODAS, TOTAL))
     return replace(publicable, filas=filas, estacion=estacion)
+
+
+# ---------------------------------------------------------------------------
+# CSV para Excel con la configuracion regional de Chile
+# ---------------------------------------------------------------------------
+COLUMNAS_CSV = (
+    "Indicador",
+    "Estación",
+    "Periodo desde",
+    "Periodo hasta",
+    "Numerador",
+    "Denominador",
+    "Porcentaje",
+    "Estado",
+)
+AVISO_PROVISIONAL = "Resultados provisionales"
+# Caracteres con los que una celda se interpretaria como formula en una planilla.
+INICIO_PELIGROSO = ("=", "+", "-", "@", "\t", "\r")
+
+
+def celda_segura(valor: str) -> str:
+    """Antepone ' a toda celda que empiece por =, +, -, @, tabulacion o retorno de carro."""
+    return "'" + valor if valor.startswith(INICIO_PELIGROSO) else valor
+
+
+def _numero(valor: int | None) -> str:
+    return "" if valor is None else str(valor)
+
+
+def filas_csv(publicable: Publicable) -> list[list[str]]:
+    """Encabezado y filas, ya con celda_segura. Solo codigos y numeros: ningun texto del
+    contenido. Las filas ocultas van sin numeros, con su estado."""
+    desde = publicable.periodo.desde.texto()
+    hasta = publicable.periodo.hasta.texto()
+    filas: list[list[str]] = [list(COLUMNAS_CSV)]
+    if publicable.periodo.provisional:
+        filas.append(["Aviso", "", desde, hasta, "", "", "", AVISO_PROVISIONAL])
+    for fila in publicable.filas:
+        filas.append(
+            [
+                fila.indicador,
+                fila.estacion,
+                desde,
+                hasta,
+                _numero(fila.numerador),
+                _numero(fila.denominador),
+                formato_porcentaje(fila.porcentaje),
+                fila.etiqueta,
+            ]
+        )
+    return [[celda_segura(celda) for celda in fila] for fila in filas]
+
+
+def generar_csv(publicable: Publicable) -> bytes:
+    """«;», coma decimal, UTF-8 con BOM (asi Excel reconoce las tildes) y CRLF; sin linea sep=."""
+    salida = io.StringIO(newline="")
+    escritor = csv.writer(salida, delimiter=";", quoting=csv.QUOTE_MINIMAL, lineterminator="\r\n")
+    escritor.writerows(filas_csv(publicable))
+    return salida.getvalue().encode("utf-8-sig")
+
+
+def nombre_csv(periodo: Periodo, ahora: datetime) -> str:
+    """indicadores_2026-11_20261125-0948.csv (hora de Chile); con rango, los dos meses."""
+    meses = periodo.desde.texto()
+    if periodo.hasta != periodo.desde:
+        meses += f"_{periodo.hasta.texto()}"
+    if ahora.tzinfo is None:
+        ahora = ahora.replace(tzinfo=UTC)
+    marca = ahora.astimezone(ZONA_CHILE).strftime("%Y%m%d-%H%M")
+    return f"indicadores_{meses}_{marca}.csv"
