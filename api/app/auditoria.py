@@ -7,7 +7,7 @@
 """
 
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import anyio
 import anyio.to_thread
@@ -36,7 +36,9 @@ def registrar(
     id_entidad: str | int,
     id_usuario: int | None = None,
     resultado: str = "exito",
+    ocurrido_en: datetime | None = None,
 ) -> None:
+    """`ocurrido_en` por omision es reloj.ahora(); quien audita con una hora ya leida la pasa."""
     bd.add(
         RegistroAuditoria(
             id_usuario=id_usuario,
@@ -44,7 +46,7 @@ def registrar(
             entidad=entidad,
             id_entidad=str(id_entidad),
             resultado=resultado,
-            ocurrido_en=reloj.ahora(),
+            ocurrido_en=reloj.ahora() if ocurrido_en is None else ocurrido_en,
         )
     )
     # Un CHECK que falle aparece aqui, dentro de la transaccion del cambio.

@@ -470,7 +470,9 @@ sin auditar).
    (`paquete_publicable`: `validar_paquete` y tope de 80 MB; 409 si lo supera).
 6. Borra las observaciones (P2), retira la publicada, publica el borrador con un único `UPDATE` (estado, paquete,
    `huella_sha256`, `tamano_bytes`, `id_publicador`, `publicada_en`) y audita `retirar` y `publicar` (con el
-   publicador). La huella publicada es la que se revisó.
+   publicador). La huella publicada es la que se revisó. Un solo reloj (M2): `publicada_en` y las dos filas de
+   auditoría llevan la misma hora, `reloj.ahora()` leído una vez (la carga por archivo usa `now()` de la base para
+   todo lo que escribe: un solo reloj dentro de cada camino).
 
 Toda negativa queda `rechazado` (acción `publicar`, entidad `version_recorrido`, `id_version`) en su propia
 transacción; lo que no existe (404) no se audita (C4). Después de publicar, la versión es inmutable (triggers de la

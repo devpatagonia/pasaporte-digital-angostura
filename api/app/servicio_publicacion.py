@@ -22,8 +22,10 @@ Reglas de la publicacion (decisiones del guia), todas en UNA transaccion:
   intente de nuevo.», auditado como rechazado.
 - Borra las observaciones de revision (P2), retira la publicada anterior, publica el borrador con
   un unico UPDATE (estado, paquete, huella_sha256, tamano_bytes, id_publicador, publicada_en) y
-  audita «retirar» y «publicar». La base respalda: tg_version_recorrido_inmutable (transiciones,
-  observaciones) y ck_version_recorrido_separacion_funciones (P11, traducida con su mensaje).
+  audita «retirar» y «publicar». Un solo reloj (M2): publicada_en y las dos filas de auditoria
+  llevan la misma hora, reloj.ahora() leido una vez. La base respalda:
+  tg_version_recorrido_inmutable (transiciones, observaciones) y
+  ck_version_recorrido_separacion_funciones (P11, traducida con su mensaje).
 - Toda negativa se audita «rechazado» (accion publicar, entidad version_recorrido, id_version), en
   su propia transaccion tras revertir. Lo que no existe (404) no se audita (C4).
 Nunca se copia texto del contenido ni de una observacion a la auditoria, los registros o los
@@ -149,6 +151,8 @@ def publicar_borrador(
                 409, MENSAJE_NUMERO_NO_MAYOR.format(borrador=numero, publicada=publicada[1])
             )
         paquete = _paquete(contenido)
+        # Un solo reloj (M2): publicada_en y las filas «retirar» y «publicar» llevan la misma hora.
+        ahora = reloj.ahora()
 
         # P2: las observaciones se van con la publicacion (antes del cambio de estado: el trigger
         # solo deja borrarlas mientras la version es borrador).
@@ -159,7 +163,7 @@ def publicar_borrador(
                 .where(VersionRecorrido.id_version == publicada[0])
                 .values(estado="retirada")
             )
-            _auditar(bd, id_actor, "retirar", ENTIDAD_VERSION, str(publicada[0]))
+            _auditar(bd, id_actor, "retirar", ENTIDAD_VERSION, str(publicada[0]), ahora)
         huella = hashlib.sha256(paquete).hexdigest()
         bd.execute(
             update(VersionRecorrido)
@@ -170,10 +174,10 @@ def publicar_borrador(
                 huella_sha256=huella,
                 tamano_bytes=len(paquete),
                 id_publicador=id_actor,
-                publicada_en=func.now(),
+                publicada_en=ahora,
             )
         )
-        _auditar(bd, id_actor, "publicar", ENTIDAD_VERSION, str(id_version))
+        _auditar(bd, id_actor, "publicar", ENTIDAD_VERSION, str(id_version), ahora)
         return Publicacion(
             id_version=id_version,
             numero=numero,

@@ -23,6 +23,7 @@ Todas las funciones son sincronas: el panel las corre en un hilo.
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import datetime
 
 from sqlalchemy import delete, exists, func, select, text, update
 from sqlalchemy.exc import IntegrityError, OperationalError
@@ -250,9 +251,21 @@ def en_transaccion[T](
         raise
 
 
-def _auditar(bd: Session, id_actor: int, accion: str, entidad: str, id_entidad: str) -> None:
+def _auditar(
+    bd: Session,
+    id_actor: int,
+    accion: str,
+    entidad: str,
+    id_entidad: str,
+    ocurrido_en: datetime | None = None,
+) -> None:
     auditoria.registrar(
-        bd, accion=accion, entidad=entidad, id_entidad=id_entidad, id_usuario=id_actor
+        bd,
+        accion=accion,
+        entidad=entidad,
+        id_entidad=id_entidad,
+        id_usuario=id_actor,
+        ocurrido_en=ocurrido_en,
     )
 
 

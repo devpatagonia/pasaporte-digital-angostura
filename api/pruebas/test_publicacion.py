@@ -12,6 +12,7 @@ import json
 import threading
 import time
 from collections.abc import Callable, Iterator
+from datetime import datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -22,7 +23,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import contenido as modulo_contenido
-from app import servicio_publicacion
+from app import reloj, servicio_publicacion
 from app.bd import fabrica_sesiones
 from app.cargar_contenido import cargar_paquete
 from app.contenido import generar_paquete, huella_version, leer_version
@@ -187,6 +188,46 @@ def test_cp15_sin_publicada_tambien_publica(entorno: Entorno) -> None:
     resultado = publicar_borrador(bd, entorno.publicador.id_usuario, pk, _huella(bd, pk))
     assert (resultado.numero, resultado.retirada) == (1, None)
     assert _estados(bd) == {1: "publicada"}
+
+
+def test_publicada_en_y_la_auditoria_usan_un_solo_reloj(
+    entorno: Entorno, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """M2: publicada_en y las filas «retirar» y «publicar» llevan la misma hora, de reloj.ahora().
+
+    El reloj falso avanza un segundo en cada lectura: si se leyera dos veces (o se usara now() de
+    la base para publicada_en), las tres horas no coincidirian.
+    """
+    bd = entorno.bd
+    v3 = entorno.id_version(3)
+    pk = _borrador(entorno)
+    huella = _huella(bd, pk)
+    inicio = reloj.ahora()
+    lecturas: list[datetime] = []
+
+    def avanza() -> datetime:
+        lecturas.append(inicio + timedelta(seconds=len(lecturas) + 1))
+        return lecturas[-1]
+
+    monkeypatch.setattr(reloj, "ahora", avanza)
+    publicar_borrador(bd, entorno.publicador.id_usuario, pk, huella)
+    monkeypatch.undo()
+
+    publicada_en = _version(bd, pk)["publicada_en"]
+    filas = dict(
+        bd.execute(
+            text(
+                "SELECT accion, ocurrido_en FROM registro_auditoria WHERE resultado = 'exito' "
+                "AND ((accion = 'publicar' AND id_entidad = :pk) "
+                "OR (accion = 'retirar' AND id_entidad = :v3))"
+            ),
+            {"pk": str(pk), "v3": str(v3)},
+        )
+        .tuples()
+        .all()
+    )
+    assert filas == {"retirar": publicada_en, "publicar": publicada_en}
+    assert publicada_en in lecturas  # viene del reloj de la app, no de now() de la base
 
 
 def test_cp14_el_editor_no_puede_publicar(entorno: Entorno) -> None:
