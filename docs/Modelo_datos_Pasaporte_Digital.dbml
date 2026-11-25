@@ -41,6 +41,7 @@ Table version_recorrido {
   misma transacción).
   El contenido (estacion, especie, estacion_especie, desafio, opcion, insignia) solo se inserta, cambia o borra
   si su versión está en borrador (trigger tg_contenido_solo_en_borrador, que lee la versión con FOR SHARE).
+  Un DELETE cuya versión ya no existe solo se acepta en observacion_revision (cascada del descarte; migración 0008).
   La carga por archivo inserta la versión como borrador, escribe su contenido y al final la publica.
   CHECK (paquete): sin paquete, tamano_bytes también es nulo; con paquete, tamano_bytes = octet_length(paquete)
   y huella_sha256 = encode(sha256(paquete), 'hex').

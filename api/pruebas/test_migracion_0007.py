@@ -51,7 +51,10 @@ def _administrar(sentencia: str) -> None:
 
 @pytest.fixture
 def temporal() -> Iterator[tuple[Engine, Config]]:
-    """La base temporal migrada a head; al terminar se borra (solo esa, por su nombre exacto)."""
+    """La base temporal migrada a 0007 (no a head: la 0008 tiene su propia prueba).
+
+    Al terminar se borra (solo esa, por su nombre exacto).
+    """
     _administrar(f'DROP DATABASE IF EXISTS "{BASE_TEMPORAL}" WITH (FORCE)')
     _administrar(f'CREATE DATABASE "{BASE_TEMPORAL}"')
     url = obtener_configuracion().url_bd(BASE_TEMPORAL)
@@ -59,7 +62,7 @@ def temporal() -> Iterator[tuple[Engine, Config]]:
     motor = create_engine(url, poolclass=NullPool, hide_parameters=True)
     try:
         exigir_base_de_pruebas(motor)
-        command.upgrade(configuracion, "head")
+        command.upgrade(configuracion, "0007")
         yield motor, configuracion
     finally:
         motor.dispose()
@@ -167,7 +170,7 @@ def test_subida_reversa_y_subida_en_una_base_temporal(temporal: tuple[Engine, Co
     assert _retirada_vuelve_a_publicarse(motor)  # el trigger de la 0006
     assert _configuraciones(motor) == dict.fromkeys(FUNCIONES, "search_path=public, pg_temp")
 
-    command.upgrade(configuracion, "head")
+    command.upgrade(configuracion, "0007")
     assert _revision(motor) == "0007"
     assert _existe_tabla(motor) and _admite_devolver(motor)
     assert not _retirada_vuelve_a_publicarse(motor)

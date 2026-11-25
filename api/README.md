@@ -267,7 +267,7 @@ docker compose -f infra/docker-compose.yml run --rm --no-deps api python -m app.
 # Tras cambiar app/modelos.py: generar una migración nueva (nunca editar una ya publicada) y revisarla a mano
 docker compose -f infra/docker-compose.yml run --rm api alembic revision --autogenerate -m "descripcion" --rev-id 0004
 docker compose -f infra/docker-compose.yml run --rm api alembic upgrade head
-docker compose -f infra/docker-compose.yml exec api alembic current    # revisión aplicada (head del código: 0007)
+docker compose -f infra/docker-compose.yml exec api alembic current    # revisión aplicada (head del código: 0008)
 ```
 
 `pruebas/test_migraciones.py` baja la base de pruebas a 0002 y la vuelve a subir (upgrade/downgrade/upgrade);
@@ -293,6 +293,12 @@ Su reversa falla sin cambiar nada si hay auditoría `devolver` u observaciones (
 que crea y borra la prueba), sin tocar la base de pruebas común. **La API aplica las migraciones al arrancar**
 (`alembic upgrade head`): reiniciar su contenedor aplica la 0007 a la base de desarrollo; respáldela antes
 (`infra\respaldar_bd.ps1`).
+
+La 0008 (M1) limita la excepción de `tg_contenido_solo_en_borrador` que deja pasar un DELETE cuya versión ya no
+existe a `observacion_revision` (la cascada del descarte); en las demás tablas del contenido ese DELETE se rechaza.
+Solo reemplaza el cuerpo de la función (con su `search_path`); la reversa vuelve al de la 0007 sin perder datos.
+`pruebas/test_migracion_0008.py` la sube y la baja en su base temporal (`<POSTGRES_DB>_m0008_pruebas`). Como con la
+0007, reiniciar el contenedor de la API la aplica a la base de desarrollo: respáldela antes.
 
 ## Apagar
 

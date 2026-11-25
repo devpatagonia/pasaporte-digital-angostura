@@ -474,7 +474,9 @@ sin auditar).
 
 Toda negativa queda `rechazado` (acción `publicar`, entidad `version_recorrido`, `id_version`) en su propia
 transacción; lo que no existe (404) no se audita (C4). Después de publicar, la versión es inmutable (triggers de la
-0005 a la 0007).
+0005 a la 0008). Migración 0008 (M1): `tg_contenido_solo_en_borrador` deja pasar un DELETE cuya versión ya no existe
+solo en `observacion_revision` (la cascada del descarte del borrador); en estacion, especie, estacion_especie,
+desafio, opcion e insignia ese DELETE se rechaza como cualquier cambio fuera de un borrador.
 
 **Transiciones (migración 0007, P3).** Solo borrador → publicada y publicada → retirada; retirada es terminal y nada
 vuelve a borrador. Un borrador con observaciones no pasa a publicada (publicar las borra antes).
