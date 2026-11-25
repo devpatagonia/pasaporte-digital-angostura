@@ -123,6 +123,19 @@ Si cambia la v3, se regenera la v4 (una prueba falla si quedó desactualizada):
 docker compose -f infra/docker-compose.yml run --rm --no-deps api python -m herramientas_dev.generar_contenido_v4
 ```
 
+## Paquete de referencia (bytes exactos)
+
+`contenido/referencia/` (raíz del repo) guarda los bytes exactos del paquete canónico para una fuente pequeña;
+`pruebas/test_paquete_referencia.py` y la prueba de Jest de la app (`movil/src/actualizacion/paqueteCanonico.test.ts`)
+leen los mismos archivos (detalle en `docs/especificacion/05_api.md`). **Nunca se regenera solo:** se corre a mano,
+después de decidir que el formato del paquete cambió a propósito, se revisa el resultado y se confirma en su propio
+commit; si cambia la forma del paquete, hay que actualizar también la prueba de la app. Desde la raíz del repo, en
+PowerShell (no usa la base ni cambia `contenido_fuente.json`):
+
+```powershell
+docker compose -f infra/docker-compose.yml run --rm --no-deps -v "${PWD}/contenido/referencia:/referencia" api python -m herramientas_dev.regenerar_paquete_referencia --directorio /referencia
+```
+
 ## Panel de administración (`/admin`, etapa 6)
 
 Contrato y reglas: `docs/especificacion/05_api.md`, secciones «Panel de administración» y «Contenido en borrador».
@@ -356,8 +369,15 @@ api/
 │   └── panel/               SQLAdmin en /admin: ingreso, sesión, autorización, middlewares, vistas, plantillas
 ├── alembic/                 migraciones
 ├── herramientas_dev/        solo desarrollo: contenido_prueba_v4.json y su generador
+│   └── regenerar_paquete_referencia.py regenera contenido/referencia/ (solo a mano)
 ├── pruebas/                 pytest (PostgreSQL real)
+│   └── test_paquete_referencia.py generar_paquete da los bytes exactos de contenido/referencia/
 ├── openapi.json             contrato generado
 ├── Dockerfile               etapas base y desarrollo
 └── requirements*.txt        versiones fijas
+
+contenido/referencia/        (raíz del repo) referencia de bytes exactos, compartida con la app
+├── contenido_fuente.json    contenido de entrada, escrito a mano (el guion no lo cambia)
+├── paquete_canonico.json    bytes exactos de generar_paquete para esa fuente
+└── paquete_canonico.sha256.json SHA-256 y tamaño de esos bytes
 ```

@@ -164,7 +164,8 @@ contenido publicada.» si no hay ninguna publicada.
   `paquete_canonico.sha256.json` (`{"sha256": "<64 hex>", "tamano_bytes": <n>}` de esos bytes). `.gitattributes`
   marca la carpeta `-text`: git no convierte sus saltos de línea. `pruebas/test_paquete_referencia.py` comprueba que
   `generar_paquete` (y la carga por archivo, pasando por la base) da exactamente esos bytes y que el SHA-256 y el
-  tamaño registrados son los de los bytes; la prueba de Jest de la app (pendiente) leerá los mismos archivos. Si el formato cambia a
+  tamaño registrados son los de los bytes; la prueba de Jest de la app
+  (`movil/src/actualizacion/paqueteCanonico.test.ts`) lee los mismos archivos. Si el formato cambia a
   propósito, se regenera a mano (nunca automático) y se confirma en su propio commit (PowerShell, raíz del repo):
   `docker compose -f infra/docker-compose.yml run --rm --no-deps -v "${PWD}/contenido/referencia:/referencia" api
   python -m herramientas_dev.regenerar_paquete_referencia --directorio /referencia` (en una línea; el guion no
