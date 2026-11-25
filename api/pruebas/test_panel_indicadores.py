@@ -16,13 +16,16 @@ from datetime import UTC, datetime
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app import auditoria as modulo_auditoria
 from app import servicio_indicadores
+from app.bd import fabrica_sesiones
 from app.principal import app
 from app.servicio_indicadores import MENSAJE_FORMATO_MES, MENSAJE_TIEMPO, Mes
 from pruebas.conftest import ORIGEN_PANEL, SesionPrueba, _contexto_panel
 from pruebas.contenido_ayuda import Entorno
+from pruebas.guardia_base import exigir_base_de_pruebas
 from pruebas.panel_ayuda import crear_usuario, ingresar
 
 ACTORES = ("editor", "publicador", "administrador", "encargado")
@@ -223,6 +226,40 @@ def test_solo_el_encargado_consulta_y_exporta(
         for actor in ("editor", "publicador", "administrador")
     ]
     assert clientes["encargado"].get(RUTA).status_code == 200
+
+
+def test_el_rol_quitado_entre_el_permiso_y_la_transaccion_se_rechaza_y_audita(
+    entorno: Entorno, clientes: dict[str, TestClient], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """M5: la vista ve el rol encargado (has_permission, roles leidos al llegar la peticion), pero
+    otro administrador se lo quita justo antes de que el servicio lo relea en su transaccion.
+
+    El servicio niega (403) y la vista audita el POST como «rechazado»; no se entrega el CSV.
+    """
+    original = servicio_indicadores.tiene_rol
+
+    def quitar_y_releer(bd: Session, id_actor: int, rol: str) -> bool:
+        with fabrica_sesiones()() as otra:
+            exigir_base_de_pruebas(otra)
+            otra.execute(
+                text("DELETE FROM usuario_rol WHERE id_usuario = :u AND rol = 'encargado'"),
+                {"u": id_actor},
+            )
+            otra.commit()
+        return original(bd, id_actor, rol)
+
+    monkeypatch.setattr(servicio_indicadores, "tiene_rol", quitar_y_releer)
+    respuesta = clientes["encargado"].post(RUTA_CSV, data={"mes": "2026-10"})
+    assert respuesta.status_code == 403
+    assert "text/csv" not in respuesta.headers["content-type"]
+    assert "attachment" not in respuesta.headers.get("content-disposition", "")
+    assert _filas_auditoria(entorno) == [
+        (entorno.encargado.id_usuario, "exportar", "indicadores", "2026-10", "rechazado")
+    ]
+    # Ya sin el rol, la navegacion se niega antes de la vista y no se audita.
+    monkeypatch.undo()
+    assert clientes["encargado"].get(RUTA).status_code == 403
+    assert len(_filas_auditoria(entorno)) == 1
 
 
 def test_un_rechazo_con_periodo_invalido_se_audita_sin_lo_tecleado(
