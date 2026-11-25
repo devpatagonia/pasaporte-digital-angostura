@@ -468,7 +468,10 @@ sin auditar).
    actual con su huella nueva.
 5. **Completitud obligatoria** (`revisar` sin errores; si no, 409 «El borrador está incompleto (N puntos por
    resolver)…»), **R4** (número del borrador mayor que el de la publicada; 409) y el **paquete canónico**
-   (`paquete_publicable`: `validar_paquete` y tope de 80 MB; 409 si lo supera).
+   (`paquete_publicable`: `validar_paquete` y tope de 80 MB; 409 si lo supera). Si `validar_paquete` rechazara algo
+   que `revisar` aceptó (no debería: pruebas/test_publicacion_paquete.py), responde 409 «El borrador no cumple las
+   reglas del paquete de contenido.» y el registro `pasaporte.publicacion` anota solo `campo: regla` (ubicación y
+   tipo de error de Pydantic), nunca el valor ni el mensaje (M7).
 6. Borra las observaciones (P2), retira la publicada, publica el borrador con un único `UPDATE` (estado, paquete,
    `huella_sha256`, `tamano_bytes`, `id_publicador`, `publicada_en`) y audita `retirar` y `publicar` (con el
    publicador). La huella publicada es la que se revisó. Un solo reloj (M2): `publicada_en` y las dos filas de

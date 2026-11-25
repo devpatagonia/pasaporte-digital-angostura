@@ -33,9 +33,11 @@ mensajes. Todas las funciones son sincronas: el panel las corre en un hilo.
 """
 
 import hashlib
+import logging
 from dataclasses import dataclass
 from datetime import datetime
 
+from pydantic import ValidationError
 from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.orm import Session
 
@@ -60,6 +62,8 @@ from app.servicio_contenido import (
     en_transaccion,
     usuarios_que_tocaron_borrador,
 )
+
+registro = logging.getLogger("pasaporte.publicacion")
 
 LOCK_TIMEOUT = "5s"
 MENSAJE_SIN_PERMISO_PUBLICAR = "Su cuenta no tiene permiso para publicar versiones."
@@ -203,10 +207,29 @@ def _paquete(contenido: ContenidoVersion) -> bytes:
         return paquete_publicable(contenido)
     except ErrorPaqueteGrande as error:
         raise _Rechazo(409, str(error)) from None
-    except ErrorContenido:
+    except ErrorContenido as error:
         # revisar() ya acepto el contenido, asi que no deberia ocurrir; el mensaje de
-        # validar_paquete podria citar valores, por eso uno generico.
+        # validar_paquete podria citar valores, por eso uno generico. M7: el registro dice que regla
+        # fallo y en que campo, para poder corregir revisar(), nunca el valor.
+        registro.error(
+            "El borrador paso revisar() pero no validar_paquete: %s", reglas_fallidas(error)
+        )
         raise _Rechazo(409, MENSAJE_PAQUETE_INVALIDO) from None
+
+
+def reglas_fallidas(error: ErrorContenido) -> str:
+    """«campo: regla» de cada error (ubicacion y tipo de Pydantic), sin valores ni mensajes.
+
+    Los mensajes de las reglas cruzadas (value_error) pueden citar codigos o valores: no se usan.
+    Sin errores de Pydantic detras (p. ej. texto no codificable), solo el tipo de la causa.
+    """
+    causa = error.__cause__
+    if isinstance(causa, ValidationError):
+        return "; ".join(
+            f"{'.'.join(str(parte) for parte in e['loc']) or '(paquete)'}: {e['type']}"
+            for e in causa.errors(include_url=False, include_input=False, include_context=False)
+        )
+    return f"sin detalle de campos ({type(causa).__name__ if causa else type(error).__name__})"
 
 
 # ---------------------------------------------------------------------------
