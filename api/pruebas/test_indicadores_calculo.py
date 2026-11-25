@@ -295,6 +295,24 @@ def test_rn01_una_fila_de_otra_version_nunca_se_cuenta(datos: Datos) -> None:
     assert crudo.kpi05_total == Conteo(0, 0, 0)
 
 
+def test_rn01_en_el_numerador_de_kpi04(datos: Datos) -> None:
+    """M4: una visita a EST-01 de OTRA version no suma al numerador de KPI-04 de EST-01, aunque la
+    version de la sesion tambien tiene EST-01.
+
+    Sin `AND e.id_version = ses.id_version` en la union del numerador de KPI-04, falla.
+    """
+    otra = datos.version()
+    propia = datos.version()  # tambien tiene EST-01 (codigo comun a las versiones)
+    s = datos.sesion(propia, en_chile(2026, 11, 3))
+    datos.visita(s, "EST-02")
+    antes = datos.calcular(periodo(NOV)).kpi04["EST-01"]
+    assert antes == Conteo(0, 1, 1)
+    datos.visita(s, "EST-01", id_version=otra)  # EST-01 de la otra version (salta RN01)
+    despues = datos.calcular(periodo(NOV))
+    assert despues.kpi04["EST-01"] == antes
+    assert despues.kpi01 == Conteo(0, 1, 1)
+
+
 def test_por_la_api_solo_cuentan_los_eventos_aceptados(bd: Session, cliente: TestClient) -> None:
     """Flujo real: POST /sesiones y /eventos con la v3; rechazos RN02 y RN05 no cuentan."""
     vaciar(bd)
