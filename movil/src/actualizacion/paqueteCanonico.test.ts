@@ -6,8 +6,15 @@
 // La API regenera y compara esos archivos en sus pruebas (api/pruebas/test_paquete_referencia.py);
 // aqui se leen como Buffer, sin re-serializar en TypeScript: si la API cambia su salida, cambia la
 // referencia y estas pruebas la vuelven a pasar por el camino real del actualizador.
-// Se cubre: (1) los bytes del archivo coinciden con la huella y el tamano registrados (si alguien
-// edita el archivo a mano, falla); (2) el validador acepta el paquete y el actualizador lo instala
+// Que detecta cada lado si alguien edita los archivos de referencia a mano:
+//   - Jest detecta que el paquete cambie SIN recalcular paquete_canonico.sha256.json (la huella o el
+//     tamano ya no coinciden) y que el cambio toque algo que la app lee o compara (claves, estaciones,
+//     especies, insignias, opciones, textos que se guardan en SQLite).
+//   - Solo pytest detecta que el paquete y su huella se editen de forma coherente entre si, o que se
+//     cambie algo que Jest no compara (fuente, enunciado, retroalimentacion, licencia, lugar de
+//     observacion), o que se edite contenido_fuente.json: pytest es la guarda de la fuente y de la
+//     salida de `generar_paquete` (test_generar_paquete_da_exactamente_los_bytes_de_referencia).
+// Se cubre: (1) los bytes del archivo coinciden con la huella y el tamano registrados; (2) el validador acepta el paquete y el actualizador lo instala
 // en SQLite real con tildes, ñ y U+20BB7 intactos; (3) un byte alterado en memoria se rechaza
 // (huella_incorrecta o tamano_incorrecto) sin instalar nada; (4) la misma version con «\n» final o
 // con sangria tambien se acepta, pero la huella es siempre la del texto exacto.
