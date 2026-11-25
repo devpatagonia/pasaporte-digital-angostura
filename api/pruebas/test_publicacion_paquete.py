@@ -6,7 +6,8 @@
     linea). Complementa la equivalencia de test_contenido_completitud.py, que valida
     serializar(...) sin pasar por los bytes del paquete.
 (2) Si validar_paquete rechazara algo que `revisar` acepto, la publicacion responde el mensaje
-    generico (409) y el registro de la aplicacion dice la regla y el campo, nunca el valor.
+    generico (409) y el registro de la aplicacion dice la regla y el campo, nunca el valor. De
+    punta a punta, con un error cuyo mensaje SI cita un dato (el codigo de la insignia).
 """
 
 import logging
@@ -29,6 +30,7 @@ from app.cargar_contenido import (
 from app.config import obtener_configuracion
 from app.contenido import (
     ContenidoVersion,
+    ErrorContenido,
     OpcionLeida,
     generar_paquete,
     huella_version,
@@ -188,6 +190,79 @@ def test_publicar_un_paquete_invalido_da_409_generico_sin_valores_en_el_registro
     salida = capfd.readouterr()
     for texto in (caplog.text, salida.out, salida.err, auditoria_como_texto(bd)):
         assert marcador not in texto
+    bd.rollback()
+    estado = bd.execute(
+        text("SELECT estado FROM version_recorrido WHERE id_version = :v"), {"v": pk}
+    ).scalar_one()
+    assert estado == "borrador"
+
+
+def test_publicar_con_un_error_que_cita_datos_no_los_filtra(
+    entorno: Entorno,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    capfd: pytest.CaptureFixture[str],
+) -> None:
+    """El value_error de validar_paquete cita un dato (el codigo de la insignia) y no se filtra.
+
+    Toda regla de validar_paquete cuyo mensaje cita valores (especies que faltan o sobran,
+    umbral de «recorrido_completo») tambien la detecta `revisar`, asi que el caso solo se alcanza
+    forzando `revisar` sin errores, igual que la prueba anterior. Los codigos siguen el patron
+    INS-NN: el marcador es un codigo que no existe en la v3 (INS-97) y una insignia
+    «recorrido_completo» con umbral distinto del total de estaciones.
+    """
+    bd = entorno.bd
+    marcador = "INS-97"
+    pk = crear_borrador(bd, entorno.editor.id_usuario)
+    assert marcador not in auditoria_como_texto(bd)
+    cambiadas = bd.execute(
+        text(
+            "UPDATE insignia SET codigo = :c, umbral = 7 "
+            "WHERE id_version = :v AND tipo_regla = 'recorrido_completo'"
+        ),
+        {"v": pk, "c": marcador},
+    ).rowcount
+    assert cambiadas == 1
+    bd.commit()
+    contenido = leer_version(bd, pk)
+    assert contenido is not None
+    assert marcador not in str(_v3())  # el marcador solo esta en el borrador cambiado
+    # El error de validar_paquete de verdad cita el marcador (si no, la prueba no demostraria nada).
+    with pytest.raises(ErrorContenido) as directo:
+        validar_paquete(leer_json(generar_paquete(contenido)))
+    assert marcador in str(directo.value)
+    assert revisar(contenido).errores  # revisar tambien lo ve...
+    monkeypatch.setattr(servicio_publicacion, "revisar", _sin_errores)  # ...pero aqui no
+    antes = len(auditoria(bd))
+    caplog.clear()
+    capfd.readouterr()
+    with caplog.at_level(logging.DEBUG), pytest.raises(ErrorContenidoPanel) as error:
+        publicar_borrador(bd, entorno.publicador.id_usuario, pk, huella_version(contenido))
+    assert (error.value.codigo, error.value.mensaje) == (409, MENSAJE_PAQUETE_INVALIDO)
+    filas = auditoria(bd)
+    assert len(filas) == antes + 1
+    assert filas[-1] == (
+        entorno.publicador.id_usuario,
+        "publicar",
+        "version_recorrido",
+        str(pk),
+        "rechazado",
+    )
+    salida = capfd.readouterr()
+    donde = {
+        "registro": caplog.text,
+        "stdout": salida.out,
+        "stderr": salida.err,
+        "auditoria": auditoria_como_texto(bd),
+        "respuesta": error.value.mensaje,
+        "excepcion": str(error.value),
+    }
+    for nombre, texto in donde.items():
+        assert marcador not in texto, nombre
+    registros = [r for r in caplog.records if r.name == REGISTRO]
+    assert len(registros) == 1 and registros[0].levelno == logging.ERROR
+    # El registro nombra el campo (la regla cruzada es del paquete entero) y la regla.
+    assert "(paquete): value_error" in caplog.text
     bd.rollback()
     estado = bd.execute(
         text("SELECT estado FROM version_recorrido WHERE id_version = :v"), {"v": pk}
