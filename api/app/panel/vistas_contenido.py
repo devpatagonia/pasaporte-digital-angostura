@@ -505,7 +505,8 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
         """El publicador devuelve el borrador con una observacion (SP2.2).
 
         Un texto invalido da 422 junto al campo (sin auditar ni guardar); los rechazos del
-        servicio (rol, version que no es borrador) se muestran en la pagina de revision.
+        servicio (rol, version que no es borrador, cambios en curso) y un error interno (500) se
+        muestran en la pagina de revision, con el texto escrito de vuelta en el formulario.
         """
         pk = self._pk(request)
         await self._exigir(
@@ -534,9 +535,15 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
         except ErrorContenidoPanel as error:
             if error.codigo == 404:
                 raise HTTPException(status_code=404) from None
+            # M4: si falla (409, 500), el formulario conserva lo escrito. Solo vuelve en esta
+            # respuesta: _cambiar registra el tipo de error, nunca el texto; la auditoria tampoco.
             actual = await self._contenido(pk)
             return await self._pagina_revision(
-                request, actual, error=error.mensaje, codigo=error.codigo
+                request,
+                actual,
+                error=error.mensaje,
+                codigo=error.codigo,
+                valores=_mostrables(datos),
             )
         destino = request.url_for("admin:view-contenido-borrador_publicar", pk=pk)
         return RedirectResponse(destino, status_code=303)

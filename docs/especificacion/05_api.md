@@ -492,7 +492,8 @@ personales»). Se guarda en `observacion_revision` y se audita `devolver` (entid
 ficha del borrador, la más nueva primero. Se borran al publicar (en la misma transacción) y al descartar el borrador
 (en cascada). Devolver **no** cuenta como haber tocado el borrador para P11. Texto inválido: 422 junto al campo, sin
 guardar ni auditar; rol que no es publicador (403) o versión que no es borrador (409): `rechazado`; lo que no existe
-(404): sin auditar.
+(404): sin auditar. Si la devolución falla con 409 (p. ej. cambios en curso) o 500, la página de revisión vuelve con
+el texto escrito en el formulario (M4); ese texto solo va en esa respuesta, nunca a los registros ni a la auditoría.
 
 **Antigüedad (P5).** La ficha del borrador y la página de revisión muestran cuándo se creó (su fila `crear` de la
 auditoría, sin columna nueva) y hace cuántos días; desde los 60 días avisan que a los 90 la purga de la auditoría

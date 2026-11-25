@@ -14,15 +14,19 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+from app import servicio_publicacion
 from app.contenido import huella_version, leer_version
+from app.panel.vistas import MENSAJE_INTERNO
 from app.principal import app
 from app.servicio_contenido import (
     ErrorContenidoPanel,
+    _Rechazo,
     crear_borrador,
     descartar_borrador,
     usuarios_que_tocaron_borrador,
 )
 from app.servicio_publicacion import (
+    MENSAJE_CAMBIOS_EN_CURSO,
     MENSAJE_SIN_PERMISO_DEVOLVER,
     MENSAJE_SOLO_BORRADOR_SE_DEVUELVE,
     devolver_borrador,
@@ -269,6 +273,52 @@ def test_la_observacion_no_llega_a_registros_ni_auditoria(
     salida = capfd.readouterr()
     for texto in (caplog.text, salida.out, salida.err, auditoria_como_texto(entorno.bd)):
         assert marcador not in texto
+
+
+@pytest.mark.parametrize("falla", [409, 500])
+def test_si_devolver_falla_la_pagina_conserva_el_texto_sin_registrarlo(
+    entorno: Entorno,
+    clientes: dict[str, TestClient],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+    capfd: pytest.CaptureFixture[str],
+    falla: int,
+) -> None:
+    """M4: con 409 (cambios en curso) o 500 el formulario vuelve con lo escrito.
+
+    El texto no llega a los registros ni a la auditoria. Se simula la falla en el bloqueo de la
+    version, dentro del servicio real: el 409 se audita «rechazado» (sin texto) y el 500 no deja
+    auditoria; en ningun caso se guarda la observacion.
+    """
+    marcador = f"MARCADOROBS{secrets.token_hex(6)}"
+    texto = f"[PRUEBA] Revisar EST-03 {marcador}"
+    pk = _borrador(clientes)
+    antes = len(auditoria(entorno.bd))
+
+    def bloquear(*_argumentos: object, **_nombrados: object) -> str:
+        if falla == 409:
+            raise _Rechazo(409, MENSAJE_CAMBIOS_EN_CURSO)
+        raise RuntimeError(f"falla simulada {marcador}")
+
+    monkeypatch.setattr(servicio_publicacion, "bloquear_version", bloquear)
+    with caplog.at_level(logging.DEBUG):
+        respuesta = clientes["publicador"].post(_ruta(pk), data={"observacion": texto})
+    monkeypatch.undo()
+    assert respuesta.status_code == falla
+    assert (MENSAJE_CAMBIOS_EN_CURSO if falla == 409 else MENSAJE_INTERNO) in respuesta.text
+    area = re.search(r'<textarea id="c-observacion"[^>]*>(.*?)</textarea>', respuesta.text, re.S)
+    assert area is not None and area[1] == texto
+    assert _observaciones(entorno) == []
+    filas = auditoria(entorno.bd)
+    if falla == 409:
+        assert filas[antes:] == [
+            (entorno.publicador.id_usuario, "devolver", "version_recorrido", str(pk), "rechazado")
+        ]
+    else:
+        assert len(filas) == antes
+    salida = capfd.readouterr()
+    for registro in (caplog.text, salida.out, salida.err, auditoria_como_texto(entorno.bd)):
+        assert marcador not in registro
 
 
 def test_un_publicador_con_rol_de_editor_que_devolvio_puede_publicar(
