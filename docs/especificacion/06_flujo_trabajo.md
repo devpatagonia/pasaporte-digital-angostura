@@ -325,6 +325,11 @@ espaldar_bd.ps1` y después `docker compose run --rm api alembic upgrade head`. 
   versión. La versión publicada aporta códigos a la lista y las estaciones sin sesiones se muestran como «No
   calculable». La regresión verifica que un desafío publicado después del mes deje visible el total histórico
   de 5/5 en pantalla y CSV.
+- **Criterio de aceptación de privacidad (6d, M6):** con lo visible en una sola pantalla, incluido el encabezado,
+  los conteos de visitas, primeras respuestas y aciertos de una fila oculta por grupo pequeño quedan
+  indeterminados, incluso si se deduce una celda oculta por complemento. El denominador de disponibilidad de
+  KPI-04 puede deducirse porque cuenta cuántas sesiones tenían la estación en su versión y mide composición
+  del contenido.
 - **Pendiente del Informe 2 (parte 6d, lo actualiza el usuario):**
   (a) CU-16 (Tabla 23), paso 3: «3. El sistema muestra los resultados, el número de sesiones incluidas en el cálculo y
   el aviso de que solo se consideran las sesiones cuyo envío fue aceptado y sincronizado; el servidor no conoce las
@@ -456,7 +461,8 @@ describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06
   «hasta»: un rango menos otro daba un mes que por sí solo podía tener menos de cinco sesiones. Desde la revisión se
   consulta un solo mes por vez y esos campos dan 422.
 - **Indicadores: tamaños de grupos por disponibilidad de contenido (riesgo aceptado, M6).** El encabezado y los
-  denominadores visibles de KPI-04 pueden revelar cuántas sesiones usaron una versión cuando las estaciones difieren.
+  denominadores visibles de KPI-04 pueden revelar el denominador exacto de una fila oculta de KPI-04 cuando
+  las versiones difieren en estaciones. Este conteo mide cuántas sesiones tenían la estación en su versión.
   «No calculable» también informa que la estación no estuvo disponible para ninguna sesión del mes. Se acepta esta
   información sobre disponibilidad. KPI-01 se oculta por complemento para proteger los conteos de visitas de
   estaciones con grupos pequeños. Su deducción es aceptable bajo la regla de la segunda revisión de 6d.

@@ -559,11 +559,14 @@ umbral aplica a las filas con desafío disponible. KPI-01 se muestra «No calcul
 con 1 a 4 sesiones o si alguna fila de KPI-04 está oculta. El total de KPI-05 se oculta si alguna de sus filas
 está oculta. En un mes vacío todos los indicadores quedan «No calculable».
 
-Una celda oculta solo por complemento, cuyo propio grupo es de 5 o más, puede ser deducible siempre que esa deducción
-no determine ninguna celda oculta por grupo pequeño. Las pruebas de supresión generan sesiones de dos versiones y
-comprueban historias con conteos de comportamiento distintos y el mismo resultado publicable, incluido su encabezado.
-Las visitas y primeras respuestas son eventos que el servidor recibe de forma independiente. La disponibilidad de
-contenido se trata según el riesgo residual M6. La supresión se calcula sobre la tabla completa y el filtro por
+**Criterio de aceptación de privacidad.** Los conteos de visitas, primeras respuestas y aciertos de una fila
+oculta por grupo pequeño quedan indeterminados con lo visible en la misma pantalla, incluido el encabezado.
+Una celda oculta solo por complemento, cuyo propio grupo es de 5 o más, puede deducirse si esa deducción conserva
+la protección de dichos conteos. Se acepta como M6 que se deduzca el denominador de disponibilidad de KPI-04
+(cuántas sesiones tenían la estación en su versión), porque mide composición del contenido.
+Las pruebas de supresión generan sesiones de dos versiones y comprueban historias con conteos de comportamiento
+distintos y el mismo resultado publicable, incluido el encabezado. El servidor recibe las visitas y primeras
+respuestas como eventos independientes. La supresión se calcula sobre la tabla completa y el filtro por
 estación selecciona filas ya suprimidas. La pantalla y el CSV salen del mismo resultado ya suprimido. «Sesiones
 incluidas en este cálculo: N» (o «menos de 5»), con la nota fija: «Solo incluye sesiones cuyo envío de datos fue
 aceptado y que llegaron al servidor. El servidor no sabe cuántas sesiones no aceptaron el envío ni cuántos eventos
