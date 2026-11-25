@@ -507,78 +507,97 @@ impedirá publicarlo; sin esa fila, «Historial incompleto» y no se ofrece publ
 
 Servicio `api/app/servicio_indicadores.py`; vista `api/app/panel/vistas_indicadores.py` (plantilla
 `panel/indicadores.html`). Tampoco forma parte del contrato `/api/v1`: `api/openapi.json` no cambia. Decisiones del
-guía (25/11/2026) 1 a 10.
+guía (25/11/2026) 1 a 10, con las correcciones de la revisión I1 a I3 y M4 a M8.
 
 **Rutas** (además de las de las partes 6a a 6c; inventario en `api/pruebas/test_panel_rutas.py`):
 
 | Método y ruta | Quién | Qué hace |
 |---|---|---|
-| `GET /admin/indicadores` | encargado | Formulario (desde, hasta, estación) y resultados; audita `consultar`. `HEAD` responde 200 sin consultar ni auditar |
+| `GET /admin/indicadores` | encargado | Formulario (mes y estación) y resultados de un mes; audita `consultar`. `HEAD` responde 200 sin consultar ni auditar |
 | `POST /admin/indicadores/csv` | encargado | El mismo resultado como CSV; audita `exportar` |
 
 La ruta del CSV se llama `view-indicadores_csv`: el panel quita toda ruta de SQLAdmin llamada `export`
 (`RUTAS_QUITADAS`), y `/admin/indicadores/export/csv` sigue en 404.
 
-**Periodo.** Meses calendario completos: `desde` y `hasta` como `AAAA-MM` (solo dígitos ASCII, año 2000 o
-posterior). Sin `desde`, el mes en curso; sin `hasta`, el mismo mes de `desde`. A lo más 12 meses, `desde ≤ hasta` y
-`hasta` no futuro. Errores 422 en español, sin auditar: «Indique el mes como AAAA-MM (por ejemplo, 2026-11).», «El mes
-inicial es posterior al mes final.», «El periodo no puede terminar en un mes futuro.», «El periodo puede abarcar como
-máximo 12 meses.». Los límites son las 00:00 del día 1 de cada mes en hora de Chile (`America/Santiago`), convertidas
-a UTC, y el periodo es `[inicio, fin)`: abril de 2026 dura 30 días y 1 hora (el 2026-04-04 tiene 25 h) y septiembre
-30 días menos 1 hora (el 2026-09-06 tiene 23 h). Si el periodo incluye el mes en curso, la pantalla y el CSV dicen
-«Resultados provisionales». El filtro `estacion` es `EST-NN` (otra forma, o un código que no está en el periodo: 422
-«Elija una estación de la lista.»).
+**Periodo: un solo mes por consulta (I2).** El campo `mes` es `AAAA-MM` (solo dígitos ASCII, año 2000 o posterior);
+vacío, el mes en curso; nunca un mes futuro. No hay rangos: con «desde» y «hasta», restar dos consultas que se solapan
+(octubre-noviembre menos noviembre) daba un mes que por sí solo podía tener menos de cinco sesiones. Los campos
+`desde` o `hasta` de la consulta por rango, si llegan, dan 422 («Los indicadores se consultan de un mes a la vez:
+indique solo el mes (AAAA-MM).»), en vez de ignorarse en silencio. Otros errores 422 en español, sin auditar: «Indique
+el mes como AAAA-MM (por ejemplo, 2026-11).» (también `2026-10:2026-11`) y «El mes no puede ser futuro.». Los límites
+son las 00:00 del día 1 del mes y del siguiente en hora de Chile (`America/Santiago`), convertidas a UTC, y el periodo
+es `[inicio, fin)`: abril de 2026 dura 30 días y 1 hora (el 2026-04-04 tiene 25 h) y septiembre 30 días menos 1 hora
+(el 2026-09-06 tiene 23 h). Si es el mes en curso, la pantalla y el CSV dicen «Resultados provisionales». El filtro
+`estacion` es `EST-NN` (otra forma, o un código que no está en el mes: 422 «Elija una estación de la lista.»). Tras
+un error, el formulario conserva el mes escrito (texto de a lo más 20 caracteres imprimibles, escapado) y la estación
+si tiene la forma `EST-NN` (M8); el campo del mes es de texto (`type="text"`), porque el navegador vacía un
+`type="month"` con un valor inválido.
 
 **Qué sesión cuenta.** El mes de una sesión lo define `sesion_visita.creada_en` (hora del servidor al registrarla;
 índice `ix_sesion_visita_creada_en`, migración 0009). Cuentan todos sus eventos aceptados, lleguen cuando lleguen.
 Solo se leen `visita_estacion` y `respuesta_desafio`, que existen solo para eventos aceptados; cada unión con
-`estacion` exige `e.id_version = ses.id_version` (RN01). Las versiones retiradas cuentan igual, contra su propio
-contenido.
+`estacion` exige `e.id_version = ses.id_version` (RN01, también en el numerador de KPI-04: M4). Las versiones
+retiradas cuentan igual, contra su propio contenido.
 
 | Indicador | Numerador | Denominador (grupo) |
 |---|---|---|
-| KPI-01 Recorrido completo | Sesiones que visitaron todas las estaciones de la versión de la sesión (EST-08 incluida) | Sesiones del periodo |
+| KPI-01 Recorrido completo | Sesiones que visitaron todas las estaciones de la versión de la sesión (EST-08 incluida) | Sesiones del mes |
 | KPI-04 Uso por estación (por código EST-NN) | Sesiones que visitaron la estación | Sesiones cuya versión tiene ese código |
 | KPI-05 Comprensión inmediata (por código) | Respuestas correctas en el primer intento | Respuestas en el primer intento (una por sesión y desafío, RN05) |
 | KPI-05 total | Suma de las correctas | Suma de las respuestas; el grupo se mide en **sesiones distintas** |
 
 Los reintentos (`es_primer_intento = false`) no cuentan; «mal y después bien» cuenta como mal. EST-08 aparece en KPI-05
-como «Sin desafío». Un periodo sin sesiones lista las estaciones de la versión publicada como «No calculable». No hay
+como «Sin desafío». Un mes sin sesiones lista las estaciones de la versión publicada como «No calculable». No hay
 desglose por versión.
 
 **Supresión (RNF09, `UMBRAL_GRUPO = 5`).** Un grupo de 1 a 4 sesiones se oculta: «Oculto (protección de datos)», sin
-porcentaje ni conteos; con 0, «No calculable». KPI-05 es la única tabla sumable (total − filas visibles = filas
-ocultas juntas): mientras haya filas ocultas, la unión de las ocultas debe ser un grupo de al menos 5 **sesiones**,
-medido con la cota `max(mayor grupo oculto, sesiones del total − suma de los grupos visibles)` (dos filas de 4 pueden
-ser las mismas 4 sesiones); si no alcanza, se oculta también la fila visible de menor grupo (empate: por código). Las
-dos supresiones usan la misma etiqueta. La supresión se calcula siempre sobre la tabla completa y el filtro por
-estación solo elige filas ya suprimidas (KPI-01, la fila de la estación en KPI-04 y KPI-05 y el total de KPI-05). La
-pantalla y el CSV salen del mismo resultado ya suprimido. «Sesiones incluidas en este cálculo: N» (o «menos de 5»),
-con la nota fija: «Solo incluye sesiones cuyo envío de datos fue aceptado y que llegaron al servidor. El servidor no
-sabe cuántas sesiones no aceptaron el envío ni cuántos eventos faltan por enviar. Un dispositivo compartido cuenta
-como una sesión (RN11).»
+porcentaje ni conteos; con 0, «No calculable». **KPI-05 (I1):** si al menos una fila de KPI-05 está oculta, el total
+de KPI-05 también se oculta, con la misma etiqueta. El total es la única cifra a la que suman las filas: oculto,
+ninguna resta (total − filas visibles) despeja una fila oculta. Por eso no hay supresión complementaria de filas (la
+de la primera versión de la 6d se quitó). KPI-01 y KPI-04 no suman a nada visible: solo la supresión primaria. Las
+pruebas comprueban que, con todo lo visible (KPI-01, KPI-04 con su cota sobre los denominadores de KPI-05, y KPI-05),
+el numerador de una fila oculta queda indeterminado (`test_indicadores_supresion.py`, con 2000 semillas al azar y las
+semillas fijadas de la revisión). La supresión se calcula siempre sobre la tabla completa y el filtro por estación
+solo elige filas ya suprimidas (KPI-01, la fila de la estación en KPI-04 y KPI-05 y el total de KPI-05): filtrar por
+una estación visible no destapa el total. La pantalla y el CSV salen del mismo resultado ya suprimido. «Sesiones
+incluidas en este cálculo: N» (o «menos de 5»), con la nota fija: «Solo incluye sesiones cuyo envío de datos fue
+aceptado y que llegaron al servidor. El servidor no sabe cuántas sesiones no aceptaron el envío ni cuántos eventos
+faltan por enviar. Un dispositivo compartido cuenta como una sesión (RN11).»
 
-**CSV.** `;` como separador, coma decimal, UTF-8 con BOM, CRLF, sin línea `sep=`. Columnas `Indicador;Estación;Periodo
-desde;Periodo hasta;Numerador;Denominador;Porcentaje;Estado`; porcentaje con un decimal (`ROUND_HALF_UP` con
+**CP-16 (10 sesiones, valores esperados).** KPI-01 40,0 % (4 de 10). KPI-04: 100 % en EST-01 y EST-02, 70 % en EST-03
+a EST-05 y 40 % en EST-06 a EST-08. KPI-05: visibles EST-01 (100 %), EST-02 (90 %) y EST-03 a EST-05 (100 %, 7
+sesiones cada una); ocultas EST-06 y EST-07 (4 sesiones); EST-08 «Sin desafío»; total oculto. Auditoría: una fila
+`consultar` y una `exportar`, sin resultados.
+
+**CSV.** `;` como separador, coma decimal, UTF-8 con BOM, CRLF, sin línea `sep=`. Columnas
+`Indicador;Estación;Mes;Numerador;Denominador;Porcentaje;Estado`; porcentaje con un decimal (`ROUND_HALF_UP` con
 `Decimal`), sin el signo; estado «Calculado», «Oculto (protección de datos)», «No calculable» o «Sin desafío». Las
-filas ocultas van con los números vacíos. Si el periodo es provisional, la primera fila es `Aviso;;…;Resultados
+filas ocultas van con los números vacíos. Si es el mes en curso, la primera fila es `Aviso;;AAAA-MM;;;;Resultados
 provisionales`. Solo códigos y números (ningún texto del contenido). Toda celda pasa por `celda_segura`: si empieza por
-`=`, `+`, `-`, `@`, tabulación o retorno de carro, se le antepone `'`. Archivo `indicadores_AAAA-MM_AAAAMMDD-HHMM.csv`
-(hora de Chile; con un rango, `indicadores_AAAA-MM_AAAA-MM_…`), `Content-Disposition: attachment`, `text/csv;
-charset=utf-8`, con las cabeceras del panel (`no-store`, `nosniff`).
+`=`, `+`, `-`, `@`, tabulación o retorno de carro (la lista de OWASP para la inyección en CSV), se le antepone `'`;
+hoy solo salen códigos y números validados, así que es una defensa de más (M9). Archivo
+`indicadores_AAAA-MM_AAAAMMDD-HHMM.csv` (el mes consultado y la hora de Chile), `Content-Disposition: attachment`,
+`text/csv; charset=utf-8`, con las cabeceras del panel (`no-store`, `nosniff`).
 
 **Transacción y auditoría.** Las cuatro consultas son agregadas en SQL (ninguna fila de sesión llega a Python), en una
 transacción `REPEATABLE READ` con `SET LOCAL statement_timeout = '10s'` (si se agota: 503 «La consulta tardó
 demasiado.», sin auditar). En la misma transacción se relee el rol encargado y se audita `consultar` o `exportar`
-(entidad `indicadores`, `id_entidad` = el periodo, `2026-11` o `2026-11:2026-12`, más `:EST-03` si se filtró); nunca
-resultados, conteos ni contenido, y nada de eso va a los registros. Si la auditoría falla, no se muestra la página
-ni se entrega el CSV (página 500 sin traza).
+(entidad `indicadores`, `id_entidad` = el mes, `2026-11`, más `:EST-03` si se filtró); nunca resultados, conteos ni
+contenido, y nada de eso va a los registros. Si la auditoría falla, no se muestra la página ni se entrega el CSV
+(página 500 sin traza).
 
 **Roles.** Solo el encargado (vista `indicadores`: `ver la lista` = consultar, y la acción propia `exportar`); sin
 superusuario implícito: el administrador, el editor y el publicador no ven la sección. Un GET sin permiso da 403 sin
-auditar; un POST de exportar sin permiso da 403 y queda `rechazado` (acción `exportar`, con el periodo si es válido o
-`-`, nunca lo tecleado). Sin sesión, con Origin inválido o con un periodo inválido: sin auditar, como en el resto del
-panel.
+auditar; un POST de exportar sin permiso da 403 y queda `rechazado` (acción `exportar`, con el mes si es válido o
+`-`, nunca lo tecleado). Si el rol se quita entre la llegada del POST y la transacción, el servicio lo niega y la vista
+lo audita igual como `rechazado` (M5). Sin sesión, con Origin inválido o con un mes inválido: sin auditar, como en el
+resto del panel.
+
+**Riesgos residuales (aceptados; ver `06_flujo_trabajo.md`, «Limitaciones conocidas»).** (a) Los denominadores de
+KPI-04 dicen cuántas sesiones del mes tienen cada estación en su versión, así que revelan cuántas sesiones hay por
+versión (si las versiones difieren en estaciones), no su comportamiento (M6). (b) El mes en curso consultado día a día
+revela las sesiones nuevas de cada día. (c) Los eventos que llegan tarde y los borrados de HU14 cambian un mes ya
+consultado.
 
 **Rendimiento.** `pruebas/test_indicadores_rendimiento.py` (se activa con `MEDIR_INDICADORES=1`) siembra 10.000
 sesiones de un mes con 8 visitas y 7 primeros intentos cada una, más otras 10.000 en otro mes; meta: menos de 1 s.

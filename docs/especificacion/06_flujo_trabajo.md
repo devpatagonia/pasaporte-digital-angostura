@@ -292,37 +292,46 @@ espaldar_bd.ps1` y después `docker compose run --rm api alembic upgrade head`. 
   cualquier base del clúster). Las guardias de abajo lo evitan en el código, pero no en PostgreSQL.
 - **Hecho (parte 6d, pruebas automáticas; falta la prueba manual del guía):** indicadores del encargado (HU18, CU-16,
   KPI-01, KPI-04, KPI-05, CP-16) en `api/app/servicio_indicadores.py` y `api/app/panel/vistas_indicadores.py`, con las
-  decisiones del guía del 25/11/2026: periodo en meses `AAAA-MM` (hasta 12, sin futuros, en hora de Chile), mes de la
-  sesión por `creada_en`, grupo = denominador con `UMBRAL_GRUPO = 5`, supresión complementaria en KPI-05, filtro que
+  decisiones del guía del 25/11/2026 y las correcciones de la revisión (I1 a I3, M4 a M8): un solo mes `AAAA-MM` por
+  consulta (sin futuros, en hora de Chile), mes de la sesión por `creada_en`, grupo = denominador con
+  `UMBRAL_GRUPO = 5`, total de KPI-05 oculto si alguna de sus filas lo está (sin supresión complementaria), filtro que
   solo elige filas ya suprimidas, CSV para Excel en Chile con `celda_segura`, auditoría de `consultar` y `exportar` en la
   misma transacción que la lectura (falla cerrado) y solo el rol encargado. Migración 0009: acción `consultar` e índice
-  `ix_sesion_visita_creada_en`. Detalle en `05_api.md`, «Indicadores, parte 6d». **Pendiente del guía:** aplicar la 0009
-  a `pasaporte` con respaldo previo (`infra\respaldar_bd.ps1`); mientras tanto, reiniciar el contenedor `api` la
-  aplicaría sola (corre `alembic upgrade head` al arrancar).
-- **Decisión (fase 2 de la 6d): la cota de la supresión complementaria se mide en sesiones, no en respuestas.** El
-  informe de la fase 1 decía que en CP-16 las filas EST-06 y EST-07 (4 respuestas cada una) sumaban 8 y no hacía falta
-  supresión complementaria. Pero las responden las mismas 4 sesiones: juntas siguen siendo un grupo de 4. La regla usa
-  la cota inferior `max(mayor grupo oculto, sesiones del total − suma de los grupos visibles)`; en CP-16 obliga a
-  ocultar también EST-03. Una prueba con la regla de la fase 1 (sumar respuestas) falla.
+  `ix_sesion_visita_creada_en`. Detalle en `05_api.md`, «Indicadores, parte 6d». La 0009 ya está aplicada en
+  `pasaporte` (la aplicó la sesión principal con respaldo previo; comprobado el 25-11-2026 con un SELECT de solo
+  lectura: `alembic_version` = 0009 e índice presente).
+- **Decisión (fase 2 de la 6d, reemplazada por I1):** la primera versión ocultaba filas visibles de KPI-05 por
+  supresión complementaria, con una cota medida en sesiones (dos filas de 4 pueden ser las mismas 4 sesiones). La
+  revisión encontró semillas en que igual se despejaba una fila (177, 232, 605 y 774, con el generador de
+  `test_indicadores_supresion.py`) y el guía aprobó una regla más simple.
+- **Decisión (guía, revisión de la 6d):** (I2) un solo mes por consulta: con rangos, restar dos consultas que se
+  solapan revelaba un mes pequeño; los campos `desde` y `hasta` dan 422. (I1) Si al menos una fila de KPI-05 está
+  oculta (1 a 4 sesiones), el total de KPI-05 se oculta con la misma etiqueta; sin supresión complementaria de filas;
+  KPI-01 y KPI-04 solo con la primaria. (I3) Propiedad con 2000 semillas más las fijadas: con todo lo visible (también
+  la cota de KPI-04 sobre los denominadores de KPI-05), ninguna fila oculta se despeja. (M4) Prueba de RN01 en el
+  numerador de KPI-04. (M5) Rol quitado entre el permiso de la vista y la transacción: 403 y `rechazado`. (M7) Las
+  pruebas HTTP no dependen de la hora real. (M8) Tras un error, el formulario conserva el mes y la estación escritos.
+  (M6 y M9) Solo se documentan (ver «Limitaciones conocidas»).
 - **Pendiente del Informe 2 (parte 6d, lo actualiza el usuario):**
   (a) CU-16 (Tabla 23), paso 3: «3. El sistema muestra los resultados, el número de sesiones incluidas en el cálculo y
   el aviso de que solo se consideran las sesiones cuyo envío fue aceptado y sincronizado; el servidor no conoce las
-  sesiones sin consentimiento (RN09).» El paso 1 dice «un periodo»: precisar «uno o más meses calendario (hasta 12)».
+  sesiones sin consentimiento (RN09).» El paso 1 dice «un periodo»: precisar «un mes calendario (hora de Chile)»;
+  con rangos, restar dos consultas que se solapan revelaría un mes con menos de cinco sesiones.
   (b) Sección 4.1, párrafo después de la Tabla 32: «el panel informa esa cobertura» pasa a «el panel informa cuántas
   sesiones incluye cada cálculo y advierte que no se conocen las sesiones sin consentimiento».
   (c) KPI-01 y KPI-04 (Tabla 32): «sesiones iniciadas» pasa a «sesiones registradas en el servidor (con envío
   aceptado)»; KPI-04 por estación: «sesiones cuya versión tiene la estación»; KPI-01: «todas las estaciones de la versión
   de la sesión, la guiada incluida».
-  (d) Periodo mensual (hora de Chile) y el mes de cada sesión según su registro en el servidor.
+  (d) Periodo de un mes por consulta (hora de Chile) y el mes de cada sesión según su registro en el servidor.
   (e) Definición de grupo: las sesiones del denominador (en el total de KPI-05, sesiones distintas); de 1 a 4 se oculta,
-  con 0 es «no calculable»; supresión complementaria en KPI-05.
-  (f) Tabla A1: entidad `indicadores` y acción `consultar` en `registro_auditoria` (con la `id_entidad` del periodo).
+  con 0 es «no calculable»; si alguna fila de KPI-05 está oculta, también su total (sin supresión complementaria).
+  (f) Tabla A1: entidad `indicadores` y acción `consultar` en `registro_auditoria` (con la `id_entidad` del mes).
   (g) CP-16 (Tabla 39), resultado esperado con las 10 sesiones de la prueba: KPI-01 40,0 % (4 de 10); KPI-04 100 % en
-  EST-01 y EST-02, 70 % en EST-03 a EST-05 y 40 % en EST-06 a EST-08; KPI-05 visibles EST-01 (100 %), EST-02 (90 %),
-  EST-04 y EST-05 (100 %) y total 98,0 % (48 de 49); ocultas EST-06 y EST-07 (4 sesiones) y EST-03 (complementaria);
-  EST-08 «Sin desafío»; una fila `consultar` y una `exportar` en la auditoría, sin resultados.
-  (h) Riesgo residual (ver «Limitaciones conocidas»): eventos que llegan tarde, sesiones borradas (HU14) y rangos de
-  meses que se solapan.
+  EST-01 y EST-02, 70 % en EST-03 a EST-05 y 40 % en EST-06 a EST-08; KPI-05 visibles EST-01 (100 %), EST-02 (90 %)
+  y EST-03 a EST-05 (100 %); ocultas EST-06 y EST-07 (4 sesiones); EST-08 «Sin desafío»; total de KPI-05 oculto; una
+  fila `consultar` y una `exportar` en la auditoría, sin resultados.
+  (h) Riesgo residual (ver «Limitaciones conocidas»): el mes en curso consultado día a día, eventos que llegan tarde,
+  sesiones borradas (HU14) y los denominadores de KPI-04 por versión (M6).
 
 ## Incidente del 23-11-2026: filas borradas en la base de desarrollo
 
@@ -426,11 +435,18 @@ describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06
   `id_version`, que no se reutiliza.
 - **Indicadores: el mes en curso consultado día a día revela sesiones nuevas (riesgo aceptado, parte 6d).** Restar
   la consulta del mes en curso de ayer a la de hoy da las sesiones que se registraron hoy, aunque sean menos de cinco.
-  Se acepta: los datos son anónimos, solo el encargado consulta, cada consulta queda auditada con su periodo y la
+  Se acepta: los datos son anónimos, solo el encargado consulta, cada consulta queda auditada con su mes y la
   pantalla avisa «Resultados provisionales». Consultar solo meses cerrados lo evitaría.
-- **Indicadores: rangos de meses que se solapan (riesgo aceptado, parte 6d).** Con «desde» y «hasta», un rango menos
-  otro (por ejemplo, octubre-noviembre menos noviembre) da un mes que por sí solo podría tener menos de cinco sesiones.
-  Se acepta por lo mismo que el punto anterior; consultar un solo mes por vez lo evitaría.
+- **Indicadores: rangos de meses que se solapan (ya no existe, I2).** La primera versión de la 6d permitía «desde» y
+  «hasta»: un rango menos otro daba un mes que por sí solo podía tener menos de cinco sesiones. Desde la revisión se
+  consulta un solo mes por vez y esos campos dan 422.
+- **Indicadores: los denominadores de KPI-04 revelan cuántas sesiones hay por versión (riesgo aceptado, M6).** El
+  denominador de cada estación son las sesiones cuya versión la tiene; si las versiones difieren en estaciones, la
+  diferencia entre denominadores dice cuántas sesiones usaron cada versión, no qué hicieron. Se acepta: no es dato de
+  comportamiento ni personal, y no hay desglose por versión.
+- **Indicadores: `celda_segura` (M9).** Cubre la lista de OWASP para la inyección en CSV (celdas que empiezan por `=`,
+  `+`, `-`, `@`, tabulación o retorno de carro). Hoy el CSV solo lleva códigos y números validados, así que es una
+  defensa de más; si algún día se exporta texto del contenido, habría que revisar la lista.
 - **Indicadores: eventos que llegan tarde y sesiones borradas (riesgo aceptado, parte 6d).** El mes de una sesión no
   cambia (`creada_en`), pero sus eventos pueden llegar después y una sesión puede borrarse (HU14, en cascada): el
   resultado de un mes ya consultado puede cambiar, y la diferencia entre dos consultas habla de pocas sesiones. Se

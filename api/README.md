@@ -233,10 +233,10 @@ try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8000/api/v1/version-vi
 catch { $_.Exception.Response.StatusCode.value__ }            # 304
 ```
 
-**Indicadores (parte 6d, HU18).** Solo el rol encargado ve «Indicadores» (`/admin/indicadores`): elige uno o más
-meses (`AAAA-MM`, hasta 12, sin meses futuros) y, si quiere, una estación, y ve KPI-01, KPI-04 y KPI-05 con los grupos
-de menos de cinco sesiones ocultos. «Exportar CSV» descarga lo mismo para Excel (punto y coma, coma decimal). Cada
-consulta y cada exportación queda en la auditoría (`consultar`, `exportar`) solo con el periodo y la estación. El
+**Indicadores (parte 6d, HU18).** Solo el rol encargado ve «Indicadores» (`/admin/indicadores`): elige un mes
+(`AAAA-MM`, nunca futuro; uno por consulta) y, si quiere, una estación, y ve KPI-01, KPI-04 y KPI-05 con los grupos
+de menos de cinco sesiones ocultos (y el total de KPI-05 oculto si alguna de sus filas lo está). «Exportar CSV» descarga lo mismo para Excel (punto y coma, coma decimal). Cada
+consulta y cada exportación queda en la auditoría (`consultar`, `exportar`) solo con el mes y la estación. El
 servicio está en `app/servicio_indicadores.py`.
 
 ## Correr las pruebas
