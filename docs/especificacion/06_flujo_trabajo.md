@@ -290,7 +290,7 @@ espaldar_bd.ps1` y después `docker compose run --rm api alembic upgrade head`. 
 - **Pendiente (piloto, P13, después del incidente del 23-11-2026):** revisar si las pruebas deben conectarse con un rol
   propio sin permisos sobre la base de desarrollo (hoy usan el mismo superusuario que la API, que puede escribir en
   cualquier base del clúster). Las guardias de abajo lo evitan en el código, pero no en PostgreSQL.
-- **Hecho (parte 6d, pruebas automáticas; falta la prueba manual del guía):** indicadores del encargado (HU18, CU-16,
+- **Hecho (parte 6d, pruebas automáticas y CP-16 manual):** indicadores del encargado (HU18, CU-16,
   KPI-01, KPI-04, KPI-05, CP-16) en `api/app/servicio_indicadores.py` y `api/app/panel/vistas_indicadores.py`, con las
   decisiones del guía del 25/11/2026 y las correcciones de la revisión (I1 a I3, M4 a M8): un solo mes `AAAA-MM` por
   consulta (sin futuros, en hora de Chile), mes de la sesión por `creada_en`, grupo = denominador con
@@ -330,6 +330,21 @@ espaldar_bd.ps1` y después `docker compose run --rm api alembic upgrade head`. 
   indeterminados, incluso si se deduce una celda oculta por complemento. El denominador de disponibilidad de
   KPI-04 puede deducirse porque cuenta cuántas sesiones tenían la estación en su versión y mide composición
   del contenido.
+- **CP-16 verificado a mano (25-11-2026, capturas 89a, 89b, 90 y 91 de `docs/capturas/etapa-6/`).** El
+  encargado consultó noviembre de 2026 con todas las estaciones. El panel mostró 11 sesiones y el aviso
+  «Resultados provisionales». KPI-01 dio 0/11. En KPI-04 se mostraron los ocho valores de EST-01 a EST-08,
+  en orden, con numeradores 10, 2, 1, 2, 0, 0, 0 y 0, todos sobre 11. En KPI-05, EST-01 a EST-07 y el total
+  quedaron «Oculto (protección de datos)» y EST-08 quedó «Sin desafío».
+  - El CSV de la consulta con todas las estaciones abrió en Excel con configuración de Chile. Se verificaron
+    las siete columnas, la coma decimal, la fila «Resultados provisionales» y los campos de numerador,
+    denominador y porcentaje vacíos en las filas ocultas. Una primera exportación por error con el filtro
+    EST-01 sirvió para comprobar que el CSV incluye KPI-01, las filas de KPI-04 y KPI-05 de esa estación y
+    el total de KPI-05.
+  - En la entidad `indicadores`, la auditoría registró `consultar` (97) y `exportar` (98) para
+    `2026-11:EST-01`, y `consultar` (99 y 100) y `exportar` (101) para `2026-11` con todas las estaciones.
+    Las cinco acciones fueron del encargado, con resultado `exito`. El registro guardó el periodo y el filtro
+    cuando correspondía, con los resultados de los indicadores fuera de la auditoría.
+  - Queda pendiente verificar en iPad que el teclado permita escribir el guion en el campo del mes.
 - **Pendiente del Informe 2 (parte 6d, lo actualiza el usuario):**
   (a) CU-16 (Tabla 23), paso 3: «3. El sistema muestra los resultados, el número de sesiones incluidas en el cálculo y
   el aviso de que solo se consideran las sesiones cuyo envío fue aceptado y sincronizado; el servidor no conoce las
