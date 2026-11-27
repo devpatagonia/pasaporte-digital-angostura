@@ -3,7 +3,7 @@
 // ilustración es elástica (toma el alto libre y es lo primero que cede) y el botón va fijo al pie. Solo si
 // el contenido no cabe (letra grande o pantalla pequeña) se activa el desplazamiento; nada se recorta.
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Redirect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { totalEstacionesInstaladas } from '@/datos/consultas';
 import { iniciarSesion } from '@/datos/repoSesion';
+import { useAvisoBorrado } from '@/sincronizacion/useSincronizacion';
 import { altoLogoCompacto, anchoLogoCompacto, colores, espaciado, tamanoIcono } from '@/tema';
 import { BotonHex, EncabezadoIlustrado, MensajeError, Pantalla, Texto, Titulo } from '@/ui';
 
@@ -20,13 +21,27 @@ const LINEAS: { icono: keyof typeof Ionicons.glyphMap; texto: string }[] = [
   { icono: 'shield-checkmark-outline', texto: 'No te pide cuenta ni datos personales.' },
 ];
 
+const MENSAJES_BORRADO = {
+  pendiente: 'Borrado en el servidor pendiente',
+  confirmado: 'El servidor confirmó el borrado',
+  fallido: 'No se pudo confirmar el borrado en el servidor',
+} as const;
+
 export default function Bienvenida() {
   const { db, dependencias, sesion, refrescarSesion } = useDatos();
   const [cargando, setCargando] = useState(false);
   const [hayError, setHayError] = useState(false);
   const enCurso = useRef(false);
+  const avisoBorrado = useAvisoBorrado();
+  const mensajeBorrado = avisoBorrado === null ? null : MENSAJES_BORRADO[avisoBorrado];
   // N de estaciones del contenido instalado; mientras carga (o si falla) el texto va sin número.
   const [totalEstaciones, setTotalEstaciones] = useState(0);
+
+  useEffect(() => {
+    if (sesion === null && mensajeBorrado !== null && Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(mensajeBorrado);
+    }
+  }, [mensajeBorrado, sesion]);
 
   useEffect(() => {
     let activo = true;
@@ -121,6 +136,12 @@ export default function Bienvenida() {
         </Texto>
       </EncabezadoIlustrado>
 
+      {mensajeBorrado !== null ? (
+        <View style={estilos.avisoBorrado} accessibilityLiveRegion="polite">
+          <Texto>{mensajeBorrado}</Texto>
+        </View>
+      ) : null}
+
       <View testID="bienvenida-garantias" style={estilos.garantias}>
         {LINEAS.map((linea) => (
           <View key={linea.texto} style={estilos.linea}>
@@ -161,4 +182,5 @@ const estilos = StyleSheet.create({
   },
   linea: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
   textoLinea: { flex: 1 },
+  avisoBorrado: { paddingHorizontal: espaciado.md, paddingTop: espaciado.md },
 });

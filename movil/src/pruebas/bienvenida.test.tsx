@@ -3,6 +3,10 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 
 import Bienvenida from '@/app/bienvenida';
 import {
+  ContextoSincronizacion,
+  VALOR_SIN_SINCRONIZADOR,
+} from '@/sincronizacion/useSincronizacion';
+import {
   altoLogoCompacto,
   altoMinimoIlustracion,
   anchoLogoCompacto,
@@ -147,6 +151,24 @@ beforeEach(() => {
 });
 
 describe('Bienvenida', () => {
+  it.each([
+    ['pendiente', 'Borrado en el servidor pendiente'],
+    ['confirmado', 'El servidor confirmó el borrado'],
+    ['fallido', 'No se pudo confirmar el borrado en el servidor'],
+  ] as const)(
+    'muestra el estado de borrado %s sin identificar la visita',
+    async (estado, texto) => {
+      await render(
+        <ContextoSincronizacion.Provider
+          value={{ ...VALOR_SIN_SINCRONIZADOR, avisoBorrado: estado }}
+        >
+          <Bienvenida />
+        </ContextoSincronizacion.Provider>,
+      );
+      expect(screen.getByText(texto)).toBeTruthy();
+    },
+  );
+
   it('el logo (compacto) tiene ancho y alto numéricos desde los tokens', async () => {
     await render(<Bienvenida />);
     const logo = screen.getByLabelText('Colbún');
