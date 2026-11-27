@@ -10,7 +10,7 @@ import type { FilaEvento } from './eventos';
 
 export const MAXIMO_LOTE = 200;
 const LARGO_MOTIVO = 200;
-const CLAVE_ULTIMO_ENVIO = 'sincronizacion.ultimo_envio_correcto';
+export const CLAVE_ULTIMO_ENVIO = 'sincronizacion.ultimo_envio_correcto';
 
 export interface SesionPorEnviar {
   uuid_sesion: string;

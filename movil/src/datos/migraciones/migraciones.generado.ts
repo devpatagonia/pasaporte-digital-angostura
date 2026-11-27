@@ -28,4 +28,9 @@ export const MIGRACIONES: readonly Migracion[] = [
     nombre: "005_registro_sesion",
     sql: "-- Migracion 005 (etapa 5, parte 5b): registro de la sesion en el servicio central.\n-- Tras editar: `npm run migraciones:generar`.\n--\n-- registrada_en: hora del dispositivo en que POST /api/v1/sesiones respondio 201 o 200. NULL = la\n-- sesion aun no esta registrada (o hay que volver a registrarla: tras un 401 se vuelve a NULL para\n-- reintentar el registro en la siguiente apertura de la app).\n--\n-- La columna sesion.token queda EN DESUSO y no se lee ni se escribe: el token vive solo en el\n-- almacen seguro del dispositivo (expo-secure-store), con una clave por uuid_sesion. No se elimina\n-- (SQLite no lo permite sin reconstruir la tabla) y siempre queda NULL.\nALTER TABLE sesion ADD COLUMN registrada_en TEXT;\n",
   },
+  {
+    version: 6,
+    nombre: "006_borrado_pendiente",
+    sql: "-- HU14: la gestion de borrado sobrevive a la cascada de sesion y al cierre de la app.\n-- UUID para localizar la credencial en SecureStore. El token nunca se guarda en esta tabla.\nCREATE TABLE borrado_pendiente (\n  uuid_sesion TEXT PRIMARY KEY NOT NULL,\n  evidencia_envio INTEGER NOT NULL CHECK (evidencia_envio IN (0, 1)),\n  fase TEXT NOT NULL CHECK (fase IN ('pendiente', 'limpiar'))\n);\n",
+  },
 ];

@@ -42,6 +42,7 @@ describe('prepararBaseDatos', () => {
     );
     expect(tablas.map((t) => t.name)).toEqual([
       'ajuste',
+      'borrado_pendiente',
       'desafio',
       'especie',
       'estacion',
