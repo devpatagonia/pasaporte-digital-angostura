@@ -17,29 +17,40 @@ def hash_token(token: str) -> str:
     return hashlib.sha256(token.encode("ascii")).hexdigest()
 
 
-def _no_autorizado() -> ErrorApi:
+def no_autorizado() -> ErrorApi:
     return ErrorApi(401, MENSAJES_HTTP[401], {"WWW-Authenticate": "Bearer"})
+
+
+CabeceraSesion = Annotated[
+    str | None, Header(description="Bearer <token de la sesión>", include_in_schema=False)
+]
+
+
+def huella_bearer(authorization: str | None) -> str | None:
+    if not authorization:
+        return None
+    esquema, _, token = authorization.partition(" ")
+    token = token.strip()
+    if esquema.lower() != "bearer" or not token_valido(token):
+        return None
+    return hash_token(token)
 
 
 def sesion_autenticada(
     bd: Annotated[Session, Depends(obtener_sesion_bd)],
-    authorization: Annotated[
-        str | None,
-        Header(description="Bearer <token de la sesión>", include_in_schema=False),
-    ] = None,
+    authorization: CabeceraSesion = None,
 ) -> SesionVisita:
-    """Resuelve la sesion a partir de `Authorization: Bearer <token>`; si no calza, 401."""
-    if not authorization:
-        raise _no_autorizado()
-    esquema, _, token = authorization.partition(" ")
-    token = token.strip()
-    if esquema.lower() != "bearer" or not token_valido(token):
-        raise _no_autorizado()
+    """Autentica y bloquea la sesion hasta terminar el lote, en exclusion con HU14."""
+    huella = huella_bearer(authorization)
+    if huella is None:
+        raise no_autorizado()
     # Buscar por igualdad del hash en SQL (indice unico) es aceptable: lo que se compara es el
     # SHA-256 de un token aleatorio de 256 bits, no el secreto, que nunca se almacena. Medir el
     # tiempo de la busqueda solo revelaria prefijos del hash, y con ellos no se puede construir un
     # token que lo produzca (preimagen de SHA-256), asi que no hay ataque de temporizacion util.
-    sesion = bd.scalar(select(SesionVisita).where(SesionVisita.token_hash == hash_token(token)))
+    sesion = bd.scalar(
+        select(SesionVisita).where(SesionVisita.token_hash == huella).with_for_update()
+    )
     if sesion is None:
-        raise _no_autorizado()
+        raise no_autorizado()
     return sesion

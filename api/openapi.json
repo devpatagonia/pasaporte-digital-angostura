@@ -238,6 +238,93 @@
         }
       }
     },
+    "/api/v1/sesiones/{uuid}": {
+      "delete": {
+        "tags": [
+          "sesiones"
+        ],
+        "summary": "Borra los datos de una sesión anónima (HU14)",
+        "description": "Requiere una credencial Bearer con formato válido. Elimina la sesión y sus registros en cascada. Si el UUID ya está ausente, responde también 204. Una sesión existente solo se borra con su propia credencial. No deja una fila de auditoría.",
+        "operationId": "eliminar_sesion_api_v1_sesiones__uuid__delete",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Sesión borrada o ya ausente, sin cuerpo"
+          },
+          "401": {
+            "description": "Credencial de sesión inválida o ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos de entrada inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes. Intenta más tarde.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "tokenSesion": []
+          }
+        ]
+      }
+    },
     "/api/v1/eventos": {
       "post": {
         "tags": [

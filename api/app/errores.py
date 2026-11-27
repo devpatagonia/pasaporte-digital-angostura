@@ -24,6 +24,7 @@ MENSAJES_HTTP = {
     413: "La solicitud es demasiado grande.",
     415: "Tipo de contenido no admitido; use application/json.",
     422: "Datos de entrada inválidos.",
+    429: "Demasiadas solicitudes. Intenta más tarde.",
     500: "Error interno del servidor.",
     503: "Servicio no disponible.",
 }

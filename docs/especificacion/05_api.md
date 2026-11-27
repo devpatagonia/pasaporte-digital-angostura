@@ -7,8 +7,9 @@ El contrato definitivo se guarda en `api/openapi.json`.
 
 **Decisión aprobada (etapa 5):** `plataforma` y `version_app` viajan **una sola vez**, en `POST /api/v1/sesiones`,
 y no en cada lote de eventos. Con eso el aviso de datos sigue siendo veraz (promete enviar la plataforma y la versión
-de la app; se envían al registrar la sesión). **La app nunca borra eventos confirmados**: solo cambia su estado
-(`pendiente`, `confirmado`, `rechazado`). Ver «Pendientes registrados» en `06_flujo_trabajo.md`.
+de la app; se envían al registrar la sesión). La sincronización actualiza el estado de cada evento
+(`pendiente`, `confirmado`, `rechazado`). El borrado de una visita elimina todos sus eventos.
+Ver «Pendientes registrados» en `06_flujo_trabajo.md`.
 
 | Método y ruta | Uso | Notas |
 |---|---|---|
@@ -17,9 +18,28 @@ de la app; se envían al registrar la sesión). **La app nunca borra eventos con
 | `GET /api/v1/versiones/{numero}/paquete` | Paquete de contenido | ≤ 80 MB (RNF12); la app verifica la huella; sin token ni consentimiento; ETag/304 (parte 5c) |
 | `POST /api/v1/sesiones` | Registra una sesión anónima con la credencial que genera la app | Body: uuid_sesion, numero_version, plataforma, version_app, version_aviso, **token** (32 bytes aleatorios en base64url, 43 caracteres; lo genera la app). El servidor valida el formato y guarda solo su SHA-256; **la respuesta nunca devuelve el token**. Sesión nueva → 201; mismo uuid_sesion con el mismo token → 200 sin cambios (idempotente); con otro token → 409. Versión inexistente → 422 |
 | `POST /api/v1/eventos` | Recibe un lote (≤ 200) | `Authorization: Bearer <token>` (401 si no coincide); 201 eventos → 413. `INSERT … ON CONFLICT (uuid_evento) DO NOTHING`; responde `{aceptados: [uuid], rechazados: [{uuid, motivo}]}`. Un UUID ya aceptado cuenta como aceptado. Los eventos identifican el contenido por claves estables (ver abajo) |
-| `DELETE /api/v1/sesiones/{uuid}` | Borrado a solicitud (HU14) | Cascada; ≤ 7 días (RNF09) |
+| `DELETE /api/v1/sesiones/{uuid}` | Borrado a solicitud (HU14) | Cascada en la misma petición una vez recibida (RNF09) |
 | `GET /e/{codigo}` | Página informativa estática (sin la app) | Servida por Caddy desde `infra/sitio/e/` (parte 5d): un solo `index.html` para todos los códigos |
 | `/admin` | Panel SQLAdmin con roles (HU15–HU18) | Solo red interna (IP privadas en Caddy). Parte 6a: ingreso, usuarios, roles, auditoría y «Cambiar mi contraseña» (ver «Panel de administración»). Parte 6b: contenido en borrador (ver «Contenido en borrador»). Parte 6c: revisar y publicar (ver «Revisar y publicar»). Parte 6d: indicadores del encargado (ver «Indicadores, parte 6d») |
+
+### Borrar una sesión (HU14, CU-11, CP-12)
+
+Enviar el UUID de la sesión en la ruta y `Authorization: Bearer <token>`, sin cuerpo. Con una
+credencial de formato válido, la API devuelve **204 sin cuerpo** después del borrado confirmado
+o si la sesión ya está ausente. La repetición es segura si se pierde la respuesta. Una sesión
+existente exige su propio token. Credencial incorrecta, ausente o mal formada responde **401**
+con `WWW-Authenticate: Bearer`. UUID mal formado responde **422**.
+
+Una transacción PostgreSQL elimina la sesión y sus eventos, visitas, respuestas e insignias
+obtenidas mediante las claves foráneas existentes. Los lotes y el borrado toman el mismo
+bloqueo de fila. El cliente espera su envío en curso y deja de registrar ese UUID.
+El contenido instalado y el catálogo central conservan sus versiones.
+
+El servidor permite cinco solicitudes por credencial y 120 globales en una
+ventana de 60 segundos por proceso. Al excederla responde **429** con `Retry-After` en segundos.
+Un fallo interno responde **500** con un mensaje genérico. El borrado no escribe en
+`registro_auditoria`. Los registros operativos omiten la ruta concreta con el UUID, el token
+y su huella.
 
 
 ## Decisiones de la etapa 5 (guía, 17/11/2026)

@@ -1,6 +1,7 @@
 """Registro de sesiones anonimas (decision C6: el token lo genera la app)."""
 
 import hmac
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -10,7 +11,7 @@ from sqlalchemy.orm import Session
 from app.errores import ErrorApi
 from app.esquemas import SesionEntrada, SesionRegistrada
 from app.modelos import SesionVisita, VersionRecorrido
-from app.seguridad import hash_token
+from app.seguridad import hash_token, no_autorizado
 
 # Una sesion solo puede ligarse a contenido que llego a publicarse (vigente o retirado):
 # una app con contenido anterior sigue en su version hasta cerrar la sesion (RN01).
@@ -79,3 +80,14 @@ def registrar_sesion(bd: Session, entrada: SesionEntrada) -> SesionRegistrada:
     )
     bd.commit()
     return _registrada(sesion, numero or 0, nueva=False)
+
+
+def borrar_sesion(bd: Session, uuid: UUID, huella: str) -> None:
+    """El bloqueo de fila serializa el borrado con los lotes y otros DELETE."""
+    sesion = bd.get(SesionVisita, uuid, with_for_update=True)
+    if sesion is None:
+        return
+    if not hmac.compare_digest(sesion.token_hash, huella):
+        raise no_autorizado()
+    bd.delete(sesion)
+    bd.commit()

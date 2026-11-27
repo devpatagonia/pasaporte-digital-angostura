@@ -1,6 +1,7 @@
 """Rutas /api/v1."""
 
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, Header, Response
 from fastapi.responses import JSONResponse
@@ -10,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.bd import obtener_sesion_bd
 from app.cargar_contenido import Paquete
-from app.errores import MENSAJES_HTTP
+from app.errores import MENSAJES_HTTP, ErrorApi, registro
 from app.esquemas import (
     MAXIMO_LOTE,
     RespuestaError,
@@ -20,10 +21,11 @@ from app.esquemas import (
     SesionRegistrada,
     VersionVigente,
 )
+from app.limite_borrado import limitar_borrado
 from app.modelos import SesionVisita
-from app.seguridad import sesion_autenticada
+from app.seguridad import CabeceraSesion, huella_bearer, no_autorizado, sesion_autenticada
 from app.servicio_eventos import procesar_lote
-from app.servicio_sesiones import registrar_sesion
+from app.servicio_sesiones import borrar_sesion, registrar_sesion
 from app.servicio_versiones import bytes_paquete, coincide_etag, datos_paquete, version_vigente
 
 router = APIRouter(prefix="/api/v1")
@@ -155,6 +157,44 @@ def crear_sesion(entrada: SesionEntrada, bd: BaseDatos) -> JSONResponse:
         status_code=201 if registrada.nueva else 200,
         content=registrada.model_dump(mode="json"),
     )
+
+
+@router.delete(
+    "/sesiones/{uuid}",
+    status_code=204,
+    summary="Borra los datos de una sesión anónima (HU14)",
+    description=(
+        "Requiere una credencial Bearer con formato válido. Elimina la sesión y sus registros "
+        "en cascada. Si el UUID ya está ausente, responde también 204. Una sesión existente "
+        "solo se borra con su propia credencial. No deja una fila de auditoría."
+    ),
+    responses={
+        **_errores(401, 422, 429, 500),
+        204: {"description": "Sesión borrada o ya ausente, sin cuerpo"},
+    },
+    openapi_extra={
+        "security": [{"tokenSesion": []}],
+        "responses": {
+            "401": {"headers": {"WWW-Authenticate": {"schema": {"type": "string"}}}},
+            "429": {"headers": {"Retry-After": {"schema": {"type": "integer", "minimum": 1}}}},
+        },
+    },
+    tags=["sesiones"],
+)
+def eliminar_sesion(uuid: UUID, bd: BaseDatos, authorization: CabeceraSesion = None) -> Response:
+    huella = huella_bearer(authorization)
+    limitar_borrado(huella)
+    if huella is None:
+        raise no_autorizado()
+    try:
+        borrar_sesion(bd, uuid, huella)
+    except ErrorApi:
+        raise
+    except Exception as error:
+        # Uvicorn registraria la traza de una excepcion sin manejar, con datos de la consulta.
+        registro.error("Error de borrado de sesión: %s", type(error).__name__)
+        raise ErrorApi(500, MENSAJES_HTTP[500]) from None
+    return Response(status_code=204)
 
 
 @router.post(
