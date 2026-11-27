@@ -215,6 +215,57 @@ describe('Mapa (HU03)', () => {
   });
 });
 
+describe('Mapa: avance y siguiente estación', () => {
+  it('la barra anuncia el mismo avance que el texto con siete estaciones en la versión', async () => {
+    await montar(recorrido({ 'EST-01': 'visitada', 'EST-03': 'completada' }, 7));
+    const resumen = within(screen.getByTestId('mapa-resumen'));
+    expect(resumen.getByText('2 de 7 sellos')).toBeTruthy();
+    expect(resumen.getByRole('progressbar').props.accessibilityValue).toEqual({
+      min: 0,
+      max: 7,
+      now: 2,
+      text: '2 de 7 sellos',
+    });
+  });
+
+  it('«Ver estación» y el sello sugerido muestran el mismo aviso y conservan el avance', async () => {
+    await montar(recorrido({ 'EST-01': 'visitada', 'EST-02': 'visitada' }));
+    const tarjeta = within(screen.getByTestId('mapa-siguiente'));
+    expect(tarjeta.getByText(/estación 3, Fauna local/)).toBeTruthy();
+    await fireEvent.press(tarjeta.getByRole('button', { name: 'Ver estación' }));
+    expect(
+      within(screen.getByTestId('aviso-pendiente')).getByText(/Estación 3 · Fauna local/),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar mensaje' }));
+
+    await fireEvent.press(
+      within(screen.getByTestId('mapa-plano')).getByRole('button', {
+        name: 'Estación 3, Fauna local, Siguiente',
+      }),
+    );
+    expect(
+      within(screen.getByTestId('aviso-pendiente')).getByText(/Estación 3 · Fauna local/),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar mensaje' }));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(screen.getByText('2 de 8 sellos')).toBeTruthy();
+  });
+
+  it('al conseguir el último sello desaparece la tarjeta y la barra anuncia el total', async () => {
+    await montar(recorrido({ 'EST-01': 'visitada' }, 2));
+    expect(screen.getByRole('button', { name: 'Ver estación' })).toBeTruthy();
+    mockEstadoRecorrido.mockResolvedValue(
+      recorrido({ 'EST-01': 'visitada', 'EST-02': 'visitada' }, 2),
+    );
+    await act(async () => {
+      mockEnfocar?.();
+    });
+    expect(screen.queryByTestId('mapa-siguiente')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ver estación' })).toBeNull();
+    expect(screen.getByRole('progressbar').props.accessibilityValue.text).toBe('2 de 2 sellos');
+  });
+});
+
 describe('Mapa: tocar una estación', () => {
   it('con sello abre la estación con su código real (desde el plano y desde la lista)', async () => {
     await montar(recorrido({ 'EST-01': 'visitada', 'EST-03': 'completada' }));

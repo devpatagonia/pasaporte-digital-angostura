@@ -8,12 +8,15 @@ import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { colores, espaciado, tamanoIcono } from '@/tema';
 import {
   AvisoEstacionPendiente,
+  BarraProgreso,
+  Boton,
   Cargando,
   estadoEnMapa,
   FilaEstacion,
   LeyendaRecorrido,
   MensajeError,
   Pantalla,
+  pistaEstacion,
   PlanoRecorrido,
   Tarjeta,
   Texto,
@@ -79,6 +82,7 @@ export default function Mapa() {
   }
 
   const { estaciones, siguiente, conteo } = carga.recorrido;
+  const avance = `${conteo.visitadas} de ${conteo.total} sellos`;
   const enMapa: EstacionPlano[] = estaciones.map((e) => ({
     codigo: e.codigo,
     numero: e.orden,
@@ -123,16 +127,19 @@ export default function Mapa() {
         ) : undefined
       }
     >
-      <Titulo display="mediano">MAPA DEL RECORRIDO</Titulo>
-
-      <Tarjeta testID="mapa-resumen" style={estilos.resumen}>
-        <Texto variante="subtitulo">{`${conteo.visitadas} de ${conteo.total} sellos`}</Texto>
-        <Texto tono="suave">
-          {siguiente
-            ? `Te sugerimos seguir con la estación ${siguiente.orden}, ${siguiente.nombre}. Puedes ir en el orden que quieras.`
-            : '¡Tienes todos los sellos del recorrido!'}
-        </Texto>
-        <View style={estilos.sinInternet}>
+      <View style={estilos.encabezado}>
+        <View style={estilos.fila}>
+          <Ionicons
+            name="map-outline"
+            size={tamanoIcono.normal}
+            color={colores.primario}
+            accessible={false}
+          />
+          <Titulo display="mediano" style={estilos.flexible}>
+            Pasaporte Digital Angostura
+          </Titulo>
+        </View>
+        <View style={estilos.fila}>
           <Ionicons
             name="cloud-offline-outline"
             size={tamanoIcono.normal}
@@ -143,11 +150,38 @@ export default function Mapa() {
             Funciona sin internet
           </Texto>
         </View>
+      </View>
+
+      <Tarjeta testID="mapa-resumen" style={estilos.tarjeta}>
+        <Texto variante="subtitulo">{avance}</Texto>
+        <BarraProgreso
+          valor={conteo.visitadas}
+          total={conteo.total}
+          accessibilityLabel="Avance del recorrido"
+          textoValor={avance}
+        />
+        {!siguiente && <Texto>¡Tienes todos los sellos del recorrido!</Texto>}
       </Tarjeta>
 
       <LeyendaRecorrido testID="mapa-leyenda" />
 
       <PlanoRecorrido testID="mapa-plano" estaciones={enMapa} onPressEstacion={alTocar} />
+
+      {siguiente && (
+        <Tarjeta testID="mapa-siguiente" style={estilos.tarjeta}>
+          <Texto variante="subtitulo">Siguiente estación</Texto>
+          <Texto>
+            {`Te sugerimos seguir con la estación ${siguiente.orden}, ${siguiente.nombre}. Puedes ir en el orden que quieras.`}
+          </Texto>
+          <Boton
+            titulo="Ver estación"
+            variante="acento"
+            icono="chevron-forward"
+            accessibilityHint={pistaEstacion('siguiente')}
+            onPress={() => alTocar(siguiente.codigo)}
+          />
+        </Tarjeta>
+      )}
 
       <Titulo>Estaciones</Titulo>
       <View testID="mapa-lista" style={estilos.lista}>
@@ -170,8 +204,9 @@ export default function Mapa() {
 const estilos = StyleSheet.create({
   centrado: { justifyContent: 'center' },
   contenido: { gap: espaciado.md },
-  resumen: { gap: espaciado.xs },
-  sinInternet: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
+  encabezado: { gap: espaciado.xs },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
+  tarjeta: { gap: espaciado.sm },
   flexible: { flexShrink: 1 },
   lista: { gap: espaciado.sm },
 });
