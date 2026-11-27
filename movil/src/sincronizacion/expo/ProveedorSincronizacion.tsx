@@ -12,6 +12,7 @@ import { AppState } from 'react-native';
 import { suscribirColaCambiada } from '@/datos/avisosCola';
 import type { BaseDatos } from '@/datos/baseDatos';
 import type { DependenciasSincronizacion } from '@/datos/dependencias';
+import type { AvisoBorrado } from '@/datos/repoBorrado';
 import type { Sesion } from '@/datos/repoSesion';
 
 import { crearSincronizador, ESTADO_INICIAL, type Sincronizador } from '../sincronizador';
@@ -36,9 +37,14 @@ export function ProveedorSincronizacion({
   // montaje de desarrollo (StrictMode) nunca deja una instancia detenida en uso.
   const sincronizador = useRef<Sincronizador | null>(null);
   const [estado, setEstado] = useState(ESTADO_INICIAL);
+  const [avisoBorrado, setAvisoBorrado] = useState<AvisoBorrado>(null);
 
   useEffect(() => {
-    const s = crearSincronizador(db, dependencias ?? dependenciasSincronizacionExpo());
+    const s = crearSincronizador(
+      db,
+      dependencias ?? dependenciasSincronizacionExpo(),
+      setAvisoBorrado,
+    );
     sincronizador.current = s;
     const quitarOyente = s.suscribir(setEstado);
     const quitarCola = suscribirColaCambiada(() => s.avisarEventoNuevo());
@@ -68,9 +74,13 @@ export function ProveedorSincronizacion({
     () => sincronizador.current?.enviarAhora() ?? Promise.resolve(),
     [],
   );
+  const borrarVisita = useCallback(
+    (uuid: string) => sincronizador.current?.borrarVisita(uuid) ?? Promise.resolve(false),
+    [],
+  );
   const valor = useMemo<ValorSincronizacion>(
-    () => ({ ...estado, enviarAhora }),
-    [estado, enviarAhora],
+    () => ({ ...estado, enviarAhora, avisoBorrado, borrarVisita }),
+    [estado, enviarAhora, avisoBorrado, borrarVisita],
   );
 
   return (

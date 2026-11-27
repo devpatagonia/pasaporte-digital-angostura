@@ -21,7 +21,7 @@ export function borrarVisitaLocal(db: BaseDatos, uuidSesion: string): Promise<bo
       `INSERT INTO borrado_pendiente (uuid_sesion, evidencia_envio, fase)
        SELECT s.uuid_sesion, s.registrada_en IS NOT NULL OR EXISTS (
          SELECT 1 FROM evento e WHERE e.uuid_sesion = s.uuid_sesion
-           AND (e.estado = 'confirmado' OR (e.estado = 'rechazado' AND e.intentos > 0))
+           AND (e.estado = 'confirmado' OR e.intentos > 0)
        ), 'pendiente'
        FROM sesion s WHERE s.uuid_sesion = ? AND s.cerrada_en IS NULL`,
       [uuidSesion],

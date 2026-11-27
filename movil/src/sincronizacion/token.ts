@@ -80,6 +80,9 @@ export function crearAlmacenTokensMemoria(): AlmacenTokens & { claves(): string[
     guardar: async (clave, valor) => {
       datos.set(clave, valor);
     },
+    borrar: async (clave) => {
+      datos.delete(clave);
+    },
     claves: () => [...datos.keys()],
   };
 }

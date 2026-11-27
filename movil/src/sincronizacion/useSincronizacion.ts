@@ -25,21 +25,31 @@
 // Nunca expone el token de la sesion.
 import { createContext, useContext } from 'react';
 
+import type { AvisoBorrado } from '@/datos/repoBorrado';
+
 import { ESTADO_INICIAL, type EstadoSincronizacion } from './sincronizador';
 
 export type { CausaErrorPermanente, EstadoEnvio, EstadoSincronizacion } from './sincronizador';
 
 export interface ValorSincronizacion extends EstadoSincronizacion {
   enviarAhora: () => Promise<void>;
+  borrarVisita: (uuidSesion: string) => Promise<boolean>;
+  avisoBorrado: AvisoBorrado;
 }
 
 /** Valor neutro ('desactivado', contadores en 0) para mocks en pruebas de pantallas. */
 export const VALOR_SIN_SINCRONIZADOR: ValorSincronizacion = {
   ...ESTADO_INICIAL,
   enviarAhora: () => Promise.resolve(),
+  borrarVisita: () => Promise.resolve(false),
+  avisoBorrado: null,
 };
 
 export const ContextoSincronizacion = createContext<ValorSincronizacion | null>(null);
+
+export function useAvisoBorrado(): AvisoBorrado {
+  return useContext(ContextoSincronizacion)?.avisoBorrado ?? null;
+}
 
 /** Estado de la sincronizacion para la interfaz. Debe usarse dentro de ProveedorDatos. */
 export function useSincronizacion(): ValorSincronizacion {

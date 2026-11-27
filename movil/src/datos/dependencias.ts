@@ -20,13 +20,14 @@ export interface Dependencias {
 export interface RespuestaHttp {
   status: number;
   json(): Promise<unknown>;
+  headers?: { get(nombre: string): string | null };
 }
 
 /** fetch minimo (el global de React Native y de Node lo cumplen; en Jest se inyecta uno falso). */
 export type FuncionFetch = (
   url: string,
   opciones: {
-    method: 'POST' | 'GET';
+    method: 'POST' | 'GET' | 'DELETE';
     headers: Record<string, string>;
     body?: string;
     signal?: AbortSignal;
@@ -40,6 +41,7 @@ export type FuncionFetch = (
 export interface AlmacenTokens {
   leer(clave: string): Promise<string | null>;
   guardar(clave: string, valor: string): Promise<void>;
+  borrar(clave: string): Promise<void>;
 }
 
 export type Plataforma = 'android' | 'ios';
