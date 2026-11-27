@@ -31,6 +31,8 @@ import anyio.to_thread
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.errores import solicitud_para_registro
+
 registro = logging.getLogger("pasaporte.panel")
 
 CSP_PANEL = (
@@ -122,9 +124,11 @@ class ErroresPanel:
         try:
             await self.app(scope, receive, vigilar)
         except Exception as error:  # se convierte en 500 sin traza ni relanzar
-            # Solo el tipo y la ruta: el mensaje podria traer parametros SQL o datos tecleados.
+            # El mensaje de la excepción podría traer parámetros SQL o datos tecleados.
             registro.error(
-                "Error no controlado en el panel (%s): %s", scope.get("path"), type(error).__name__
+                "Error no controlado en el panel (%s): %s",
+                solicitud_para_registro(scope),
+                type(error).__name__,
             )
             if not iniciada:
                 await _responder(send, 500, PAGINA_500)

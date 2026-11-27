@@ -12,6 +12,8 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.routing import Match
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 registro = logging.getLogger("pasaporte.api")
 
@@ -103,6 +105,52 @@ class ErrorApi(Exception):
         self.cabeceras = cabeceras or {}
 
 
+def solicitud_para_registro(scope: Scope) -> str:
+    ruta = scope.get("route")
+    if ruta is None:
+        # Starlette no deja la ruta en el scope de las vistas montadas del panel.
+        for candidata in getattr(scope.get("app"), "routes", ()):
+            coincidencia, _ = candidata.matches(scope)
+            if coincidencia == Match.FULL:
+                ruta = candidata
+                break
+    plantilla = getattr(ruta, "path_format", None) or "[ruta sin plantilla]"
+    return f"{scope['method']} {plantilla}"
+
+
+class ErroresInesperados:
+    """Responde sin propagar a Uvicorn excepciones que pueden contener datos de la visita."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        iniciada = False
+
+        async def vigilar(mensaje: Message) -> None:
+            nonlocal iniciada
+            if mensaje["type"] == "http.response.start":
+                iniciada = True
+            await send(mensaje)
+
+        try:
+            await self.app(scope, receive, vigilar)
+        except Exception as exc:
+            registro.error(
+                "Error no controlado en %s: %s",
+                solicitud_para_registro(scope),
+                type(exc).__name__,
+            )
+            if not iniciada:
+                respuesta = respuesta_error(
+                    500, MENSAJES_HTTP[500], **{"Content-Type": "application/json; charset=utf-8"}
+                )
+                await respuesta(scope, receive, send)
+
+
 def registrar_manejadores(app: FastAPI) -> None:
     @app.exception_handler(ErrorApi)
     async def _error_api(_: Request, exc: ErrorApi) -> JSONResponse:
@@ -117,8 +165,4 @@ def registrar_manejadores(app: FastAPI) -> None:
         detalle = MENSAJES_HTTP.get(exc.status_code, "Error en la solicitud.")
         return respuesta_error(exc.status_code, detalle, **(exc.headers or {}))
 
-    @app.exception_handler(Exception)
-    async def _inesperado(request: Request, exc: Exception) -> JSONResponse:
-        # Solo el tipo de error y la ruta: nunca cuerpo, cabeceras (token) ni IP.
-        registro.error("Error no controlado en %s: %s", request.url.path, type(exc).__name__)
-        return respuesta_error(500, MENSAJES_HTTP[500])
+    app.add_middleware(ErroresInesperados)

@@ -95,8 +95,8 @@ def crear_app() -> FastAPI:
         openapi_url="/api/v1/openapi.json",
     )
     app.include_router(router)
-    registrar_manejadores(app)
     app.middleware("http")(_json_utf8)
+    registrar_manejadores(app)
     _instalar_openapi(app)
     montar_panel(app, obtener_configuracion())
     return app

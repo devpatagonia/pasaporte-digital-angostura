@@ -1,14 +1,20 @@
 """HU14 / CP-12 contra PostgreSQL real."""
 
+import logging
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from threading import Event
 from uuid import UUID, uuid4
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
+from starlette.applications import Starlette
+from starlette.routing import Route
 
 from app import limite_borrado, rutas
 from app.modelos import RegistroAuditoria, SesionVisita
+from app.panel.middlewares import ErroresPanel
+from app.principal import app
 from app.seguridad import hash_token
 from app.servicio_indicadores import KPI_04, OCULTO, Mes, calcular_en_transaccion, suprimir
 from pruebas.conftest import SesionPrueba, conteos, nuevo_token
@@ -68,12 +74,56 @@ def test_limites_y_expiracion(cliente, monkeypatch):
     respuesta = cliente.delete(ruta, headers=cabeceras)
     assert (respuesta.status_code, respuesta.headers["Retry-After"]) == (429, "60")
     assert cliente.delete(ruta).status_code == 401
+    assert len(limite_borrado._solicitudes) == 5
     assert (
         cliente.delete(ruta, headers={"Authorization": f"Bearer {nuevo_token()}"}).status_code
-        == 429
+        == 204
     )
+    respuesta = cliente.delete(ruta, headers={"Authorization": f"Bearer {nuevo_token()}"})
+    assert (respuesta.status_code, respuesta.headers["Retry-After"]) == (429, "60")
+    assert cliente.delete(ruta).status_code == 401
     ahora += 60
     assert cliente.delete(ruta, headers=cabeceras).status_code == 204
+
+
+def test_cabeceras_mal_formadas_no_ocupan_cupo(cliente, monkeypatch):
+    monkeypatch.setattr(limite_borrado, "_solicitudes", limite_borrado.deque())
+    monkeypatch.setattr(limite_borrado, "MAXIMO_GLOBAL", 1)
+    ruta = f"/api/v1/sesiones/{uuid4()}"
+    for cabecera in ("Basic secreto", "Bearer corto"):
+        assert cliente.delete(ruta, headers={"Authorization": cabecera}).status_code == 401
+    assert not limite_borrado._solicitudes
+    cabeceras = {"Authorization": f"Bearer {nuevo_token()}"}
+    assert cliente.delete(ruta, headers=cabeceras).status_code == 204
+    assert cliente.delete(ruta, headers={"Authorization": "Bearer corto"}).status_code == 401
+
+
+def test_fallos_inesperados_registran_la_plantilla_sin_uuid(caplog, capfd, monkeypatch):
+    centinela = uuid4()
+
+    def fallar(*_args):
+        raise RuntimeError(str(centinela))
+
+    monkeypatch.setattr(rutas, "limitar_borrado", fallar)
+
+    async def visitar(request):
+        fallar(request.path_params["uuid"])
+
+    panel = Starlette(routes=[Route("/visitas/{uuid}", visitar)])
+    # HTTPX es el cliente de prueba y registra sus propias URLs en INFO.
+    caplog.set_level(logging.WARNING, logger="httpx2")
+    with caplog.at_level(logging.DEBUG):
+        cliente = TestClient(app)
+        cabeceras = {"Authorization": f"Bearer {nuevo_token()}"}
+        respuesta = cliente.delete(f"/api/v1/sesiones/{centinela}", headers=cabeceras)
+        assert respuesta.status_code == 500
+        respuesta_panel = TestClient(ErroresPanel(panel)).get(f"/visitas/{centinela}")
+        assert respuesta_panel.status_code == 500
+    salida = capfd.readouterr()
+    for canal in (caplog.text, salida.out, salida.err, respuesta.text, respuesta_panel.text):
+        assert str(centinela) not in canal
+    assert "DELETE /api/v1/sesiones/{uuid}" in caplog.text
+    assert "GET /visitas/{uuid}" in caplog.text
 
 
 def test_fallo_revierte_y_el_registro_no_incluye_datos(bd, sesion, caplog, monkeypatch):

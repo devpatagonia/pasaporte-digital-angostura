@@ -7,15 +7,15 @@ from time import monotonic
 
 from app.errores import MENSAJES_HTTP, ErrorApi
 
-MAXIMO_GLOBAL = 120
+MAXIMO_GLOBAL = 600
 MAXIMO_CREDENCIAL = 5
 VENTANA_SEGUNDOS = 60
 
 _candado = Lock()
-_solicitudes: deque[tuple[float, str | None]] = deque()
+_solicitudes: deque[tuple[float, str]] = deque()
 
 
-def limitar_borrado(huella: str | None) -> None:
+def limitar_borrado(huella: str) -> None:
     with _candado:
         ahora = monotonic()
         while _solicitudes and ahora - _solicitudes[0][0] >= VENTANA_SEGUNDOS:
@@ -23,9 +23,7 @@ def limitar_borrado(huella: str | None) -> None:
         if len(_solicitudes) >= MAXIMO_GLOBAL:
             primera = _solicitudes[0][0]
         else:
-            propias = [
-                hora for hora, clave in _solicitudes if huella is not None and clave == huella
-            ]
+            propias = [hora for hora, clave in _solicitudes if clave == huella]
             if len(propias) < MAXIMO_CREDENCIAL:
                 _solicitudes.append((ahora, huella))
                 return

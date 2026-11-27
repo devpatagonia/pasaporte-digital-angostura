@@ -183,9 +183,9 @@ def crear_sesion(entrada: SesionEntrada, bd: BaseDatos) -> JSONResponse:
 )
 def eliminar_sesion(uuid: UUID, bd: BaseDatos, authorization: CabeceraSesion = None) -> Response:
     huella = huella_bearer(authorization)
-    limitar_borrado(huella)
     if huella is None:
         raise no_autorizado()
+    limitar_borrado(huella)
     try:
         borrar_sesion(bd, uuid, huella)
     except ErrorApi:

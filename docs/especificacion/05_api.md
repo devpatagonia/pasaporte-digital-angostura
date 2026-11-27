@@ -35,11 +35,17 @@ obtenidas mediante las claves foráneas existentes. Los lotes y el borrado toman
 bloqueo de fila. El cliente espera su envío en curso y deja de registrar ese UUID.
 El contenido instalado y el catálogo central conservan sus versiones.
 
-El servidor permite cinco solicitudes por credencial y 120 globales en una
-ventana de 60 segundos por proceso. Al excederla responde **429** con `Retry-After` en segundos.
+Con un UUID válido, una cabecera ausente o mal formada devuelve **401** sin consumir cupo.
+Las credenciales con formato válido tienen un tope de cinco solicitudes por credencial y 600
+globales en una ventana de 60 segundos por proceso. Al exceder el tope, el servidor responde
+**429** con `Retry-After` en segundos. El cupo global es compartido. Un volumen alto de solicitudes
+con credenciales bien formadas y distintas puede agotarlo y retrasar borrados legítimos.
+
 Un fallo interno responde **500** con un mensaje genérico. El borrado no escribe en
-`registro_auditoria`. Los registros operativos omiten la ruta concreta con el UUID, el token
-y su huella.
+`registro_auditoria`. El manejador general y los middlewares registran el método y la plantilla
+de ruta cuando está disponible. Los registros operativos omiten el UUID de la ruta, el token y
+su huella. La cabecera `Location` de la redirección de HTTP a HTTPS puede incluir la ruta
+original y queda fuera de esta garantía.
 
 
 ## Decisiones de la etapa 5 (guía, 17/11/2026)
