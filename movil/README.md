@@ -54,13 +54,13 @@ se muestra como sin conexión y los eventos esperan en la cola local.
 
 Cómo funciona (detalle en `src/sincronizacion/sincronizador.ts`):
 
-- Solo se envían eventos de sesiones con consentimiento aceptado. Sin consentimiento no hay
-  ninguna llamada de red ni se genera token.
+- Solo se registran sesiones y se suben eventos con consentimiento aceptado. La app genera el
+  token para ese envío.
 - El token de la sesión (32 bytes aleatorios en base64url, 43 caracteres) se genera en la app y se
   guarda solo en `expo-secure-store`. Nunca va a SQLite, a logs ni a pantallas.
 - La sesión se registra una vez (`POST /api/v1/sesiones`, con plataforma y versión de la app). Luego
   se envían lotes de hasta 200 eventos (`POST /api/v1/eventos`). Cada evento queda `confirmado` o
-  `rechazado` según la respuesta, y nunca se borra.
+  `rechazado` según la respuesta. HU14 elimina todos los eventos de la visita que se borra.
 - Ante una red caída, un tiempo agotado o un 5xx, se reintenta con espera creciente: 5 s, 10 s,
   20 s… hasta 5 min. Ante 401, 409, 413 o 422 la sincronización se detiene (estado
   `error_permanente`) hasta reabrir la app o tocar «Enviar ahora».
@@ -83,6 +83,19 @@ npm run e2e:sincronizacion
 Termina con `E2E sincronizacion: TODO OK` (código de salida 0). Opcionales: `$env:E2E_URL_API`
 (por omisión `http://127.0.0.1:8000`) y `$env:E2E_DOCKER` (ruta de `docker.exe` si no está en el
 PATH).
+
+## Borrar mis datos (HU14, CP-12)
+
+En una visita activa, abre **Ajustes → Privacidad → Borrar mis datos de este teléfono** y confirma.
+La app elimina el avance y vuelve a Bienvenida. El contenido instalado queda disponible para un
+nuevo recorrido. Si hubo un posible envío, el teléfono conserva la solicitud y su credencial
+original hasta resolver el borrado central. Si estás sin conexión, vuelve a abrir la app con
+internet para que reintente. Bienvenida muestra el estado de la solicitud sin identificar la visita.
+
+Para CP-12, prepara una visita de prueba que haya sincronizado, comprueba que «Cancelar» conserva el
+avance y confirma el borrado. Verifica la confirmación y la ausencia de la sesión y sus eventos en
+un servidor de pruebas. Repite en modo avión, cierra la app, vuelve a abrirla y recupera la conexión.
+Comprueba también Atrás, la letra al 200 % y el anuncio con TalkBack o VoiceOver.
 
 ## Contenido nuevo desde el servicio central (parte 5c)
 

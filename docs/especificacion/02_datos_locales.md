@@ -173,8 +173,7 @@ Decisión aprobada por el usuario (17/11/2026): `especie.grupo` se agrega al mod
   insignias) hasta cerrarse. Lo que la versión nueva ya no tenga sigue visible y registrable para esa sesión, porque
   existe en su versión. Una sesión cerrada conserva su versión porque sus eventos pueden estar pendientes de envío.
 - `purgarVersionesSinUso(tx, idVigente)` elimina, de hijos a padres, el contenido de las versiones que nadie usa.
-  Corre en la misma transacción de la instalación. Queda exportada para llamarla tras borrar sesiones (HU14, etapa 6).
-  Al borrar una sesión, su versión se elimina en la siguiente instalación o purga.
+  Corre en la misma transacción de la instalación y en la transacción de borrado de la visita activa (HU14).
 - Nunca se tocan `sesion`, `visita_estacion`, `respuesta_desafio`, `insignia_obtenida` ni `evento`.
 - Un fallo a mitad (insertar o purgar) revierte todo: queda la versión anterior completa.
 - Para recargar el contenido de prueba hay que **subir `version.numero`** en el JSON.
@@ -340,7 +339,7 @@ respuesta. El servidor resuelve los códigos dentro de la versión de la sesión
   (`id_desafio`/`id_opcion`, `id_insignia`) usando el contenido de la **versión de su sesión** (RN01). El desafío,
   la opción y la insignia deben pertenecer a esa versión. Si no se puede traducir (id de otra versión, opción de otro
   desafío, carga ilegible o sin `es_primer_intento`), el evento queda `rechazado` con el motivo «No se pudo traducir a
-  claves estables…» y conserva su carga original. Nunca se borra. Los `confirmado` y `rechazado` no se tocan.
+  claves estables…» y conserva su carga original. La traducción conserva los `confirmado` y `rechazado`.
   Prueba: `migraciones/traduccionCola.test.ts`, con dos versiones que conviven.
 
 ## Sincronización (parte 5b, HU13)
@@ -354,13 +353,32 @@ respuesta. El servidor resuelve los códigos dentro de la versión de la sesión
 - **Cola (`src/datos/repoSincronizacion.ts`):** solo sesiones con consentimiento `aceptado`. Lotes de hasta 200
   eventos `pendiente` por sesión, ordenados por `ocurrido_en`. La respuesta se aplica en **una transacción**:
   aceptado → `confirmado`, rechazado → `rechazado` con su motivo (≤ 200 caracteres) y lo no mencionado sigue
-  `pendiente`. Cada evento del lote suma un `intentos`. Nunca se borra un evento. La hora del último envío correcto
+  `pendiente`. Cada evento del lote suma un intento. El procesamiento del lote conserva los eventos. La hora del último envío correcto
   se guarda en `ajuste` (`sincronizacion.ultimo_envio_correcto`).
 - **Aviso tras el COMMIT:** `Dependencias.alRegistrarEvento` se llama **después** de confirmar la transacción de una
   visita, respuesta o cierre (`src/datos/avisosCola.ts`). Nunca se llama dentro de la transacción y, si falla, no
   afecta la acción. El sincronizador lo usa para enviar unos 2 s después.
 - Cliente, estados, errores y disparadores: `src/sincronizacion/sincronizador.ts`. Hook para la interfaz:
   `useSincronizacion()`. Uso y prueba extremo a extremo: `movil/README.md`.
+
+## Borrado de la visita activa (HU14, parte 6e)
+
+La migración 006 agrega `borrado_pendiente` con UUID, evidencia de envío y fase
+(`pendiente` o `limpiar`). Su fila sobrevive al borrado de la sesión. En la misma transacción
+se elimina la sesión activa y por cascada se eliminan sus eventos, visitas, respuestas e insignias.
+Se limpia `sincronizacion.ultimo_envio_correcto` y se llama a `purgarVersionesSinUso` para
+conservar la vigente y cualquier versión referenciada por las visitas que quedan.
+
+El sincronizador suspende nuevos envíos de la visita y deja terminar los que ya están en curso
+antes de enviar el DELETE. Lee la credencial original de SecureStore por UUID, incluso cuando
+`registrada_en` está vacío. Una visita exclusivamente local se elimina sin llamar al servidor.
+Con un resultado central definitivo se guarda la fase de limpieza y un aviso sin identificadores.
+Luego se elimina la clave de SecureStore y se retira el pendiente. Si la app se cierra entre estos
+pasos, reanuda la fase guardada. El 204 permite confirmar una repetición tras perder la respuesta.
+
+El procesamiento corre también sin sesión activa y con el envío revocado. Se reintenta al abrir,
+volver a primer plano o al vencer la espera creciente. Un 429 informa la espera mínima del siguiente
+reintento programado. El plazo de RNF09 se cuenta desde que el servidor recibe la solicitud.
 
 ## Pruebas que deben existir (Jest)
 - Visitar dos veces la misma estación → 1 visita, 1 evento (RN02).

@@ -6,6 +6,11 @@ la versión vigente y del paquete de contenido por número (parte 5c). Etapa 6, 
 (HU16, CU-14): el editor crea un borrador copiando la versión publicada y edita estaciones, especies e insignias.
 Contrato: `docs/especificacion/05_api.md` y `api/openapi.json`. Modelo: `docs/Modelo_datos_Pasaporte_Digital.dbml`.
 
+HU14 agrega `DELETE /api/v1/sesiones/{uuid}`. Con Bearer válido, devuelve 204 cuando la sesión ya
+está ausente o después de borrar en cascada la sesión propia y sus registros asociados. Los casos
+de autenticación, concurrencia, límite e indicadores están en `pruebas/test_borrado_sesion.py`.
+El endpoint usa las claves foráneas existentes.
+
 | Pieza | Versión |
 |---|---|
 | Python | 3.13 (imagen `python:3.13.18-slim-trixie`) |

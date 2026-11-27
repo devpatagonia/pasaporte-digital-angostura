@@ -206,7 +206,15 @@ src/app/
 ### Ajustes
 - Decisión de envío de datos (ver/cambiar) — HU12.
 - Estado de sincronización (etapa 5): «X registros pendientes de envío» y botón «Enviar ahora».
-- «Borrar mis datos de este teléfono» con confirmación — HU14 (etapa 6).
+- Privacidad → «Borrar mis datos de este teléfono» (HU14, CU-11). Se muestra con una visita activa.
+  - El cuadro «¿Borrar los datos de esta visita?» advierte la pérdida del avance, las respuestas, las
+    insignias y los datos pendientes de envío. Informa que, si hubo envío, también se solicitará la
+    eliminación central y que, sin conexión, debe volver a abrirse la app con internet.
+  - «Cancelar» cierra el cuadro. «Borrar esta visita» elimina los datos locales y reemplaza la pila por
+    Bienvenida. Desde allí se puede comenzar un nuevo recorrido.
+  - Bienvenida muestra «Borrado en el servidor pendiente» o «El servidor confirmó el borrado» según
+    corresponda. Si faltó la credencial o se rechazó, muestra «No se pudo confirmar el borrado en el servidor».
+    El aviso no muestra el UUID. El estado va en texto con anuncio accesible.
 - «Reiniciar dispositivo (personal del centro)» con PIN — HU20 / CU-12 (etapa 6, opcional C).
 - Acerca de: versión de la app, versión del contenido, créditos y fuentes.
 

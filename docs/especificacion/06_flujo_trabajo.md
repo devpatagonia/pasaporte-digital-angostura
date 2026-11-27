@@ -91,9 +91,10 @@ React ni de SQLite.
   `POST /api/v1/sesiones`; ningún lote de eventos los lleva. El aviso de datos sigue diciendo la verdad («La
   plataforma (Android o iOS) y la versión de la app» se envían, una vez, al registrar la sesión). La app (`movil/`)
   deberá enviarlos en la parte 5b. Ver `05_api.md`.
-- **Cerrado (decisión aprobada, etapa 5):** la app **nunca borra eventos confirmados**; solo cambia su estado
+- **Cerrado (decisión aprobada, etapa 5):** el envío de datos solo cambia el estado de los eventos
   (`pendiente` → `confirmado`/`rechazado`). Así el `ON DELETE CASCADE` de `evento` hacia `visita_estacion`,
-  `respuesta_desafio` e `insignia_obtenida` nunca se dispara por purga y el avance no se pierde.
+  `respuesta_desafio` e `insignia_obtenida` no se dispara al enviar datos. HU14 borra toda la cola de la visita
+  activa al eliminarla.
 - **Cerrado (etapa 5):** `estacion.imagen_ruta`, `licencia_imagen` (opcionales) y `estacion.autoguiada` ya están
   en el DBML y el servidor los carga.
 - **Hecho (etapa 5b, capa de datos y estado de la app):** carga de eventos con claves estables y traducción de la
@@ -117,9 +118,18 @@ React ni de SQLite.
 - **Pregunta abierta al centro (página `/e` y entrega de equipos):** ¿el centro puede facilitar equipos con la app
   instalada a visitantes sin la aplicación (Informe 1, línea 1376; Informe 2, línea 617 y Anexo D)? Mientras no se
   responda, la página `/e` lo redacta en condicional y marcado `[PRUEBA]`.
-- **Pendiente (etapa 6, HU14 y HU20):** los tokens huérfanos de `expo-secure-store` (`pasaporte.token.<uuid>`):
-  `AlmacenTokens` no tiene operación de borrado y SecureStore no permite listar claves; el borrado de datos y el
-  reinicio con PIN deben eliminarlos por uuid de sesión.
+- **Parte 6e (HU14, CU-11, CP-12):** se borra solo la visita activa desde Ajustes → Privacidad. SQLite
+  guarda la solicitud y elimina el avance en una transacción. La app usa el UUID pendiente para
+  limpiar `pasaporte.token.<uuid>` de SecureStore cuando termina la gestión. La confirmación central es
+  un 204 tras borrar en cascada o comprobar que la sesión ya está ausente. Sin conexión, la petición
+  queda pendiente y se reintenta con la app abierta. CP-12 queda pendiente de prueba manual.
+- **Aclaración aprobada por el guía (RNF09):** los siete días se cuentan desde la recepción de la
+  solicitud por el servidor. El servicio ejecuta el borrado en esa misma petición. El teléfono
+  elimina el avance al confirmar, aunque todavía no consiga comunicarse con el servidor.
+- **Pendiente (purga local posterior al cierre):** definir y verificar la purga automática de visitas
+  cerradas propuesta en el Informe 1. HU14 cubre la visita activa. Para HU20 queda pendiente la
+  limpieza por UUID al reiniciar el equipo con PIN. SecureStore no permite listar claves, por lo
+  que los tokens históricos cuyo UUID se perdió siguen fuera de alcance.
 - **Pendiente (auditoría final):** `npm audit` reporta 25 vulnerabilidades moderadas transitivas (expo, jest, glob,
   minimatch, node-forge), sin altas ni críticas y anteriores a la etapa 5; revisar y, si corresponde, ejecutar
   `pip-audit`.
@@ -155,6 +165,9 @@ React ni de SQLite.
   sesión local; (e) parte 5d: la página `/e/{código}` corresponde a HU04 (escaneo del QR); y la sección de despliegue
   debe mencionar Caddy con autoridad certificadora local (`tls internal`) en la demostración y la limitación de Android
   descrita en «Limitaciones conocidas» (la demo en Android usa HTTP por el túnel `adb reverse`).
+- **Pendiente del Informe 2 (HU14, CU-11 y CP-12):** incorporar la aclaración de que el plazo de
+  siete días de RNF09 empieza al recibir la solicitud en el servidor. Registrar el borrado local
+  inmediato sin conexión, el reintento central y el resultado de CP-12 cuando se verifique.
 - **Pendiente del Informe 2 (HU03, Tabla 39, CP-05).** Gerald debe agregar el paso «Tocar Estaciones»
   después de verificar el plano, para comprobar en la lista las mismas dos estaciones con sello y
   seis pendientes del caso de prueba.
@@ -412,6 +425,14 @@ No se usan emojis en código, pruebas, documentación ni páginas. Los símbolos
 describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06) y no son emojis; se mantienen.
 
 ## Limitaciones conocidas
+
+- **HU14 y respaldos:** restaurar una copia central anterior al DELETE devuelve la visita a la base
+  activa. Queda pendiente acordar con el centro el procedimiento de restauración y reconciliación
+  de borrados.
+- **HU14 y entrega tardía:** el servidor no conserva una constancia que vete registros futuros.
+  El cliente espera sus peticiones en curso antes de enviar DELETE. Si un POST ya despachado llega
+  al servidor después del DELETE, por ejemplo tras un cierre forzado durante el registro, puede
+  volver a crear la sesión.
 - **Android:** la demostración usa **HTTP por el túnel `adb reverse`** (`EXPO_PUBLIC_URL_API=http://127.0.0.1:8000`).
   Expo Go no sincronizó por HTTPS con la CA local instalada como credencial de usuario (causa no confirmada; ver la
   tabla de casos verificados).
