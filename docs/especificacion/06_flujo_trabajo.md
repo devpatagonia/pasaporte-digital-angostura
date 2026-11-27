@@ -72,6 +72,10 @@ React ni de SQLite.
 - Al final de cada una: «Usa el revisor para revisar la etapa N.»
 
 ## Pendientes registrados
+- **HU03, decisión aprobada por Gerald el 27-11-2026.** La pantalla del recorrido abre en Mapa.
+  Bajo el avance compartido, el selector local alterna entre el plano con su leyenda y sugerencia,
+  y la lista actual de Estaciones. Solo se monta la vista seleccionada. Ambas usan la misma sesión y
+  la misma acción al tocar cada estación. Mapa sigue seleccionado en la barra inferior.
 - **Auditoría final (antes de la versión candidata):** (a) en Ingresar código, con el teclado abierto el botón atrás
   queda cortado arriba; revisar en Android y iPad; (b) capturas en **iPad** (no hay ninguna de la etapa 2; verifica
   `anchoMaximoContenido` y el plano); (c) estados sin captura de la versión actual: «Código reconocido», «Código no
@@ -151,6 +155,9 @@ React ni de SQLite.
   sesión local; (e) parte 5d: la página `/e/{código}` corresponde a HU04 (escaneo del QR); y la sección de despliegue
   debe mencionar Caddy con autoridad certificadora local (`tls internal`) en la demostración y la limitación de Android
   descrita en «Limitaciones conocidas» (la demo en Android usa HTTP por el túnel `adb reverse`).
+- **Pendiente del Informe 2 (HU03, Tabla 39, CP-05).** Gerald debe agregar el paso «Tocar Estaciones»
+  después de verificar el plano, para comprobar en la lista las mismas dos estaciones con sello y
+  seis pendientes del caso de prueba.
 - **Cerrado en la parte 6b (CP-14, decisiones P5/P6 del guía):** las acciones negadas por rol deben quedar auditadas como
   «rechazado». Hasta la 6a, un «Sin permiso» por navegación directa (por ejemplo el editor en `/admin/usuarios/list`,
   captura `etapa-6/16-panel-editor-sin-permiso-usuarios.png`) no dejaba fila en la auditoría y se dejó para decidir.

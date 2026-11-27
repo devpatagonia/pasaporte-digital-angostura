@@ -166,12 +166,20 @@ Componentes nuevos de la versión 2:
   **exactas** «Qué se envía» / «Qué no se envía» de la etapa 1 (no decir «cuánto tiempo»: no se envía); nota
   de que es opcional y revocable. **Dos botones de igual tamaño y peso visual** (RN09), p. ej. dos botones de
   borde con el mismo estilo. **Prohibido** el patrón «SÍ grande naranja / No, gracias gris» de la referencia.
-- **03 Mapa:** ilustración con embalse al centro; estaciones como `Hexagono` numerados unidos por un sendero
-  punteado, ubicados con `pos_x`/`pos_y`; leyenda «Sellada · Siguiente · Pendiente» con forma **y** texto;
-  tarjeta «N de 8 sellos»; «Siguiente» = la estación pendiente de menor `orden` (es una sugerencia, el orden es
-  libre). Debajo, la **lista accesible** de estaciones con su estado en texto. Sin indicador de red real
-  (no hay detección de conexión): si se muestra algo, «Funciona sin internet». Tres estados (Pendiente,
-  Siguiente, Sello obtenido); «★ Completada» va en Estación, Pasaporte y como texto de la lista (etapa 4).
+- **03 Mapa.** Ambas vistas comparten el título «Pasaporte Digital Angostura» con ícono de mapa,
+  «Funciona sin internet» y la tarjeta con la barra segmentada y el conteo de sellos de la sesión.
+  Bajo la tarjeta, el selector local (`tablist`) tiene dos pestañas (`tab`) con ícono y nombre accesible,
+  «Mapa» y «Estaciones». La activa usa azul primario, texto claro, mayor peso y el estado accesible
+  `selected`. La inactiva usa fondo claro y texto oscuro. Cada objetivo mide al menos 44 × 44 pt.
+  Con letra grande las pestañas se apilan, crecen en alto y admiten saltos de línea.
+  Solo se monta la vista seleccionada. Mapa es la inicial.
+  - **Mapa.** Leyenda con forma y texto, ilustración con embalse al centro y hexágonos numerados
+    unidos por un sendero punteado según `pos_x` y `pos_y`. El plano distingue «Sello obtenido»,
+    «Siguiente» y «Pendiente». Debajo, la tarjeta sugiere la pendiente de menor `orden` y ofrece «Ver
+    estación». El orden de visita es libre. La tarjeta desaparece al obtener todos los sellos.
+  - **Estaciones.** Lista accesible en el mismo orden, con el estado en texto y un único chip por fila.
+    Si la estación está completada, el chip dice «Completada» y la etiqueta accesible indica que tiene sello.
+
   **Excepciones a la regla de `Hexagono`** (borde fino `borde` o ninguno): (a) el **sello obtenido** lleva un
   **borde blanco grueso** (token `fondo`), porque el naranja `acento` y el verde del plano tienen luminancia
   parecida y sin ese borde la forma se funde con el terreno; (b) «Siguiente» lleva **borde naranja grueso**

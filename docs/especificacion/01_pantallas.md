@@ -52,22 +52,28 @@ src/app/
 - Desde Ajustes se puede cambiar la decisión en cualquier momento.
 
 ### Mapa (HU03, CU-03)
-- Plano **esquemático en SVG** (react-native-svg) con las 8 estaciones en el orden del recorrido,
+- La ruta `/mapa` abre en la vista **Mapa**. El encabezado «Pasaporte Digital Angostura», «Funciona sin
+  internet» y la tarjeta de avance con barra y texto «N de M sellos» son comunes a ambas vistas. N y M
+  corresponden a las estaciones con sello y al total de la versión de la sesión.
+- Bajo el avance, el selector local **Mapa / Estaciones** muestra una vista a la vez. La barra inferior
+  mantiene Mapa seleccionado al alternar.
+- **Mapa** muestra la leyenda, el plano y, mientras queden pendientes, la tarjeta de la siguiente estación.
+  «Ver estación» tiene la misma acción que su sello en el plano.
+- **Estaciones** muestra la lista accesible en el orden del recorrido, con nombre, número y estado.
+- Plano **esquemático en SVG** (react-native-svg) con las estaciones en el orden del recorrido,
   ubicadas con `pos_x` y `pos_y` (porcentajes) del contenido.
 - Las estaciones rodean el embalse y se unen con un sendero punteado en orden (`pos_x`/`pos_y` del contenido).
 - **El mapa tiene tres estados**, cada uno con forma **y** texto, no solo color (RNF06, HU09):
   «Pendiente», «Siguiente» (la pendiente de menor `orden`; es una sugerencia, el orden es libre) y
   «Sello obtenido» (estación visitada o completada).
-- «★ Completada» **no** es un cuarto estado del plano: se muestra en **Estación**, en **Pasaporte** y como
-  **la lista accesible** del mapa, donde una estación completada muestra solo el chip «★ Completada»
-  (sin el de «Sello obtenido») y su etiqueta accesible dice «Sello obtenido y completada». Se implementa en la **etapa 4**,
-  cuando existen los desafíos; hasta entonces el mapa y su lista muestran solo los tres estados.
-- Tarjeta «N de 8 sellos» (N = estaciones con sello; 8 = total del contenido).
+- En **Estación**, en **Pasaporte** y en la **vista Estaciones** se distingue además la estación
+  completada. En la lista lleva un único chip «Completada» con estrella y la etiqueta accesible
+  «Sello obtenido y completada».
 - Tocar una estación con sello abre su contenido; tocar una pendiente muestra «Escanea el código de esta
   estación para abrirla» y un botón a Escanear.
-- Debajo del plano, la misma información como **lista accesible** (para lector de pantalla).
-- CP-05: con 2 sellos muestra «2 de 8 sellos», 2 «Sello obtenido» y 6 sin sello (1 «Siguiente» + 5
-  «Pendiente»), distinguibles por texto o forma, en el plano y en la lista.
+- Para verificar CP-05 con dos sellos entre ocho estaciones, abrir Mapa y comprobar «2 de 8 sellos»,
+  dos estaciones con sello y seis sin sello (una «Siguiente» y cinco «Pendiente»). Tocar «Estaciones»
+  para comprobar el mismo avance, orden y estados en la lista, incluida la distinción de «Completada».
 
 ### Escanear (HU04, CU-04)
 - **Sin desplazamiento** (en Android la vista de la cámara se corta al desplazar): título arriba; la cámara ocupa
