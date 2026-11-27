@@ -29,6 +29,7 @@ export type { PropsChipEstado, EstadoEstacion, EstadoChip } from './ChipEstado';
 export { SelloMapa } from './SelloMapa';
 export type { PropsSelloMapa } from './SelloMapa';
 export { PlanoRecorrido } from './PlanoRecorrido';
+export { SelectorVistaRecorrido, type VistaRecorrido } from './SelectorVistaRecorrido';
 export type { PropsPlanoRecorrido, EstacionPlano } from './PlanoRecorrido';
 export { LeyendaRecorrido } from './LeyendaRecorrido';
 export type { PropsLeyendaRecorrido } from './LeyendaRecorrido';

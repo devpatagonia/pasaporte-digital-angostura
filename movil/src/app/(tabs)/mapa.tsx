@@ -18,10 +18,12 @@ import {
   Pantalla,
   pistaEstacion,
   PlanoRecorrido,
+  SelectorVistaRecorrido,
   Tarjeta,
   Texto,
   Titulo,
   type EstacionPlano,
+  type VistaRecorrido,
 } from '@/ui';
 
 type Carga =
@@ -31,6 +33,7 @@ type Carga =
 export default function Mapa() {
   const { db, sesion } = useDatos();
   const router = useRouter();
+  const [vista, setVista] = useState<VistaRecorrido>('Mapa');
   const [carga, setCarga] = useState<Carga>({ tipo: 'cargando' });
   // Estación sin sello que se tocó: muestra el aviso «Escanea el código de esta estación».
   const [pendiente, setPendiente] = useState<EstadoEstacion | null>(null);
@@ -163,40 +166,50 @@ export default function Mapa() {
         {!siguiente && <Texto>¡Tienes todos los sellos del recorrido!</Texto>}
       </Tarjeta>
 
-      <LeyendaRecorrido testID="mapa-leyenda" />
+      <SelectorVistaRecorrido
+        vista={vista}
+        onSeleccionar={(nuevaVista) => {
+          setPendiente(null);
+          setVista(nuevaVista);
+        }}
+      />
+      {vista === 'Mapa' ? (
+        <>
+          <LeyendaRecorrido testID="mapa-leyenda" />
 
-      <PlanoRecorrido testID="mapa-plano" estaciones={enMapa} onPressEstacion={alTocar} />
+          <PlanoRecorrido testID="mapa-plano" estaciones={enMapa} onPressEstacion={alTocar} />
 
-      {siguiente && (
-        <Tarjeta testID="mapa-siguiente" style={estilos.tarjeta}>
-          <Texto variante="subtitulo">Siguiente estación</Texto>
-          <Texto>
-            {`Te sugerimos seguir con la estación ${siguiente.orden}, ${siguiente.nombre}. Puedes ir en el orden que quieras.`}
-          </Texto>
-          <Boton
-            titulo="Ver estación"
-            variante="acento"
-            icono="chevron-forward"
-            accessibilityHint={pistaEstacion('siguiente')}
-            onPress={() => alTocar(siguiente.codigo)}
-          />
-        </Tarjeta>
+          {siguiente && (
+            <Tarjeta testID="mapa-siguiente" style={estilos.tarjeta}>
+              <Texto variante="subtitulo">Siguiente estación</Texto>
+              <Texto>
+                {`Te sugerimos seguir con la estación ${siguiente.orden}, ${siguiente.nombre}. Puedes ir en el orden que quieras.`}
+              </Texto>
+              <Boton
+                titulo="Ver estación"
+                variante="acento"
+                icono="chevron-forward"
+                accessibilityHint={pistaEstacion('siguiente')}
+                onPress={() => alTocar(siguiente.codigo)}
+              />
+            </Tarjeta>
+          )}
+        </>
+      ) : (
+        <View testID="mapa-lista" style={estilos.lista}>
+          {enMapa.map((e) => (
+            <FilaEstacion
+              key={e.codigo}
+              testID={`fila-${e.codigo}`}
+              numero={e.numero}
+              nombre={e.nombre}
+              estado={e.estado}
+              completada={completadas.has(e.codigo)}
+              onPress={() => alTocar(e.codigo)}
+            />
+          ))}
+        </View>
       )}
-
-      <Titulo>Estaciones</Titulo>
-      <View testID="mapa-lista" style={estilos.lista}>
-        {enMapa.map((e) => (
-          <FilaEstacion
-            key={e.codigo}
-            testID={`fila-${e.codigo}`}
-            numero={e.numero}
-            nombre={e.nombre}
-            estado={e.estado}
-            completada={completadas.has(e.codigo)}
-            onPress={() => alTocar(e.codigo)}
-          />
-        ))}
-      </View>
     </Pantalla>
   );
 }
