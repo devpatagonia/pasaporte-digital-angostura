@@ -1,12 +1,31 @@
 import type { BaseDatos, Ejecutor } from './baseDatos';
 import { purgarVersionesSinUso, versionVigente } from './cargaContenido';
-import { borrarAjuste, guardarAjuste, leerAjuste } from './repoActualizacion';
+import { borrarAjuste } from './repoActualizacion';
 import { CLAVE_ULTIMO_ENVIO } from './repoSincronizacion';
 
-const CLAVE_AVISO = 'privacidad.resultado_borrado';
-
 type ResultadoCentral = 'confirmado' | 'fallido';
-export type AvisoBorrado = 'pendiente' | ResultadoCentral | null;
+
+export interface AvisoBorrado {
+  pendientes: number;
+  confirmados: number;
+  fallidos: number;
+  /** Cotas internas (nunca visibles en la interfaz) para descartar sin perder resultados nuevos. */
+  hastaIdConfirmado: number | null;
+  hastaIdFallido: number | null;
+}
+
+export interface CotasDescarteBorrado {
+  hastaIdConfirmado?: number | null;
+  hastaIdFallido?: number | null;
+}
+
+export const AVISO_BORRADO_VACIO: AvisoBorrado = {
+  pendientes: 0,
+  confirmados: 0,
+  fallidos: 0,
+  hastaIdConfirmado: null,
+  hastaIdFallido: null,
+};
 
 export interface BorradoPendiente {
   uuid_sesion: string;
@@ -20,7 +39,21 @@ interface RegistroPorBorrar {
   reconfirmar_en: string | null;
 }
 
-/** Elimina solo la visita activa solicitada y deja el trabajo de SecureStore registrado. */
+interface FilaPendientes {
+  total: number;
+}
+
+interface FilaResumenAvisos {
+  resultado: ResultadoCentral;
+  total: number;
+  hasta_id: number;
+}
+
+function esCotaValida(valor: number | null | undefined): valor is number {
+  return typeof valor === 'number' && Number.isSafeInteger(valor) && valor > 0;
+}
+
+/** Elimina solo la visita activa solicitada y conserva avisos previos de borrado sin comunicar. */
 export function borrarVisitaLocal(db: BaseDatos, uuidSesion: string): Promise<boolean> {
   return db.transaccion(async (tx) => {
     const { cambios } = await tx.ejecutar(
@@ -39,7 +72,6 @@ export function borrarVisitaLocal(db: BaseDatos, uuidSesion: string): Promise<bo
     if (cambios === 0) return false;
     await tx.ejecutar('DELETE FROM sesion WHERE uuid_sesion = ?', [uuidSesion]);
     await borrarAjuste(tx, CLAVE_ULTIMO_ENVIO);
-    await borrarAjuste(tx, CLAVE_AVISO);
     const vigente = await versionVigente(tx);
     if (vigente !== null) await purgarVersionesSinUso(tx, vigente.id_version);
     return true;
@@ -83,18 +115,20 @@ export async function marcarEvidenciaEnvio(db: BaseDatos, uuidSesion: string): P
   );
 }
 
-/** Confirma el resultado antes de tocar SecureStore para poder reanudar tras un cierre. */
+/** Confirma el resultado antes de tocar SecureStore de forma atómica e idempotente. */
 export function prepararLimpiezaToken(
   db: BaseDatos,
   uuidSesion: string,
   resultado: ResultadoCentral | null,
 ): Promise<void> {
   return db.transaccion(async (tx) => {
-    await tx.ejecutar(
-      "UPDATE borrado_pendiente SET fase = 'limpiar', reconfirmar_en = NULL WHERE uuid_sesion = ?",
+    const { cambios } = await tx.ejecutar(
+      "UPDATE borrado_pendiente SET fase = 'limpiar', reconfirmar_en = NULL WHERE uuid_sesion = ? AND fase <> 'limpiar'",
       [uuidSesion],
     );
-    if (resultado !== null) await guardarAjuste(tx, CLAVE_AVISO, resultado);
+    if (cambios > 0 && resultado !== null) {
+      await tx.ejecutar('INSERT INTO aviso_borrado (resultado) VALUES (?)', [resultado]);
+    }
   });
 }
 
@@ -104,11 +138,53 @@ export async function terminarLimpiezaToken(db: BaseDatos, uuidSesion: string): 
 
 export function leerAvisoBorrado(db: BaseDatos): Promise<AvisoBorrado> {
   return db.transaccion(async (tx) => {
-    const pendiente = await tx.primero(
-      "SELECT 1 FROM borrado_pendiente WHERE fase <> 'limpiar' AND evidencia_envio = 1 LIMIT 1",
+    const filaPendientes = await tx.primero<FilaPendientes>(
+      "SELECT COUNT(*) AS total FROM borrado_pendiente WHERE fase <> 'limpiar' AND evidencia_envio = 1",
     );
-    if (pendiente !== null) return 'pendiente';
-    const resultado = await leerAjuste(tx, CLAVE_AVISO);
-    return resultado === 'confirmado' || resultado === 'fallido' ? resultado : null;
+    const filas = await tx.consultar<FilaResumenAvisos>(
+      `SELECT resultado, COUNT(*) AS total, MAX(id_aviso) AS hasta_id
+         FROM aviso_borrado
+        GROUP BY resultado`,
+    );
+    let confirmados = 0;
+    let fallidos = 0;
+    let hastaIdConfirmado: number | null = null;
+    let hastaIdFallido: number | null = null;
+    for (const fila of filas) {
+      if (fila.resultado === 'confirmado') {
+        confirmados = fila.total;
+        hastaIdConfirmado = fila.hasta_id;
+      } else if (fila.resultado === 'fallido') {
+        fallidos = fila.total;
+        hastaIdFallido = fila.hasta_id;
+      }
+    }
+    return {
+      pendientes: filaPendientes?.total ?? 0,
+      confirmados,
+      fallidos,
+      hastaIdConfirmado,
+      hastaIdFallido,
+    };
+  });
+}
+
+/** Descarta solo los avisos finalizados hasta las cotas indicadas; nunca toca pendientes ni nuevos. */
+export function descartarAvisosBorrado(db: BaseDatos, cotas: CotasDescarteBorrado): Promise<void> {
+  const cotaConfirmado = esCotaValida(cotas.hastaIdConfirmado) ? cotas.hastaIdConfirmado : null;
+  const cotaFallido = esCotaValida(cotas.hastaIdFallido) ? cotas.hastaIdFallido : null;
+  if (cotaConfirmado === null && cotaFallido === null) return Promise.resolve();
+  return db.transaccion(async (tx) => {
+    if (cotaConfirmado !== null) {
+      await tx.ejecutar(
+        "DELETE FROM aviso_borrado WHERE resultado = 'confirmado' AND id_aviso <= ?",
+        [cotaConfirmado],
+      );
+    }
+    if (cotaFallido !== null) {
+      await tx.ejecutar("DELETE FROM aviso_borrado WHERE resultado = 'fallido' AND id_aviso <= ?", [
+        cotaFallido,
+      ]);
+    }
   });
 }

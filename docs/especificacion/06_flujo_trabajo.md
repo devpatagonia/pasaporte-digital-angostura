@@ -122,7 +122,12 @@ React ni de SQLite.
   guarda la solicitud y elimina el avance en una transacción. La app usa el UUID pendiente para
   limpiar `pasaporte.token.<uuid>` de SecureStore cuando termina la gestión. La confirmación central es
   un 204 tras borrar en cascada o comprobar que la sesión ya está ausente. Sin conexión, la petición
-  queda pendiente y se reintenta con la app abierta. CP-12 queda pendiente de prueba manual.
+  queda pendiente y se reintenta con la app abierta. La migración 008 agrega `aviso_borrado` para
+  conservar fallos y confirmaciones sin identificadores (RNF09) ante confirmaciones posteriores, nuevos
+  borrados locales, nuevas visitas y cierres de la app; Bienvenida muestra un resumen simultáneo
+  (fallidas, pendientes, confirmadas) y descarta solo las cotas finalizadas mostradas al pulsar
+  «Entendido». CP-12 y la verificación en dispositivos reales de Bienvenida con aviso de borrado a
+  640 dp, texto al 200 %, TalkBack y VoiceOver quedan pendientes de prueba manual.
 - **Aclaración aprobada por el guía (RNF09):** los siete días se cuentan desde la recepción de la
   solicitud por el servidor. El servicio ejecuta el borrado en esa misma petición. El teléfono
   elimina el avance al confirmar, aunque todavía no consiga comunicarse con el servidor.

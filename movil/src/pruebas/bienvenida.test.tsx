@@ -1,12 +1,15 @@
-import { PixelRatio, StyleSheet } from 'react-native';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { AccessibilityInfo, PixelRatio, Platform, StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import Bienvenida from '@/app/bienvenida';
 import {
+  AVISO_BORRADO_VACIO,
   ContextoSincronizacion,
   VALOR_SIN_SINCRONIZADOR,
+  type AvisoBorrado as EstadoAvisoBorrado,
 } from '@/sincronizacion/useSincronizacion';
 import {
+  altoBoton,
   altoLogoCompacto,
   altoMinimoIlustracion,
   anchoLogoCompacto,
@@ -151,23 +154,313 @@ beforeEach(() => {
 });
 
 describe('Bienvenida', () => {
+  const construirAviso = (parcial: Partial<EstadoAvisoBorrado> = {}): EstadoAvisoBorrado => ({
+    ...AVISO_BORRADO_VACIO,
+    ...parcial,
+  });
+
+  const renderConAviso = (
+    avisoBorrado: EstadoAvisoBorrado,
+    descartarAvisoBorrado: jest.Mock = jest.fn().mockResolvedValue(undefined),
+  ) =>
+    render(
+      <ContextoSincronizacion.Provider
+        value={{ ...VALOR_SIN_SINCRONIZADOR, avisoBorrado, descartarAvisoBorrado }}
+      >
+        <Bienvenida />
+      </ContextoSincronizacion.Provider>,
+    );
+
   it.each([
-    ['pendiente', 'Borrado en el servidor pendiente'],
-    ['confirmado', 'El servidor confirmó el borrado'],
-    ['fallido', 'No se pudo confirmar el borrado en el servidor'],
+    [construirAviso({ pendientes: 1 }), 'Borrado en el servidor pendiente.', false],
+    [
+      construirAviso({ confirmados: 1, hastaIdConfirmado: 4 }),
+      'El servidor confirmó el borrado.',
+      true,
+    ],
+    [
+      construirAviso({ fallidos: 1, hastaIdFallido: 7 }),
+      'No se pudo confirmar el borrado en el servidor.',
+      true,
+    ],
   ] as const)(
-    'muestra el estado de borrado %s sin identificar la visita',
-    async (estado, texto) => {
-      await render(
+    'muestra el estado de borrado sin identificadores técnicos y Entendido=%s',
+    async (estado, texto, conEntendido) => {
+      await renderConAviso(estado);
+      expect(screen.getByText(texto)).toBeTruthy();
+      const alerta = screen.getByRole('alert');
+      expect(alerta.props.accessibilityLabel).toBe(texto);
+      // Ningún UUID, token, id_aviso, cota ni código HTTP aparece en texto ni etiquetas.
+      expect(alerta.props.accessibilityLabel).not.toMatch(
+        /uuid|token|id_aviso|401|204|\b4\b|\b7\b/i,
+      );
+      if (conEntendido) {
+        const boton = screen.getByRole('button', { name: 'Entendido' });
+        const estilo = StyleSheet.flatten(
+          typeof boton.props.style === 'function'
+            ? boton.props.style({ pressed: false })
+            : boton.props.style,
+        );
+        expect(estilo.minHeight).toBeGreaterThanOrEqual(altoBoton);
+        expect(estilo.minHeight).toBeGreaterThanOrEqual(48);
+      } else {
+        expect(screen.queryByRole('button', { name: 'Entendido' })).toBeNull();
+      }
+    },
+  );
+
+  it('muestra estados simultáneos y descarta usando las cotas exactas mostradas', async () => {
+    const mockDescartar = jest.fn().mockResolvedValue(undefined);
+    await renderConAviso(
+      construirAviso({
+        pendientes: 1,
+        confirmados: 2,
+        fallidos: 1,
+        hastaIdConfirmado: 11,
+        hastaIdFallido: 9,
+      }),
+      mockDescartar,
+    );
+    expect(screen.getByText('No se pudo confirmar el borrado en el servidor.')).toBeTruthy();
+    expect(screen.getByText('Borrado en el servidor pendiente.')).toBeTruthy();
+    expect(screen.getByText('El servidor confirmó 2 borrados.')).toBeTruthy();
+    const alerta = screen.getByRole('alert');
+    expect(alerta.props.accessibilityLabel).not.toMatch(/\b9\b|\b11\b/);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Entendido' }));
+    await waitFor(() =>
+      expect(mockDescartar).toHaveBeenCalledWith({
+        hastaIdConfirmado: 11,
+        hastaIdFallido: 9,
+      }),
+    );
+  });
+
+  it('si falla el descarte por SQLite, conserva el aviso, libera el botón y permite reintentar', async () => {
+    let rechazar: (error: Error) => void = () => undefined;
+    const mockDescartar = jest
+      .fn()
+      .mockImplementationOnce(
+        () =>
+          new Promise<void>((_res, rej) => {
+            rechazar = rej;
+          }),
+      )
+      .mockResolvedValueOnce(undefined);
+
+    await renderConAviso(construirAviso({ fallidos: 1, hastaIdFallido: 5 }), mockDescartar);
+    const boton = screen.getByRole('button', { name: 'Entendido' });
+    await fireEvent.press(boton);
+    expect(screen.getByRole('button', { name: 'Entendido' }).props.accessibilityState).toEqual({
+      disabled: true,
+      busy: true,
+    });
+
+    await act(async () => {
+      rechazar(new Error('SQLite ocupado'));
+    });
+
+    expect(screen.getByText('No se pudo confirmar el borrado en el servidor.')).toBeTruthy();
+    const botonReintento = screen.getByRole('button', { name: 'Entendido' });
+    expect(botonReintento.props.accessibilityState).toEqual({ disabled: false, busy: false });
+
+    await fireEvent.press(botonReintento);
+    await waitFor(() => expect(mockDescartar).toHaveBeenCalledTimes(2));
+    expect(mockDescartar).toHaveBeenLastCalledWith({
+      hastaIdConfirmado: null,
+      hastaIdFallido: 5,
+    });
+  });
+
+  it('permite comenzar otro recorrido sin pulsar Entendido y sin descartar el aviso', async () => {
+    const mockDescartar = jest.fn().mockResolvedValue(undefined);
+    await renderConAviso(construirAviso({ fallidos: 1, hastaIdFallido: 3 }), mockDescartar);
+    await fireEvent.press(screen.getByRole('button', { name: 'Comenzar recorrido' }));
+    await waitFor(() => expect(refrescarSesion).toHaveBeenCalledTimes(1));
+    expect(mockIniciarSesion).toHaveBeenCalledWith(db, dependencias);
+    expect(mockDescartar).not.toHaveBeenCalled();
+  });
+
+  it('en iOS anuncia una vez sin duplicados y re-anuncia un nuevo fallo aunque el conteo siga en 1', async () => {
+    const osOriginal = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
+    const anunciar = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => undefined);
+    try {
+      const aviso1 = construirAviso({ fallidos: 1, hastaIdFallido: 1 });
+      const vista = await renderConAviso(aviso1);
+      await waitFor(() => expect(anunciar).toHaveBeenCalledTimes(1));
+      expect(anunciar).toHaveBeenCalledWith('No se pudo confirmar el borrado en el servidor.');
+
+      // Re-render con el mismo aviso y misma cota: no duplica el anuncio.
+      await vista.rerender(
         <ContextoSincronizacion.Provider
-          value={{ ...VALOR_SIN_SINCRONIZADOR, avisoBorrado: estado }}
+          value={{ ...VALOR_SIN_SINCRONIZADOR, avisoBorrado: { ...aviso1 } }}
         >
           <Bienvenida />
         </ContextoSincronizacion.Provider>,
       );
-      expect(screen.getByText(texto)).toBeTruthy();
-    },
-  );
+      expect(anunciar).toHaveBeenCalledTimes(1);
+
+      // Nuevo fallo con cota distinta manteniendo fallidos = 1: vuelve a anunciar sin exponer la cota.
+      await vista.rerender(
+        <ContextoSincronizacion.Provider
+          value={{
+            ...VALOR_SIN_SINCRONIZADOR,
+            avisoBorrado: construirAviso({ fallidos: 1, hastaIdFallido: 2 }),
+          }}
+        >
+          <Bienvenida />
+        </ContextoSincronizacion.Provider>,
+      );
+      await waitFor(() => expect(anunciar).toHaveBeenCalledTimes(2));
+      expect(anunciar).toHaveBeenLastCalledWith('No se pudo confirmar el borrado en el servidor.');
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: osOriginal, configurable: true });
+    }
+  });
+
+  it('en Android evita duplicados con liveRegion y reanuncia nuevos fallos y confirmaciones con igual texto', async () => {
+    const osOriginal = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+    const anunciar = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => undefined);
+    try {
+      const fallo1 = construirAviso({ fallidos: 1, hastaIdFallido: 1 });
+      const vista = await renderConAviso(fallo1);
+      // Primer aviso en Android: lo anuncia accessibilityLiveRegion, sin duplicarlo.
+      expect(anunciar).not.toHaveBeenCalled();
+
+      // Re-render con idéntica clave: no anuncia.
+      await vista.rerender(
+        <ContextoSincronizacion.Provider
+          value={{ ...VALOR_SIN_SINCRONIZADOR, avisoBorrado: { ...fallo1 } }}
+        >
+          <Bienvenida />
+        </ContextoSincronizacion.Provider>,
+      );
+      expect(anunciar).not.toHaveBeenCalled();
+
+      // Nuevo fallo con el mismo contador (texto idéntico, cota 1 -> 2): reanuncia sin exponer cota.
+      await vista.rerender(
+        <ContextoSincronizacion.Provider
+          value={{
+            ...VALOR_SIN_SINCRONIZADOR,
+            avisoBorrado: construirAviso({ fallidos: 1, hastaIdFallido: 2 }),
+          }}
+        >
+          <Bienvenida />
+        </ContextoSincronizacion.Provider>,
+      );
+      await waitFor(() => expect(anunciar).toHaveBeenCalledTimes(1));
+      expect(anunciar).toHaveBeenLastCalledWith('No se pudo confirmar el borrado en el servidor.');
+
+      // Cambio de texto visible (fallidos 1 -> 2): queda a cargo de accessibilityLiveRegion.
+      await vista.rerender(
+        <ContextoSincronizacion.Provider
+          value={{
+            ...VALOR_SIN_SINCRONIZADOR,
+            avisoBorrado: construirAviso({ fallidos: 2, hastaIdFallido: 3 }),
+          }}
+        >
+          <Bienvenida />
+        </ContextoSincronizacion.Provider>,
+      );
+      expect(anunciar).toHaveBeenCalledTimes(1);
+
+      // Pasa a confirmación (cambio de texto visible -> liveRegion), luego nueva confirmación igual texto (cota 4 -> 5).
+      await vista.rerender(
+        <ContextoSincronizacion.Provider
+          value={{
+            ...VALOR_SIN_SINCRONIZADOR,
+            avisoBorrado: construirAviso({ confirmados: 1, hastaIdConfirmado: 4 }),
+          }}
+        >
+          <Bienvenida />
+        </ContextoSincronizacion.Provider>,
+      );
+      expect(anunciar).toHaveBeenCalledTimes(1);
+
+      await vista.rerender(
+        <ContextoSincronizacion.Provider
+          value={{
+            ...VALOR_SIN_SINCRONIZADOR,
+            avisoBorrado: construirAviso({ confirmados: 1, hastaIdConfirmado: 5 }),
+          }}
+        >
+          <Bienvenida />
+        </ContextoSincronizacion.Provider>,
+      );
+      await waitFor(() => expect(anunciar).toHaveBeenCalledTimes(2));
+      expect(anunciar).toHaveBeenLastCalledWith('El servidor confirmó el borrado.');
+      expect(anunciar.mock.calls.flat().join(' ')).not.toMatch(/\b2\b|\b5\b|uuid|token|id_aviso/i);
+
+      // Resumen vacío y pantalla inactiva (con sesión activa) no anuncian.
+      await vista.rerender(
+        <ContextoSincronizacion.Provider
+          value={{ ...VALOR_SIN_SINCRONIZADOR, avisoBorrado: AVISO_BORRADO_VACIO }}
+        >
+          <Bienvenida />
+        </ContextoSincronizacion.Provider>,
+      );
+      datos({ uuid_sesion: 's1', consentimiento: null });
+      await vista.rerender(
+        <ContextoSincronizacion.Provider
+          value={{
+            ...VALOR_SIN_SINCRONIZADOR,
+            avisoBorrado: construirAviso({ fallidos: 1, hastaIdFallido: 6 }),
+          }}
+        >
+          <Bienvenida />
+        </ContextoSincronizacion.Provider>,
+      );
+      await vista.rerender(
+        <ContextoSincronizacion.Provider
+          value={{
+            ...VALOR_SIN_SINCRONIZADOR,
+            avisoBorrado: construirAviso({ fallidos: 1, hastaIdFallido: 7 }),
+          }}
+        >
+          <Bienvenida />
+        </ContextoSincronizacion.Provider>,
+      );
+      expect(anunciar).toHaveBeenCalledTimes(2);
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: osOriginal, configurable: true });
+    }
+  });
+
+  it('con aviso de borrado al 200 % habilita desplazamiento y mantiene Comenzar recorrido al pie sin recortes', async () => {
+    mockDimensiones = { width: TELEFONO.ancho, height: TELEFONO.alto, scale: 2, fontScale: 2 };
+    jest.spyOn(PixelRatio, 'getFontScale').mockReturnValue(2);
+    const altos = estimarAltos(2);
+    await renderConAviso(
+      construirAviso({
+        pendientes: 1,
+        confirmados: 1,
+        fallidos: 1,
+        hastaIdConfirmado: 2,
+        hastaIdFallido: 1,
+      }),
+    );
+    const visor = screen.getByTestId('pantalla-desplazable');
+    await fireEvent(visor, 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: TELEFONO.ancho, height: altos.visor } },
+    });
+    await fireEvent(visor, 'contentSizeChange', TELEFONO.ancho, altos.contenido + 220);
+    expect(visor.props.scrollEnabled).toBe(true);
+    expect(screen.getByText('No se pudo confirmar el borrado en el servidor.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Entendido' })).toBeTruthy();
+    const pie = screen.getByTestId('pantalla-pie');
+    expect(within(pie).getByRole('button', { name: 'Comenzar recorrido' })).toBeTruthy();
+    for (const t of screen.queryAllByText(/.+/, oculto)) {
+      expect(t.props.numberOfLines).toBeUndefined();
+      expect(t.props.allowFontScaling).not.toBe(false);
+      expect(StyleSheet.flatten(t.props.style)?.height).toBeUndefined();
+    }
+  });
 
   it('el logo (compacto) tiene ancho y alto numéricos desde los tokens', async () => {
     await render(<Bienvenida />);

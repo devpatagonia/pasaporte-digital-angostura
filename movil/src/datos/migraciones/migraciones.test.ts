@@ -42,6 +42,7 @@ describe('prepararBaseDatos', () => {
     );
     expect(tablas.map((t) => t.name)).toEqual([
       'ajuste',
+      'aviso_borrado',
       'borrado_pendiente',
       'desafio',
       'especie',
@@ -54,6 +55,7 @@ describe('prepararBaseDatos', () => {
       'registro_sesion_despachado',
       'respuesta_desafio',
       'sesion',
+      'sqlite_sequence',
       'version_recorrido',
       'visita_estacion',
     ]);
@@ -280,6 +282,75 @@ describe('prepararBaseDatos', () => {
       expect(await base.db.consultar('SELECT fase, reconfirmar_en FROM borrado_pendiente')).toEqual(
         [{ fase: 'limpiar', reconfirmar_en: null }],
       );
+    });
+  });
+
+  describe('008 · aviso_borrado y traslado de privacidad.resultado_borrado', () => {
+    it.each(['confirmado', 'fallido'] as const)(
+      'traslada %s desde ajuste a aviso_borrado y elimina la clave anterior',
+      async (valor) => {
+        const carpeta = mkdtempSync(join(tmpdir(), 'pasaporte-007-'));
+        const db = await prepararBaseDatos(
+          abrirConexionNode(join(carpeta, 'vieja007.db')),
+          MIGRACIONES.slice(0, 7),
+        );
+        try {
+          expect(await versionEsquema(db)).toBe(7);
+          await db.ejecutar(
+            "INSERT INTO ajuste (clave, valor) VALUES ('privacidad.resultado_borrado', ?)",
+            [valor],
+          );
+
+          expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
+          expect(
+            await db.consultar('SELECT id_aviso, resultado FROM aviso_borrado ORDER BY id_aviso'),
+          ).toEqual([{ id_aviso: 1, resultado: valor }]);
+          expect(
+            await db.primero(
+              "SELECT valor FROM ajuste WHERE clave = 'privacidad.resultado_borrado'",
+            ),
+          ).toBeNull();
+        } finally {
+          await db.cerrar();
+          rmSync(carpeta, { recursive: true, force: true });
+        }
+      },
+    );
+
+    it('descarta valores inválidos de privacidad.resultado_borrado y deja la tabla vacía sin clave previa', async () => {
+      const carpeta = mkdtempSync(join(tmpdir(), 'pasaporte-007-'));
+      const db = await prepararBaseDatos(
+        abrirConexionNode(join(carpeta, 'vieja007.db')),
+        MIGRACIONES.slice(0, 7),
+      );
+      try {
+        await db.ejecutar(
+          "INSERT INTO ajuste (clave, valor) VALUES ('privacidad.resultado_borrado', 'desconocido')",
+        );
+        expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
+        expect(await db.consultar('SELECT id_aviso, resultado FROM aviso_borrado')).toEqual([]);
+        expect(
+          await db.primero("SELECT valor FROM ajuste WHERE clave = 'privacidad.resultado_borrado'"),
+        ).toBeNull();
+      } finally {
+        await db.cerrar();
+        rmSync(carpeta, { recursive: true, force: true });
+      }
+    });
+
+    it('rechaza valores fuera del CHECK y no reutiliza id_aviso tras vaciar y reabrir', async () => {
+      await expect(
+        base.db.ejecutar("INSERT INTO aviso_borrado (resultado) VALUES ('pendiente')"),
+      ).rejects.toThrow(/CHECK constraint failed/);
+
+      await base.db.ejecutar("INSERT INTO aviso_borrado (resultado) VALUES ('fallido')");
+      expect(await base.db.primero('SELECT id_aviso FROM aviso_borrado')).toEqual({ id_aviso: 1 });
+      await base.db.ejecutar('DELETE FROM aviso_borrado');
+      const reabierta = await base.reabrir();
+      await reabierta.ejecutar("INSERT INTO aviso_borrado (resultado) VALUES ('fallido')");
+      expect(await reabierta.primero('SELECT id_aviso FROM aviso_borrado')).toEqual({
+        id_aviso: 2,
+      });
     });
   });
 

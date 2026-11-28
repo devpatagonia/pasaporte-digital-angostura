@@ -177,4 +177,19 @@ export type {
   ResultadoActualizacionVista,
   CausaActualizacionVista,
 } from './BloqueActualizacionContenido';
+export {
+  AvisoBorrado,
+  lineasResumenBorrado,
+  textoAnuncioBorrado,
+  textoConfirmadosBorrado,
+  textoFallidosBorrado,
+  textoPendientesBorrado,
+  TEXTO_BOTON_ENTENDIDO,
+  PISTA_BOTON_ENTENDIDO,
+} from './AvisoBorrado';
+export type {
+  PropsAvisoBorrado,
+  ResumenAvisoBorradoVista,
+  LineaAvisoBorrado,
+} from './AvisoBorrado';
 export { useReducirMovimiento } from './useReducirMovimiento';

@@ -2,7 +2,15 @@ import { cargarContenido } from './cargaContenido';
 import { crearBaseDePrueba, dependenciasDePrueba, leerContenidoPrueba } from './pruebas/utilidades';
 import type { BaseDePrueba } from './pruebas/utilidades';
 import { guardarAjuste, leerAjuste } from './repoActualizacion';
-import { borrarVisitaLocal, borradosPendientes } from './repoBorrado';
+import {
+  AVISO_BORRADO_VACIO,
+  borrarVisitaLocal,
+  borradosPendientes,
+  descartarAvisosBorrado,
+  leerAvisoBorrado,
+  prepararLimpiezaToken,
+  terminarLimpiezaToken,
+} from './repoBorrado';
 import { cerrarSesion, iniciarSesion, sesionActiva } from './repoSesion';
 import { CLAVE_ULTIMO_ENVIO, marcarSesionRegistrada } from './repoSincronizacion';
 import { registrarVisita } from './repoVisitas';
@@ -65,5 +73,120 @@ describe('borrado local de la visita activa', () => {
     expect((await sesionActiva(db))?.uuid_sesion).toBe(sesion.uuid_sesion);
     expect(await db.consultar('SELECT * FROM visita_estacion')).toHaveLength(1);
     expect(await borradosPendientes(db)).toEqual([]);
+  });
+
+  it('conserva fallos y confirmaciones previas al iniciar otro borrado local', async () => {
+    const { db } = base;
+    const s1 = (await iniciarSesion(db, deps)).sesion;
+    await marcarSesionRegistrada(db, s1.uuid_sesion, deps.ahora());
+    await borrarVisitaLocal(db, s1.uuid_sesion);
+    await prepararLimpiezaToken(db, s1.uuid_sesion, 'fallido');
+    await terminarLimpiezaToken(db, s1.uuid_sesion);
+
+    const s2 = (await iniciarSesion(db, deps)).sesion;
+    await marcarSesionRegistrada(db, s2.uuid_sesion, deps.ahora());
+    await borrarVisitaLocal(db, s2.uuid_sesion);
+    await prepararLimpiezaToken(db, s2.uuid_sesion, 'confirmado');
+    await terminarLimpiezaToken(db, s2.uuid_sesion);
+
+    // Un tercer borrado (incluso puramente local) no elimina fallos ni confirmaciones previas.
+    const s3 = (await iniciarSesion(db, deps)).sesion;
+    await borrarVisitaLocal(db, s3.uuid_sesion);
+    const s4 = (await iniciarSesion(db, deps)).sesion;
+    await marcarSesionRegistrada(db, s4.uuid_sesion, deps.ahora());
+    await borrarVisitaLocal(db, s4.uuid_sesion);
+
+    const reabierta = await base.reabrir();
+    expect(await leerAvisoBorrado(reabierta)).toEqual({
+      pendientes: 1,
+      confirmados: 1,
+      fallidos: 1,
+      hastaIdConfirmado: 2,
+      hastaIdFallido: 1,
+    });
+  });
+
+  it('prepararLimpiezaToken es atómica (revierte fase si falla el aviso) e idempotente', async () => {
+    const { db } = base;
+    const s1 = (await iniciarSesion(db, deps)).sesion;
+    await marcarSesionRegistrada(db, s1.uuid_sesion, deps.ahora());
+    await borrarVisitaLocal(db, s1.uuid_sesion);
+
+    base.fallo.patron = /INSERT INTO aviso_borrado/;
+    await expect(prepararLimpiezaToken(db, s1.uuid_sesion, 'fallido')).rejects.toThrow();
+    expect(await borradosPendientes(db)).toEqual([
+      { uuid_sesion: s1.uuid_sesion, evidencia_envio: 1, fase: 'pendiente' },
+    ]);
+    expect(await leerAvisoBorrado(db)).toEqual({ ...AVISO_BORRADO_VACIO, pendientes: 1 });
+
+    base.fallo.patron = null;
+    await prepararLimpiezaToken(db, s1.uuid_sesion, 'fallido');
+    // Repetir prepararLimpiezaToken sobre una fila ya en fase limpiar no duplica el aviso.
+    await prepararLimpiezaToken(db, s1.uuid_sesion, 'fallido');
+    await prepararLimpiezaToken(db, s1.uuid_sesion, 'confirmado');
+    expect(await leerAvisoBorrado(db)).toEqual({
+      pendientes: 0,
+      confirmados: 0,
+      fallidos: 1,
+      hastaIdConfirmado: null,
+      hastaIdFallido: 1,
+    });
+  });
+
+  it('descartarAvisosBorrado respeta las cotas, conserva nuevos resultados y pendientes, y es idempotente', async () => {
+    const { db } = base;
+    const s1 = (await iniciarSesion(db, deps)).sesion;
+    await marcarSesionRegistrada(db, s1.uuid_sesion, deps.ahora());
+    await borrarVisitaLocal(db, s1.uuid_sesion);
+    await prepararLimpiezaToken(db, s1.uuid_sesion, 'fallido');
+    await terminarLimpiezaToken(db, s1.uuid_sesion);
+
+    const s2 = (await iniciarSesion(db, deps)).sesion;
+    await marcarSesionRegistrada(db, s2.uuid_sesion, deps.ahora());
+    await borrarVisitaLocal(db, s2.uuid_sesion);
+    await prepararLimpiezaToken(db, s2.uuid_sesion, 'confirmado');
+    await terminarLimpiezaToken(db, s2.uuid_sesion);
+
+    const s3 = (await iniciarSesion(db, deps)).sesion;
+    await marcarSesionRegistrada(db, s3.uuid_sesion, deps.ahora());
+    await borrarVisitaLocal(db, s3.uuid_sesion);
+
+    const mostrado = await leerAvisoBorrado(db);
+    expect(mostrado).toEqual({
+      pendientes: 1,
+      confirmados: 1,
+      fallidos: 1,
+      hastaIdConfirmado: 2,
+      hastaIdFallido: 1,
+    });
+
+    // Antes de ejecutar el descarte llega un nuevo fallo (id_aviso = 3) de una cuarta visita.
+    const s4 = (await iniciarSesion(db, deps)).sesion;
+    await marcarSesionRegistrada(db, s4.uuid_sesion, deps.ahora());
+    await borrarVisitaLocal(db, s4.uuid_sesion);
+    await prepararLimpiezaToken(db, s4.uuid_sesion, 'fallido');
+    await terminarLimpiezaToken(db, s4.uuid_sesion);
+
+    await descartarAvisosBorrado(db, {
+      hastaIdConfirmado: mostrado.hastaIdConfirmado,
+      hastaIdFallido: mostrado.hastaIdFallido,
+    });
+    // Repetir el mismo descarte con las mismas cotas no borra el nuevo fallo.
+    await descartarAvisosBorrado(db, {
+      hastaIdConfirmado: mostrado.hastaIdConfirmado,
+      hastaIdFallido: mostrado.hastaIdFallido,
+    });
+
+    const reabierta = await base.reabrir();
+    expect(await leerAvisoBorrado(reabierta)).toEqual({
+      pendientes: 1,
+      confirmados: 0,
+      fallidos: 1,
+      hastaIdConfirmado: null,
+      hastaIdFallido: 3,
+    });
+    expect(await borradosPendientes(reabierta)).toEqual([
+      { uuid_sesion: s3.uuid_sesion, evidencia_envio: 1, fase: 'pendiente' },
+    ]);
   });
 });

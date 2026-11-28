@@ -38,4 +38,9 @@ export const MIGRACIONES: readonly Migracion[] = [
     nombre: "007_registro_despachado",
     sql: "-- HU14: constancia local antes de entregar el registro de la sesión al transporte.\nCREATE TABLE registro_sesion_despachado (\n  uuid_sesion TEXT PRIMARY KEY NOT NULL REFERENCES sesion(uuid_sesion) ON DELETE CASCADE\n);\n\nALTER TABLE borrado_pendiente RENAME TO borrado_pendiente_006;\n\nCREATE TABLE borrado_pendiente (\n  uuid_sesion TEXT PRIMARY KEY NOT NULL,\n  evidencia_envio INTEGER NOT NULL CHECK (evidencia_envio IN (0, 1)),\n  registro_posiblemente_despachado INTEGER NOT NULL CHECK (registro_posiblemente_despachado IN (0, 1)),\n  registrada_en TEXT,\n  fase TEXT NOT NULL CHECK (fase IN ('pendiente', 'reconfirmar', 'limpiar')),\n  reconfirmar_en TEXT,\n  CHECK ((fase = 'reconfirmar') = (reconfirmar_en IS NOT NULL))\n);\n\n-- La 006 conserva evidencia, pero no permite recuperar la hora de registro ni si hubo despacho.\nINSERT INTO borrado_pendiente (uuid_sesion, evidencia_envio, registro_posiblemente_despachado, fase)\nSELECT uuid_sesion, evidencia_envio, CASE WHEN fase = 'pendiente' THEN 1 ELSE evidencia_envio END, fase\nFROM borrado_pendiente_006 ORDER BY rowid;\n\nDROP TABLE borrado_pendiente_006;\n",
   },
+  {
+    version: 8,
+    nombre: "008_avisos_borrado",
+    sql: "-- HU14: avisos persistentes de borrado central pendientes de comunicar al visitante.\n-- Sin uuid_sesion ni credenciales (RNF09). AUTOINCREMENT garantiza cotas monotónicas no reutilizables.\nCREATE TABLE aviso_borrado (\n  id_aviso INTEGER PRIMARY KEY AUTOINCREMENT,\n  resultado TEXT NOT NULL CHECK (resultado IN ('confirmado', 'fallido'))\n);\n\nINSERT INTO aviso_borrado (resultado)\nSELECT valor\n  FROM ajuste\n WHERE clave = 'privacidad.resultado_borrado'\n   AND valor IN ('confirmado', 'fallido');\n\nDELETE FROM ajuste WHERE clave = 'privacidad.resultado_borrado';\n",
+  },
 ];

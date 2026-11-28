@@ -212,9 +212,15 @@ src/app/
     eliminación central y que, sin conexión, debe volver a abrirse la app con internet.
   - «Cancelar» cierra el cuadro. «Borrar esta visita» elimina los datos locales y reemplaza la pila por
     Bienvenida. Desde allí se puede comenzar un nuevo recorrido.
-  - Bienvenida muestra «Borrado en el servidor pendiente» o «El servidor confirmó el borrado» según
-    corresponda. Si faltó la credencial o se rechazó, muestra «No se pudo confirmar el borrado en el servidor».
-    El aviso no muestra el UUID. El estado va en texto con anuncio accesible.
+  - Bienvenida muestra un resumen (`AvisoBorrado`) que distingue simultáneamente solicitudes fallidas,
+    pendientes y confirmadas en singular o plural, con ícono y texto («No se pudo confirmar el borrado en
+    el servidor.», «Borrado en el servidor pendiente.», «El servidor confirmó el borrado.»). El aviso no
+    muestra UUID, tokens, identificadores internos ni códigos HTTP, y anuncia los cambios con accesibilidad.
+  - Tanto las confirmaciones como los fallos permanecen visibles —incluso ante confirmaciones posteriores,
+    otros borrados locales, nuevas visitas o cierres de la app— hasta que el visitante pulsa el botón
+    explícito «Entendido» (área táctil mínima de 48), que descarta únicamente los resultados finalizados
+    del resumen mostrado sin afectar pendientes ni resultados concurrentes. Los avisos no bloquean el botón
+    «Comenzar recorrido».
 - «Reiniciar dispositivo (personal del centro)» con PIN — HU20 / CU-12 (etapa 6, opcional C).
 - Acerca de: versión de la app, versión del contenido, créditos y fuentes.
 

@@ -20,12 +20,21 @@ export async function procesarBorradosPendientes(
   deps: DependenciasSincronizacion,
   detenido: () => boolean,
   envioEnCurso: (uuid: string) => boolean,
+  alCambiarEstado?: () => void | Promise<void>,
 ): Promise<{ reintentarEnMs: number | null; reconfirmarEnMs: number | null }> {
   const { almacenTokens, urlBase, plataforma } = deps;
   let reintentarEnMs: number | null = null;
   let reconfirmarEnMs: number | null = null;
   const recordarReconfirmacion = (demora: number) => {
     reconfirmarEnMs = Math.min(reconfirmarEnMs ?? demora, demora);
+  };
+  const notificarCambioEstado = async () => {
+    if (!alCambiarEstado || detenido()) return;
+    try {
+      await alCambiarEstado();
+    } catch {
+      // Un fallo al publicar el estado no debe interrumpir ni reintentar el borrado.
+    }
   };
   for (const borrado of await borradosPendientes(db)) {
     if (detenido()) break;
@@ -60,11 +69,14 @@ export async function procesarBorradosPendientes(
         if (!esTokenValido(token)) {
           const hayEvidencia = borrado.evidencia_envio === 1 || token !== null;
           await prepararLimpiezaToken(db, uuid, hayEvidencia ? 'fallido' : null);
+          if (hayEvidencia) await notificarCambioEstado();
         } else {
           // En instalaciones anteriores a la 007, el token puede ser la única evidencia.
           if (!borrado.evidencia_envio) {
             await marcarEvidenciaEnvio(db, uuid);
             registro.registro_posiblemente_despachado = 1;
+            await notificarCambioEstado();
+            if (detenido()) break;
           }
           if (detenido() || urlBase === null || plataforma === null) continue;
           const resultado = await solicitarBorrado({ ...deps, urlBase }, uuid, token);
@@ -85,6 +97,7 @@ export async function procesarBorradosPendientes(
             continue;
           }
           await prepararLimpiezaToken(db, uuid, resultado.estado);
+          await notificarCambioEstado();
         }
       }
       if (detenido()) break;

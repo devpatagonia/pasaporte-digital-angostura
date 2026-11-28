@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { procesarBorradosPendientes } from './borradosPendientes';
 import { generarToken, claveToken, crearAlmacenTokensMemoria } from './token';
 import {
   crearRastreadorTransportes,
@@ -22,6 +23,7 @@ import {
   type BaseDePrueba,
 } from '@/datos/pruebas/utilidades';
 import {
+  AVISO_BORRADO_VACIO,
   borrarVisitaLocal,
   borradosPendientes,
   leerAvisoBorrado,
@@ -133,6 +135,11 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
     headers: { get: (nombre: string) => (nombre === 'Retry-After' ? segundos : null) },
   });
 
+  const aviso = (parcial: Partial<typeof AVISO_BORRADO_VACIO> = {}) => ({
+    ...AVISO_BORRADO_VACIO,
+    ...parcial,
+  });
+
   async function prepararEnvio() {
     await guardarConsentimiento(base.db, uuid, 'aceptado');
     await registrarVisita(base.db, { entrada: '1', metodo: 'manual' }, depsDatos);
@@ -162,7 +169,7 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
     await crearSincronizador(base.db, deps).sincronizar('apertura');
     expect(fetch).not.toHaveBeenCalled();
     expect(await borradosPendientes(base.db)).toEqual([]);
-    expect(await leerAvisoBorrado(base.db)).toBeNull();
+    expect(await leerAvisoBorrado(base.db)).toEqual(AVISO_BORRADO_VACIO);
   });
 
   it('repite el DELETE tras perder un 204 y reabrir sin sesión activa ni consentimiento', async () => {
@@ -175,7 +182,7 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
     const anterior = crearSincronizador(db, deps);
     await anterior.sincronizar('apertura');
     anterior.detener();
-    expect(await leerAvisoBorrado(db)).toBe('pendiente');
+    expect(await leerAvisoBorrado(db)).toEqual(aviso({ pendientes: 1 }));
     expect(await deps.almacenTokens.leer(clave)).toBe(token);
     await db.cerrar();
 
@@ -189,7 +196,9 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       expect(opciones.headers.Authorization).toBe(`Bearer ${token}`);
       expect(opciones.body).toBeUndefined();
     }
-    expect(await leerAvisoBorrado(reabierta)).toBe('confirmado');
+    expect(await leerAvisoBorrado(reabierta)).toEqual(
+      aviso({ confirmados: 1, hastaIdConfirmado: 1 }),
+    );
     expect(await deps.almacenTokens.leer(clave)).toBeNull();
   });
 
@@ -210,7 +219,7 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       expect(await borradosPendientes(db)).toEqual([
         { uuid_sesion: uuid, evidencia_envio: 1, fase: 'limpiar' },
       ]);
-      expect(await leerAvisoBorrado(db)).toBe('confirmado');
+      expect(await leerAvisoBorrado(db)).toEqual(aviso({ confirmados: 1, hastaIdConfirmado: 1 }));
       sincronizador.detener();
       await db.cerrar();
       base.fallo.patron = null;
@@ -220,6 +229,9 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       expect(fetch).toHaveBeenCalledTimes(1);
       expect(await borradosPendientes(reabierta)).toEqual([]);
       expect(await deps.almacenTokens.leer(clave)).toBeNull();
+      expect(await leerAvisoBorrado(reabierta)).toEqual(
+        aviso({ confirmados: 1, hastaIdConfirmado: 1 }),
+      );
     },
   );
 
@@ -228,7 +240,7 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
     await borrarVisitaLocal(base.db, uuid);
     await crearSincronizador(base.db, deps).sincronizar('apertura');
     expect(fetch).not.toHaveBeenCalled();
-    expect(await leerAvisoBorrado(base.db)).toBe('fallido');
+    expect(await leerAvisoBorrado(base.db)).toEqual(aviso({ fallidos: 1, hastaIdFallido: 1 }));
   });
 
   it('reconoce la evidencia de un lote después de que un 401 desmarca el registro', async () => {
@@ -237,7 +249,7 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
     await borrarVisitaLocal(base.db, uuid);
     await crearSincronizador(base.db, deps).sincronizar('apertura');
     expect(fetch).not.toHaveBeenCalled();
-    expect(await leerAvisoBorrado(base.db)).toBe('fallido');
+    expect(await leerAvisoBorrado(base.db)).toEqual(aviso({ fallidos: 1, hastaIdFallido: 1 }));
   });
 
   it('programa el reintento de un 429 según Retry-After', async () => {
@@ -247,7 +259,7 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
     const sincronizador = crearSincronizador(base.db, deps);
     await sincronizador.sincronizar('primer_plano');
     expect(deps.programar).toHaveBeenLastCalledWith(expect.any(Function), 60_000);
-    expect(await leerAvisoBorrado(base.db)).toBe('pendiente');
+    expect(await leerAvisoBorrado(base.db)).toEqual(aviso({ pendientes: 1 }));
     expect(await deps.almacenTokens.leer(clave)).toBe(token);
     sincronizador.detener();
   });
@@ -284,7 +296,7 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
         reconfirmar_en: '2026-11-27T14:05:00.000Z',
       });
       expect(await deps.almacenTokens.leer(clave)).toBe(token);
-      expect(await leerAvisoBorrado(base.db)).toBe('pendiente');
+      expect(await leerAvisoBorrado(base.db)).toEqual(aviso({ pendientes: 1 }));
       anterior.detener();
       await base.db.cerrar();
       if (orden === 'después') servidor.add(uuid);
@@ -299,7 +311,9 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       await nuevo.sincronizar('primer_plano');
       expect(fetch).toHaveBeenCalledTimes(3);
       expect(servidor.has(uuid)).toBe(false);
-      expect(await leerAvisoBorrado(reabierta)).toBe('confirmado');
+      expect(await leerAvisoBorrado(reabierta)).toEqual(
+        aviso({ confirmados: 1, hastaIdConfirmado: 1 }),
+      );
       expect(await borradosPendientes(reabierta)).toEqual([]);
       expect(await deps.almacenTokens.leer(clave)).toBeNull();
       nuevo.detener();
@@ -319,11 +333,11 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
     expect(await borradosPendientes(base.db)).toEqual([
       { uuid_sesion: uuid, evidencia_envio: 1, fase: 'pendiente' },
     ]);
-    expect(await leerAvisoBorrado(base.db)).toBe('pendiente');
+    expect(await leerAvisoBorrado(base.db)).toEqual(aviso({ pendientes: 1 }));
     expect(fetch).toHaveBeenCalledTimes(1);
 
     await sincronizador.sincronizar('reintento');
-    expect(await leerAvisoBorrado(base.db)).toBe('fallido');
+    expect(await leerAvisoBorrado(base.db)).toEqual(aviso({ fallidos: 1, hastaIdFallido: 1 }));
     expect(await borradosPendientes(base.db)).toEqual([]);
     expect(fetch).toHaveBeenCalledTimes(1);
     sincronizador.detener();
@@ -365,7 +379,7 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
         ruta.endsWith('/eventos') ? ['POST', 'POST', 'DELETE'] : ['POST', 'DELETE'],
       );
       expect((await resumenCola(db)).ultimoEnvioCorrecto).toBeNull();
-      expect(await leerAvisoBorrado(db)).toBe('confirmado');
+      expect(await leerAvisoBorrado(db)).toEqual(aviso({ confirmados: 1, hastaIdConfirmado: 1 }));
     },
   );
 
@@ -408,7 +422,7 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
     expect(await borradosPendientes(db)).toEqual([
       { uuid_sesion: uuid, evidencia_envio: 1, fase: 'reconfirmar' },
     ]);
-    expect(await leerAvisoBorrado(db)).toBe('pendiente');
+    expect(await leerAvisoBorrado(db)).toEqual(aviso({ pendientes: 1 }));
     expect(await deps.almacenTokens.leer(clave)).toBe(token);
 
     liberar(respuesta(201));
@@ -417,14 +431,14 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       registrada_en: null,
       reconfirmar_en: '2026-11-27T14:05:00.000Z',
     });
-    expect(await leerAvisoBorrado(db)).toBe('pendiente');
+    expect(await leerAvisoBorrado(db)).toEqual(aviso({ pendientes: 1 }));
     expect(await deps.almacenTokens.leer(clave)).toBe(token);
     expect(fetch).toHaveBeenCalledTimes(2);
 
     avanzar(300_000);
     await sincronizador.sincronizar('primer_plano');
     expect(fetch).toHaveBeenCalledTimes(3);
-    expect(await leerAvisoBorrado(db)).toBe('confirmado');
+    expect(await leerAvisoBorrado(db)).toEqual(aviso({ confirmados: 1, hastaIdConfirmado: 1 }));
     expect(await deps.almacenTokens.leer(clave)).toBeNull();
     sincronizador.detener();
   });
@@ -458,11 +472,13 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
     vencerTemporizador(20_000);
     await eliminado;
     await sincronizador.sincronizar('primer_plano');
-    expect(await leerAvisoBorrado(base.db)).toBe('pendiente');
+    expect(await leerAvisoBorrado(base.db)).toEqual(aviso({ pendientes: 1 }));
     avanzar(300_000);
     await sincronizador.sincronizar('primer_plano');
     expect(fetch).toHaveBeenCalledTimes(3);
-    expect(await leerAvisoBorrado(base.db)).toBe('confirmado');
+    expect(await leerAvisoBorrado(base.db)).toEqual(
+      aviso({ confirmados: 1, hastaIdConfirmado: 1 }),
+    );
     expect(await deps.almacenTokens.leer(clave)).toBeNull();
     sincronizador.detener();
   });
@@ -501,14 +517,14 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
         reconfirmar_en: '2026-11-27T14:05:00.000Z',
       });
       expect(await deps.almacenTokens.leer(claveToken(uuidConToken))).toBe(token);
-      expect(await leerAvisoBorrado(db)).toBe('pendiente');
+      expect(await leerAvisoBorrado(db)).toEqual(aviso({ pendientes: 1 }));
 
       avanzar(300_000);
       await sincronizador.sincronizar('primer_plano');
       expect(fetch).toHaveBeenCalledTimes(2);
       expect(await borradosPendientes(db)).toEqual([]);
       expect(await deps.almacenTokens.leer(claveToken(uuidConToken))).toBeNull();
-      expect(await leerAvisoBorrado(db)).toBe('confirmado');
+      expect(await leerAvisoBorrado(db)).toEqual(aviso({ confirmados: 1, hastaIdConfirmado: 1 }));
       sincronizador.detener();
     } finally {
       await db.cerrar();
@@ -535,7 +551,9 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
     avanzar(300_000);
     await sincronizador.sincronizar('primer_plano');
     expect(fetch).toHaveBeenCalledTimes(2);
-    expect(await leerAvisoBorrado(base.db)).toBe('confirmado');
+    expect(await leerAvisoBorrado(base.db)).toEqual(
+      aviso({ confirmados: 1, hastaIdConfirmado: 1 }),
+    );
     expect(await deps.almacenTokens.leer(clave)).toBeNull();
     sincronizador.detener();
   });
@@ -724,17 +742,19 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       cerrar: () => base.db.cerrar(),
     };
 
-    // Sin eventos pendientes, ciclo() termina directo y el unico resumenCola es el de finally.
+    // Con 'primer_plano' y sin eventos pendientes, ciclo() no llama a resumenCola;
+    // el único refrescar() interceptado es el del bloque finally.
     await guardarConsentimiento(base.db, uuid, 'aceptado');
     pausarRefrescoFinal = true;
 
     const sincronizador = crearSincronizador(dbEnvuelta, deps);
-    const primerCiclo = sincronizador.sincronizar('apertura');
+    const primerCiclo = sincronizador.sincronizar('primer_plano');
     await interceptado;
 
-    // Mientras refrescar() en finally sigue pendiente, otro disparo se une al mismo ciclo.
+    // Mientras refrescar() en finally sigue pendiente, otros disparos comparten enCurso.
     const solapado = sincronizador.sincronizar('primer_plano');
     expect(solapado).toBe(primerCiclo);
+    expect(sincronizador.sincronizar('manual')).toBe(primerCiclo);
 
     liberarRefresco();
     await primerCiclo;
@@ -972,7 +992,7 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       });
       expect(deps.programar).toHaveBeenLastCalledWith(expect.any(Function), 300_000);
       expect(await deps.almacenTokens.leer(clave)).toBe(token);
-      expect(await leerAvisoBorrado(reabierta)).toBe('pendiente');
+      expect(await leerAvisoBorrado(reabierta)).toEqual(aviso({ pendientes: 1 }));
       corregido.detener();
       await reabierta.cerrar();
 
@@ -989,7 +1009,7 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       avanzar(1);
       await nuevo.sincronizar('primer_plano');
       expect(fetch).toHaveBeenCalledTimes(2);
-      expect(await leerAvisoBorrado(otra)).toBe('confirmado');
+      expect(await leerAvisoBorrado(otra)).toEqual(aviso({ confirmados: 1, hastaIdConfirmado: 1 }));
       expect(await borradosPendientes(otra)).toEqual([]);
       expect(await deps.almacenTokens.leer(clave)).toBeNull();
       nuevo.detener();
@@ -1016,7 +1036,9 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       avanzar(1);
       await sincronizador.sincronizar('primer_plano');
       expect(fetch).toHaveBeenCalledTimes(2);
-      expect(await leerAvisoBorrado(base.db)).toBe('confirmado');
+      expect(await leerAvisoBorrado(base.db)).toEqual(
+        aviso({ confirmados: 1, hastaIdConfirmado: 1 }),
+      );
       expect(await deps.almacenTokens.leer(clave)).toBeNull();
       sincronizador.detener();
     });
@@ -1032,7 +1054,7 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       });
       expect(deps.programar).toHaveBeenLastCalledWith(expect.any(Function), 300_000);
       expect(await deps.almacenTokens.leer(clave)).toBe(token);
-      expect(await leerAvisoBorrado(base.db)).toBe('pendiente');
+      expect(await leerAvisoBorrado(base.db)).toEqual(aviso({ pendientes: 1 }));
       sincronizador.detener();
     });
   });
@@ -1111,7 +1133,9 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       ]);
       expect(await deps.almacenTokens.leer(claveB)).toBeNull();
       expect(await deps.almacenTokens.leer(clave)).toBe(token);
-      expect(await leerAvisoBorrado(base.db)).toBe('pendiente');
+      expect(await leerAvisoBorrado(base.db)).toEqual(
+        aviso({ pendientes: 1, confirmados: 1, hastaIdConfirmado: 1 }),
+      );
       expect(deps.programar).toHaveBeenLastCalledWith(expect.any(Function), 240_000);
 
       avanzar(240_000);
@@ -1123,7 +1147,9 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       expect(maximoEnVuelo).toBe(1);
       expect(await borradosPendientes(base.db)).toEqual([]);
       expect(await deps.almacenTokens.leer(clave)).toBeNull();
-      expect(await leerAvisoBorrado(base.db)).toBe('confirmado');
+      expect(await leerAvisoBorrado(base.db)).toEqual(
+        aviso({ confirmados: 2, hastaIdConfirmado: 2 }),
+      );
       sincronizador.detener();
     });
 
@@ -1177,7 +1203,9 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       expect(await borradosPendientes(base.db)).toEqual([]);
       expect(await deps.almacenTokens.leer(clave)).toBeNull();
       expect(await deps.almacenTokens.leer(claveB)).toBeNull();
-      expect(await leerAvisoBorrado(base.db)).toBe('confirmado');
+      expect(await leerAvisoBorrado(base.db)).toEqual(
+        aviso({ confirmados: 2, hastaIdConfirmado: 2 }),
+      );
       sincronizador.detener();
     });
 
@@ -1222,7 +1250,9 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       expect(pedidos.slice(4)).toEqual([{ sesion: 'A', cuando: '2026-11-27T14:05:00.000Z' }]);
       expect(await borradosPendientes(base.db)).toEqual([]);
       expect(await deps.almacenTokens.leer(clave)).toBeNull();
-      expect(await leerAvisoBorrado(base.db)).toBe('confirmado');
+      expect(await leerAvisoBorrado(base.db)).toEqual(
+        aviso({ confirmados: 2, hastaIdConfirmado: 2 }),
+      );
       sincronizador.detener();
     });
 
@@ -1261,7 +1291,9 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       expect(await borradosPendientes(base.db)).toEqual([]);
       expect(await deps.almacenTokens.leer(clave)).toBeNull();
       expect(await deps.almacenTokens.leer(claveB)).toBeNull();
-      expect(await leerAvisoBorrado(base.db)).toBe('confirmado');
+      expect(await leerAvisoBorrado(base.db)).toEqual(
+        aviso({ confirmados: 2, hastaIdConfirmado: 2 }),
+      );
       sincronizador.detener();
     });
   });
@@ -1287,13 +1319,15 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
         reconfirmar_en: '2026-11-27T14:05:00.000Z',
       });
       expect(await deps.almacenTokens.leer(clave)).toBe(token);
-      expect(await leerAvisoBorrado(base.db)).toBe('pendiente');
+      expect(await leerAvisoBorrado(base.db)).toEqual(aviso({ pendientes: 1 }));
     }
 
     async function esperarCierreConfirmado() {
       expect(await borradosPendientes(base.db)).toEqual([]);
       expect(await deps.almacenTokens.leer(clave)).toBeNull();
-      expect(await leerAvisoBorrado(base.db)).toBe('confirmado');
+      expect(await leerAvisoBorrado(base.db)).toEqual(
+        aviso({ confirmados: 1, hastaIdConfirmado: 1 }),
+      );
     }
 
     it('recupera la reconfirmación tras un fallo transitorio del segundo DELETE', async () => {
@@ -1342,6 +1376,469 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
       expect(fetch).toHaveBeenCalledTimes(2);
       expect(fetch.mock.calls[1][1].method).toBe('DELETE');
       await esperarCierreConfirmado();
+      sincronizador.detener();
+    });
+  });
+
+  describe('I6 · conservación y descarte seguro de avisos de borrado', () => {
+    it('una confirmación posterior no oculta un fallo previo en el mismo ciclo ni tras reabrir', async () => {
+      await marcarSesionRegistrada(base.db, uuid, deps.ahora());
+      await deps.almacenTokens.guardar(clave, token);
+      await borrarVisitaLocal(base.db, uuid);
+      const { uuidB } = await prepararSegundoBorrado();
+
+      fetch.mockImplementation(async (url) =>
+        url.endsWith(uuid) ? respuesta(401) : respuesta(204),
+      );
+      const sincronizador = crearSincronizador(base.db, deps);
+      await sincronizador.sincronizar('apertura');
+      sincronizador.detener();
+
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+        `https://pasaporte.prueba/api/v1/sesiones/${uuid}`,
+        `https://pasaporte.prueba/api/v1/sesiones/${uuidB}`,
+      ]);
+      expect(await leerAvisoBorrado(base.db)).toEqual({
+        pendientes: 0,
+        confirmados: 1,
+        fallidos: 1,
+        hastaIdConfirmado: 2,
+        hastaIdFallido: 1,
+      });
+
+      const reabierta = await base.reabrir();
+      expect(await leerAvisoBorrado(reabierta)).toEqual({
+        pendientes: 0,
+        confirmados: 1,
+        fallidos: 1,
+        hastaIdConfirmado: 2,
+        hastaIdFallido: 1,
+      });
+    });
+
+    it('múltiples borrados consecutivos conservan fallos, confirmaciones y pendientes simultáneos', async () => {
+      await marcarSesionRegistrada(base.db, uuid, deps.ahora());
+      await borrarVisitaLocal(base.db, uuid); // sin token -> fallará
+      await prepararSegundoBorrado(); // con token -> confirmará
+      const { uuidB: uuidC } = await prepararSegundoBorrado(); // con token -> fallará por red (pendiente)
+
+      fetch.mockImplementation(async (url) => {
+        if (url.endsWith(uuidC)) throw new Error('Sin conexión');
+        return respuesta(204);
+      });
+
+      const sincronizador = crearSincronizador(base.db, deps);
+      await sincronizador.sincronizar('apertura');
+      expect(await leerAvisoBorrado(base.db)).toEqual({
+        pendientes: 1,
+        confirmados: 1,
+        fallidos: 1,
+        hastaIdConfirmado: 2,
+        hastaIdFallido: 1,
+      });
+
+      // Iniciar otro recorrido y borrarlo localmente no borra el fallo ni la confirmación previos.
+      const sNueva = (await iniciarSesion(base.db, depsDatos)).sesion;
+      await borrarVisitaLocal(base.db, sNueva.uuid_sesion);
+      expect(await leerAvisoBorrado(base.db)).toEqual({
+        pendientes: 1,
+        confirmados: 1,
+        fallidos: 1,
+        hastaIdConfirmado: 2,
+        hastaIdFallido: 1,
+      });
+      sincronizador.detener();
+    });
+
+    it('publica el fallo persistido al abrir sin esperar una petición de red en curso', async () => {
+      await marcarSesionRegistrada(base.db, uuid, deps.ahora());
+      await borrarVisitaLocal(base.db, uuid);
+      const primero = crearSincronizador(base.db, deps);
+      await primero.sincronizar('apertura');
+      primero.detener();
+
+      const { uuidB } = await prepararSegundoBorrado();
+      const iniciado = diferido();
+      const respuestaRed = diferido<RespuestaHttp>();
+      fetch.mockImplementation(async (url) => {
+        if (url.endsWith(uuidB)) {
+          iniciado.resolver();
+          return respuestaRed.promesa;
+        }
+        return respuesta(204);
+      });
+
+      const reabierta = await base.reabrir();
+      const publicarBorrado = jest.fn();
+      const segundo = crearSincronizador(reabierta, deps, publicarBorrado);
+      const cicloApertura = segundo.sincronizar('apertura');
+      await iniciado.promesa;
+
+      // Mientras DELETE sigue colgado en red, Bienvenida ya recibió el fallo y el pendiente persistidos.
+      expect(publicarBorrado).toHaveBeenCalledWith({
+        pendientes: 1,
+        confirmados: 0,
+        fallidos: 1,
+        hastaIdConfirmado: null,
+        hastaIdFallido: 1,
+      });
+
+      respuestaRed.resolver(respuesta(204));
+      await cicloApertura;
+      expect(publicarBorrado).toHaveBeenLastCalledWith({
+        pendientes: 0,
+        confirmados: 1,
+        fallidos: 1,
+        hastaIdConfirmado: 2,
+        hastaIdFallido: 1,
+      });
+      segundo.detener();
+    });
+
+    it('descartar por cotas conserva un fallo nuevo concurrente y mantiene los pendientes', async () => {
+      usarRelojFijo();
+      await marcarSesionRegistrada(base.db, uuid, deps.ahora());
+      await borrarVisitaLocal(base.db, uuid); // falla -> id 1
+      await prepararSegundoBorrado(); // confirma -> id 2
+      // Tercera visita sin registrada_en pero con token: entra en reconfirmar (pendiente).
+      const uuidPendiente = (await iniciarSesion(base.db, depsDatos)).sesion.uuid_sesion;
+      await deps.almacenTokens.guardar(
+        claveToken(uuidPendiente),
+        generarToken((cantidad) => new Uint8Array(cantidad).fill(9)),
+      );
+      await borrarVisitaLocal(base.db, uuidPendiente);
+
+      const publicarBorrado = jest.fn();
+      const sincronizador = crearSincronizador(base.db, deps, publicarBorrado);
+      await sincronizador.sincronizar('apertura');
+      const mostrado = await leerAvisoBorrado(base.db);
+      expect(mostrado).toEqual({
+        pendientes: 1,
+        confirmados: 1,
+        fallidos: 1,
+        hastaIdConfirmado: 2,
+        hastaIdFallido: 1,
+      });
+
+      // Llega otro fallo (id 3) antes de que el visitante pulse «Entendido» sobre `mostrado`.
+      const sExtra = (await iniciarSesion(base.db, depsDatos)).sesion;
+      await marcarSesionRegistrada(base.db, sExtra.uuid_sesion, deps.ahora());
+      await borrarVisitaLocal(base.db, sExtra.uuid_sesion);
+      await sincronizador.sincronizar('primer_plano');
+      expect(await leerAvisoBorrado(base.db)).toEqual({
+        pendientes: 1,
+        confirmados: 1,
+        fallidos: 2,
+        hastaIdConfirmado: 2,
+        hastaIdFallido: 3,
+      });
+
+      await sincronizador.descartarAvisoBorrado({
+        hastaIdConfirmado: mostrado.hastaIdConfirmado,
+        hastaIdFallido: mostrado.hastaIdFallido,
+      });
+
+      const esperado = {
+        pendientes: 1,
+        confirmados: 0,
+        fallidos: 1,
+        hastaIdConfirmado: null,
+        hastaIdFallido: 3,
+      };
+      expect(await leerAvisoBorrado(base.db)).toEqual(esperado);
+      expect(publicarBorrado).toHaveBeenLastCalledWith(esperado);
+      sincronizador.detener();
+    });
+
+    it('un refresco rezagado no restaura un fallo ya descartado', async () => {
+      await marcarSesionRegistrada(base.db, uuid, deps.ahora());
+      await borrarVisitaLocal(base.db, uuid);
+      await crearSincronizador(base.db, deps).sincronizar('apertura');
+      const mostrado = await leerAvisoBorrado(base.db);
+
+      let pausarLectura = true;
+      const interceptado = diferido();
+      const liberar = diferido();
+      const dbEnvuelta: BaseDatos = {
+        ...base.db,
+        transaccion: (fn) => base.db.transaccion(fn),
+        async primero<T>(
+          sql: string,
+          parametros?: Parameters<BaseDatos['primero']>[1],
+        ): Promise<T | null> {
+          const resultado = await base.db.primero<T>(sql, parametros);
+          if (pausarLectura && sql.includes('FROM sesion')) {
+            pausarLectura = false;
+            interceptado.resolver();
+            await liberar.promesa;
+          }
+          return resultado;
+        },
+        consultar: (sql, parametros) => base.db.consultar(sql, parametros),
+        ejecutar: (sql, parametros) => base.db.ejecutar(sql, parametros),
+        ejecutarScript: (sql) => base.db.ejecutarScript(sql),
+        cerrar: () => base.db.cerrar(),
+      };
+
+      const publicarBorrado = jest.fn();
+      const sincronizador = crearSincronizador(dbEnvuelta, deps, publicarBorrado);
+      const refrescoViejo = sincronizador.refrescar();
+      await interceptado.promesa;
+
+      await sincronizador.descartarAvisoBorrado({ hastaIdFallido: mostrado.hastaIdFallido });
+      expect(publicarBorrado).toHaveBeenLastCalledWith(AVISO_BORRADO_VACIO);
+      publicarBorrado.mockClear();
+
+      liberar.resolver();
+      await refrescoViejo;
+      expect(publicarBorrado).not.toHaveBeenCalled();
+      sincronizador.detener();
+    });
+
+    it('si falla SQLite al descartar, conserva el fallo y permite reintentar', async () => {
+      await marcarSesionRegistrada(base.db, uuid, deps.ahora());
+      await borrarVisitaLocal(base.db, uuid);
+      const publicarBorrado = jest.fn();
+      const sincronizador = crearSincronizador(base.db, deps, publicarBorrado);
+      await sincronizador.sincronizar('apertura');
+      const mostrado = await leerAvisoBorrado(base.db);
+
+      base.fallo.patron = /DELETE FROM aviso_borrado/;
+      await expect(
+        sincronizador.descartarAvisoBorrado({ hastaIdFallido: mostrado.hastaIdFallido }),
+      ).rejects.toThrow();
+      expect(await leerAvisoBorrado(base.db)).toEqual(mostrado);
+
+      base.fallo.patron = null;
+      await sincronizador.descartarAvisoBorrado({ hastaIdFallido: mostrado.hastaIdFallido });
+      expect(await leerAvisoBorrado(base.db)).toEqual(AVISO_BORRADO_VACIO);
+      expect(publicarBorrado).toHaveBeenLastCalledWith(AVISO_BORRADO_VACIO);
+      sincronizador.detener();
+    });
+
+    it('una solicitud heredada de 006 con token válido y evidencia 0 se publica como pendiente sin alterar B1', async () => {
+      const avanzar = usarRelojFijo();
+      const carpeta = mkdtempSync(join(tmpdir(), 'pasaporte-006-i6-'));
+      const db = await prepararBaseDatos(
+        abrirConexionNode(join(carpeta, 'heredada.db')),
+        MIGRACIONES.slice(0, 6),
+      );
+      try {
+        const uuidHeredado = '11111111-1111-4111-8111-111111111111';
+        await db.ejecutar(
+          "INSERT INTO borrado_pendiente (uuid_sesion, evidencia_envio, fase) VALUES (?, 0, 'pendiente')",
+          [uuidHeredado],
+        );
+        await aplicarMigraciones(db);
+        await deps.almacenTokens.guardar(claveToken(uuidHeredado), token);
+
+        const pedidoDelete = diferido();
+        const respuestaDelete = diferido<RespuestaHttp>();
+        fetch.mockImplementationOnce(async () => {
+          pedidoDelete.resolver();
+          return respuestaDelete.promesa;
+        });
+
+        const publicarBorrado = jest.fn();
+        const sincronizador = crearSincronizador(db, deps, publicarBorrado);
+        const apertura = sincronizador.sincronizar('apertura');
+        await pedidoDelete.promesa;
+
+        // Antes de que el servidor responda, la solicitud heredada ya se refleja como pendiente.
+        expect(publicarBorrado).toHaveBeenLastCalledWith(aviso({ pendientes: 1 }));
+        expect(await leerAvisoBorrado(db)).toEqual(aviso({ pendientes: 1 }));
+
+        respuestaDelete.resolver(respuesta(204));
+        await apertura;
+
+        // B1 se mantiene intacto: entra en reconfirmar y conserva token y pendiente por 5 min.
+        expect(await borradosPendientes(db)).toEqual([
+          { uuid_sesion: uuidHeredado, evidencia_envio: 1, fase: 'reconfirmar' },
+        ]);
+        expect(await leerAvisoBorrado(db)).toEqual(aviso({ pendientes: 1 }));
+
+        avanzar(300_000);
+        await sincronizador.sincronizar('primer_plano');
+        expect(await leerAvisoBorrado(db)).toEqual(aviso({ confirmados: 1, hastaIdConfirmado: 1 }));
+        sincronizador.detener();
+      } finally {
+        await db.cerrar();
+        rmSync(carpeta, { recursive: true, force: true });
+      }
+    });
+
+    it.each(['sincrono', 'asincrono'] as const)(
+      'un fallo %s de alCambiarEstado antes del DELETE no impide el borrado ni programa reintentos',
+      async (modo) => {
+        usarRelojFijo();
+        await deps.almacenTokens.guardar(clave, token);
+        await borrarVisitaLocal(base.db, uuid); // evidencia_envio = 0 -> disparará marcarEvidenciaEnvio
+
+        const callback = jest.fn(() => {
+          if (modo === 'sincrono') throw new Error('Error sincrono al notificar');
+          return Promise.reject(new Error('Rechazo asincrono al notificar'));
+        });
+
+        const resultado = await procesarBorradosPendientes(
+          base.db,
+          deps,
+          () => false,
+          () => false,
+          callback,
+        );
+
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(resultado.reintentarEnMs).toBeNull();
+        expect(resultado.reconfirmarEnMs).toBe(300_000);
+        expect(await borradosPendientes(base.db)).toEqual([
+          { uuid_sesion: uuid, evidencia_envio: 1, fase: 'reconfirmar' },
+        ]);
+      },
+    );
+
+    it.each([
+      ['confirmado', 'sincrono'],
+      ['confirmado', 'asincrono'],
+      ['fallido', 'sincrono'],
+      ['fallido', 'asincrono'],
+    ] as const)(
+      'un fallo %s (%s) de alCambiarEstado tras persistir el resultado no impide limpiar token ni fila',
+      async (tipoResultado, modo) => {
+        await marcarSesionRegistrada(base.db, uuid, deps.ahora());
+        if (tipoResultado === 'confirmado') {
+          await deps.almacenTokens.guardar(clave, token);
+        }
+        await borrarVisitaLocal(base.db, uuid);
+
+        const callback = jest.fn(() => {
+          if (modo === 'sincrono') throw new Error('Fallo sincrono');
+          return Promise.reject(new Error('Fallo asincrono'));
+        });
+
+        const resultado = await procesarBorradosPendientes(
+          base.db,
+          deps,
+          () => false,
+          () => false,
+          callback,
+        );
+
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(resultado.reintentarEnMs).toBeNull();
+        expect(await borradosPendientes(base.db)).toEqual([]);
+        expect(await deps.almacenTokens.leer(clave)).toBeNull();
+        expect(await leerAvisoBorrado(base.db)).toEqual(
+          tipoResultado === 'confirmado'
+            ? aviso({ confirmados: 1, hastaIdConfirmado: 1 })
+            : aviso({ fallidos: 1, hastaIdFallido: 1 }),
+        );
+      },
+    );
+
+    it('un fallo de alCambiarEstado durante múltiples solicitudes no impide procesar las siguientes', async () => {
+      await marcarSesionRegistrada(base.db, uuid, deps.ahora());
+      await borrarVisitaLocal(base.db, uuid); // sin token -> falla (id 1)
+      const { uuidB, claveB } = await prepararSegundoBorrado(); // con token -> confirma (id 2)
+
+      const callback = jest
+        .fn<void | Promise<void>, []>()
+        .mockImplementationOnce(() => {
+          throw new Error('Error sincrono en primera solicitud');
+        })
+        .mockRejectedValueOnce(new Error('Error asincrono en segunda solicitud'));
+
+      const resultado = await procesarBorradosPendientes(
+        base.db,
+        deps,
+        () => false,
+        () => false,
+        callback,
+      );
+
+      expect(callback).toHaveBeenCalledTimes(2);
+      expect(resultado.reintentarEnMs).toBeNull();
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(fetch.mock.calls[0][0]).toBe(`https://pasaporte.prueba/api/v1/sesiones/${uuidB}`);
+      expect(await borradosPendientes(base.db)).toEqual([]);
+      expect(await deps.almacenTokens.leer(claveB)).toBeNull();
+      expect(await leerAvisoBorrado(base.db)).toEqual({
+        pendientes: 0,
+        confirmados: 1,
+        fallidos: 1,
+        hastaIdConfirmado: 2,
+        hastaIdFallido: 1,
+      });
+    });
+
+    it.each(['antes_delete', 'despues_preparar'] as const)(
+      'detener mientras se espera alCambiarEstado (%s) interrumpe sin red ni limpieza adicional',
+      async (momento) => {
+        if (momento === 'despues_preparar') {
+          await marcarSesionRegistrada(base.db, uuid, deps.ahora());
+        }
+        await deps.almacenTokens.guardar(clave, token);
+        await borrarVisitaLocal(base.db, uuid);
+
+        let detenido = false;
+        const esperandoCallback = diferido();
+        const liberarCallback = diferido();
+        const callback = jest.fn(async () => {
+          esperandoCallback.resolver();
+          await liberarCallback.promesa;
+        });
+
+        const ejecucion = procesarBorradosPendientes(
+          base.db,
+          deps,
+          () => detenido,
+          () => false,
+          callback,
+        );
+        await esperandoCallback.promesa;
+        detenido = true;
+        liberarCallback.resolver();
+        const resultado = await ejecucion;
+
+        expect(resultado.reintentarEnMs).toBeNull();
+        if (momento === 'antes_delete') {
+          expect(fetch).not.toHaveBeenCalled();
+          expect(await deps.almacenTokens.leer(clave)).toBe(token);
+          expect(await borradosPendientes(base.db)).toEqual([
+            { uuid_sesion: uuid, evidencia_envio: 1, fase: 'pendiente' },
+          ]);
+        } else {
+          expect(fetch).toHaveBeenCalledTimes(1);
+          expect(await deps.almacenTokens.leer(clave)).toBe(token);
+          expect(await borradosPendientes(base.db)).toEqual([
+            { uuid_sesion: uuid, evidencia_envio: 1, fase: 'limpiar' },
+          ]);
+        }
+      },
+    );
+
+    it('un fallo en publicarBorrado no compromete el borrado, su limpieza ni programa reintentos', async () => {
+      await marcarSesionRegistrada(base.db, uuid, deps.ahora());
+      await deps.almacenTokens.guardar(clave, token);
+      await borrarVisitaLocal(base.db, uuid);
+
+      const publicarBorrado = jest.fn(() => {
+        throw new Error('Error inesperado en el suscriptor de UI');
+      });
+      const sincronizador = crearSincronizador(base.db, deps, publicarBorrado);
+      await sincronizador.sincronizar('apertura');
+
+      expect(publicarBorrado).toHaveBeenCalled();
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(await borradosPendientes(base.db)).toEqual([]);
+      expect(await deps.almacenTokens.leer(clave)).toBeNull();
+      expect(await leerAvisoBorrado(base.db)).toEqual(
+        aviso({ confirmados: 1, hastaIdConfirmado: 1 }),
+      );
+      // No se programó ningún reintento por el fallo de publicarBorrado (solo el timeout de fetch).
+      const reintentos = jest.mocked(deps.programar).mock.calls.filter(([, ms]) => ms !== 15_000);
+      expect(reintentos).toEqual([]);
       sincronizador.detener();
     });
   });

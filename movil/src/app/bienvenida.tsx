@@ -13,7 +13,16 @@ import { totalEstacionesInstaladas } from '@/datos/consultas';
 import { iniciarSesion } from '@/datos/repoSesion';
 import { useAvisoBorrado } from '@/sincronizacion/useSincronizacion';
 import { altoLogoCompacto, anchoLogoCompacto, colores, espaciado, tamanoIcono } from '@/tema';
-import { BotonHex, EncabezadoIlustrado, MensajeError, Pantalla, Texto, Titulo } from '@/ui';
+import {
+  AvisoBorrado,
+  BotonHex,
+  EncabezadoIlustrado,
+  MensajeError,
+  Pantalla,
+  Texto,
+  textoAnuncioBorrado,
+  Titulo,
+} from '@/ui';
 
 const LINEAS: { icono: keyof typeof Ionicons.glyphMap; texto: string }[] = [
   { icono: 'cloud-offline-outline', texto: 'Funciona sin internet.' },
@@ -21,27 +30,43 @@ const LINEAS: { icono: keyof typeof Ionicons.glyphMap; texto: string }[] = [
   { icono: 'shield-checkmark-outline', texto: 'No te pide cuenta ni datos personales.' },
 ];
 
-const MENSAJES_BORRADO = {
-  pendiente: 'Borrado en el servidor pendiente',
-  confirmado: 'El servidor confirmó el borrado',
-  fallido: 'No se pudo confirmar el borrado en el servidor',
-} as const;
-
 export default function Bienvenida() {
   const { db, dependencias, sesion, refrescarSesion } = useDatos();
   const [cargando, setCargando] = useState(false);
   const [hayError, setHayError] = useState(false);
+  const [descartandoAviso, setDescartandoAviso] = useState(false);
   const enCurso = useRef(false);
-  const avisoBorrado = useAvisoBorrado();
-  const mensajeBorrado = avisoBorrado === null ? null : MENSAJES_BORRADO[avisoBorrado];
+  const descartandoRef = useRef(false);
+  const ultimoAnuncio = useRef<{ clave: string; texto: string } | null>(null);
+  const { aviso: avisoBorrado, descartar: descartarAvisoBorrado } = useAvisoBorrado();
+  const anuncioBorrado = textoAnuncioBorrado(avisoBorrado);
+  const claveAnuncio =
+    anuncioBorrado === ''
+      ? null
+      : `${anuncioBorrado}|${avisoBorrado.hastaIdFallido ?? ''}|${avisoBorrado.hastaIdConfirmado ?? ''}`;
   // N de estaciones del contenido instalado; mientras carga (o si falla) el texto va sin número.
   const [totalEstaciones, setTotalEstaciones] = useState(0);
 
   useEffect(() => {
-    if (sesion === null && mensajeBorrado !== null && Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(mensajeBorrado);
+    if (sesion !== null || claveAnuncio === null) {
+      ultimoAnuncio.current = null;
+      return;
     }
-  }, [mensajeBorrado, sesion]);
+    const anterior = ultimoAnuncio.current;
+    if (anterior?.clave === claveAnuncio) return;
+    ultimoAnuncio.current = { clave: claveAnuncio, texto: anuncioBorrado };
+    if (Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(anuncioBorrado);
+    } else if (
+      Platform.OS === 'android' &&
+      anterior !== null &&
+      anterior.texto === anuncioBorrado
+    ) {
+      // En Android, accessibilityLiveRegion anuncia cambios de texto; si solo cambia la identidad
+      // del aviso manteniendo idéntico texto visible, forzamos el reanuncio explícito.
+      AccessibilityInfo.announceForAccessibility(anuncioBorrado);
+    }
+  }, [anuncioBorrado, claveAnuncio, sesion]);
 
   useEffect(() => {
     let activo = true;
@@ -59,6 +84,25 @@ export default function Bienvenida() {
   if (sesion !== null) {
     return <Redirect href={sesion.consentimiento === null ? '/aviso-datos' : '/mapa'} />;
   }
+
+  const confirmarLecturaAviso = async () => {
+    if (descartandoRef.current) return;
+    const cotas = {
+      hastaIdConfirmado: avisoBorrado.hastaIdConfirmado,
+      hastaIdFallido: avisoBorrado.hastaIdFallido,
+    };
+    if (cotas.hastaIdConfirmado === null && cotas.hastaIdFallido === null) return;
+    descartandoRef.current = true;
+    setDescartandoAviso(true);
+    try {
+      await descartarAvisoBorrado(cotas);
+    } catch {
+      // Si falla SQLite, se conserva el aviso y se libera el botón para reintentar.
+    } finally {
+      descartandoRef.current = false;
+      setDescartandoAviso(false);
+    }
+  };
 
   const comenzar = async () => {
     if (enCurso.current) return; // evita doble toque
@@ -136,9 +180,13 @@ export default function Bienvenida() {
         </Texto>
       </EncabezadoIlustrado>
 
-      {mensajeBorrado !== null ? (
-        <View style={estilos.avisoBorrado} accessibilityLiveRegion="polite">
-          <Texto>{mensajeBorrado}</Texto>
+      {anuncioBorrado !== '' ? (
+        <View style={estilos.avisoBorrado}>
+          <AvisoBorrado
+            resumen={avisoBorrado}
+            descartando={descartandoAviso}
+            onEntendido={() => void confirmarLecturaAviso()}
+          />
         </View>
       ) : null}
 

@@ -25,7 +25,14 @@
 // Nunca lanza hacia la interfaz y nunca expone el token (ni en estado, ni en errores, ni en logs).
 import type { BaseDatos } from '@/datos/baseDatos';
 import type { DependenciasSincronizacion, RespuestaHttp } from '@/datos/dependencias';
-import { borrarVisitaLocal, leerAvisoBorrado, type AvisoBorrado } from '@/datos/repoBorrado';
+import {
+  AVISO_BORRADO_VACIO,
+  borrarVisitaLocal,
+  descartarAvisosBorrado,
+  leerAvisoBorrado,
+  type AvisoBorrado,
+  type CotasDescarteBorrado,
+} from '@/datos/repoBorrado';
 import {
   aplicarResultadoLote,
   consentimientoAceptado,
@@ -179,6 +186,8 @@ export interface Sincronizador {
   enviarAhora(): Promise<void>;
   /** Confirma el borrado local y programa el central después del envío en curso. */
   borrarVisita(uuidSesion: string): Promise<boolean>;
+  /** Descarta solo los avisos finalizados hasta las cotas mostradas y refresca el resumen. */
+  descartarAvisoBorrado(cotas: CotasDescarteBorrado): Promise<void>;
   /** Hay eventos nuevos en la cola: refresca contadores y programa un envio en ~2 s (debounce). */
   avisarEventoNuevo(): void;
   /** Vuelve a leer los contadores y notifica a los oyentes. Nunca rechaza. */
@@ -264,10 +273,16 @@ export function crearSincronizador(
     try {
       const nuevoResumen = await resumenCola(db);
       if (detenido || turno !== secuenciaRefresco) return;
-      const aviso = publicarBorrado ? await leerAvisoBorrado(db) : null;
+      const aviso = publicarBorrado ? await leerAvisoBorrado(db) : AVISO_BORRADO_VACIO;
       if (detenido || turno !== secuenciaRefresco) return;
       resumen = nuevoResumen;
-      if (publicarBorrado) publicarBorrado(aviso);
+      if (publicarBorrado) {
+        try {
+          publicarBorrado(aviso);
+        } catch {
+          // Un fallo al publicar el aviso no interrumpe el ciclo ni el estado de envio.
+        }
+      }
     } catch {
       if (detenido || turno !== secuenciaRefresco) return;
       // Base cerrada o reiniciandose: se conserva el ultimo resumen.
@@ -413,6 +428,7 @@ export function crearSincronizador(
       deps,
       () => detenido,
       (uuid) => borrando.has(uuid),
+      publicarBorrado ? refrescar : undefined,
     );
     let transitorio = reintentarEnMs !== null;
     if (configurado) {
@@ -455,6 +471,8 @@ export function crearSincronizador(
     }
     const actual = (async () => {
       try {
+        // Al abrir, publica el resumen persistido en SQLite antes de esperar peticiones de red.
+        if (origen === 'apertura') await refrescar();
         await ciclo();
       } catch {
         // Error local inesperado (p. ej. la base se cerro): se trata como transitorio.
@@ -521,6 +539,12 @@ export function crearSincronizador(
         borrando.delete(uuidSesion);
         throw error;
       }
+    },
+    async descartarAvisoBorrado(cotas) {
+      if (detenido) return;
+      await descartarAvisosBorrado(db, cotas);
+      if (detenido) return;
+      await refrescar();
     },
     avisarEventoNuevo,
     refrescar,

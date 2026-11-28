@@ -15,6 +15,8 @@ import {
   leerContenidoPrueba,
   type BaseDePrueba,
 } from '@/datos/pruebas/utilidades';
+import { borrarVisitaLocal } from '@/datos/repoBorrado';
+import { marcarSesionRegistrada } from '@/datos/repoSincronizacion';
 import {
   guardarConsentimiento,
   iniciarSesion,
@@ -26,7 +28,7 @@ import { registrarVisita } from '@/datos/repoVisitas';
 import { ProveedorSincronizacion } from './expo/ProveedorSincronizacion';
 import { crearRelojFalso, crearServidorFalso, type ServidorFalso } from './pruebas/servidorFalso';
 import { crearAlmacenTokensMemoria } from './token';
-import { useSincronizacion } from './useSincronizacion';
+import { useAvisoBorrado, useSincronizacion } from './useSincronizacion';
 
 function Estado() {
   const { estado, pendientes, enviados, rechazados, ultimoEnvioCorrecto, enviarAhora } =
@@ -147,6 +149,51 @@ describe('ProveedorSincronizacion + useSincronizacion', () => {
     );
     await esperarEstado('al_dia|0|1|0');
     expect(servidor.llamadasA('sesiones')).toHaveLength(1);
+  });
+
+  it('publica un fallo persistido al montar y permite descartarlo por cota desde useAvisoBorrado', async () => {
+    await marcarSesionRegistrada(db, sesion.uuid_sesion, deps.ahora());
+    await borrarVisitaLocal(db, sesion.uuid_sesion);
+    await db.ejecutar("UPDATE borrado_pendiente SET fase = 'limpiar'");
+    await db.ejecutar("INSERT INTO aviso_borrado (resultado) VALUES ('fallido')");
+    await db.ejecutar('DELETE FROM borrado_pendiente');
+
+    function LectorAviso() {
+      const { aviso, descartar } = useAvisoBorrado();
+      return (
+        <>
+          <Text testID="aviso-resumen">
+            {`${aviso.pendientes}|${aviso.confirmados}|${aviso.fallidos}|${aviso.hastaIdFallido ?? 'nulo'}`}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              void descartar({
+                hastaIdConfirmado: aviso.hastaIdConfirmado,
+                hastaIdFallido: aviso.hastaIdFallido,
+              })
+            }
+          >
+            <Text>Descartar aviso</Text>
+          </Pressable>
+        </>
+      );
+    }
+
+    await render(
+      <ProveedorSincronizacion db={db} sesion={null} dependencias={dependencias}>
+        <LectorAviso />
+      </ProveedorSincronizacion>,
+    );
+    await esperarEstado('0|0|1|1');
+
+    // Llega un fallo nuevo antes de descartar el primero: debe sobrevivir al descarte por cota.
+    await db.ejecutar("INSERT INTO aviso_borrado (resultado) VALUES ('fallido')");
+    await act(async () => fireEvent.press(screen.getByText('Descartar aviso')));
+    await esperarEstado('0|0|1|2');
+
+    await act(async () => fireEvent.press(screen.getByText('Descartar aviso')));
+    await esperarEstado('0|0|0|nulo');
   });
 
   it('useSincronizacion fuera del proveedor lanza un error claro', async () => {

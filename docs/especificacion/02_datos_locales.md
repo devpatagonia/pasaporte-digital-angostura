@@ -308,7 +308,7 @@ Reglas adicionales (decididas en la etapa 1):
   `withExclusiveTransactionAsync` (abre otra conexión sin `foreign_keys`).
 - El esquema vive solo en `src/datos/migraciones/NNN_*.sql` (`001_inicial.sql`, `002_grupo_especie.sql`,
   `003_claves_estables.sql`, `004_traducir_cola.sql`, `005_registro_sesion.sql`,
-  `006_borrado_pendiente.sql`, `007_registro_despachado.sql`). Un cambio
+  `006_borrado_pendiente.sql`, `007_registro_despachado.sql`, `008_avisos_borrado.sql`). Un cambio
   de esquema es una migración nueva (nunca se edita una ya publicada); tras agregarla, `npm run migraciones:generar`.
 
 ## Carga del evento (`carga`, JSON)
@@ -390,10 +390,21 @@ del dispositivo produce una demora superior a `PLAZO_RECONFIRMACION_MS` o `recon
 inválida, el cliente reprograma y persiste un nuevo plazo completo desde la hora actual (sin adelantar
 el segundo `DELETE` ni quedar en espera indefinida; si la hora actual también es inválida, conserva el
 registro y difiere el plazo completo). La reconfirmación usa un temporizador propio en el sincronizador
-para no retrasar ni bloquear el envío de eventos de una nueva visita activa. Con un resultado central
-definitivo se guarda la fase `'limpiar'` y un aviso sin identificadores, luego se elimina la clave de
-SecureStore y se retira el pendiente. Si la app se cierra entre estos pasos, reanuda desde la fase y el
-plazo guardados.
+para no retrasar ni bloquear el envío de eventos de una nueva visita activa. Con un resultado central definitivo se pasa la fila a fase `'limpiar'` y, en la misma transacción
+(solo si la fila aún no estaba en `'limpiar'`), se registra el resultado (`'confirmado'` o `'fallido'`)
+en `aviso_borrado` (migración `008_avisos_borrado.sql`, con `id_aviso INTEGER PRIMARY KEY AUTOINCREMENT`
+y sin identificadores de sesión ni credenciales); luego se elimina la clave de SecureStore y se retira
+el pendiente. La migración 008 traslada cualquier valor válido previo de `privacidad.resultado_borrado`
+y elimina esa clave de `ajuste`. Iniciar otro borrado local ya no elimina avisos previos.
+
+Al abrir la app, el sincronizador publica el resumen persistido (pendientes, confirmados y fallidos)
+sin esperar a que terminen peticiones de red, protegido por `secuenciaRefresco`, y refresca cuando una
+solicitud heredada con token válido actualiza `evidencia_envio = 1`. Tanto las confirmaciones como los
+fallos se conservan hasta que el visitante pulsa «Entendido» en Bienvenida; el descarte elimina solo
+las filas con `id_aviso` menor o igual a las cotas exactas del resumen mostrado, de modo que nunca
+descarta solicitudes pendientes ni resultados nuevos llegados en paralelo. Si falla SQLite al descartar,
+el aviso se conserva y el botón se libera para reintentar. Si la app se cierra entre estos pasos,
+reanuda desde la fase, el plazo y los avisos guardados.
 
 El procesamiento corre también sin sesión activa y con el envío revocado. Se reintenta al abrir,
 volver a primer plano o al vencer la espera creciente. Un `429` informa la espera mínima del siguiente
