@@ -45,16 +45,34 @@ export async function consentimientoAceptado(
   return fila?.consentimiento === 'aceptado';
 }
 
-/** Marca (hora) o desmarca (null) la sesion como registrada en el servidor. */
-export async function marcarSesionRegistrada(
+/** Persiste la posibilidad de envío antes de llamar al transporte del registro. */
+export async function marcarRegistroDespachado(db: BaseDatos, uuidSesion: string): Promise<void> {
+  await db.ejecutar(
+    `INSERT OR IGNORE INTO registro_sesion_despachado (uuid_sesion)
+     SELECT uuid_sesion FROM sesion WHERE uuid_sesion = ?`,
+    [uuidSesion],
+  );
+}
+
+/** Marca (hora) o desmarca (null) la sesión como registrada en el servidor. */
+export function marcarSesionRegistrada(
   db: BaseDatos,
   uuidSesion: string,
   cuando: string | null,
 ): Promise<void> {
-  await db.ejecutar('UPDATE sesion SET registrada_en = ? WHERE uuid_sesion = ?', [
-    cuando,
-    uuidSesion,
-  ]);
+  return db.transaccion(async (tx) => {
+    const { cambios } = await tx.ejecutar(
+      'UPDATE sesion SET registrada_en = ? WHERE uuid_sesion = ?',
+      [cuando, uuidSesion],
+    );
+    if (cambios === 0 && cuando !== null) {
+      // El registro respondió dentro del plazo, mientras se borraba la visita local.
+      await tx.ejecutar(
+        "UPDATE borrado_pendiente SET registrada_en = ? WHERE uuid_sesion = ? AND fase = 'pendiente'",
+        [cuando, uuidSesion],
+      );
+    }
+  });
 }
 
 /** Hasta `limite` eventos pendientes de la sesion, en orden de ocurrencia. */

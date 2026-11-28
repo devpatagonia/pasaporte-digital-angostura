@@ -51,6 +51,7 @@ describe('prepararBaseDatos', () => {
       'insignia',
       'insignia_obtenida',
       'opcion',
+      'registro_sesion_despachado',
       'respuesta_desafio',
       'sesion',
       'version_recorrido',
@@ -154,6 +155,132 @@ describe('prepararBaseDatos', () => {
       await db.cerrar();
       rmSync(carpeta, { recursive: true, force: true });
     }
+  });
+
+  it('007 migra borrados pendientes de 006 marcando posible despacho en filas pendientes', async () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'pasaporte-mig-'));
+    const db = await prepararBaseDatos(
+      abrirConexionNode(join(carpeta, 'vieja006.db')),
+      MIGRACIONES.slice(0, 6),
+    );
+    try {
+      expect(await versionEsquema(db)).toBe(6);
+      await db.ejecutar(
+        `INSERT INTO borrado_pendiente (uuid_sesion, evidencia_envio, fase) VALUES
+          ('11111111-1111-4111-8111-111111111111', 0, 'pendiente'),
+          ('22222222-2222-4222-8222-222222222222', 1, 'pendiente'),
+          ('33333333-3333-4333-8333-333333333333', 1, 'limpiar')`,
+      );
+
+      expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
+      expect(
+        await db.consultar(
+          `SELECT uuid_sesion, evidencia_envio, registro_posiblemente_despachado,
+                  registrada_en, fase, reconfirmar_en
+             FROM borrado_pendiente ORDER BY rowid`,
+        ),
+      ).toEqual([
+        {
+          uuid_sesion: '11111111-1111-4111-8111-111111111111',
+          evidencia_envio: 0,
+          registro_posiblemente_despachado: 1,
+          registrada_en: null,
+          fase: 'pendiente',
+          reconfirmar_en: null,
+        },
+        {
+          uuid_sesion: '22222222-2222-4222-8222-222222222222',
+          evidencia_envio: 1,
+          registro_posiblemente_despachado: 1,
+          registrada_en: null,
+          fase: 'pendiente',
+          reconfirmar_en: null,
+        },
+        {
+          uuid_sesion: '33333333-3333-4333-8333-333333333333',
+          evidencia_envio: 1,
+          registro_posiblemente_despachado: 1,
+          registrada_en: null,
+          fase: 'limpiar',
+          reconfirmar_en: null,
+        },
+      ]);
+    } finally {
+      await db.cerrar();
+      rmSync(carpeta, { recursive: true, force: true });
+    }
+  });
+
+  it('007 deja sin posible despacho una fila de 006 con evidencia 0 en fase limpiar', async () => {
+    const carpeta = mkdtempSync(join(tmpdir(), 'pasaporte-mig-'));
+    const db = await prepararBaseDatos(
+      abrirConexionNode(join(carpeta, 'vieja006.db')),
+      MIGRACIONES.slice(0, 6),
+    );
+    try {
+      expect(await versionEsquema(db)).toBe(6);
+      await db.ejecutar(
+        `INSERT INTO borrado_pendiente (uuid_sesion, evidencia_envio, fase)
+         VALUES ('44444444-4444-4444-8444-444444444444', 0, 'limpiar')`,
+      );
+
+      expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
+      expect(
+        await db.consultar(
+          `SELECT uuid_sesion, evidencia_envio, registro_posiblemente_despachado,
+                  registrada_en, fase, reconfirmar_en
+             FROM borrado_pendiente`,
+        ),
+      ).toEqual([
+        {
+          uuid_sesion: '44444444-4444-4444-8444-444444444444',
+          evidencia_envio: 0,
+          registro_posiblemente_despachado: 0,
+          registrada_en: null,
+          fase: 'limpiar',
+          reconfirmar_en: null,
+        },
+      ]);
+    } finally {
+      await db.cerrar();
+      rmSync(carpeta, { recursive: true, force: true });
+    }
+  });
+
+  describe('borrado_pendiente: fase reconfirmar exige reconfirmar_en y solo ella lo admite', () => {
+    const uuidBorrado = '55555555-5555-4555-8555-555555555555';
+    const insertar = (fase: string, reconfirmarEn: string | null) =>
+      base.db.ejecutar(
+        `INSERT INTO borrado_pendiente
+           (uuid_sesion, evidencia_envio, registro_posiblemente_despachado, fase, reconfirmar_en)
+         VALUES (?, 1, 1, ?, ?)`,
+        [uuidBorrado, fase, reconfirmarEn],
+      );
+
+    it.each<[string, string | null]>([
+      ['reconfirmar', null],
+      ['pendiente', '2026-11-27T14:05:00.000Z'],
+      ['limpiar', '2026-11-27T14:05:00.000Z'],
+    ])('rechaza insertar fase %s con reconfirmar_en %s', async (fase, reconfirmarEn) => {
+      await expect(insertar(fase, reconfirmarEn)).rejects.toThrow(/CHECK constraint failed/);
+      expect(await base.db.consultar('SELECT uuid_sesion FROM borrado_pendiente')).toEqual([]);
+    });
+
+    it('acepta las combinaciones válidas y rechaza actualizaciones que las rompen', async () => {
+      await insertar('reconfirmar', '2026-11-27T14:05:00.000Z');
+      await expect(
+        base.db.ejecutar('UPDATE borrado_pendiente SET reconfirmar_en = NULL'),
+      ).rejects.toThrow(/CHECK constraint failed/);
+      await expect(
+        base.db.ejecutar("UPDATE borrado_pendiente SET fase = 'limpiar'"),
+      ).rejects.toThrow(/CHECK constraint failed/);
+      await base.db.ejecutar(
+        "UPDATE borrado_pendiente SET fase = 'limpiar', reconfirmar_en = NULL",
+      );
+      expect(await base.db.consultar('SELECT fase, reconfirmar_en FROM borrado_pendiente')).toEqual(
+        [{ fase: 'limpiar', reconfirmar_en: null }],
+      );
+    });
   });
 
   it('exige migraciones correlativas', async () => {

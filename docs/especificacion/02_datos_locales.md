@@ -307,7 +307,8 @@ Reglas adicionales (decididas en la etapa 1):
 - Todo acceso a la base pasa por una sola conexión con cola de exclusividad y `BEGIN IMMEDIATE`; no usar
   `withExclusiveTransactionAsync` (abre otra conexión sin `foreign_keys`).
 - El esquema vive solo en `src/datos/migraciones/NNN_*.sql` (`001_inicial.sql`, `002_grupo_especie.sql`,
-  `003_claves_estables.sql`, `004_traducir_cola.sql`, `005_registro_sesion.sql`). Un cambio
+  `003_claves_estables.sql`, `004_traducir_cola.sql`, `005_registro_sesion.sql`,
+  `006_borrado_pendiente.sql`, `007_registro_despachado.sql`). Un cambio
   de esquema es una migración nueva (nunca se edita una ya publicada); tras agregarla, `npm run migraciones:generar`.
 
 ## Carga del evento (`carga`, JSON)
@@ -363,22 +364,43 @@ respuesta. El servidor resuelve los códigos dentro de la versión de la sesión
 
 ## Borrado de la visita activa (HU14, parte 6e)
 
-La migración 006 agrega `borrado_pendiente` con UUID, evidencia de envío y fase
-(`pendiente` o `limpiar`). Su fila sobrevive al borrado de la sesión. En la misma transacción
-se elimina la sesión activa y por cascada se eliminan sus eventos, visitas, respuestas e insignias.
-Se limpia `sincronizacion.ultimo_envio_correcto` y se llama a `purgarVersionesSinUso` para
-conservar la vigente y cualquier versión referenciada por las visitas que quedan.
+La migración 006 agrega `borrado_pendiente` y la migración 007 agrega `registro_sesion_despachado` y
+amplía `borrado_pendiente` con `registro_posiblemente_despachado`, `registrada_en`, la fase
+`'reconfirmar'` y `reconfirmar_en` (junto con `'pendiente'` y `'limpiar'`). Antes de entregar
+`POST /api/v1/sesiones` al transporte, el cliente persiste la marca en `registro_sesion_despachado`
+(si falla la escritura, no envía el `POST`). Al borrar la visita activa, la fila de `borrado_pendiente`
+sobrevive al borrado en cascada de `sesion` (eventos, visitas, respuestas e insignias). En la misma
+transacción se limpia `sincronizacion.ultimo_envio_correcto` y se llama a `purgarVersionesSinUso` para
+conservar la versión vigente y cualquier versión referenciada por las visitas restantes.
 
-El sincronizador suspende nuevos envíos de la visita y deja terminar los que ya están en curso
-antes de enviar el DELETE. Lee la credencial original de SecureStore por UUID, incluso cuando
-`registrada_en` está vacío. Una visita exclusivamente local se elimina sin llamar al servidor.
-Con un resultado central definitivo se guarda la fase de limpieza y un aviso sin identificadores.
-Luego se elimina la clave de SecureStore y se retira el pendiente. Si la app se cierra entre estos
-pasos, reanuda la fase guardada. El 204 permite confirmar una repetición tras perder la respuesta.
+El sincronizador suspende nuevos envíos de la visita y deja terminar los transportes ya en curso antes
+de enviar `DELETE`. Si el `AbortSignal` del timeout vence antes de que `fetch` resuelva (incluso si la
+señal ya estaba abortada al registrarse el seguimiento), la espera del transporte abortado se acota a
+20 segundos (`ESPERA_TRAS_ABORTO_MS`) para no bloquear el borrado; al detener el sincronizador se
+cancelan esos temporizadores y oyentes y se resuelven las esperas pendientes sin nuevas peticiones ni
+escrituras. Luego lee la credencial original en SecureStore por UUID, incluso cuando `registrada_en`
+está vacío. Una visita exclusivamente local se elimina sin llamar al servidor.
+
+Si hubo posible despacho del registro sin confirmación (`registro_posiblemente_despachado = 1` y
+`registrada_en` nulo), el primer `204` no cierra la gestión: guarda `fase = 'reconfirmar'` con
+`reconfirmar_en` a 5 minutos (`PLAZO_RECONFIRMACION_MS`) en SQLite y conserva la credencial y el aviso
+pendiente hasta ejecutar un segundo `DELETE` cumplido el plazo (incluidos los casos heredados de la
+migración 006 donde la credencial aparece en SecureStore sin marca previa). Si un retroceso del reloj
+del dispositivo produce una demora superior a `PLAZO_RECONFIRMACION_MS` o `reconfirmar_en` resulta
+inválida, el cliente reprograma y persiste un nuevo plazo completo desde la hora actual (sin adelantar
+el segundo `DELETE` ni quedar en espera indefinida; si la hora actual también es inválida, conserva el
+registro y difiere el plazo completo). La reconfirmación usa un temporizador propio en el sincronizador
+para no retrasar ni bloquear el envío de eventos de una nueva visita activa. Con un resultado central
+definitivo se guarda la fase `'limpiar'` y un aviso sin identificadores, luego se elimina la clave de
+SecureStore y se retira el pendiente. Si la app se cierra entre estos pasos, reanuda desde la fase y el
+plazo guardados.
 
 El procesamiento corre también sin sesión activa y con el envío revocado. Se reintenta al abrir,
-volver a primer plano o al vencer la espera creciente. Un 429 informa la espera mínima del siguiente
-reintento programado. El plazo de RNF09 se cuenta desde que el servidor recibe la solicitud.
+volver a primer plano o al vencer la espera creciente. Un `429` informa la espera mínima del siguiente
+reintento programado. El plazo de RNF09 se cuenta desde que el servidor recibe la solicitud. Riesgo
+residual: el servidor no guarda veto de UUID borrados, por lo que un `POST /sesiones` que arribe
+después de la reconfirmación de 5 minutos (o si la app no vuelve a abrirse con conexión) podría volver
+a crear la sesión (ver `06_flujo_trabajo.md`, «Limitaciones conocidas»).
 
 ## Pruebas que deben existir (Jest)
 - Visitar dos veces la misma estación → 1 visita, 1 evento (RN02).

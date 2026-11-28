@@ -2,52 +2,98 @@ import type { BaseDatos } from '@/datos/baseDatos';
 import type { DependenciasSincronizacion } from '@/datos/dependencias';
 import {
   borradosPendientes,
+  leerRegistroPorBorrar,
   marcarEvidenciaEnvio,
   prepararLimpiezaToken,
+  programarReconfirmacion,
   terminarLimpiezaToken,
 } from '@/datos/repoBorrado';
 
 import { solicitarBorrado } from './clienteApi';
 import { claveToken, esTokenValido } from './token';
 
-/** null si no hace falta un reintento programado. Cada fase se puede repetir tras un cierre. */
+const PLAZO_RECONFIRMACION_MS = 5 * 60_000;
+
+/** Los plazos de reconfirmación quedan en SQLite y se respetan incluso tras reabrir. */
 export async function procesarBorradosPendientes(
   db: BaseDatos,
   deps: DependenciasSincronizacion,
   detenido: () => boolean,
   envioEnCurso: (uuid: string) => boolean,
-): Promise<number | null> {
+): Promise<{ reintentarEnMs: number | null; reconfirmarEnMs: number | null }> {
   const { almacenTokens, urlBase, plataforma } = deps;
-  let espera: number | null = null;
+  let reintentarEnMs: number | null = null;
+  let reconfirmarEnMs: number | null = null;
+  const recordarReconfirmacion = (demora: number) => {
+    reconfirmarEnMs = Math.min(reconfirmarEnMs ?? demora, demora);
+  };
   for (const borrado of await borradosPendientes(db)) {
     if (detenido()) break;
     const uuid = borrado.uuid_sesion;
     if (envioEnCurso(uuid)) continue;
     const clave = claveToken(uuid);
     try {
-      if (borrado.fase === 'pendiente') {
+      if (borrado.fase !== 'limpiar') {
+        const registro = await leerRegistroPorBorrar(db, uuid);
+        if (detenido()) break;
+        if (registro === null) continue;
+        if (registro.reconfirmar_en !== null) {
+          const ahoraMs = Date.parse(deps.ahora());
+          const demora = Date.parse(registro.reconfirmar_en) - ahoraMs;
+          if (!Number.isFinite(demora) || demora > PLAZO_RECONFIRMACION_MS) {
+            // Fecha ilegible o reloj atrasado: el plazo completo vuelve a contar desde ahora, de modo
+            // que el segundo DELETE nunca se adelanta ni queda en espera indefinida.
+            const cuando = new Date(ahoraMs + PLAZO_RECONFIRMACION_MS);
+            if (Number.isFinite(cuando.getTime())) {
+              await programarReconfirmacion(db, uuid, cuando.toISOString());
+            }
+            recordarReconfirmacion(PLAZO_RECONFIRMACION_MS);
+            continue;
+          }
+          if (demora > 0) {
+            recordarReconfirmacion(demora);
+            continue;
+          }
+        }
         const token = await almacenTokens.leer(clave);
+        if (detenido()) break;
         if (!esTokenValido(token)) {
           const hayEvidencia = borrado.evidencia_envio === 1 || token !== null;
           await prepararLimpiezaToken(db, uuid, hayEvidencia ? 'fallido' : null);
         } else {
-          // Un 201 perdido, o un 401 posterior, puede dejar registrada_en en NULL.
-          if (!borrado.evidencia_envio) await marcarEvidenciaEnvio(db, uuid);
+          // En instalaciones anteriores a la 007, el token puede ser la única evidencia.
+          if (!borrado.evidencia_envio) {
+            await marcarEvidenciaEnvio(db, uuid);
+            registro.registro_posiblemente_despachado = 1;
+          }
           if (detenido() || urlBase === null || plataforma === null) continue;
           const resultado = await solicitarBorrado({ ...deps, urlBase }, uuid, token);
+          if (detenido()) break;
           if (resultado.estado === 'reintentar') {
-            espera = Math.max(espera ?? 0, resultado.esperaMinimaMs);
+            reintentarEnMs = Math.max(reintentarEnMs ?? 0, resultado.esperaMinimaMs);
             break;
+          }
+          if (
+            resultado.estado === 'confirmado' &&
+            borrado.fase === 'pendiente' &&
+            registro.registro_posiblemente_despachado === 1 &&
+            registro.registrada_en === null
+          ) {
+            const cuando = new Date(Date.parse(deps.ahora()) + PLAZO_RECONFIRMACION_MS);
+            await programarReconfirmacion(db, uuid, cuando.toISOString());
+            recordarReconfirmacion(PLAZO_RECONFIRMACION_MS);
+            continue;
           }
           await prepararLimpiezaToken(db, uuid, resultado.estado);
         }
       }
+      if (detenido()) break;
       await almacenTokens.borrar(clave);
       await terminarLimpiezaToken(db, uuid);
     } catch {
       // No se propaga el error de red o del almacén, que podría incluir la clave o el token.
-      espera ??= 0;
+      reintentarEnMs ??= 0;
     }
   }
-  return espera;
+  return { reintentarEnMs, reconfirmarEnMs };
 }

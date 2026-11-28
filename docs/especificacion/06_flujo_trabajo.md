@@ -429,10 +429,16 @@ describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06
 - **HU14 y respaldos:** restaurar una copia central anterior al DELETE devuelve la visita a la base
   activa. Queda pendiente acordar con el centro el procedimiento de restauración y reconciliación
   de borrados.
-- **HU14 y entrega tardía:** el servidor no conserva una constancia que vete registros futuros.
-  El cliente espera sus peticiones en curso antes de enviar DELETE. Si un POST ya despachado llega
-  al servidor después del DELETE, por ejemplo tras un cierre forzado durante el registro, puede
-  volver a crear la sesión.
+- **HU14 y entrega tardía (riesgo residual acotado):** el servidor no conserva una constancia que vete
+  registros futuros. Antes de entregar `POST /api/v1/sesiones` al transporte, el cliente persiste
+  `registro_sesion_despachado` en SQLite; espera sus peticiones en curso (con una espera acotada a
+  20 s tras abortar un timeout) antes de enviar `DELETE`; y si hubo posible despacho del registro sin
+  confirmación (`registrada_en` nulo, incluidos borrados heredados de la migración 006 con credencial
+  en SecureStore), tras el primer `204` programa una reconfirmación (`DELETE` adicional a los 5 min,
+  persistida en SQLite y con temporizador independiente que no retrasa nuevas visitas) antes de retirar
+  el token. Riesgo residual: si un `POST` ya despachado llegara al servidor después de esa ventana de
+  5 min, o si la app no vuelve a abrirse con conexión para ejecutar la reconfirmación, la sesión podría
+  volver a crearse en el servidor.
 - **Android:** la demostración usa **HTTP por el túnel `adb reverse`** (`EXPO_PUBLIC_URL_API=http://127.0.0.1:8000`).
   Expo Go no sincronizó por HTTPS con la CA local instalada como credencial de usuario (causa no confirmada; ver la
   tabla de casos verificados).
