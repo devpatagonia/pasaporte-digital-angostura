@@ -135,7 +135,8 @@ describe('Bienvenida + ProveedorSincronizacion · transición en vivo y ausencia
       </ProveedorSincronizacion>,
     );
 
-    // Esperar a que DELETE de B quede en vuelo: A ya falló y B + C siguen pendientes.
+    // Esperar a que DELETE de B quede en vuelo: A ya falló y B figura pendiente (C aún tiene
+    // evidencia_envio = 0 hasta que el bucle avance a C tras resolverse B).
     await deleteBIniciado;
     expect(await screen.findByText('No se pudo confirmar el borrado en el servidor.')).toBeTruthy();
     expect(await screen.findByText('Borrado en el servidor pendiente.')).toBeTruthy();
@@ -179,5 +180,9 @@ describe('Bienvenida + ProveedorSincronizacion · transición en vivo y ausencia
       expect(screen.queryByRole('button', { name: 'Entendido' })).toBeNull();
     });
     expect(screen.getByText('Borrado en el servidor pendiente.')).toBeTruthy();
+    expect(await db.consultar('SELECT id_aviso, resultado FROM aviso_borrado')).toEqual([]);
+    expect(
+      await db.consultar('SELECT uuid_sesion, evidencia_envio, fase FROM borrado_pendiente'),
+    ).toEqual([{ uuid_sesion: uuidPendiente, evidencia_envio: 1, fase: 'reconfirmar' }]);
   });
 });

@@ -300,6 +300,9 @@ describe('prepararBaseDatos', () => {
             "INSERT INTO ajuste (clave, valor) VALUES ('privacidad.resultado_borrado', ?)",
             [valor],
           );
+          await db.ejecutar(
+            "INSERT INTO ajuste (clave, valor) VALUES ('sincronizacion.ultimo_envio_correcto', '2026-11-27T12:00:00.000Z')",
+          );
 
           expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
           expect(
@@ -310,6 +313,11 @@ describe('prepararBaseDatos', () => {
               "SELECT valor FROM ajuste WHERE clave = 'privacidad.resultado_borrado'",
             ),
           ).toBeNull();
+          expect(
+            await db.primero(
+              "SELECT valor FROM ajuste WHERE clave = 'sincronizacion.ultimo_envio_correcto'",
+            ),
+          ).toEqual({ valor: '2026-11-27T12:00:00.000Z' });
         } finally {
           await db.cerrar();
           rmSync(carpeta, { recursive: true, force: true });
@@ -327,11 +335,19 @@ describe('prepararBaseDatos', () => {
         await db.ejecutar(
           "INSERT INTO ajuste (clave, valor) VALUES ('privacidad.resultado_borrado', 'desconocido')",
         );
+        await db.ejecutar(
+          "INSERT INTO ajuste (clave, valor) VALUES ('sincronizacion.ultimo_envio_correcto', '2026-11-27T12:00:00.000Z')",
+        );
         expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
         expect(await db.consultar('SELECT id_aviso, resultado FROM aviso_borrado')).toEqual([]);
         expect(
           await db.primero("SELECT valor FROM ajuste WHERE clave = 'privacidad.resultado_borrado'"),
         ).toBeNull();
+        expect(
+          await db.primero(
+            "SELECT valor FROM ajuste WHERE clave = 'sincronizacion.ultimo_envio_correcto'",
+          ),
+        ).toEqual({ valor: '2026-11-27T12:00:00.000Z' });
       } finally {
         await db.cerrar();
         rmSync(carpeta, { recursive: true, force: true });

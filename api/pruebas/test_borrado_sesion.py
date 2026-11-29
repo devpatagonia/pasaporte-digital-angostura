@@ -159,6 +159,7 @@ def test_canales_de_registro_api_no_exponen_uuid_token_ni_huella(
     token_ajeno = otra_sesion.token
     huella_ajena = hash_token(token_ajeno)
     token_malo = "token-mal-formado-centinela-123"
+    uuid_invalido = "uuid-invalido-centinela"
     ruta = f"/api/v1/sesiones/{uuid_centinela}"
 
     # HTTPX es el cliente de prueba y registra sus propias URLs en INFO.
@@ -166,13 +167,22 @@ def test_canales_de_registro_api_no_exponen_uuid_token_ni_huella(
     capfd.readouterr()
     respuestas = []
     with caplog.at_level(logging.DEBUG):
-        # 401: sin cabecera, cabecera mal formada y credencial de otra sesión.
-        respuestas.append(sesion.cliente.delete(ruta))
-        respuestas.append(
-            sesion.cliente.delete(ruta, headers={"Authorization": f"Bearer {token_malo}"})
+        # 422: UUID mal formado con credencial válida de otra sesión.
+        r_422 = sesion.cliente.delete(
+            f"/api/v1/sesiones/{uuid_invalido}",
+            headers={"Authorization": f"Bearer {token_ajeno}"},
         )
-        respuestas.append(_borrar(sesion, token_ajeno))
-        assert [r.status_code for r in respuestas] == [401, 401, 401]
+        assert r_422.status_code == 422
+        respuestas.append(r_422)
+
+        # 401: sin cabecera, cabecera mal formada y credencial de otra sesión.
+        r_401 = [
+            sesion.cliente.delete(ruta),
+            sesion.cliente.delete(ruta, headers={"Authorization": f"Bearer {token_malo}"}),
+            _borrar(sesion, token_ajeno),
+        ]
+        assert [r.status_code for r in r_401] == [401, 401, 401]
+        respuestas.extend(r_401)
 
         # 429: límite excedido sobre una sesión inexistente con el mismo token ajeno.
         monkeypatch.setattr(limite_borrado, "_solicitudes", limite_borrado.deque())
@@ -218,6 +228,7 @@ def test_canales_de_registro_api_no_exponen_uuid_token_ni_huella(
     ]
     sensibles = (
         uuid_centinela,
+        uuid_invalido,
         token_sesion,
         huella_sesion,
         token_ajeno,
