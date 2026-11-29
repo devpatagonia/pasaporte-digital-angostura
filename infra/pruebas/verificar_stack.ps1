@@ -27,7 +27,7 @@
 .PARAMETER ProbarPersistencia
   Ademas hace "down" (sin -v) y "up", y comprueba que la raiz de Caddy no cambia.
 .PARAMETER ProbarCaidaApi
-  Ademas detiene la API, comprueba que Caddy responde 502 sin dejar IP en el log, y la vuelve a levantar.
+  Ademas detiene la API, comprueba 502 en salud y DELETE /api/v1/sesiones/<uuid> sin dejar IP, UUID ni "uri" en el log, y la vuelve a levantar.
 .PARAMETER SinLevantar
   No ejecuta "up": verifica el stack que ya esta corriendo.
 
@@ -166,19 +166,22 @@ function Write-Resultado {
 }
 
 # Peticion con curl.exe. Devuelve codigo HTTP, codigo de salida de curl, cuerpo (bytes) y cabeceras.
-# Con -Enviar, hace POST con el contenido de ese archivo como application/json (-Fragmentado: sin
+# Con -Enviar, hace POST (o -Metodo) con el contenido de ese archivo como application/json (-Fragmentado: sin
 # Content-Length, Transfer-Encoding: chunked). -Cabecera agrega cabeceras "Nombre: valor".
 function Invoke-Peticion {
     param([string]$Url, [switch]$SinRaiz, [switch]$RutaLiteral, [int]$Espera = 15,
-        [string]$Enviar = '', [switch]$Fragmentado, [string[]]$Cabecera = @())
+        [string]$Enviar = '', [switch]$Fragmentado, [string[]]$Cabecera = @(), [string]$Metodo = '')
     $archivoCuerpo = Join-Path $temporal 'cuerpo.bin'
     $archivoCabeceras = Join-Path $temporal 'cabeceras.txt'
     Remove-Item $archivoCuerpo, $archivoCabeceras -ErrorAction SilentlyContinue
     $argumentos = @('-s', '-g', '--max-time', "$Espera", '-o', $archivoCuerpo, '-D', $archivoCabeceras,
         '-w', '%{http_code} %{http_version}')
     if ($Enviar) {
-        $argumentos += @('-X', 'POST', '--data-binary', "@$Enviar", '-H', 'Content-Type: application/json')
+        $metodoEfectivo = if ($Metodo) { $Metodo } else { 'POST' }
+        $argumentos += @('-X', $metodoEfectivo, '--data-binary', "@$Enviar", '-H', 'Content-Type: application/json')
         if ($Fragmentado) { $argumentos += @('-H', 'Transfer-Encoding: chunked') }
+    } elseif ($Metodo) {
+        $argumentos += @('-X', $Metodo)
     }
     foreach ($c in $Cabecera) { $argumentos += @('-H', $c) }
     # Con Schannel (curl.exe de Windows) se omite solo la consulta de revocacion: la autoridad local de Caddy
@@ -494,11 +497,24 @@ if ($IpLan) {
 
 # --- Caida de la API (opcional) ------------------------------------------------------------------------------
 if ($ProbarCaidaApi) {
-    Invoke-Compose @('stop', 'api') | Out-Null
-    $caida = Invoke-Peticion "$base/api/v1/salud"
-    Write-Resultado ($caida.Codigo -eq 502) 'con la API detenida Caddy responde 502' "HTTP $($caida.Codigo)"
-    Invoke-Compose @('up', '-d', '--wait') | Out-Null
-    Write-Resultado ((Wait-Saludable 'api') -eq 'healthy') 'la API vuelve a quedar saludable'
+    $desdeCaida = (Get-Date).ToUniversalTime().AddSeconds(-1).ToString('yyyy-MM-ddTHH:mm:ssZ')
+    $uuidCaida = [guid]::NewGuid().ToString()
+    $cabeceraCaida = "Authorization: Bearer $(New-TokenPrueba)"
+    try {
+        Invoke-Compose @('stop', 'api') | Out-Null
+        $caida = Invoke-Peticion "$base/api/v1/salud"
+        Write-Resultado ($caida.Codigo -eq 502) 'con la API detenida Caddy responde 502' "HTTP $($caida.Codigo)"
+        $caidaDelete = Invoke-Peticion "$base/api/v1/sesiones/$uuidCaida" -Metodo 'DELETE' -Cabecera @($cabeceraCaida)
+        Write-Resultado ($caidaDelete.Codigo -eq 502) 'DELETE /api/v1/sesiones/<uuid> con la API detenida -> 502' "HTTP $($caidaDelete.Codigo)"
+        Start-Sleep -Seconds 1
+        $registroCaida = [string]((& docker @($argumentosCompose + @('logs', '--no-log-prefix', '--since', $desdeCaida, 'caddy'))) -join "`n")
+        $sinUuid = -not $registroCaida.Contains($uuidCaida)
+        $sinUri = -not $registroCaida.Contains('"uri"')
+        Write-Resultado ($sinUuid -and $sinUri) 'el log de Caddy ante 502 no registra el UUID ni "uri"' "sinUuid=$sinUuid, sinUri=$sinUri"
+    } finally {
+        Invoke-Compose @('up', '-d', '--wait') | Out-Null
+        Write-Resultado ((Wait-Saludable 'api') -eq 'healthy') 'la API vuelve a quedar saludable'
+    }
 }
 
 # --- Registro de Caddy sin IP de clientes (RNF09) -------------------------------------------------------------

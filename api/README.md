@@ -364,7 +364,8 @@ docker compose -f infra/docker-compose.yml up -d --build --wait
 
 - La sesión es un UUID anónimo. Del token solo se guarda su SHA-256; el token nunca se devuelve ni se registra.
 - No se guarda IP ni agente de usuario; Uvicorn corre sin registro de accesos (`--no-access-log`). Caddy tampoco
-  registra accesos, borra la IP del cliente de su registro de errores y no reenvía `X-Forwarded-For` a la API.
+  registra accesos, borra la IP, el puerto, las cabeceras del cliente y `request>uri` de su registro de errores
+  (un 502 queda con método y estado, sin ruta, IP ni cabeceras) y no reenvía `X-Forwarded-For` a la API.
 - `version-vigente` y `versiones/{numero}/paquete` no piden token ni consentimiento (no reciben datos del
   visitante) y no escriben nada en la base ni en los registros.
 - Los esquemas rechazan cualquier campo no declarado, así que ningún dato extra entra a la base.
@@ -378,11 +379,12 @@ docker compose -f infra/docker-compose.yml up -d --build --wait
 api/
 ├── app/
 │   ├── principal.py         aplicación FastAPI, OpenAPI
-│   ├── rutas.py             /api/v1/salud, /version-vigente, /versiones/{n}/paquete, /sesiones, /eventos
+│   ├── rutas.py             /api/v1/salud, /version-vigente, /versiones/{n}/paquete, /sesiones, DELETE /sesiones/{uuid}, /eventos
 │   ├── servicio_versiones.py versión vigente, paquete por número, ETag
 │   ├── servicio_sesiones.py registro idempotente de sesiones
 │   ├── servicio_eventos.py  lote en una transacción, SAVEPOINT por evento, ON CONFLICT DO NOTHING
 │   ├── seguridad.py         hash del token y autenticación Bearer
+│   ├── limite_borrado.py    límite de tasa en memoria para DELETE /sesiones/{uuid}
 │   ├── esquemas.py          Pydantic v2 (contrato)
 │   ├── errores.py           errores en español, sin trazas
 │   ├── modelos.py           SQLAlchemy 2 (DBML)

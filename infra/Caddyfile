@@ -21,8 +21,8 @@
 	}
 
 	# RNF09: no hay registro de accesos (ningun sitio usa la directiva "log"). Los registros de error y de
-	# arranque pasan por este filtro, que borra la IP, el puerto y las cabeceras del cliente si un error
-	# los adjunta (por ejemplo, un 502 cuando la API esta caida).
+	# arranque pasan por este filtro, que borra la IP, el puerto, las cabeceras del cliente y request>uri
+	# si un error los adjunta (un 502 queda con metodo y estado, sin ruta, IP ni cabeceras).
 	log default {
 		output stderr
 		level INFO

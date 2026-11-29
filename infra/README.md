@@ -128,8 +128,8 @@ se publica TCP 443.
 ### Sin registro de accesos (RNF09)
 
 Caddy no tiene registro de accesos (ningún sitio usa la directiva `log`) y su registro de errores y de arranque
-pasa por un filtro que borra la IP, el puerto y las cabeceras del cliente. Un error 502 (API caída) queda así,
-con método, ruta y estado, sin IP:
+pasa por un filtro que borra la IP, el puerto, las cabeceras del cliente y `request>uri`. Un error 502 (API caída)
+queda así, con método y estado, sin ruta, IP ni cabeceras:
 
 ```powershell
 docker compose -f infra/docker-compose.yml logs caddy
@@ -300,7 +300,8 @@ el firewall), el tope de 1 MB (2 MB con `Content-Length`, 2 MB fragmentado
 y 1 000 001 bytes → 413 JSON de Caddy; 999 000 bytes y el lote de 200 eventos llegan a la API, que responde 401 por
 el token falso), que la API sigue en `127.0.0.1:8000` y no responde por la IP de la LAN, que el registro de Caddy no
 tiene IP de clientes y que el de PostgreSQL no guarda sentencias ni valores (ver abajo). `-ProbarPersistencia` hace
-`down` (sin `-v`) y `up` y compara la huella de la raíz; `-ProbarCaidaApi` detiene la API, espera un 502 y la vuelve
+`down` (sin `-v`) y `up` y compara la huella de la raíz; `-ProbarCaidaApi` detiene la API, espera 502 en `/api/v1/salud`
+y en `DELETE /api/v1/sesiones/<uuid>` verificando que ni el UUID ni `"uri"` queden en el registro de Caddy, y la vuelve
 a levantar. Imprime `PASA`/`FALLA` por comprobación y sale con código 1 si algo falla. Si `sitio/e/index.html` no
 existe usa un marcador temporal fuera del repositorio.
 
