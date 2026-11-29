@@ -1,4 +1,7 @@
 import { cargarContenido } from './cargaContenido';
+import { coleccionSesion } from './coleccion';
+import { avanceSesion, pasaporteSesion } from './consultas';
+import { insigniasSesion } from './insignias';
 import { crearBaseDePrueba, dependenciasDePrueba, leerContenidoPrueba } from './pruebas/utilidades';
 import type { BaseDePrueba } from './pruebas/utilidades';
 import { guardarAjuste, leerAjuste } from './repoActualizacion';
@@ -11,6 +14,7 @@ import {
   prepararLimpiezaToken,
   terminarLimpiezaToken,
 } from './repoBorrado';
+import { responderDesafio } from './repoDesafios';
 import { cerrarSesion, iniciarSesion, sesionActiva } from './repoSesion';
 import { CLAVE_ULTIMO_ENVIO, marcarSesionRegistrada } from './repoSincronizacion';
 import { registrarVisita } from './repoVisitas';
@@ -62,6 +66,104 @@ describe('borrado local de la visita activa', () => {
     await cargarContenido(db, contenido(3), deps);
     await borrarVisitaLocal(db, sesion.uuid_sesion);
     expect(await db.consultar('SELECT numero FROM version_recorrido')).toEqual([{ numero: 3 }]);
+  });
+
+  it('conserva el progreso real de una visita sobreviviente y purga solo la versión sin referencias (RN01)', async () => {
+    const { db } = base;
+    // Visita sobreviviente en versión 2 con progreso real: 3 visitas, desafío respondido, especies e insignias.
+    const { sesion: sobreviviente } = await iniciarSesion(db, deps);
+    await registrarVisita(db, { entrada: '1', metodo: 'qr' }, deps);
+    await registrarVisita(db, { entrada: '2', metodo: 'manual' }, deps);
+    await registrarVisita(db, { entrada: '3', metodo: 'qr' }, deps);
+    const desafioV2 = await db.primero<{ id_desafio: number; id_opcion: number }>(
+      `SELECT d.id_desafio, o.id_opcion
+         FROM desafio d
+         JOIN opcion o ON o.id_desafio = d.id_desafio
+         JOIN estacion e ON e.id_estacion = d.id_estacion
+        WHERE e.id_version = ? AND e.codigo = 'EST-01' AND o.es_correcta = 1`,
+      [sobreviviente.id_version],
+    );
+    expect(desafioV2).not.toBeNull();
+    const respV2 = await responderDesafio(db, desafioV2!, deps);
+    expect(respV2.estado).toBe('registrada');
+    await cerrarSesion(db, sobreviviente.uuid_sesion, deps);
+
+    const avanceAntes = await avanceSesion(db, sobreviviente);
+    const pasaporteAntes = await pasaporteSesion(db, sobreviviente);
+    const coleccionAntes = await coleccionSesion(db, sobreviviente);
+    const insigniasAntes = await insigniasSesion(db, sobreviviente);
+    expect(avanceAntes.visitadas).toBe(3);
+    expect(avanceAntes.completadas).toBeGreaterThanOrEqual(1);
+    expect(avanceAntes.especiesDescubiertas).toBeGreaterThan(0);
+    expect(avanceAntes.insignias.length).toBeGreaterThanOrEqual(1);
+
+    // Visita activa en versión 3 con su propio progreso; luego se instala versión 4 como vigente.
+    await cargarContenido(db, contenido(3), deps);
+    const { sesion: activaV3 } = await iniciarSesion(db, deps);
+    expect(activaV3.id_version).not.toBe(sobreviviente.id_version);
+    await registrarVisita(db, { entrada: '1', metodo: 'manual' }, deps);
+    const desafioV3 = await db.primero<{ id_desafio: number; id_opcion: number }>(
+      `SELECT d.id_desafio, o.id_opcion
+         FROM desafio d
+         JOIN opcion o ON o.id_desafio = d.id_desafio
+         JOIN estacion e ON e.id_estacion = d.id_estacion
+        WHERE e.id_version = ? AND e.codigo = 'EST-01' AND o.es_correcta = 1`,
+      [activaV3.id_version],
+    );
+    expect(desafioV3).not.toBeNull();
+    await responderDesafio(db, desafioV3!, deps);
+    await cargarContenido(db, contenido(4), deps);
+
+    // Antes del borrado conviven v2 (sobreviviente), v3 (activa) y v4 (vigente).
+    expect(await db.consultar('SELECT numero FROM version_recorrido ORDER BY numero')).toEqual([
+      { numero: 2 },
+      { numero: 3 },
+      { numero: 4 },
+    ]);
+
+    // Al borrar la visita activa de v3: v2 y v4 permanecen; solo v3 se purga.
+    expect(await borrarVisitaLocal(db, activaV3.uuid_sesion)).toBe(true);
+    const reabierta = await base.reabrir();
+
+    expect(
+      await reabierta.consultar('SELECT numero FROM version_recorrido ORDER BY numero'),
+    ).toEqual([{ numero: 2 }, { numero: 4 }]);
+    expect(
+      await reabierta.consultar('SELECT * FROM estacion WHERE id_version = ?', [
+        activaV3.id_version,
+      ]),
+    ).toEqual([]);
+    expect(
+      await reabierta.consultar('SELECT * FROM sesion WHERE uuid_sesion = ?', [
+        activaV3.uuid_sesion,
+      ]),
+    ).toEqual([]);
+    expect(
+      await reabierta.consultar('SELECT * FROM evento WHERE uuid_sesion = ?', [
+        activaV3.uuid_sesion,
+      ]),
+    ).toEqual([]);
+
+    // El progreso completo de la visita sobreviviente en v2 permanece intacto.
+    expect(await avanceSesion(reabierta, sobreviviente)).toEqual(avanceAntes);
+    expect(await pasaporteSesion(reabierta, sobreviviente)).toEqual(pasaporteAntes);
+    expect(await coleccionSesion(reabierta, sobreviviente)).toEqual(coleccionAntes);
+    expect(await insigniasSesion(reabierta, sobreviviente)).toEqual(insigniasAntes);
+    expect(
+      await reabierta.consultar('SELECT uuid_sesion FROM visita_estacion WHERE uuid_sesion = ?', [
+        sobreviviente.uuid_sesion,
+      ]),
+    ).toHaveLength(3);
+    expect(
+      await reabierta.consultar('SELECT uuid_sesion FROM respuesta_desafio WHERE uuid_sesion = ?', [
+        sobreviviente.uuid_sesion,
+      ]),
+    ).toHaveLength(1);
+    expect(
+      await reabierta.consultar('SELECT uuid_sesion FROM insignia_obtenida WHERE uuid_sesion = ?', [
+        sobreviviente.uuid_sesion,
+      ]),
+    ).toHaveLength(avanceAntes.insignias.length);
   });
 
   it('revierte la solicitud y la cascada si la transacción falla', async () => {

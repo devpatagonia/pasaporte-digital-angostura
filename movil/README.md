@@ -87,15 +87,46 @@ PATH).
 ## Borrar mis datos (HU14, CP-12)
 
 En una visita activa, abre **Ajustes → Privacidad → Borrar mis datos de este teléfono** y confirma.
-La app elimina el avance y vuelve a Bienvenida. El contenido instalado queda disponible para un
-nuevo recorrido. Si hubo un posible envío, el teléfono conserva la solicitud y su credencial
-original hasta resolver el borrado central. Si estás sin conexión, vuelve a abrir la app con
-internet para que reintente. Bienvenida muestra el estado de la solicitud sin identificar la visita.
+La app elimina el avance local y vuelve a Bienvenida. En SQLite se conserva la versión vigente del
+contenido y toda versión anterior referenciada por visitas restantes, purgando únicamente las
+versiones anteriores que queden sin uso (`purgarVersionesSinUso`, RN01).
 
-Para CP-12, prepara una visita de prueba que haya sincronizado, comprueba que «Cancelar» conserva el
-avance y confirma el borrado. Verifica la confirmación y la ausencia de la sesión y sus eventos en
-un servidor de pruebas. Repite en modo avión, cierra la app, vuelve a abrirla y recupera la conexión.
-Comprueba también Atrás, la letra al 200 % y el anuncio con TalkBack o VoiceOver.
+Si hubo un posible envío, el teléfono conserva la solicitud (`borrado_pendiente`) y su credencial
+original en `expo-secure-store` hasta completar el borrado central (`DELETE /api/v1/sesiones/{uuid}`).
+Sin conexión, la solicitud queda pendiente y se reintenta al abrir la app, al volver a primer plano
+o al vencer la espera creciente (`Retry-After` ante 429). Ante un posible despacho de registro sin
+confirmación, tras el primer 204 programa una reconfirmación a los 5 minutos antes de retirar el
+token. El plazo de 7 días de RNF09 se cuenta desde que el servidor recibe la solicitud.
+
+Bienvenida muestra un resumen que distingue simultáneamente solicitudes fallidas, pendientes y
+confirmadas (tabla `aviso_borrado`, migración 008), sin mostrar UUID, tokens, cotas ni códigos HTTP.
+Tanto los fallos como las confirmaciones permanecen visibles —incluso ante confirmaciones
+posteriores, nuevos borrados locales, nuevas visitas o cierres de la app— hasta que el visitante
+pulsa **«Entendido»**, que descarta solo las cotas finalizadas mostradas sin afectar pendientes ni
+resultados nuevos. Los avisos no bloquean «Comenzar recorrido». Limitaciones y riesgos aceptados
+(respaldos anteriores al borrado, ventana de entrega tardía de 5 min, clave con UUID en SecureStore /
+Logcat de Android, 204 frente a 401 y comprobación indirecta de pantalla activa en Bienvenida): ver
+`../docs/especificacion/05_api.md` y `../docs/especificacion/06_flujo_trabajo.md`.
+
+### Procedimiento de prueba manual CP-12 (pendiente en Android e iPad)
+
+1. **Con conexión:** inicia una visita con consentimiento aceptado, registra al menos una estación y
+   verifica en Ajustes que quedó sincronizada («Al día»). En Privacidad, toca «Borrar mis datos de
+   este teléfono» y comprueba que «Cancelar» conserva el avance; repite y confirma «Borrar esta
+   visita». Verifica vuelta a Bienvenida, que el botón Atrás no regresa al recorrido borrado, el
+   aviso «El servidor confirmó el borrado.» sin identificadores técnicos, su descarte con «Entendido»,
+   que el contenido vigente sigue disponible para un nuevo recorrido y que la sesión y sus eventos
+   desaparecieron de PostgreSQL sin filas en `registro_auditoria`.
+2. **Sin conexión y recuperación:** sincroniza otra visita, activa el modo avión y confirma el
+   borrado. Comprueba eliminación local inmediata y el aviso «Borrado en el servidor pendiente.».
+   Cierra a la fuerza y reabre la app en modo avión para verificar persistencia del aviso. Con
+   Bienvenida abierta, recupera la conexión y comprueba la transición en vivo a «El servidor confirmó
+   el borrado.» sin cerrar ni remontar la pantalla; verifica también que «Comenzar recorrido» funciona
+   sin pulsar «Entendido».
+3. **Accesibilidad e infraestructura:** valida Bienvenida con el aviso de borrado a 640 dp y con
+   texto al 200 % en Android e iPad, comprueba anuncios con **TalkBack** y **VoiceOver** (incluidos
+   avisos nuevos con el mismo contador) y revisa los registros de Caddy en ejecución contra el stack
+   levantado.
 
 ## Contenido nuevo desde el servicio central (parte 5c)
 

@@ -33,7 +33,19 @@ con `WWW-Authenticate: Bearer`. UUID mal formado responde **422**.
 Una transacción PostgreSQL elimina la sesión y sus eventos, visitas, respuestas e insignias
 obtenidas mediante las claves foráneas existentes. Los lotes y el borrado toman el mismo
 bloqueo de fila. El cliente espera su envío en curso y deja de registrar ese UUID.
-El contenido instalado y el catálogo central conservan sus versiones.
+En el catálogo central (PostgreSQL) el borrado de una sesión conserva todas las versiones del
+recorrido (publicadas, retiradas y borrador). En el dispositivo (SQLite), `borrarVisitaLocal`
+aplica `purgarVersionesSinUso` conforme a RN01 y `02_datos_locales.md`: conserva la versión
+vigente y toda versión anterior referenciada por visitas restantes, y purga únicamente las
+versiones anteriores que quedan sin uso.
+
+**Riesgo residual aceptado (204 frente a 401):** con una credencial de formato válido, una
+sesión inexistente responde **204** mientras que una sesión existente con una credencial
+incorrecta responde **401**. Para quien ya conozca de antemano un UUID aleatorio concreto,
+esta diferencia puede revelar un bit de información sobre su existencia en el servidor. La
+decisión aprobada fue conservar el contrato actual para mantener la idempotencia del borrado
+y no ocultar rechazos de autenticación ante credenciales erróneas, dado que el UUID es anónimo
+y aleatorio (RNF09) y el endpoint aplica límites de tasa.
 
 Con un UUID válido, una cabecera ausente o mal formada devuelve **401** sin consumir cupo.
 Las credenciales con formato válido tienen un tope de cinco solicitudes por credencial y 600
@@ -45,7 +57,10 @@ Un fallo interno responde **500** con un mensaje genérico. El borrado no escrib
 `registro_auditoria`. El manejador general y los middlewares registran el método y la plantilla
 de ruta cuando está disponible. Los registros operativos omiten el UUID de la ruta, el token y
 su huella. La cabecera `Location` de la redirección de HTTP a HTTPS puede incluir la ruta
-original y queda fuera de esta garantía.
+original y queda fuera de esta garantía. Las pruebas automatizadas de
+`api/pruebas/test_borrado_sesion.py` verifican la ausencia de UUID, token y huella en la capa
+de aplicación (`logging`, `stdout`, `stderr` y respuestas HTTP); las comprobaciones sobre Caddy
+en ejecución se validan aparte contra el stack levantado.
 
 
 ## Decisiones de la etapa 5 (guía, 17/11/2026)

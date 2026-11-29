@@ -6,10 +6,17 @@ la versión vigente y del paquete de contenido por número (parte 5c). Etapa 6, 
 (HU16, CU-14): el editor crea un borrador copiando la versión publicada y edita estaciones, especies e insignias.
 Contrato: `docs/especificacion/05_api.md` y `api/openapi.json`. Modelo: `docs/Modelo_datos_Pasaporte_Digital.dbml`.
 
-HU14 agrega `DELETE /api/v1/sesiones/{uuid}`. Con Bearer válido, devuelve 204 cuando la sesión ya
-está ausente o después de borrar en cascada la sesión propia y sus registros asociados. Los casos
-de autenticación, concurrencia, límite e indicadores están en `pruebas/test_borrado_sesion.py`.
-El endpoint usa las claves foráneas existentes.
+HU14 agrega `DELETE /api/v1/sesiones/{uuid}`. Con Bearer de formato válido, devuelve 204 cuando la
+sesión ya está ausente o después de borrar en cascada la sesión propia y sus registros asociados
+(conservando todas las versiones del catálogo central y sin escribir en `registro_auditoria`). El
+plazo de 7 días de RNF09 se cuenta desde la recepción de la solicitud en el servidor; las
+limitaciones y riesgos aceptados (respaldos anteriores al borrado, diferencia 204 frente a 401 para
+un UUID conocido y cabecera `Location` en redirección HTTP a HTTPS de Caddy) se documentan en
+`docs/especificacion/05_api.md` y `docs/especificacion/06_flujo_trabajo.md`. Los casos de
+autenticación, concurrencia, límite, indicadores y ausencia de UUID, token y huella en `logging`,
+`stdout`, `stderr` y respuestas HTTP de la API están en `pruebas/test_borrado_sesion.py` (las
+comprobaciones sobre Caddy en ejecución se validan aparte contra el stack levantado). El endpoint
+usa las claves foráneas existentes.
 
 | Pieza | Versión |
 |---|---|

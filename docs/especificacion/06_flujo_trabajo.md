@@ -119,15 +119,18 @@ React ni de SQLite.
   instalada a visitantes sin la aplicación (Informe 1, línea 1376; Informe 2, línea 617 y Anexo D)? Mientras no se
   responda, la página `/e` lo redacta en condicional y marcado `[PRUEBA]`.
 - **Parte 6e (HU14, CU-11, CP-12):** se borra solo la visita activa desde Ajustes → Privacidad. SQLite
-  guarda la solicitud y elimina el avance en una transacción. La app usa el UUID pendiente para
-  limpiar `pasaporte.token.<uuid>` de SecureStore cuando termina la gestión. La confirmación central es
-  un 204 tras borrar en cascada o comprobar que la sesión ya está ausente. Sin conexión, la petición
-  queda pendiente y se reintenta con la app abierta. La migración 008 agrega `aviso_borrado` para
-  conservar fallos y confirmaciones sin identificadores (RNF09) ante confirmaciones posteriores, nuevos
-  borrados locales, nuevas visitas y cierres de la app; Bienvenida muestra un resumen simultáneo
-  (fallidas, pendientes, confirmadas) y descarta solo las cotas finalizadas mostradas al pulsar
-  «Entendido». CP-12 y la verificación en dispositivos reales de Bienvenida con aviso de borrado a
-  640 dp, texto al 200 %, TalkBack y VoiceOver quedan pendientes de prueba manual.
+  guarda la solicitud y elimina el avance en una transacción, conservando la versión vigente y toda
+  versión anterior referenciada por visitas restantes (`purgarVersionesSinUso`, RN01). La app usa el
+  UUID pendiente para limpiar `pasaporte.token.<uuid>` de SecureStore cuando termina la gestión. La
+  confirmación central es un 204 tras borrar en cascada o comprobar que la sesión ya está ausente. Sin
+  conexión, la petición queda pendiente y se reintenta con la app abierta (con espera creciente,
+  `Retry-After` ante 429 y reconfirmación a 5 minutos ante registros dudosos). La migración 008 agrega
+  `aviso_borrado` para conservar fallos y confirmaciones sin identificadores (RNF09) ante confirmaciones
+  posteriores, nuevos borrados locales, nuevas visitas y cierres de la app; Bienvenida muestra un
+  resumen simultáneo (fallidas, pendientes, confirmadas) y descarta solo las cotas finalizadas mostradas
+  al pulsar «Entendido». **CP-12 permanece pendiente de prueba manual** en Android e iPad (procedimiento
+  en `movil/README.md`), incluidas la verificación visual de Bienvenida con aviso de borrado a 640 dp y
+  texto al 200 %, TalkBack, VoiceOver y la revisión de registros en Caddy en ejecución.
 - **Aclaración aprobada por el guía (RNF09):** los siete días se cuentan desde la recepción de la
   solicitud por el servidor. El servicio ejecuta el borrado en esa misma petición. El teléfono
   elimina el avance al confirmar, aunque todavía no consiga comunicarse con el servidor.
@@ -444,6 +447,27 @@ describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06
   el token. Riesgo residual: si un `POST` ya despachado llegara al servidor después de esa ventana de
   5 min, o si la app no vuelve a abrirse con conexión para ejecutar la reconfirmación, la sesión podría
   volver a crearse en el servidor.
+- **HU14 y clave de SecureStore en Android (riesgo aceptado, I3):** la app almacena la credencial de
+  sesión en `expo-secure-store` bajo la clave `pasaporte.token.<uuid>` (usando el UUID anónimo de la
+  sesión) para poder localizarla y retirarla al completar el borrado. En Android, errores del almacén o
+  del sistema operativo podrían mostrar el nombre de esa clave en Logcat si se accede localmente a los
+  registros del dispositivo. El UUID es un identificador anónimo sin datos personales (RNF09) y es
+  distinto de la credencial secreta (token de 32 bytes), que nunca figura en el nombre de la clave, en
+  SQLite, en la interfaz ni en registros de la app. El alcance se acota al acceso local a Logcat; la
+  decisión aprobada es aceptar esta limitación sin modificar el código de producción. Mejora futura
+  posible: usar un alias aleatorio persistido localmente para la clave en SecureStore en lugar del UUID.
+- **HU14 y respuestas 204 frente a 401 (riesgo aceptado, M1):** en `DELETE /api/v1/sesiones/{uuid}` con
+  credencial de formato válido, una sesión inexistente responde `204` y una sesión existente con
+  credencial incorrecta responde `401`. Para quien conozca previamente un UUID aleatorio concreto, esa
+  diferencia puede revelar un bit sobre su existencia en el servidor. Se aprobó conservar el contrato
+  actual (detalle en `05_api.md`).
+- **HU14 y comprobación indirecta de pantalla activa en Bienvenida (limitación menor aceptada, M1 de I6):**
+  la lógica de anuncios accesibles en `movil/src/app/bienvenida.tsx` utiliza el estado de sesión
+  (`sesion === null`) como señal de pantalla activa, sin comprobar explícitamente el foco de navegación
+  (`useIsFocused()`) ni el estado de primer plano (`AppState`). Fue aceptada como no bloqueante por el
+  modelo de navegación vigente (sin sesión activa, Bienvenida es la única pantalla visible). Debe
+  considerarse durante el futuro rediseño de Bienvenida, al incorporar nuevas rutas públicas accesibles
+  sin sesión y en la validación física de accesibilidad (TalkBack y VoiceOver).
 - **Android:** la demostración usa **HTTP por el túnel `adb reverse`** (`EXPO_PUBLIC_URL_API=http://127.0.0.1:8000`).
   Expo Go no sincronizó por HTTPS con la CA local instalada como credencial de usuario (causa no confirmada; ver la
   tabla de casos verificados).

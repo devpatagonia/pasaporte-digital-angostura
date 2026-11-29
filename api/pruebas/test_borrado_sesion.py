@@ -144,6 +144,92 @@ def test_fallo_revierte_y_el_registro_no_incluye_datos(bd, sesion, caplog, monke
     assert bd.get(SesionVisita, UUID(sesion.uuid)) is not None
 
 
+def test_canales_de_registro_api_no_exponen_uuid_token_ni_huella(
+    bd, sesion, otra_sesion, caplog, capfd, monkeypatch
+):
+    """Comprueba ausencia de UUID, token y huella en logging, stdout, stderr y respuestas API.
+
+    Esta prueba valida la capa de aplicación (FastAPI/Uvicorn). El comportamiento de Caddy en
+    ejecución —incluida la excepción documentada de la cabecera Location en la redirección
+    HTTP a HTTPS— se verifica aparte contra el stack levantado.
+    """
+    uuid_centinela = sesion.uuid
+    token_sesion = sesion.token
+    huella_sesion = hash_token(token_sesion)
+    token_ajeno = otra_sesion.token
+    huella_ajena = hash_token(token_ajeno)
+    token_malo = "token-mal-formado-centinela-123"
+    ruta = f"/api/v1/sesiones/{uuid_centinela}"
+
+    # HTTPX es el cliente de prueba y registra sus propias URLs en INFO.
+    caplog.set_level(logging.WARNING, logger="httpx2")
+    capfd.readouterr()
+    respuestas = []
+    with caplog.at_level(logging.DEBUG):
+        # 401: sin cabecera, cabecera mal formada y credencial de otra sesión.
+        respuestas.append(sesion.cliente.delete(ruta))
+        respuestas.append(
+            sesion.cliente.delete(ruta, headers={"Authorization": f"Bearer {token_malo}"})
+        )
+        respuestas.append(_borrar(sesion, token_ajeno))
+        assert [r.status_code for r in respuestas] == [401, 401, 401]
+
+        # 429: límite excedido sobre una sesión inexistente con el mismo token ajeno.
+        monkeypatch.setattr(limite_borrado, "_solicitudes", limite_borrado.deque())
+        monkeypatch.setattr(limite_borrado, "MAXIMO_GLOBAL", 1)
+        ruta_ausente = f"/api/v1/sesiones/{uuid4()}"
+        assert (
+            sesion.cliente.delete(
+                ruta_ausente, headers={"Authorization": f"Bearer {token_ajeno}"}
+            ).status_code
+            == 204
+        )
+        r_429 = sesion.cliente.delete(ruta, headers={"Authorization": f"Bearer {token_ajeno}"})
+        assert r_429.status_code == 429
+        respuestas.append(r_429)
+
+        # 500: excepción con UUID, token y huella en borrar_sesion.
+        monkeypatch.setattr(limite_borrado, "_solicitudes", limite_borrado.deque())
+        monkeypatch.setattr(limite_borrado, "MAXIMO_GLOBAL", 600)
+        borrar_real = rutas.borrar_sesion
+
+        def fallar_una_vez(_bd, _uuid, huella):
+            raise RuntimeError(f"fuga {uuid_centinela} {token_sesion} {huella}")
+
+        monkeypatch.setattr(rutas, "borrar_sesion", fallar_una_vez)
+        r_500 = _borrar(sesion)
+        assert r_500.status_code == 500
+        respuestas.append(r_500)
+
+        # 204: borrado real y repetición idempotente.
+        monkeypatch.setattr(rutas, "borrar_sesion", borrar_real)
+        r_204 = _borrar(sesion)
+        r_204_rep = _borrar(sesion)
+        assert (r_204.status_code, r_204_rep.status_code) == (204, 204)
+        respuestas.extend([r_204, r_204_rep])
+
+    salida = capfd.readouterr()
+    canales = [
+        caplog.text,
+        salida.out,
+        salida.err,
+        *(r.text for r in respuestas),
+        *(f"{k}: {v}" for r in respuestas for k, v in r.headers.items()),
+    ]
+    sensibles = (
+        uuid_centinela,
+        token_sesion,
+        huella_sesion,
+        token_ajeno,
+        huella_ajena,
+        token_malo,
+    )
+    for canal in canales:
+        for secreto in sensibles:
+            assert secreto not in canal
+    assert bd.get(SesionVisita, UUID(uuid_centinela)) is None
+
+
 def test_delete_espera_al_lote_y_borra_sus_eventos(bd, sesion, monkeypatch):
     entro_lote, liberar_lote, entro_delete = Event(), Event(), Event()
     procesar = rutas.procesar_lote
