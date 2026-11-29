@@ -30,7 +30,11 @@ import {
   leerRegistroPorBorrar,
 } from '@/datos/repoBorrado';
 import { guardarConsentimiento, iniciarSesion, sesionActiva } from '@/datos/repoSesion';
-import { marcarSesionRegistrada, resumenCola } from '@/datos/repoSincronizacion';
+import {
+  marcarRegistroDespachado,
+  marcarSesionRegistrada,
+  resumenCola,
+} from '@/datos/repoSincronizacion';
 import { registrarVisita } from '@/datos/repoVisitas';
 
 describe('HU14 · eliminación central y limpieza recuperable', () => {
@@ -1053,6 +1057,31 @@ describe('HU14 · eliminación central y limpieza recuperable', () => {
         reconfirmar_en: '2026-11-27T14:05:00.000Z',
       });
       expect(deps.programar).toHaveBeenLastCalledWith(expect.any(Function), 300_000);
+      expect(await deps.almacenTokens.leer(clave)).toBe(token);
+      expect(await leerAvisoBorrado(base.db)).toEqual(aviso({ pendientes: 1 }));
+      sincronizador.detener();
+    });
+
+    it('difiere 5 min sin lanzar ni reintentar a 5 s si la hora es inválida tras el primer 204', async () => {
+      await marcarRegistroDespachado(base.db, uuid);
+      await deps.almacenTokens.guardar(clave, token);
+      await borrarVisitaLocal(base.db, uuid);
+      deps.ahora = () => 'hora-invalida';
+
+      const sincronizador = crearSincronizador(base.db, deps);
+      await expect(sincronizador.sincronizar('apertura')).resolves.toBeUndefined();
+
+      expect(fetch).toHaveBeenCalledTimes(1);
+      const esperas = jest
+        .mocked(deps.programar)
+        .mock.calls.map(([, ms]) => ms)
+        .filter((ms) => ms !== 15_000);
+      expect(esperas).toEqual([300_000]);
+      expect(await leerRegistroPorBorrar(base.db, uuid)).toMatchObject({
+        registrada_en: null,
+        registro_posiblemente_despachado: 1,
+        reconfirmar_en: null,
+      });
       expect(await deps.almacenTokens.leer(clave)).toBe(token);
       expect(await leerAvisoBorrado(base.db)).toEqual(aviso({ pendientes: 1 }));
       sincronizador.detener();

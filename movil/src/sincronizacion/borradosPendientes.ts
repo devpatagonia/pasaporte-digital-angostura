@@ -92,7 +92,9 @@ export async function procesarBorradosPendientes(
             registro.registrada_en === null
           ) {
             const cuando = new Date(Date.parse(deps.ahora()) + PLAZO_RECONFIRMACION_MS);
-            await programarReconfirmacion(db, uuid, cuando.toISOString());
+            if (Number.isFinite(cuando.getTime())) {
+              await programarReconfirmacion(db, uuid, cuando.toISOString());
+            }
             recordarReconfirmacion(PLAZO_RECONFIRMACION_MS);
             continue;
           }
