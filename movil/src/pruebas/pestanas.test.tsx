@@ -148,7 +148,7 @@ describe('(tabs)/_layout', () => {
 // pasaporte.test.tsx.
 
 describe('Ajustes', () => {
-  it('permite cancelar o borrar la visita activa y reemplaza la pila con Bienvenida', async () => {
+  it('permite cancelar o borrar la visita activa y deja la navegación a la redirección', async () => {
     globalDev.__DEV__ = false;
     await render(<Ajustes />);
     const boton = screen.getByRole('button', { name: 'Borrar mis datos de este teléfono' });
@@ -169,10 +169,9 @@ describe('Ajustes', () => {
       pulsarEnAlerta('Borrar esta visita');
     });
     expect(mockBorrarVisita).toHaveBeenCalledWith(sesion.uuid_sesion);
-    expect(mockReset).toHaveBeenCalledWith({ index: 0, routes: [{ name: 'bienvenida' }] });
-    expect(refrescarSesion.mock.invocationCallOrder[0]).toBeLessThan(
-      mockReset.mock.invocationCallOrder[0],
-    );
+    expect(refrescarSesion).toHaveBeenCalledTimes(1);
+    expect(mockReset).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 
   it('permanece en Ajustes si el borrado local falla', async () => {

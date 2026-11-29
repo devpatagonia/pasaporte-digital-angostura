@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Redirect, useNavigation, useRouter, type NativeStackNavigationProp } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { estadoRecorrido } from '@/datos/consultas';
@@ -28,7 +28,6 @@ export default function Ajustes() {
   // SOLO DESARROLLO (5c): versión de contenido instalada y búsqueda manual de una nueva.
   const actualizacion = useActualizacionContenido();
   const router = useRouter();
-  const navegacionRaiz = useNavigation<NativeStackNavigationProp<{ bienvenida: undefined }>>('/');
   const [hayError, setHayError] = useState(false);
   const [errorBorrado, setErrorBorrado] = useState(false);
   const [borrando, setBorrando] = useState(false);
@@ -55,7 +54,8 @@ export default function Ajustes() {
       vaciarAvisos();
       reiniciarSellosVistos();
       await refrescarSesion();
-      navegacionRaiz.reset({ index: 0, routes: [{ name: 'bienvenida' }] });
+      // Tras borrar, la navegación a Bienvenida la hace el <Redirect> al quedar la sesión en null
+      // (mismo patrón que bienvenida.tsx).
     } catch {
       setErrorBorrado(true);
     } finally {
