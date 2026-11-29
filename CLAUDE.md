@@ -23,7 +23,8 @@ de la visita son **anónimos** y se sincronizan con un servicio central solo si 
 - Fija versiones: no actualices el SDK ni dependencias mayores sin preguntar.
 - Antes de dar algo por terminado: `npx tsc --noEmit`, lint y pruebas en verde, y verifica el
   caso de prueba (CP-xx) correspondiente.
-- Commits pequeños en español, con prefijo de la historia: `HU04: lector QR con ingreso manual`.
+- Commits pequeños en español, con prefijo de la historia: `HU04: lector QR con ingreso manual`. Los cambios
+  transversales de reglas o documentación que no pertenecen a una historia usan el prefijo `Documentación:`.
 - Nunca usar `git add -A` ni `git add .`; agregar archivos por nombre y revisar `git status` antes de cada commit.
 - Antes de cada commit ejecutar `npm run format:check`; los subagentes también.
 - No inventes contenido real del centro. Todo texto provisional va marcado `[PRUEBA]`.
