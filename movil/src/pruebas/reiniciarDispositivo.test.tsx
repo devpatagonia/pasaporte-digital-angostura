@@ -1,7 +1,7 @@
 // Reiniciar dispositivo con PIN del centro (HU20, CU-12, CP-19, CP-20, RN09, RNF06).
 import { createHash } from 'node:crypto';
 import { useState } from 'react';
-import { AppState, StyleSheet } from 'react-native';
+import { AccessibilityInfo, AppState, Platform, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import ReiniciarDispositivo from '@/app/reiniciar-dispositivo';
@@ -585,5 +585,237 @@ describe('Reiniciar dispositivo (HU20, CU-12, CP-19, CP-20)', () => {
     expect(estiloAtras.width as number).toBeGreaterThanOrEqual(tactilMinimo);
     expect(estiloAtras.height as number).toBeGreaterThanOrEqual(tactilMinimo);
     await waitFor(() => expect(screen.getByTestId('reinicio-desplazable')).toBeTruthy());
+  });
+
+  it('I2: segundo plano durante «Sincronizar antes» con enviarAhora colgado deja operativos Atrás y «Validar PIN» al volver', async () => {
+    await instalarPin();
+    await guardarConsentimiento(db, sesion.uuid_sesion, 'aceptado');
+    await registrarVisita(db, { entrada: '1', metodo: 'qr' }, deps);
+
+    let liberarEnvio: () => void = () => undefined;
+    mockEnviarAhora.mockImplementationOnce(
+      () =>
+        new Promise<void>((resolver) => {
+          liberarEnvio = resolver;
+        }),
+    );
+
+    await render(<ReiniciarDispositivo />);
+    await ingresarYValidar(PIN_CORRECTO);
+    expect(await screen.findByTestId('reinicio-pendientes')).toBeTruthy();
+
+    // Inicia sincronizacion que queda colgada en vuelo.
+    await fireEvent.press(screen.getByRole('button', { name: TEXTO_SINCRONIZAR_ANTES }));
+    expect(mockEnviarAhora).toHaveBeenCalledTimes(1);
+
+    // Pasa a segundo plano y vuelve mientras enviarAhora sigue pendiente.
+    await act(async () => {
+      oyenteAppState?.('background');
+    });
+    expect(await screen.findByTestId('reinicio-campo-pin')).toBeTruthy();
+    await act(async () => {
+      oyenteAppState?.('active');
+    });
+
+    // Al volver, Atras funciona aunque enviarAhora siga colgado.
+    const botonAtras = screen.getByTestId('reinicio-atras');
+    expect(botonAtras.props.accessibilityState).toMatchObject({ disabled: false });
+    await fireEvent.press(botonAtras);
+    expect(mockRouter.back).toHaveBeenCalledTimes(1);
+
+    // Tambien «Validar PIN» funciona con enviarAhora todavia pendiente.
+    await ingresarYValidar(PIN_CORRECTO);
+    expect(await screen.findByTestId('reinicio-pendientes')).toBeTruthy();
+
+    // Cuando finalmente resuelve el enviarAhora abandonado, no pisa el estado de la nueva generacion.
+    await act(async () => {
+      liberarEnvio();
+    });
+    expect(screen.getByTestId('reinicio-pendientes')).toBeTruthy();
+    expect(screen.queryByTestId('reinicio-estado-sincronizacion')).toBeNull();
+  });
+
+  it('I2: segundo plano o pérdida de foco durante el reinicio no lo revierten y termina en Bienvenida por <Redirect>', async () => {
+    await instalarPin();
+
+    let liberarReinicio: () => void = () => undefined;
+    mockReiniciarDispositivo.mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolver) => {
+          liberarReinicio = () => {
+            void reiniciarDispositivoLocal(db).then(() => resolver(true));
+          };
+        }),
+    );
+
+    function ContenedorConSesion() {
+      const [sesionEstado, setSesionEstado] = useState<Sesion | null>(sesion);
+      mockDatos.sesion = sesionEstado;
+      mockDatos.refrescarSesion.mockImplementation(async () => {
+        const actual = await sesionActiva(db);
+        setSesionEstado(actual);
+        return actual;
+      });
+      return <ReiniciarDispositivo />;
+    }
+
+    await render(<ContenedorConSesion />);
+    await ingresarYValidar(PIN_CORRECTO);
+    expect(await screen.findByTestId('reinicio-confirmacion')).toBeTruthy();
+
+    // Confirmar reinicio queda en vuelo.
+    await fireEvent.press(screen.getByRole('button', { name: TEXTO_CONFIRMAR_REINICIO }));
+    expect(mockReiniciarDispositivo).toHaveBeenCalledTimes(1);
+
+    // Paso a segundo plano y perdida de foco durante el reinicio no revierten a PIN ni lo abortan.
+    await act(async () => {
+      oyenteAppState?.('background');
+      mockLimpiarFocoActual?.();
+    });
+    expect(screen.getByTestId('reinicio-confirmacion')).toBeTruthy();
+    expect(screen.queryByTestId('reinicio-campo-pin')).toBeNull();
+
+    // Al concluir el reinicio, termina en Bienvenida unicamente por <Redirect>.
+    await act(async () => {
+      liberarReinicio();
+    });
+    expect(await screen.findByTestId('redireccion')).toHaveTextContent('/bienvenida');
+    expect(mockDatos.refrescarSesion).toHaveBeenCalledTimes(1);
+    expect(mockReset).not.toHaveBeenCalled();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+    expect(await contar('sesion')).toBe(0);
+  });
+
+  it('M1: refrescar la misma sesión con un objeto nuevo no revoca la validación ni borra el PIN', async () => {
+    await instalarPin();
+
+    let refrescarObjetoMismaSesion: () => void = () => undefined;
+    function ContenedorRefresco() {
+      const [sesionEstado, setSesionEstado] = useState<Sesion | null>(sesion);
+      mockDatos.sesion = sesionEstado;
+      refrescarObjetoMismaSesion = () => {
+        setSesionEstado((prev) => (prev ? { ...prev } : null));
+      };
+      return <ReiniciarDispositivo />;
+    }
+
+    await render(<ContenedorRefresco />);
+    const campo = await screen.findByTestId('reinicio-campo-pin');
+    await fireEvent.changeText(campo, '123456');
+    expect(screen.getByTestId('reinicio-campo-pin').props.value).toBe('123456');
+
+    // Nuevo objeto con el mismo uuid_sesion no borra el PIN tecleado.
+    await act(async () => {
+      refrescarObjetoMismaSesion();
+    });
+    expect(screen.getByTestId('reinicio-campo-pin').props.value).toBe('123456');
+
+    // Validar PIN y refrescar la misma sesion con objeto nuevo no revoca la validacion.
+    await ingresarYValidar(PIN_CORRECTO);
+    expect(await screen.findByTestId('reinicio-confirmacion')).toBeTruthy();
+    await act(async () => {
+      refrescarObjetoMismaSesion();
+    });
+    expect(screen.getByTestId('reinicio-confirmacion')).toBeTruthy();
+    expect(screen.queryByTestId('reinicio-campo-pin')).toBeNull();
+  });
+
+  it('M2: doble toque en «Actualizar configuración» ejecuta una sola consulta y bloquea «Validar PIN» mientras actualiza', async () => {
+    await instalarPin();
+
+    let liberarActualizacion: () => void = () => undefined;
+    mockActualizarCentro.mockImplementationOnce(
+      () =>
+        new Promise((resolver) => {
+          liberarActualizacion = () => resolver({ estado: 'sin_cambios' });
+        }),
+    );
+
+    await render(<ReiniciarDispositivo />);
+    const campo = await screen.findByTestId('reinicio-campo-pin');
+    await fireEvent.changeText(campo, PIN_CORRECTO);
+
+    const botonActualizar = screen.getByTestId('boton-refrescar-config-centro');
+    // Doble toque consecutivo: solo dispara una consulta mientras la primera sigue en curso.
+    await fireEvent.press(botonActualizar);
+    await fireEvent.press(botonActualizar);
+    expect(mockActualizarCentro).toHaveBeenCalledTimes(1);
+
+    // Mientras actualiza, campo y boton Validar PIN quedan deshabilitados y no corren.
+    expect(screen.getByTestId('reinicio-campo-pin').props.editable).toBe(false);
+    expect(screen.getByTestId('boton-validar-pin').props.accessibilityState).toMatchObject({
+      disabled: true,
+    });
+    await fireEvent(screen.getByTestId('reinicio-campo-pin'), 'submitEditing');
+    await fireEvent.press(screen.getByTestId('boton-validar-pin'));
+    expect(screen.queryByTestId('reinicio-confirmacion')).toBeNull();
+    expect(screen.getByTestId('reinicio-campo-pin').props.value).toBe(PIN_CORRECTO);
+
+    await act(async () => {
+      liberarActualizacion();
+    });
+    expect(await screen.findByText('La configuración del centro ya está al día.')).toBeTruthy();
+    expect(screen.getByTestId('reinicio-campo-pin').props.editable).toBe(true);
+    expect(screen.getByTestId('boton-validar-pin').props.accessibilityState).toMatchObject({
+      disabled: false,
+    });
+
+    // Tras finalizar la actualizacion, Validar PIN vuelve a funcionar con normalidad.
+    await fireEvent.press(screen.getByRole('button', { name: TEXTO_VALIDAR_PIN }));
+    expect(await screen.findByTestId('reinicio-confirmacion')).toBeTruthy();
+  });
+
+  it('M3: en iOS anuncia por VoiceOver resultadoConfig no nulo y el aviso de sincronización parcial', async () => {
+    const plataformaOriginal = Platform.OS;
+    Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
+    const anunciar = jest
+      .spyOn(AccessibilityInfo, 'announceForAccessibility')
+      .mockImplementation(() => undefined);
+
+    try {
+      // 1) En paso sin_pin: resultadoConfig de error se anuncia en iOS.
+      const vistaSinPin = await render(<ReiniciarDispositivo />);
+      await fireEvent.press(await screen.findByRole('button', { name: TEXTO_ACTUALIZAR_CONFIG }));
+      expect(
+        await screen.findByText('El centro aún no ha definido un PIN de reinicio.'),
+      ).toBeTruthy();
+      expect(anunciar).toHaveBeenCalledWith('El centro aún no ha definido un PIN de reinicio.');
+      vistaSinPin.unmount();
+
+      // 2) En paso pendientes: sincronizacion parcial (sin error) tambien se anuncia en iOS.
+      anunciar.mockClear();
+      await instalarPin();
+      // Sesion 1 cerrada sin consentimiento (1 visita + cierre = 2 eventos que no se envian).
+      await guardarConsentimiento(db, sesion.uuid_sesion, 'rechazado');
+      await registrarVisita(db, { entrada: '1', metodo: 'qr' }, deps);
+      await cerrarSesion(db, sesion.uuid_sesion, deps);
+
+      // Sesion 2 activa con consentimiento (1 evento que si se envia).
+      const sesion2 = (await iniciarSesion(db, deps)).sesion;
+      await guardarConsentimiento(db, sesion2.uuid_sesion, 'aceptado');
+      await registrarVisita(db, { entrada: '2', metodo: 'manual' }, deps);
+      mockDatos.sesion = sesion2;
+
+      mockEnviarAhora.mockImplementationOnce(async () => {
+        const lote = await lotePendiente(db, sesion2.uuid_sesion);
+        await aplicarResultadoLote(
+          db,
+          lote.map((e) => e.uuid_evento),
+          { aceptados: lote.map((e) => e.uuid_evento), rechazados: [] },
+          mockAhoraPrueba(),
+        );
+      });
+
+      await render(<ReiniciarDispositivo />);
+      await ingresarYValidar(PIN_CORRECTO);
+      expect(await screen.findByTestId('reinicio-pendientes')).toBeTruthy();
+
+      await fireEvent.press(screen.getByRole('button', { name: TEXTO_SINCRONIZAR_ANTES }));
+      const avisoParcial = 'Los registros con permiso de envío ya se enviaron al servidor.';
+      expect(await screen.findByText(avisoParcial)).toBeTruthy();
+      expect(anunciar).toHaveBeenCalledWith(avisoParcial);
+    } finally {
+      Object.defineProperty(Platform, 'OS', { value: plataformaOriginal, configurable: true });
+    }
   });
 });

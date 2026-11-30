@@ -230,13 +230,20 @@ export function VistaReinicioDispositivo({
 }: PropsVistaReinicioDispositivo) {
   const [enfocado, setEnfocado] = useState(false);
 
+  const resultadoConfig =
+    paso.tipo === 'sin_pin' || paso.tipo === 'pin'
+      ? textoResultadoConfigCentro(paso.actualizando ? null : paso.resultadoActualizacion)
+      : null;
+
   const alertaPin =
     paso.tipo === 'pin' ? (paso.bloqueado ? textoBloqueoPin(paso.restanteMs) : paso.error) : null;
 
   const alertaActiva =
     alertaPin ??
     (paso.tipo === 'confirmacion' ? paso.errorReinicio : null) ??
-    (paso.tipo === 'pendientes' && paso.huboErrorSincronizacion ? paso.avisoSincronizacion : null);
+    (paso.tipo === 'pendientes' ? paso.avisoSincronizacion : null);
+
+  const textoResultadoConfig = resultadoConfig?.texto ?? null;
 
   const ultimaAlerta = useRef<string | null>(null);
   useEffect(() => {
@@ -247,10 +254,14 @@ export function VistaReinicioDispositivo({
     }
   }, [alertaActiva]);
 
-  const resultadoConfig =
-    paso.tipo === 'sin_pin' || paso.tipo === 'pin'
-      ? textoResultadoConfigCentro(paso.actualizando ? null : paso.resultadoActualizacion)
-      : null;
+  const ultimoResultadoConfig = useRef<string | null>(null);
+  useEffect(() => {
+    if (textoResultadoConfig === ultimoResultadoConfig.current) return;
+    ultimoResultadoConfig.current = textoResultadoConfig;
+    if (textoResultadoConfig !== null && Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(textoResultadoConfig);
+    }
+  }, [textoResultadoConfig]);
 
   const bloquearVolver =
     (paso.tipo === 'pendientes' && paso.sincronizando) ||
@@ -384,11 +395,13 @@ export function VistaReinicioDispositivo({
                     value={paso.pin}
                     onChangeText={onCambiarPin}
                     onSubmitEditing={() => {
-                      if (!paso.verificando && !paso.bloqueado) onValidarPin();
+                      if (!paso.verificando && !paso.bloqueado && !paso.actualizando) {
+                        onValidarPin();
+                      }
                     }}
                     onFocus={() => setEnfocado(true)}
                     onBlur={() => setEnfocado(false)}
-                    editable={!paso.verificando && !paso.bloqueado}
+                    editable={!paso.verificando && !paso.bloqueado && !paso.actualizando}
                     secureTextEntry
                     keyboardType="number-pad"
                     maxLength={LARGO_MAXIMO_PIN_ENTRADA}
@@ -412,7 +425,7 @@ export function VistaReinicioDispositivo({
                               ? colores.primario
                               : colores.textoSuave,
                       },
-                      paso.bloqueado && { opacity: opacidad.deshabilitado },
+                      (paso.bloqueado || paso.actualizando) && { opacity: opacidad.deshabilitado },
                     ]}
                   />
 
@@ -422,7 +435,7 @@ export function VistaReinicioDispositivo({
                     variante="acento"
                     icono="key-outline"
                     cargando={paso.verificando}
-                    deshabilitado={paso.bloqueado}
+                    deshabilitado={paso.bloqueado || paso.actualizando}
                     accessibilityHint={
                       paso.bloqueado
                         ? 'El reinicio está temporalmente bloqueado'

@@ -52,6 +52,7 @@ const RESUMEN_PENDIENTES_VACIO: ResumenPendientesReinicio = {
  */
 export default function ReiniciarDispositivo() {
   const { db, sesion, refrescarSesion } = useDatos();
+  const uuidSesion = sesion?.uuid_sesion ?? null;
   const sincronizacion = useSincronizacion();
   const actualizacion = useActualizacionContenido();
   const router = useRouter();
@@ -72,8 +73,11 @@ export default function ReiniciarDispositivo() {
   const [reiniciando, setReiniciando] = useState(false);
   const [errorReinicio, setErrorReinicio] = useState<string | null>(null);
 
-  // Seguro contra doble toque y contra resultados tardios tras salir o ir a segundo plano.
-  const enCurso = useRef(false);
+  // Seguro independiente por operacion y generacion contra resultados tardios tras salir o segundo plano.
+  const validandoRef = useRef(false);
+  const sincronizandoRef = useRef(false);
+  const reiniciandoRef = useRef(false);
+  const actualizandoConfigRef = useRef(false);
   const generacionSeguridad = useRef(0);
   const montado = useRef(true);
 
@@ -86,17 +90,20 @@ export default function ReiniciarDispositivo() {
   }, []);
 
   const limpiarEstadoSensible = useCallback(() => {
+    if (reiniciandoRef.current) return;
     generacionSeguridad.current += 1;
     setPin('');
     setErrorPin(null);
     setErrorReinicio(null);
     setAvisoSincronizacion(null);
     setHuboErrorSincronizacion(false);
+    setVerificando(false);
+    setSincronizando(false);
     setPaso((actual) => (actual === 'pendientes' || actual === 'confirmacion' ? 'pin' : actual));
   }, []);
 
   const cargarEstadoPin = useCallback(async () => {
-    if (!modoEquipoCentro || sesion === null) return;
+    if (!modoEquipoCentro || uuidSesion === null || reiniciandoRef.current) return;
     const gen = generacionSeguridad.current;
     try {
       const consulta = await consultarEstadoPin(db, dependenciasPinExpo.ahora);
@@ -111,43 +118,50 @@ export default function ReiniciarDispositivo() {
       if (!montado.current || generacionSeguridad.current !== gen) return;
       setPaso((actual) => (actual === 'cargando' ? 'error_carga' : actual));
     }
-  }, [db, modoEquipoCentro, sesion]);
+  }, [db, modoEquipoCentro, uuidSesion]);
 
   useFocusEffect(
     useCallback(() => {
-      if (!modoEquipoCentro || sesion === null) return undefined;
+      if (!modoEquipoCentro || uuidSesion === null) return undefined;
       void cargarEstadoPin();
       return () => {
         limpiarEstadoSensible();
       };
-    }, [cargarEstadoPin, limpiarEstadoSensible, modoEquipoCentro, sesion]),
+    }, [cargarEstadoPin, limpiarEstadoSensible, modoEquipoCentro, uuidSesion]),
   );
 
   useEffect(() => {
-    if (!modoEquipoCentro || sesion === null) return undefined;
+    if (!modoEquipoCentro || uuidSesion === null) return undefined;
     const suscripcion = AppState.addEventListener('change', (siguiente) => {
       if (siguiente !== 'active') {
         limpiarEstadoSensible();
-      } else {
+      } else if (!reiniciandoRef.current) {
         void cargarEstadoPin();
       }
     });
     return () => suscripcion.remove();
-  }, [cargarEstadoPin, limpiarEstadoSensible, modoEquipoCentro, sesion]);
+  }, [cargarEstadoPin, limpiarEstadoSensible, modoEquipoCentro, uuidSesion]);
 
   // Al vencer el plazo de bloqueo en primer plano, reconsulta SQLite para habilitar el ingreso.
   useEffect(() => {
-    if (!modoEquipoCentro || sesion === null) return undefined;
+    if (!modoEquipoCentro || uuidSesion === null) return undefined;
     if (paso !== 'pin' || !estadoPin.bloqueado || estadoPin.restanteMs <= 0) return undefined;
     const demora = Math.min(estadoPin.restanteMs + 100, DURACION_BLOQUEO_PIN_MS + 1000);
     const id = setTimeout(() => {
       void cargarEstadoPin();
     }, demora);
     return () => clearTimeout(id);
-  }, [cargarEstadoPin, estadoPin.bloqueado, estadoPin.restanteMs, modoEquipoCentro, paso, sesion]);
+  }, [
+    cargarEstadoPin,
+    estadoPin.bloqueado,
+    estadoPin.restanteMs,
+    modoEquipoCentro,
+    paso,
+    uuidSesion,
+  ]);
 
   // Sin sesion (tambien tras completar el reinicio): vuelve a Bienvenida solo por <Redirect>.
-  if (sesion === null) return <Redirect href="/bienvenida" />;
+  if (uuidSesion === null) return <Redirect href="/bienvenida" />;
   if (!modoEquipoCentro) return <Redirect href="/ajustes" />;
 
   if (paso === 'cargando') {
@@ -173,7 +187,7 @@ export default function ReiniciarDispositivo() {
   }
 
   const volver = () => {
-    if (sincronizando || reiniciando) return;
+    if (sincronizando || reiniciando || reiniciandoRef.current) return;
     limpiarEstadoSensible();
     if (router.canGoBack()) router.back();
     else router.replace('/ajustes');
@@ -185,8 +199,9 @@ export default function ReiniciarDispositivo() {
   };
 
   const actualizarConfiguracion = async () => {
-    if (actualizandoConfig || verificando) return;
+    if (actualizandoConfigRef.current || validandoRef.current || reiniciandoRef.current) return;
     const gen = generacionSeguridad.current;
+    actualizandoConfigRef.current = true;
     setActualizandoConfig(true);
     setResultadoConfig(null);
     try {
@@ -200,12 +215,20 @@ export default function ReiniciarDispositivo() {
       if (!montado.current || generacionSeguridad.current !== gen) return;
       setResultadoConfig({ estado: 'error', causa: 'interno' });
     } finally {
+      actualizandoConfigRef.current = false;
       if (montado.current) setActualizandoConfig(false);
     }
   };
 
   const validarPin = async () => {
-    if (enCurso.current || verificando || estadoPin.bloqueado) return;
+    if (
+      validandoRef.current ||
+      actualizandoConfigRef.current ||
+      reiniciandoRef.current ||
+      estadoPin.bloqueado
+    ) {
+      return;
+    }
     if (pin.length === 0) {
       setErrorPin('Ingresa el PIN del centro.');
       return;
@@ -214,7 +237,7 @@ export default function ReiniciarDispositivo() {
     const pinIngresado = pin;
     setPin('');
     const gen = generacionSeguridad.current;
-    enCurso.current = true;
+    validandoRef.current = true;
     setVerificando(true);
     setErrorPin(null);
     try {
@@ -272,21 +295,21 @@ export default function ReiniciarDispositivo() {
       if (!montado.current || generacionSeguridad.current !== gen) return;
       setErrorPin('No pudimos verificar el PIN. Intenta de nuevo.');
     } finally {
-      if (montado.current) {
+      validandoRef.current = false;
+      if (montado.current && generacionSeguridad.current === gen) {
         setPin('');
         setVerificando(false);
       }
-      enCurso.current = false;
     }
   };
 
   const sincronizarAntes = async () => {
-    if (enCurso.current || sincronizando) return;
+    if (sincronizandoRef.current || reiniciandoRef.current) return;
     if (resumenPendientes.pendientesConConsentimiento <= 0 || !sincronizacion.urlConfigurada) {
       return;
     }
     const gen = generacionSeguridad.current;
-    enCurso.current = true;
+    sincronizandoRef.current = true;
     setSincronizando(true);
     setHuboErrorSincronizacion(false);
     setAvisoSincronizacion('Enviando registros pendientes al servidor…');
@@ -316,21 +339,23 @@ export default function ReiniciarDispositivo() {
         'No se pudieron enviar los registros pendientes. Puedes intentar de nuevo o reiniciar sin sincronizar.',
       );
     } finally {
-      if (montado.current) setSincronizando(false);
-      enCurso.current = false;
+      sincronizandoRef.current = false;
+      if (montado.current && generacionSeguridad.current === gen) {
+        setSincronizando(false);
+      }
     }
   };
 
   const continuarConfirmacion = () => {
-    if (sincronizando) return;
+    if (sincronizando || reiniciandoRef.current) return;
     setErrorReinicio(null);
     setPaso('confirmacion');
   };
 
   const confirmarReinicio = async () => {
-    if (enCurso.current || reiniciando) return;
+    if (reiniciandoRef.current) return;
     const gen = generacionSeguridad.current;
-    enCurso.current = true;
+    reiniciandoRef.current = true;
     setReiniciando(true);
     setErrorReinicio(null);
     try {
@@ -351,8 +376,10 @@ export default function ReiniciarDispositivo() {
         setErrorReinicio('No pudimos reiniciar el dispositivo. Intenta de nuevo.');
       }
     } finally {
-      if (montado.current) setReiniciando(false);
-      enCurso.current = false;
+      reiniciandoRef.current = false;
+      if (montado.current && generacionSeguridad.current === gen) {
+        setReiniciando(false);
+      }
     }
   };
 
