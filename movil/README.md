@@ -128,6 +128,135 @@ Logcat de Android, 204 frente a 401 y comprobación indirecta de pantalla activa
    avisos nuevos con el mismo contador) y revisa los registros de Caddy en ejecución contra el stack
    levantado.
 
+## Reiniciar dispositivo del centro con PIN (HU20, CU-12, CP-19, CP-20)
+
+Solo aplica a equipos facilitados por el centro (Informe 2, Tabla 24 y Tabla 29). La sección
+**Equipo del centro → Reiniciar dispositivo** y la consulta a `GET /api/v1/configuracion-centro`
+se habilitan únicamente cuando **`EXPO_PUBLIC_MODO_EQUIPO_CENTRO`** es exactamente **`1`**. Sin esa
+bandera (o con `0`, `true`, ` 1`), Ajustes no muestra la sección y la app nunca descarga el hash ni
+la sal del PIN.
+
+### Prueba extremo a extremo (contra el servidor real)
+
+Usa el mismo código de la app (Node 23.6+ con TypeScript nativo y `node:sqlite`, sin dependencias
+nuevas). Lee el PIN vigente desde `E2E_PIN_CENTRO` (nunca lo imprime), descarga el hash+sal desde
+la API (incluyendo `304` por `ETag`), verifica un PIN incorrecto y el correcto, sincroniza una
+sesión sintética, ejecuta `reiniciarDispositivo()`, comprueba SQLite vacía, credencial borrada,
+contenido intacto y la sesión sintética intacta en PostgreSQL, y al final borra solo la sesión que
+creó:
+
+```powershell
+# Desde la raiz del repositorio:
+.\infra\respaldar_bd.ps1
+docker compose -f infra/docker-compose.yml up -d --wait
+docker compose -f infra/docker-compose.yml exec api python -m app.cargar_contenido
+
+# Definir el PIN en https://<IP>/admin/configuracion y luego ejecutar:
+$env:E2E_PIN_CENTRO = '<pin_configurado>'
+cd movil
+npm run e2e:reinicio-pin
+Remove-Item Env:E2E_PIN_CENTRO
+```
+
+Termina con `E2E reinicio con PIN: TODO OK` (código de salida 0). Opcionales: `$env:E2E_URL_API`
+(por omisión `http://127.0.0.1:8000`) y `$env:E2E_DOCKER`.
+
+### Procedimiento de prueba manual CP-19 y CP-20
+
+1. **Preparación y respaldo obligatorio:** desde la raíz del repositorio, respalda la base de
+   desarrollo, levanta el stack (verifica que la migración `0010` esté aplicada) y carga contenido:
+
+   ```powershell
+   .\infra\respaldar_bd.ps1
+   docker compose -f infra/docker-compose.yml up -d --wait
+   docker compose -f infra/docker-compose.yml exec api alembic current
+   ```
+
+2. **Configurar el PIN en el panel (`/admin/configuracion`):**
+   - Inicia sesión en `https://<IP>/admin/configuracion` con una cuenta con rol **`administrador`**.
+   - Define un PIN de prueba de 6 a 8 dígitos ASCII no trivial (ingresando la contraseña actual del
+     administrador). Comprueba que la vista muestra la fecha y el correo que actualizó el PIN y
+     nunca muestra el PIN, el hash ni la sal.
+   - Verifica en la auditoría (`registro_auditoria`) la fila `cambiar_pin` sobre
+     `configuracion_centro` con resultado `exito` y sin secretos.
+
+3. **Arrancar Expo Go en modo equipo del centro (`EXPO_PUBLIC_MODO_EQUIPO_CENTRO=1`):**
+   - Primero comprueba el caso negativo: con `EXPO_PUBLIC_MODO_EQUIPO_CENTRO` ausente o en `0`,
+     abre **Ajustes** y verifica que no aparece la sección «Equipo del centro».
+   - Luego configura en PowerShell (o en `movil/.env`) `EXPO_PUBLIC_URL_API=http://127.0.0.1:8000`
+     y `EXPO_PUBLIC_MODO_EQUIPO_CENTRO=1`, verifica los valores, detiene Metro, cierra Expo Go a la
+     fuerza y reinicia limpiando la caché:
+
+     ```powershell
+     echo $env:EXPO_PUBLIC_URL_API
+     echo $env:EXPO_PUBLIC_MODO_EQUIPO_CENTRO
+     adb reverse tcp:8000 tcp:8000
+     adb shell am force-stop host.exp.exponent
+     cd movil
+     npx expo start -c
+     ```
+
+   - Al abrir la app, el equipo descarga automáticamente el hash+sal del PIN. Si la primera apertura
+     fue sin conexión, abre **Ajustes → Equipo del centro → Reiniciar dispositivo**, comprueba la
+     falla cerrada (aviso sin campo de PIN) y luego, con red, toca **«Actualizar configuración
+     ahora»**.
+
+4. **CP-19 · Bloqueo por 5 fallos, cierre forzado y reloj atrasado (sin conexión):**
+   - Inicia una visita, registra avance en al menos 2 estaciones y desconecta la red (modo avión o
+     `adb reverse --remove-all`).
+   - Abre **Ajustes → Equipo del centro → Reiniciar dispositivo**.
+   - Ingresa 4 PIN incorrectos distintos: comprueba los mensajes de intentos restantes (`4`, `3`,
+     `2`, `1`), que el campo queda vacío tras cada intento y que el PIN está oculto.
+   - Ingresa un 5.º PIN incorrecto: comprueba el aviso de bloqueo por 5 minutos (ícono + texto) y
+     que el campo y el botón «Validar PIN» quedan deshabilitados.
+   - **Cierre forzado:** ejecuta `adb shell am force-stop host.exp.exponent`, reabre Expo Go y
+     comprueba que el avance en las estaciones sigue 100 % intacto y que al entrar a «Reiniciar
+     dispositivo» el bloqueo sigue vigente.
+   - **Reloj atrasado:** en Ajustes de Android desactiva la hora automática y atrasa el reloj 10
+     minutos; vuelve a abrir «Reiniciar dispositivo» y verifica que el bloqueo **no** se levanta
+     (se reprograma a 5 minutos completos). Luego restaura la hora automática y espera el fin del
+     bloqueo (o rota/prepara el siguiente paso una vez vencido).
+   - Comprueba también que, tras validar un PIN correcto (o a medio escribirlo), pasar la app a
+     segundo plano borra el PIN y exige ingresarlo de nuevo al volver.
+
+5. **CP-20 · Reinicio exitoso con conexión y sin conexión:**
+   - **Con conexión y consentimiento aceptado:** con avance en 3 estaciones y eventos pendientes,
+     abre «Reiniciar dispositivo», ingresa el PIN correcto y comprueba la advertencia con el conteo
+     de registros pendientes. Toca **«Sincronizar antes de reiniciar»** (CU-10), comprueba el paso
+     a la confirmación final (indica qué se borra y que el contenido se conserva) y toca
+     **«Confirmar reinicio»**. Verifica retorno directo a Bienvenida sin avisos de navegación ni
+     `AvisoBorrado`, y que al comenzar un nuevo recorrido las 8 estaciones del contenido siguen
+     disponibles.
+   - **Conteos en PostgreSQL:** comprueba que la sesión sincronizada antes del reinicio y sus
+     eventos, visitas e insignias siguen **intactos** en la base central (HU20 nunca envía `DELETE`):
+
+     ```powershell
+     docker compose -f infra/docker-compose.yml exec -T bd sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT uuid_sesion, creada_en, plataforma, version_app FROM sesion_visita ORDER BY creada_en DESC LIMIT 5;"'
+     docker compose -f infra/docker-compose.yml exec -T bd sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT s.uuid_sesion, COUNT(DISTINCT e.uuid_evento) AS eventos, COUNT(DISTINCT v.id_estacion) AS visitas FROM sesion_visita s LEFT JOIN evento_sincronizacion e ON e.uuid_sesion = s.uuid_sesion LEFT JOIN visita_estacion v ON v.uuid_sesion = s.uuid_sesion GROUP BY s.uuid_sesion ORDER BY MAX(s.creada_en) DESC LIMIT 5;"'
+     ```
+
+   - **Sin conexión (y sin consentimiento, RN09):** repite con una visita nueva sin conexión usando
+     «Reiniciar sin sincronizar», y con una visita que rechazó el envío de datos comprobando que no
+     aparece «Sincronizar antes de reiniciar» y que el reinicio deja el contenido intacto.
+
+6. **Accesibilidad (RNF06) y capturas desde la 102:**
+   - Activa el tamaño de letra al máximo (200 %) en Android y recorre «Reiniciar dispositivo» con el
+     teclado abierto (ingreso de PIN, bloqueo, pendientes y confirmación), verificando que no haya
+     recortes ni controles tapados. (Pendiente en equipos físicos: iPad a 640 dp, TalkBack y
+     VoiceOver.)
+   - Guarda las capturas en `docs/capturas/etapa-6/` a partir de la numeración **102** (en commit
+     propio «Capturas de la prueba manual CP-19 y CP-20»):
+     - `102`: `/admin/configuracion` tras definir el PIN y fila `cambiar_pin` en auditoría.
+     - `103`: Ajustes sin la bandera (sin sección «Equipo del centro») y con la bandera (`=1`).
+     - `104`: CP-19 — fallos con intentos restantes y bloqueo de 5 minutos en el 5.º fallo.
+     - `105`: CP-19 — persistencia del bloqueo tras cierre forzado y tras atrasar el reloj, más
+       avance intacto en Mapa/Pasaporte.
+     - `106`: CP-20 — aviso de pendientes con «Sincronizar antes de reiniciar» y confirmación final.
+     - `107`: CP-20 — Bienvenida limpia tras reiniciar, nuevo recorrido con 8 estaciones intactas y
+       conteos en PostgreSQL confirmando que la sesión sincronizada sigue intacta.
+     - `108`: CP-20 sin conexión / sin consentimiento y pantalla de reinicio con texto al 200 % y
+       teclado abierto.
+
 ## Contenido nuevo desde el servicio central (parte 5c)
 
 Con la misma `EXPO_PUBLIC_URL_API`, la app consulta `GET /api/v1/version-vigente` al abrirse y al
