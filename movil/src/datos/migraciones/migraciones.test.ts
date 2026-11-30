@@ -44,6 +44,7 @@ describe('prepararBaseDatos', () => {
       'ajuste',
       'aviso_borrado',
       'borrado_pendiente',
+      'configuracion_local',
       'desafio',
       'especie',
       'estacion',
@@ -367,6 +368,153 @@ describe('prepararBaseDatos', () => {
       expect(await reabierta.primero('SELECT id_aviso FROM aviso_borrado')).toEqual({
         id_aviso: 2,
       });
+    });
+  });
+
+  describe('009 · configuracion_local y borrado_pendiente.avisar', () => {
+    const hashValido = '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef';
+    const salValida = '0123456789abcdef0123456789abcdef';
+
+    it('migra desde 008 conservando borrado_pendiente con avisar = 1 y creando configuracion_local', async () => {
+      const carpeta = mkdtempSync(join(tmpdir(), 'pasaporte-008-'));
+      const db = await prepararBaseDatos(
+        abrirConexionNode(join(carpeta, 'vieja008.db')),
+        MIGRACIONES.slice(0, 8),
+      );
+      try {
+        expect(await versionEsquema(db)).toBe(8);
+        await db.ejecutar(
+          `INSERT INTO borrado_pendiente
+             (uuid_sesion, evidencia_envio, registro_posiblemente_despachado, registrada_en, fase, reconfirmar_en)
+           VALUES
+             ('11111111-1111-4111-8111-111111111111', 1, 1, '2026-11-29T10:00:00.000Z', 'pendiente', NULL),
+             ('22222222-2222-4222-8222-222222222222', 1, 1, NULL, 'reconfirmar', '2026-11-29T10:05:00.000Z'),
+             ('33333333-3333-4333-8333-333333333333', 0, 0, NULL, 'limpiar', NULL)`,
+        );
+        await db.ejecutar("INSERT INTO aviso_borrado (resultado) VALUES ('confirmado')");
+
+        expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
+        expect(
+          await db.consultar(
+            'SELECT uuid_sesion, fase, avisar FROM borrado_pendiente ORDER BY rowid',
+          ),
+        ).toEqual([
+          { uuid_sesion: '11111111-1111-4111-8111-111111111111', fase: 'pendiente', avisar: 1 },
+          { uuid_sesion: '22222222-2222-4222-8222-222222222222', fase: 'reconfirmar', avisar: 1 },
+          { uuid_sesion: '33333333-3333-4333-8333-333333333333', fase: 'limpiar', avisar: 1 },
+        ]);
+        expect(await db.consultar('SELECT * FROM configuracion_local')).toEqual([]);
+        expect(await db.consultar('SELECT resultado FROM aviso_borrado')).toEqual([
+          { resultado: 'confirmado' },
+        ]);
+      } finally {
+        await db.cerrar();
+        rmSync(carpeta, { recursive: true, force: true });
+      }
+    });
+
+    it('impide una segunda fila (id distinto de 1) y aplica todos los CHECK en configuracion_local', async () => {
+      await expect(
+        base.db.ejecutar('INSERT INTO configuracion_local (id) VALUES (2)'),
+      ).rejects.toThrow(/CHECK constraint failed/);
+
+      // Hash sin sal o sal sin hash
+      await expect(
+        base.db.ejecutar(
+          'INSERT INTO configuracion_local (id, pin_reinicio_hash, pin_sal) VALUES (1, ?, NULL)',
+          [hashValido],
+        ),
+      ).rejects.toThrow(/CHECK constraint failed/);
+      await expect(
+        base.db.ejecutar(
+          'INSERT INTO configuracion_local (id, pin_reinicio_hash, pin_sal) VALUES (1, NULL, ?)',
+          [salValida],
+        ),
+      ).rejects.toThrow(/CHECK constraint failed/);
+
+      // Formatos invalidos de hash y sal (largo, mayusculas, no hex)
+      await expect(
+        base.db.ejecutar(
+          'INSERT INTO configuracion_local (id, pin_reinicio_hash, pin_sal) VALUES (1, ?, ?)',
+          [hashValido.toUpperCase(), salValida],
+        ),
+      ).rejects.toThrow(/CHECK constraint failed/);
+      await expect(
+        base.db.ejecutar(
+          'INSERT INTO configuracion_local (id, pin_reinicio_hash, pin_sal) VALUES (1, ?, ?)',
+          [hashValido.slice(0, 63), salValida],
+        ),
+      ).rejects.toThrow(/CHECK constraint failed/);
+      await expect(
+        base.db.ejecutar(
+          'INSERT INTO configuracion_local (id, pin_reinicio_hash, pin_sal) VALUES (1, ?, ?)',
+          [hashValido, `g${salValida.slice(1)}`],
+        ),
+      ).rejects.toThrow(/CHECK constraint failed/);
+
+      // Intentos negativos y bloqueo incompleto
+      await expect(
+        base.db.ejecutar('INSERT INTO configuracion_local (id, intentos_fallidos) VALUES (1, -1)'),
+      ).rejects.toThrow(/CHECK constraint failed/);
+      await expect(
+        base.db.ejecutar(
+          "INSERT INTO configuracion_local (id, bloqueado_hasta, bloqueado_desde) VALUES (1, '2026-11-29T16:05:00.000Z', NULL)",
+        ),
+      ).rejects.toThrow(/CHECK constraint failed/);
+      await expect(
+        base.db.ejecutar(
+          "INSERT INTO configuracion_local (id, bloqueado_hasta, bloqueado_desde) VALUES (1, NULL, '2026-11-29T16:00:00.000Z')",
+        ),
+      ).rejects.toThrow(/CHECK constraint failed/);
+
+      // Fila valida completa
+      await base.db.ejecutar(
+        `INSERT INTO configuracion_local
+           (id, pin_reinicio_hash, pin_sal, intentos_fallidos, bloqueado_hasta, bloqueado_desde)
+         VALUES (1, ?, ?, 5, '2026-11-29T16:05:00.000Z', '2026-11-29T16:00:00.000Z')`,
+        [hashValido, salValida],
+      );
+      expect(await base.db.primero('SELECT * FROM configuracion_local')).toEqual({
+        id: 1,
+        pin_reinicio_hash: hashValido,
+        pin_sal: salValida,
+        intentos_fallidos: 5,
+        bloqueado_hasta: '2026-11-29T16:05:00.000Z',
+        bloqueado_desde: '2026-11-29T16:00:00.000Z',
+      });
+    });
+
+    it('borrado_pendiente.avisar toma 1 por defecto y rechaza valores fuera de 0 y 1', async () => {
+      await base.db.ejecutar(
+        `INSERT INTO borrado_pendiente
+           (uuid_sesion, evidencia_envio, registro_posiblemente_despachado, fase)
+         VALUES ('66666666-6666-4666-8666-666666666666', 0, 0, 'limpiar')`,
+      );
+      expect(
+        await base.db.primero(
+          "SELECT avisar FROM borrado_pendiente WHERE uuid_sesion = '66666666-6666-4666-8666-666666666666'",
+        ),
+      ).toEqual({ avisar: 1 });
+
+      await base.db.ejecutar(
+        "UPDATE borrado_pendiente SET avisar = 0 WHERE uuid_sesion = '66666666-6666-4666-8666-666666666666'",
+      );
+      expect(
+        await base.db.primero(
+          "SELECT avisar FROM borrado_pendiente WHERE uuid_sesion = '66666666-6666-4666-8666-666666666666'",
+        ),
+      ).toEqual({ avisar: 0 });
+
+      await expect(
+        base.db.ejecutar(
+          "UPDATE borrado_pendiente SET avisar = 2 WHERE uuid_sesion = '66666666-6666-4666-8666-666666666666'",
+        ),
+      ).rejects.toThrow(/CHECK constraint failed/);
+      await expect(
+        base.db.ejecutar(
+          "UPDATE borrado_pendiente SET avisar = NULL WHERE uuid_sesion = '66666666-6666-4666-8666-666666666666'",
+        ),
+      ).rejects.toThrow(/NOT NULL constraint failed/);
     });
   });
 

@@ -138,8 +138,34 @@ CREATE INDEX ix_evento_pendiente ON evento (estado, ocurrido_en);
 
 -- AJUSTES LOCALES
 CREATE TABLE ajuste (
-  clave TEXT PRIMARY KEY,              -- 'pin_hash', 'pin_sal', 'contenido.ultima_consulta', ...
+  clave TEXT PRIMARY KEY,              -- 'contenido.ultima_consulta', 'contenido.paquete_descartado', 'sincronizacion.ultimo_envio_correcto'
   valor TEXT NOT NULL
+);
+
+-- CONFIGURACIÓN LOCAL DEL EQUIPO DEL CENTRO (migración 009; Tabla B1 del Informe 2)
+CREATE TABLE configuracion_local (
+  id                INTEGER PRIMARY KEY CHECK (id = 1),
+  pin_reinicio_hash TEXT CHECK (
+                      pin_reinicio_hash IS NULL
+                      OR (
+                        typeof(pin_reinicio_hash) = 'text'
+                        AND length(pin_reinicio_hash) = 64
+                        AND pin_reinicio_hash NOT GLOB '*[^0-9a-f]*'
+                      )
+                    ),
+  pin_sal           TEXT CHECK (
+                      pin_sal IS NULL
+                      OR (
+                        typeof(pin_sal) = 'text'
+                        AND length(pin_sal) = 32
+                        AND pin_sal NOT GLOB '*[^0-9a-f]*'
+                      )
+                    ),
+  intentos_fallidos INTEGER NOT NULL DEFAULT 0 CHECK (intentos_fallidos >= 0),
+  bloqueado_hasta   TEXT,              -- ISO 8601 UTC; NULL si no hay bloqueo
+  bloqueado_desde   TEXT,              -- ISO 8601 UTC; NULL si no hay bloqueo (mitiga retroceso del reloj)
+  CHECK ((pin_reinicio_hash IS NULL) = (pin_sal IS NULL)),
+  CHECK ((bloqueado_hasta IS NULL) = (bloqueado_desde IS NULL))
 );
 ```
 
@@ -308,7 +334,8 @@ Reglas adicionales (decididas en la etapa 1):
   `withExclusiveTransactionAsync` (abre otra conexión sin `foreign_keys`).
 - El esquema vive solo en `src/datos/migraciones/NNN_*.sql` (`001_inicial.sql`, `002_grupo_especie.sql`,
   `003_claves_estables.sql`, `004_traducir_cola.sql`, `005_registro_sesion.sql`,
-  `006_borrado_pendiente.sql`, `007_registro_despachado.sql`, `008_avisos_borrado.sql`). Un cambio
+  `006_borrado_pendiente.sql`, `007_registro_despachado.sql`, `008_avisos_borrado.sql`,
+  `009_configuracion_local.sql`). Un cambio
   de esquema es una migración nueva (nunca se edita una ya publicada); tras agregarla, `npm run migraciones:generar`.
 
 ## Carga del evento (`carga`, JSON)
@@ -413,6 +440,30 @@ residual: el servidor no guarda veto de UUID borrados, por lo que un `POST /sesi
 después de la reconfirmación de 5 minutos (o si la app no vuelve a abrirse con conexión) podría volver
 a crear la sesión (ver `06_flujo_trabajo.md`, «Limitaciones conocidas»).
 
+## PIN de reinicio del centro y bloqueo local (HU20, parte 6g)
+
+La migración `009_configuracion_local.sql` crea la tabla de fila única `configuracion_local` (Tabla B1 del Informe 2)
+con `id = 1`, `pin_reinicio_hash` (64 hex minúsculas o NULL), `pin_sal` (32 hex minúsculas o NULL), `intentos_fallidos`,
+`bloqueado_hasta` y `bloqueado_desde`, además de agregar `borrado_pendiente.avisar` (`INTEGER NOT NULL DEFAULT 1 CHECK (avisar IN (0, 1))`)
+para silenciar avisos de borrados previos de HU14 tras un reinicio de equipo.
+
+- **Fórmula y verificación (`src/dominio/pin.ts`, `src/datos/repoPin.ts`):** `SHA-256(UTF-8("<pin_sal>:<pin>"))` en
+  hexadecimal minúsculas calculado en la app con `expo-crypto` (`src/datos/expo/dependenciasPinExpo.ts`), compartido
+  con el servidor mediante los vectores de `api/pruebas/vectores_pin.json`. Antes de comparar se validan el largo de 64
+  caracteres y el formato hexadecimal minúsculas; la comparación recorre los 64 caracteres con acumulador XOR sin
+  cortocircuito (tiempo constante). Sin PIN guardado falla cerrado (`sin_pin`) sin invocar SHA-256.
+- **Bloqueo local (CU-12, CP-19):** cinco fallos consecutivos bloquean el reinicio durante 5 minutos (`300 000` ms)
+  persistidos en SQLite (sobreviven a cierres forzados). Durante el bloqueo vigente no se evalúa el PIN ni se extiende
+  el plazo. Si el reloj del dispositivo retrocede (`ahora < bloqueado_desde` o demora restante > 5 min) o alguna fecha
+  guardada es ilegible o incoherente, nunca se levanta el bloqueo: se reprograma y persiste un plazo completo de 5
+  minutos desde `ahora` (si la propia hora actual es ilegible, se conserva el bloqueo sin desbloquear). Al vencer el
+  bloqueo o al acertar el PIN, el contador vuelve a `0` y se limpian `bloqueado_hasta` y `bloqueado_desde`.
+- **Actualización del PIN (`guardarPinCentro`):** al recibir un hash y una sal nuevos desde el servidor nunca se borra
+  un bloqueo vigente; sin bloqueo vigente, un hash o una sal nuevos reinician `intentos_fallidos` a `0` (recibir el
+  mismo hash y la misma sal conserva el contador actual).
+- **Bandera de modo equipo del centro (`esModoEquipoCentro`):** solo `EXPO_PUBLIC_MODO_EQUIPO_CENTRO === '1'` activa el
+  modo equipo del centro.
+
 ## Pruebas que deben existir (Jest)
 - Visitar dos veces la misma estación → 1 visita, 1 evento (RN02).
 - Responder mal, luego bien → 2 respuestas, solo la primera con `es_primer_intento = 1` (CP-07, RN05).
@@ -442,6 +493,13 @@ a crear la sesión (ver `06_flujo_trabajo.md`, «Limitaciones conocidas»).
   `codigo`, o con valores repetidos, no se instala (`cargaContenido.test.ts`, `contenido.test.ts`).
 - Migración 004 (`traduccionCola.test.ts`): traducción de la cola antigua con dos versiones que conviven; lo
   intraducible queda rechazado con motivo; confirmados y rechazados intactos; nada se borra.
+- Migración 009 y PIN local (`migraciones.test.ts`, `src/dominio/pin.test.ts`, `src/datos/repoPin.test.ts`): migración
+  009 sobre 008 conservando `borrado_pendiente` con `avisar = 1` y aplicando todos los `CHECK` de `configuracion_local`
+  y `avisar`; vectores compartidos leídos desde `api/pruebas/vectores_pin.json`; comparación en tiempo constante sin
+  cortocircuito; bloqueo de 5 fallos por 5 minutos persistido al reabrir SQLite, sin evaluar el PIN ni extender el plazo
+  durante el bloqueo; reloj atrasado y fechas ilegibles reprogramando 5 minutos completos; vencimiento y acierto
+  reiniciando el contador a 0; rotación de hash conservando bloqueo vigente y reiniciando contador sin bloqueo; rollback
+  ante fallo de SQLite.
 - Sincronización (`src/sincronizacion/*.test.ts*`, SQLite real y fetch falso): sin consentimiento no hay llamadas
   ni token; 201 eventos → lotes de 200 + 1; reenvío idempotente (respuesta perdida y reenvío completo); rechazos
   parciales; red caída y tiempo agotado (siguen pendientes, espera 5 s → 10 s → 20 s, se reinicia tras el éxito);
