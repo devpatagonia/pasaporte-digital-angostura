@@ -170,6 +170,7 @@ Termina con `E2E reinicio con PIN: TODO OK` (código de salida 0). Opcionales: `
    .\infra\respaldar_bd.ps1
    docker compose -f infra/docker-compose.yml up -d --wait
    docker compose -f infra/docker-compose.yml exec api alembic current
+   docker compose -f infra/docker-compose.yml exec api python -m app.cargar_contenido
    ```
 
 2. **Configurar el PIN en el panel (`/admin/configuracion`):**
@@ -188,6 +189,8 @@ Termina con `E2E reinicio con PIN: TODO OK` (código de salida 0). Opcionales: `
      fuerza y reinicia limpiando la caché:
 
      ```powershell
+     $env:EXPO_PUBLIC_URL_API = 'http://127.0.0.1:8000'
+     $env:EXPO_PUBLIC_MODO_EQUIPO_CENTRO = '1'
      echo $env:EXPO_PUBLIC_URL_API
      echo $env:EXPO_PUBLIC_MODO_EQUIPO_CENTRO
      adb reverse tcp:8000 tcp:8000
@@ -203,7 +206,7 @@ Termina con `E2E reinicio con PIN: TODO OK` (código de salida 0). Opcionales: `
 
 4. **CP-19 · Bloqueo por 5 fallos, cierre forzado y reloj atrasado (sin conexión):**
    - Inicia una visita, registra avance en al menos 2 estaciones y desconecta la red (modo avión o
-     `adb reverse --remove-all`).
+     `adb reverse --remove tcp:8000`).
    - Abre **Ajustes → Equipo del centro → Reiniciar dispositivo**.
    - Ingresa 4 PIN incorrectos distintos: comprueba los mensajes de intentos restantes (`4`, `3`,
      `2`, `1`), que el campo queda vacío tras cada intento y que el PIN está oculto.
@@ -220,13 +223,16 @@ Termina con `E2E reinicio con PIN: TODO OK` (código de salida 0). Opcionales: `
      segundo plano borra el PIN y exige ingresarlo de nuevo al volver.
 
 5. **CP-20 · Reinicio exitoso con conexión y sin conexión:**
-   - **Con conexión y consentimiento aceptado:** con avance en 3 estaciones y eventos pendientes,
-     abre «Reiniciar dispositivo», ingresa el PIN correcto y comprueba la advertencia con el conteo
-     de registros pendientes. Toca **«Sincronizar antes de reiniciar»** (CU-10), comprueba el paso
-     a la confirmación final (indica qué se borra y que el contenido se conserva) y toca
-     **«Confirmar reinicio»**. Verifica retorno directo a Bienvenida sin avisos de navegación ni
-     `AvisoBorrado`, y que al comenzar un nuevo recorrido las 8 estaciones del contenido siguen
-     disponibles.
+   - **Sincronización previa con consentimiento aceptado:** inicia una visita con consentimiento
+     aceptado, desconecta la red (`adb reverse --remove tcp:8000` o modo avión) para evitar el autoenvío
+     automático (2 s) y registra avance en 3 estaciones. Aún sin conexión, abre «Reiniciar
+     dispositivo», ingresa el PIN correcto y comprueba la advertencia con el conteo de registros
+     pendientes. Con el paso de pendientes a la vista, restablece la conexión
+     (`adb reverse tcp:8000 tcp:8000` o quita modo avión), toca **«Sincronizar antes de reiniciar»**
+     (CU-10), comprueba el paso a la confirmación final (indica qué se borra y que el contenido se
+     conserva) y toca **«Confirmar reinicio»**. Verifica retorno directo a Bienvenida sin avisos de
+     navegación ni `AvisoBorrado`, y que al comenzar un nuevo recorrido las 8 estaciones del
+     contenido siguen disponibles.
    - **Conteos en PostgreSQL:** comprueba que la sesión sincronizada antes del reinicio y sus
      eventos, visitas e insignias siguen **intactos** en la base central (HU20 nunca envía `DELETE`):
 

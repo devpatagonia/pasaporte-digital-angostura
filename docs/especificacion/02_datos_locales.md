@@ -138,7 +138,7 @@ CREATE INDEX ix_evento_pendiente ON evento (estado, ocurrido_en);
 
 -- AJUSTES LOCALES
 CREATE TABLE ajuste (
-  clave TEXT PRIMARY KEY,              -- 'contenido.ultima_consulta', 'contenido.paquete_descartado', 'sincronizacion.ultimo_envio_correcto'
+  clave TEXT PRIMARY KEY,              -- 'contenido.ultima_consulta', 'contenido.paquete_descartado', 'sincronizacion.ultimo_envio_correcto', 'centro.ultima_consulta'
   valor TEXT NOT NULL
 );
 

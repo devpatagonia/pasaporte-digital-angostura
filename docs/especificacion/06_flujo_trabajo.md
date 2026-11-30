@@ -148,9 +148,9 @@ React ni de SQLite.
   solicitud por el servidor. El servicio ejecuta el borrado en esa misma petición. El teléfono
   elimina el avance al confirmar, aunque todavía no consiga comunicarse con el servidor.
 - **Pendiente (purga local posterior al cierre):** definir y verificar la purga automática de visitas
-  cerradas propuesta en el Informe 1. HU14 cubre la visita activa. Para HU20 queda pendiente la
-  limpieza por UUID al reiniciar el equipo con PIN. SecureStore no permite listar claves, por lo
-  que los tokens históricos cuyo UUID se perdió siguen fuera de alcance.
+  cerradas propuesta en el Informe 1 (HU14 cubre la visita activa y HU20 limpia por UUID al
+  reiniciar el equipo con PIN). SecureStore no permite listar claves, por lo que los tokens
+  huérfanos cuyo UUID se perdió siguen fuera de alcance.
 - **Parte 6g (HU20, CU-12): decisiones del guía:**
   1. **Contrato HTTP (Opción B):** `GET /api/v1/configuracion-centro` separado de `/api/v1/version-vigente` y
      `/api/v1/versiones/{numero}/paquete` (que no cambian ni alteran su `ETag = "<sha256>"`); sin token ni
