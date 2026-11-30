@@ -256,7 +256,7 @@ Table registro_auditoria {
   id_registro bigint [pk, increment]
   id_usuario integer [note: 'Nulo cuando la acción no la hace un usuario del panel: la carga por archivo (python -m app.cargar_contenido, etapa 5) registra «publicar» (y «retirar» de la publicada anterior, si había) con id_usuario nulo, en la misma transacción que la publicación; el comando crear_administrador registra crear, asignar_rol y restablecer_contrasena con id_usuario nulo; un ingreso con un correo que no existe registra «acceder» con id_usuario nulo']
   accion varchar [not null, note: 'CHECK ck_registro_auditoria_accion: crear, editar, eliminar, publicar, retirar, exportar, acceder, desactivar, reactivar, desbloquear, asignar_rol, quitar_rol, restablecer_contrasena, cambiar_contrasena, cambiar_pin, devolver o consultar (migración 0004; «eliminar» en la 0005: descartar el borrador o quitar algo dentro de él; «devolver» en la 0007: el publicador devuelve el borrador con observaciones, sin guardar su texto; «consultar» en la 0009: el encargado consulta los indicadores, y «exportar» los exporta a CSV)']
-  entidad varchar [not null, note: 'usuario_admin, usuario_rol, version_recorrido, estacion, desafio (el desafío con sus opciones), especie, estacion_especie, insignia o indicadores (parte 6d, sin CHECK)']
+  entidad varchar [not null, note: 'usuario_admin, usuario_rol, version_recorrido, estacion, desafio (el desafío con sus opciones), especie, estacion_especie, insignia, indicadores (parte 6d) o configuracion_centro (parte 6g, sin CHECK)']
   id_entidad varchar [not null, note: 'Id del objeto; en usuario_rol, «<id_usuario>:<rol>»; en un ingreso con correo inexistente o un intento sin objeto, «-». Contenido (etapa 6b): siempre con id_version, nunca el número: «12» (versión), «12:EST-03» (estación y desafío), «12:ESP-04», «12:EST-03:ESP-04», «12:INS-02». Indicadores (etapa 6d): el mes consultado (uno por consulta) y, si se filtró, la estación: «2026-11», «2026-11:EST-03»; nunca resultados, conteos ni contenido']
   ocurrido_en timestamptz [not null, note: 'Conservación de 90 días (Informe 2, Anexo A, Tabla A1): la API purga lo más antiguo al arrancar y una vez al día. Índice ix_registro_auditoria_ocurrido_en']
   resultado varchar(10) [not null, default: 'exito', note: 'CHECK ck_registro_auditoria_resultado: exito, fallo, bloqueado o rechazado. Las filas anteriores a la migración 0004 (y la carga por archivo) quedan en exito. Agregado en la etapa 6; no figura en la Tabla A1 del Informe 2 v4']
@@ -279,11 +279,19 @@ Table registro_auditoria {
 }
 
 Table configuracion_centro {
-  id_config integer [pk, increment, note: 'Un registro por centro']
-  pin_reinicio_hash char(64) [not null, note: 'SHA-256 del PIN con sal; el PIN no se almacena (CU-12)']
-  pin_sal char(32) [not null, note: 'Se renueva en cada cambio de PIN']
+  id_config integer [pk, increment, note: 'Un registro por centro (índice único uq_configuracion_centro_unica sobre ((true)), migración 0010)']
+  pin_reinicio_hash char(64) [not null, note: 'SHA-256(UTF-8("<pin_sal>:<pin>")) en hex minúsculas (CHECK ck_configuracion_centro_hash_hex); el PIN no se almacena (CU-12)']
+  pin_sal char(32) [not null, note: 'Sal aleatoria de 16 bytes en hex minúsculas (CHECK ck_configuracion_centro_sal_hex); se renueva en cada cambio de PIN']
   actualizado_por integer [not null]
   actualizado_en timestamptz [not null]
+  Note: '''
+  Migración 0010 (parte 6g, HU20, CU-12):
+  - uq_configuracion_centro_unica: índice único sobre expresión constante ((true)), garantiza a lo sumo una fila.
+  - ck_configuracion_centro_hash_hex: CHECK (pin_reinicio_hash ~ '^[0-9a-f]{64}$').
+  - ck_configuracion_centro_sal_hex: CHECK (pin_sal ~ '^[0-9a-f]{32}$').
+  Los cambios se serializan con pg_advisory_xact_lock(50003) y se auditan con accion = 'cambiar_pin',
+  entidad = 'configuracion_centro', en la misma transacción (sin guardar PIN, hash, sal ni contraseña).
+  '''
 }
 
 // ---------------------------------------------------------------------

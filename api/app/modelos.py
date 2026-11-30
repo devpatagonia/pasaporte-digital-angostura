@@ -11,9 +11,10 @@ publicada. La migracion alembic/versions/0001_esquema_inicial_segun_el_dbml.py c
 especie.codigo y los triggers que dejan escribir contenido solo en un borrador (parte 6b),
 0006_triggers_endurecidos.py los endurece y 0007_revision_y_publicacion.py agrega la accion
 «devolver», las observaciones de revision y las transiciones de estado permitidas (parte 6c).
-0008_excepcion_delete_solo_observaciones.py limita la excepcion del DELETE sin version y
+0008_excepcion_delete_solo_observaciones.py limita la excepcion del DELETE sin version,
 0009_indicadores_del_encargado.py agrega la accion «consultar» y el indice por fecha de registro
-de la sesion (parte 6d, HU18).
+de la sesion (parte 6d, HU18) y 0010_configuracion_centro_pin.py asegura la fila unica y el
+formato hexadecimal de configuracion_centro (parte 6g, HU20).
 """
 
 import uuid
@@ -161,6 +162,12 @@ class RegistroAuditoria(Base):
 
 class ConfiguracionCentro(Base):
     __tablename__ = "configuracion_centro"
+    __table_args__ = (
+        # A lo sumo una fila en configuracion_centro (migracion 0010, HU20).
+        Index("uq_configuracion_centro_unica", text("(true)"), unique=True),
+        CheckConstraint("pin_reinicio_hash ~ '^[0-9a-f]{64}$'", name="hash_hex"),
+        CheckConstraint("pin_sal ~ '^[0-9a-f]{32}$'", name="sal_hex"),
+    )
 
     id_config: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     pin_reinicio_hash: Mapped[str] = mapped_column(CHAR(64))

@@ -1,0 +1,46 @@
+{
+  "formula": "SHA-256(UTF-8(\"<pin_sal>:<pin>\"))",
+  "formula_etag": "\"<SHA-256(UTF-8(\"<pin_reinicio_hash>:<pin_sal>\"))>\"",
+  "vectores": [
+    {
+      "descripcion": "PIN de 6 dígitos con sal fija",
+      "pin": "482915",
+      "pin_incorrecto": "482916",
+      "pin_sal": "0123456789abcdef0123456789abcdef",
+      "pin_reinicio_hash": "dc12316db4ef89cff143e5b15819180ecf503322c44dd22c1be7c904da446ca5",
+      "etag": "\"654ceca7a290174a321d6cfd1c5288b0f94e41d72e62c172c50d73602760f28b\""
+    },
+    {
+      "descripcion": "PIN de 6 dígitos con ceros iniciales",
+      "pin": "004829",
+      "pin_incorrecto": "004828",
+      "pin_sal": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "pin_reinicio_hash": "b6b7ce4dd4123b61c0c1ff39f3e9217f67e51330360817fc0415a729d1bd41b5",
+      "etag": "\"77227e1fdb68a9cc6987850cec1995d7caa9ee2f1fae5b88c2949794958448ee\""
+    },
+    {
+      "descripcion": "PIN de 7 dígitos",
+      "pin": "7391042",
+      "pin_incorrecto": "7391043",
+      "pin_sal": "00112233445566778899aabbccddeeff",
+      "pin_reinicio_hash": "39249af88a44a1ec8809b9a7dd491c6fc4af102f772c5fa7112e641db88527fa",
+      "etag": "\"b6edc02c2e21fb56becb41469ea7fc2f34e4d0d82386102f1aa6521cb01453aa\""
+    },
+    {
+      "descripcion": "PIN de 8 dígitos",
+      "pin": "90482716",
+      "pin_incorrecto": "90482715",
+      "pin_sal": "deadbeefcafebabe0123456789abcdef",
+      "pin_reinicio_hash": "efa7f1d940895301d1928e84c5fd45299f05e96cc2f87104fe0b33d46bbb3331",
+      "etag": "\"e1a8330bcf175a73fd0211b28d8885855b70a9a878c6dabc6a06aef20d2873e9\""
+    },
+    {
+      "descripcion": "Mismo PIN de 6 dígitos con otra sal (rotación)",
+      "pin": "482915",
+      "pin_incorrecto": "482916",
+      "pin_sal": "fedcba9876543210fedcba9876543210",
+      "pin_reinicio_hash": "7ee6e1ad0c6314e8763068b460413e6aa5b25e514766cfcc70ea29a9ce92c3c3",
+      "etag": "\"41b55f4759abffe0d5b5c7bdc297bcc718c2ddbcad681a65ad3b0aba4b92d971\""
+    }
+  ]
+}

@@ -220,13 +220,14 @@ def descartar_borradores(bd: Session) -> None:
 
 
 def vaciar_administracion(bd: Session) -> None:
-    """Deja sin usuarios del panel, roles ni auditoria (solo en la base de pruebas).
+    """Deja sin usuarios del panel, configuracion del centro, roles ni auditoria (solo pruebas).
 
     Antes descarta los borradores: un borrador del panel apunta a su creador (id_creador).
     """
     bd.rollback()
     exigir_base_de_pruebas(bd)
     descartar_borradores(bd)
+    bd.execute(text("DELETE FROM configuracion_centro"))
     bd.execute(text("DELETE FROM usuario_rol"))
     bd.execute(text("DELETE FROM registro_auditoria"))
     bd.execute(text("DELETE FROM usuario_admin"))
