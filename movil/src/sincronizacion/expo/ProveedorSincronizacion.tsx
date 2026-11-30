@@ -95,14 +95,25 @@ export function ProveedorSincronizacion({
     (uuid: string) => sincronizador.current?.borrarVisita(uuid) ?? Promise.resolve(false),
     [],
   );
+  const reiniciarDispositivo = useCallback(
+    () => sincronizador.current?.reiniciarDispositivo() ?? Promise.resolve(false),
+    [],
+  );
   const descartarAvisoBorrado = useCallback(
     (cotas: CotasDescarteBorrado) =>
       sincronizador.current?.descartarAvisoBorrado(cotas) ?? Promise.resolve(),
     [],
   );
   const valor = useMemo<ValorSincronizacion>(
-    () => ({ ...estado, enviarAhora, avisoBorrado, borrarVisita, descartarAvisoBorrado }),
-    [estado, enviarAhora, avisoBorrado, borrarVisita, descartarAvisoBorrado],
+    () => ({
+      ...estado,
+      enviarAhora,
+      avisoBorrado,
+      borrarVisita,
+      reiniciarDispositivo,
+      descartarAvisoBorrado,
+    }),
+    [estado, enviarAhora, avisoBorrado, borrarVisita, reiniciarDispositivo, descartarAvisoBorrado],
   );
 
   return (

@@ -73,6 +73,7 @@ export interface DependenciasSincronizacion {
 export interface RespuestaHttpTexto {
   status: number;
   text(): Promise<string>;
+  headers?: { get(nombre: string): string | null };
 }
 
 /** fetch GET minimo para la actualizacion de contenido (global de React Native; falso en Jest). */
@@ -95,6 +96,8 @@ export interface DependenciasActualizacion {
   programar: (tarea: () => void, ms: number) => () => void;
   /** Misma URL base que la sincronizacion; null = sin configurar (no se llama a la red). */
   urlBase: string | null;
+  /** true solo si EXPO_PUBLIC_MODO_EQUIPO_CENTRO === '1'; fuera de ese modo nunca se pide el PIN. */
+  modoEquipoCentro?: boolean;
   /** Minimo entre consultas automaticas en ms (por omision 1 hora). */
   intervaloMs?: number;
   /** Tiempo maximo de GET version-vigente en ms (por omision 15 000). */

@@ -4,19 +4,31 @@ import { avanceSesion, pasaporteSesion } from './consultas';
 import { insigniasSesion } from './insignias';
 import { crearBaseDePrueba, dependenciasDePrueba, leerContenidoPrueba } from './pruebas/utilidades';
 import type { BaseDePrueba } from './pruebas/utilidades';
-import { guardarAjuste, leerAjuste } from './repoActualizacion';
+import {
+  CLAVE_ULTIMA_CONSULTA,
+  CLAVE_ULTIMA_CONSULTA_CENTRO,
+  guardarAjuste,
+  leerAjuste,
+} from './repoActualizacion';
 import {
   AVISO_BORRADO_VACIO,
   borrarVisitaLocal,
   borradosPendientes,
   descartarAvisosBorrado,
   leerAvisoBorrado,
+  leerRegistroPorBorrar,
   prepararLimpiezaToken,
+  reiniciarDispositivoLocal,
   terminarLimpiezaToken,
 } from './repoBorrado';
 import { responderDesafio } from './repoDesafios';
+import { guardarPinCentro, leerConfiguracionLocal } from './repoPin';
 import { cerrarSesion, iniciarSesion, sesionActiva } from './repoSesion';
-import { CLAVE_ULTIMO_ENVIO, marcarSesionRegistrada } from './repoSincronizacion';
+import {
+  CLAVE_ULTIMO_ENVIO,
+  marcarRegistroDespachado,
+  marcarSesionRegistrada,
+} from './repoSincronizacion';
 import { registrarVisita } from './repoVisitas';
 
 describe('borrado local de la visita activa', () => {
@@ -290,5 +302,112 @@ describe('borrado local de la visita activa', () => {
     expect(await borradosPendientes(reabierta)).toEqual([
       { uuid_sesion: s3.uuid_sesion, evidencia_envio: 1, fase: 'pendiente' },
     ]);
+  });
+
+  describe('HU20 · reinicio local en una transaccion', () => {
+    const hashValido = 'dc12316db4ef89cff143e5b15819180ecf503322c44dd22c1be7c904da446ca5';
+    const salValida = '0123456789abcdef0123456789abcdef';
+
+    it('borra todas las sesiones, encola limpiar sin evidencia, silencia HU14 y conserva PIN y contenido', async () => {
+      const { db } = base;
+      // 1) Borrado pendiente previo de HU14 + un aviso confirmado previo.
+      const sHu14Confirmada = (await iniciarSesion(db, deps)).sesion;
+      await marcarSesionRegistrada(db, sHu14Confirmada.uuid_sesion, deps.ahora());
+      await borrarVisitaLocal(db, sHu14Confirmada.uuid_sesion);
+      await prepararLimpiezaToken(db, sHu14Confirmada.uuid_sesion, 'confirmado');
+      await terminarLimpiezaToken(db, sHu14Confirmada.uuid_sesion);
+
+      const sHu14Pendiente = (await iniciarSesion(db, deps)).sesion;
+      await marcarSesionRegistrada(db, sHu14Pendiente.uuid_sesion, deps.ahora());
+      await borrarVisitaLocal(db, sHu14Pendiente.uuid_sesion);
+
+      // 2) Sesion cerrada en v2 y sesion activa en v3, con avance, registro despachado y ajustes.
+      const sCerrada = (await iniciarSesion(db, deps)).sesion;
+      await registrarVisita(db, { entrada: '1', metodo: 'qr' }, deps);
+      await cerrarSesion(db, sCerrada.uuid_sesion, deps);
+
+      await cargarContenido(db, contenido(3), deps);
+      const sActiva = (await iniciarSesion(db, deps)).sesion;
+      await registrarVisita(db, { entrada: '1', metodo: 'manual' }, deps);
+      await marcarRegistroDespachado(db, sActiva.uuid_sesion);
+      await guardarAjuste(db, CLAVE_ULTIMO_ENVIO, deps.ahora());
+      await guardarAjuste(db, CLAVE_ULTIMA_CONSULTA, '2026-11-29T10:00:00.000Z');
+      await guardarAjuste(db, CLAVE_ULTIMA_CONSULTA_CENTRO, '2026-11-29T10:00:00.000Z');
+      await guardarPinCentro(db, { pin_reinicio_hash: hashValido, pin_sal: salValida }, deps.ahora);
+
+      const uuids = await reiniciarDispositivoLocal(db);
+      expect(uuids).toEqual([sCerrada.uuid_sesion, sActiva.uuid_sesion]);
+
+      const reabierta = await base.reabrir();
+      expect(await reabierta.consultar('SELECT * FROM sesion')).toEqual([]);
+      expect(await reabierta.consultar('SELECT * FROM evento')).toEqual([]);
+      expect(await reabierta.consultar('SELECT * FROM visita_estacion')).toEqual([]);
+      expect(await reabierta.consultar('SELECT * FROM registro_sesion_despachado')).toEqual([]);
+      expect(await reabierta.consultar('SELECT * FROM aviso_borrado')).toEqual([]);
+      expect(await leerAjuste(reabierta, CLAVE_ULTIMO_ENVIO)).toBeNull();
+      expect(await leerAjuste(reabierta, CLAVE_ULTIMA_CONSULTA)).toBe('2026-11-29T10:00:00.000Z');
+      expect(await leerAjuste(reabierta, CLAVE_ULTIMA_CONSULTA_CENTRO)).toBe(
+        '2026-11-29T10:00:00.000Z',
+      );
+      // Purga v2 (ya sin uso) y conserva la vigente (v3) y configuracion_local.
+      expect(await reabierta.consultar('SELECT numero FROM version_recorrido')).toEqual([
+        { numero: 3 },
+      ]);
+      expect(await leerConfiguracionLocal(reabierta)).toEqual({
+        pin_reinicio_hash: hashValido,
+        pin_sal: salValida,
+        intentos_fallidos: 0,
+        bloqueado_hasta: null,
+        bloqueado_desde: null,
+      });
+
+      // HU14 previo sigue pendiente pero con avisar = 0; las reiniciadas quedan en limpiar sin evidencia.
+      expect(await borradosPendientes(reabierta)).toEqual([
+        { uuid_sesion: sHu14Pendiente.uuid_sesion, evidencia_envio: 1, fase: 'pendiente' },
+        { uuid_sesion: sCerrada.uuid_sesion, evidencia_envio: 0, fase: 'limpiar' },
+        { uuid_sesion: sActiva.uuid_sesion, evidencia_envio: 0, fase: 'limpiar' },
+      ]);
+      expect(await leerRegistroPorBorrar(reabierta, sHu14Pendiente.uuid_sesion)).toMatchObject({
+        avisar: 0,
+      });
+      expect(await leerRegistroPorBorrar(reabierta, sCerrada.uuid_sesion)).toEqual({
+        registro_posiblemente_despachado: 0,
+        registrada_en: null,
+        reconfirmar_en: null,
+        avisar: 0,
+      });
+      expect(await leerRegistroPorBorrar(reabierta, sActiva.uuid_sesion)).toEqual({
+        registro_posiblemente_despachado: 0,
+        registrada_en: null,
+        reconfirmar_en: null,
+        avisar: 0,
+      });
+
+      // El siguiente visitante no ve avisos ni pendientes de visitas anteriores.
+      expect(await leerAvisoBorrado(reabierta)).toEqual(AVISO_BORRADO_VACIO);
+
+      // Al concluir el pendiente de HU14 con avisar = 0, prepararLimpiezaToken no escribe en aviso_borrado.
+      await prepararLimpiezaToken(reabierta, sHu14Pendiente.uuid_sesion, 'confirmado');
+      expect(await reabierta.consultar('SELECT * FROM aviso_borrado')).toEqual([]);
+      expect(await leerAvisoBorrado(reabierta)).toEqual(AVISO_BORRADO_VACIO);
+    });
+
+    it('revierte todo si falla SQLite durante el reinicio local', async () => {
+      const { db } = base;
+      const s1 = (await iniciarSesion(db, deps)).sesion;
+      await registrarVisita(db, { entrada: '1', metodo: 'qr' }, deps);
+      await db.ejecutar("INSERT INTO aviso_borrado (resultado) VALUES ('confirmado')");
+
+      base.fallo.patron = /DELETE FROM aviso_borrado/;
+      await expect(reiniciarDispositivoLocal(db)).rejects.toThrow();
+      base.fallo.patron = null;
+
+      expect((await sesionActiva(db))?.uuid_sesion).toBe(s1.uuid_sesion);
+      expect(await db.consultar('SELECT * FROM visita_estacion')).toHaveLength(1);
+      expect(await borradosPendientes(db)).toEqual([]);
+      expect(await db.consultar('SELECT resultado FROM aviso_borrado')).toEqual([
+        { resultado: 'confirmado' },
+      ]);
+    });
   });
 });

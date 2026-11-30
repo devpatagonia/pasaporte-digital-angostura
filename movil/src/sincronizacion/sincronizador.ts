@@ -30,6 +30,7 @@ import {
   borrarVisitaLocal,
   descartarAvisosBorrado,
   leerAvisoBorrado,
+  reiniciarDispositivoLocal,
   type AvisoBorrado,
   type CotasDescarteBorrado,
 } from '@/datos/repoBorrado';
@@ -186,6 +187,8 @@ export interface Sincronizador {
   enviarAhora(): Promise<void>;
   /** Confirma el borrado local y programa el central después del envío en curso. */
   borrarVisita(uuidSesion: string): Promise<boolean>;
+  /** Reinicio de equipo del centro (HU20): borra sesiones locales y limpia credenciales sin DELETE central. */
+  reiniciarDispositivo(): Promise<boolean>;
   /** Descarta solo los avisos finalizados hasta las cotas mostradas y refresca el resumen. */
   descartarAvisoBorrado(cotas: CotasDescarteBorrado): Promise<void>;
   /** Hay eventos nuevos en la cola: refresca contadores y programa un envio en ~2 s (debounce). */
@@ -211,6 +214,7 @@ export function crearSincronizador(
   const bloqueadas = new Map<string, CausaErrorPermanente>();
   const borrando = new Set<string>();
   const transportes = crearRastreadorTransportes(deps.programar);
+  let reiniciando = false;
   let estado: EstadoSincronizacion = ESTADO_INICIAL;
   let resumen: ResumenCola | null = null;
   let enCurso: Promise<void> | null = null;
@@ -313,7 +317,7 @@ export function crearSincronizador(
         return peticion;
       }) satisfies DependenciasSincronizacion['fetch'],
     };
-    const suspendida = () => detenido || borrando.has(sesion.uuid_sesion);
+    const suspendida = () => detenido || reiniciando || borrando.has(sesion.uuid_sesion);
     // RN09: sin consentimiento no se genera token ni se usa la red.
     if (!(await consentimientoAceptado(db, sesion.uuid_sesion)) || suspendida()) return 'omitida';
     const token = await obtenerOCrearToken(
@@ -427,13 +431,13 @@ export function crearSincronizador(
       db,
       deps,
       () => detenido,
-      (uuid) => borrando.has(uuid),
+      (uuid) => reiniciando || borrando.has(uuid),
       publicarBorrado ? refrescar : undefined,
     );
     let transitorio = reintentarEnMs !== null;
     if (configurado) {
       for (const sesion of await sesionesPorEnviar(db)) {
-        if (detenido) return;
+        if (detenido || reiniciando) return;
         if (bloqueadas.has(sesion.uuid_sesion)) continue;
         const resultado = await enviarSesion(sesion);
         if (resultado === 'transitorio') {
@@ -537,6 +541,44 @@ export function crearSincronizador(
         return true;
       } catch (error) {
         borrando.delete(uuidSesion);
+        throw error;
+      }
+    },
+    async reiniciarDispositivo() {
+      if (detenido || reiniciando) return false;
+      reiniciando = true;
+      let uuids: string[] = [];
+      try {
+        uuids = await reiniciarDispositivoLocal(db);
+        for (const uuid of uuids) {
+          borrando.add(uuid);
+          bloqueadas.delete(uuid);
+        }
+        cancelarDebounce?.();
+        cancelarDebounce = null;
+        eventoDuranteCiclo = false;
+        fallosSeguidos = 0;
+        cancelarReintento?.();
+        cancelarReintento = null;
+        reiniciando = false;
+        await refrescar();
+        // Espera el ciclo anterior y los transportes en vuelo de todas las sesiones reiniciadas
+        // (acotado a 20 s tras aborto) antes de limpiar sus credenciales en SecureStore.
+        void Promise.resolve(enCurso).then(async () => {
+          await Promise.all(uuids.map((uuid) => transportes.esperar(uuid)));
+          for (const uuid of uuids) {
+            borrando.delete(uuid);
+          }
+          if (detenido) return;
+          if (enCurso) await enCurso;
+          return sincronizar('borrado');
+        });
+        return true;
+      } catch (error) {
+        for (const uuid of uuids) {
+          borrando.delete(uuid);
+        }
+        reiniciando = false;
         throw error;
       }
     },

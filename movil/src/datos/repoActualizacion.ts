@@ -6,6 +6,9 @@ import { versionVigente } from './cargaContenido';
 /** Hora (ISO 8601) de la ultima consulta a version-vigente que TERMINO (ver 02_datos_locales.md). */
 export const CLAVE_ULTIMA_CONSULTA = 'contenido.ultima_consulta';
 
+/** Hora (ISO 8601) de la ultima consulta a configuracion-centro que TERMINO (HU20). */
+export const CLAVE_ULTIMA_CONSULTA_CENTRO = 'centro.ultima_consulta';
+
 /**
  * 'numero:sha256' del ultimo paquete descargado con huella correcta pero contenido invalido.
  * Evita volver a descargarlo en cada consulta automatica mientras el servidor no publique otro.

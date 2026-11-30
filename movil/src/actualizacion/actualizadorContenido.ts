@@ -46,6 +46,10 @@ import {
   type VersionPublicada,
 } from '@/dominio/actualizacion';
 
+import {
+  actualizarConfiguracionCentro,
+  type ResultadoActualizacionCentro,
+} from './actualizadorCentro';
 import { consultarVersionVigente, descargarPaquete } from './clienteContenido';
 
 export type CausaErrorActualizacion =
@@ -277,11 +281,18 @@ async function buscarSinCandado(
   deps: DependenciasActualizacion,
   opciones: OpcionesBusqueda,
 ): Promise<ResultadoActualizacion> {
+  let resultado: ResultadoActualizacion;
   try {
-    return await nucleo(db, deps, opciones);
+    resultado = await nucleo(db, deps, opciones);
   } catch {
-    return error('interno');
+    resultado = error('interno');
   }
+  // HU20: solo en modo equipo del centro acompana el ciclo de actualizacion con la consulta
+  // independiente de /api/v1/configuracion-centro (ETag/304). Sin la bandera nunca llama a la red.
+  if (deps.modoEquipoCentro === true) {
+    await actualizarConfiguracionCentro(db, deps, opciones);
+  }
+  return resultado;
 }
 
 /**
@@ -317,8 +328,12 @@ export function buscarContenidoNuevo(
 }
 
 export interface ActualizadorContenido {
+  /** true solo en equipos del centro (EXPO_PUBLIC_MODO_EQUIPO_CENTRO === '1'). */
+  modoEquipoCentro: boolean;
   /** Si ya hay una busqueda en curso sobre la misma base, devuelve esa misma (no duplica descargas). */
   buscarContenidoNuevo(opciones?: OpcionesBusqueda): Promise<ResultadoActualizacion>;
+  /** Consulta bajo demanda `/api/v1/configuracion-centro` (solo en modo equipo del centro). */
+  actualizarConfiguracionCentro(opciones?: OpcionesBusqueda): Promise<ResultadoActualizacionCentro>;
 }
 
 /** Atajo con la base y las dependencias fijas. El candado es del modulo (compartido por base). */
@@ -327,7 +342,10 @@ export function crearActualizadorContenido(
   deps: DependenciasActualizacion,
 ): ActualizadorContenido {
   return {
+    modoEquipoCentro: deps.modoEquipoCentro === true,
     buscarContenidoNuevo: (opciones: OpcionesBusqueda = {}) =>
       buscarContenidoNuevo(db, deps, opciones),
+    actualizarConfiguracionCentro: (opciones: OpcionesBusqueda = {}) =>
+      actualizarConfiguracionCentro(db, deps, opciones),
   };
 }

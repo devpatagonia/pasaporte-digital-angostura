@@ -1,10 +1,13 @@
-// Cliente HTTP de la actualizacion de contenido (etapa 5c). Contrato del servicio central:
-//   GET /api/v1/version-vigente           -> 200 {numero, tamano_bytes, sha256} | 404 sin publicacion
+// Cliente HTTP de la actualizacion de contenido (etapa 5c) y configuracion del centro (parte 6g):
+//   GET /api/v1/version-vigente            -> 200 {numero, tamano_bytes, sha256} | 404 sin publicacion
 //   GET /api/v1/versiones/{numero}/paquete -> 200 JSON del paquete (mismo esquema que el empaquetado)
+//   GET /api/v1/configuracion-centro       -> 200 {pin_reinicio_hash, pin_sal} | 304 | 404 sin PIN
 // Sin consentimiento y sin datos del visitante: NINGUNA peticion lleva Authorization, token,
-// uuid de sesion ni nada del dispositivo; solo Accept. Nunca lanza: devuelve un resultado tipado.
+// uuid de sesion ni nada del dispositivo; solo Accept, Cache-Control y, si aplica, If-None-Match.
+// Nunca lanza: devuelve un resultado tipado.
 import type { DependenciasActualizacion } from '@/datos/dependencias';
 import { interpretarVersionPublicada, type VersionPublicada } from '@/dominio/actualizacion';
+import { interpretarConfiguracionCentro, type ConfiguracionCentroRemota } from '@/dominio/pin';
 
 export const TIEMPO_MAXIMO_CONSULTA_MS = 15_000;
 export const TIEMPO_MAXIMO_DESCARGA_MS = 300_000;
@@ -43,7 +46,7 @@ async function obtener(
         headers: cabeceras,
         signal: controlador.signal,
       });
-      const texto = await respuesta.text();
+      const texto = respuesta.status === 304 ? '' : await respuesta.text();
       return { estadoHttp: respuesta.status, texto };
     })();
     peticion.catch(() => undefined);
@@ -107,4 +110,46 @@ export async function descargarPaquete(
   if (r.tipo === 'fallo') return r;
   if (r.estadoHttp !== 200) return { tipo: 'servidor', estadoHttp: r.estadoHttp };
   return { tipo: 'ok', texto: r.texto };
+}
+
+export type ResultadoConfiguracionCentro =
+  | { tipo: 'ok'; configuracion: ConfiguracionCentroRemota }
+  /** 304: el hash y la sal del PIN no cambiaron respecto al ETag enviado en If-None-Match. */
+  | { tipo: 'sin_cambios' }
+  /** 404: el centro aun no configuro un PIN de reinicio en el panel. */
+  | { tipo: 'sin_pin' }
+  | FalloRed
+  | { tipo: 'servidor'; estadoHttp: number }
+  /** 200 sin la forma del contrato (p. ej. portal cautivo o hex invalido). */
+  | { tipo: 'respuesta_invalida' };
+
+export async function consultarConfiguracionCentro(
+  cfg: ConfiguracionCliente & Pick<DependenciasActualizacion, 'tiempoMaximoConsultaMs'>,
+  opciones: { etag?: string | null } = {},
+): Promise<ResultadoConfiguracionCentro> {
+  const cabeceras: Record<string, string> = {
+    Accept: 'application/json',
+    'Cache-Control': 'no-cache',
+  };
+  if (typeof opciones.etag === 'string' && opciones.etag.length > 0) {
+    cabeceras['If-None-Match'] = opciones.etag;
+  }
+  const r = await obtener(
+    cfg,
+    '/api/v1/configuracion-centro',
+    cabeceras,
+    cfg.tiempoMaximoConsultaMs ?? TIEMPO_MAXIMO_CONSULTA_MS,
+  );
+  if (r.tipo === 'fallo') return r;
+  if (r.estadoHttp === 304) return { tipo: 'sin_cambios' };
+  if (r.estadoHttp === 404) return { tipo: 'sin_pin' };
+  if (r.estadoHttp !== 200) return { tipo: 'servidor', estadoHttp: r.estadoHttp };
+  let cuerpo: unknown;
+  try {
+    cuerpo = JSON.parse(r.texto);
+  } catch {
+    return { tipo: 'respuesta_invalida' };
+  }
+  const configuracion = interpretarConfiguracionCentro(cuerpo);
+  return configuracion === null ? { tipo: 'respuesta_invalida' } : { tipo: 'ok', configuracion };
 }

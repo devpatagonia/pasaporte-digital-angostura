@@ -37,6 +37,7 @@ interface RegistroPorBorrar {
   registro_posiblemente_despachado: 0 | 1;
   registrada_en: string | null;
   reconfirmar_en: string | null;
+  avisar: 0 | 1;
 }
 
 interface FilaPendientes {
@@ -78,6 +79,41 @@ export function borrarVisitaLocal(db: BaseDatos, uuidSesion: string): Promise<bo
   });
 }
 
+/**
+ * Reinicio local del equipo del centro (HU20, CU-12, CP-20) en una sola transaccion:
+ * - borra TODAS las sesiones (activas y cerradas; cascada a eventos, visitas, respuestas, insignias
+ *   y registro_sesion_despachado);
+ * - encola cada UUID borrado en `borrado_pendiente` con fase `'limpiar'`, sin evidencia de envio y
+ *   `avisar = 0` (solo limpia SecureStore, nunca envia DELETE al servidor);
+ * - pone `avisar = 0` en los `borrado_pendiente` previos de HU14 para que terminen en el servidor
+ *   (RNF09) sin mostrar avisos al grupo siguiente;
+ * - vacia `aviso_borrado` y borra `sincronizacion.ultimo_envio_correcto`;
+ * - purga versiones de contenido anteriores sin uso, conservando la vigente y `configuracion_local`.
+ * Devuelve los UUID de las sesiones eliminadas para coordinar la espera de transportes en vuelo.
+ */
+export function reiniciarDispositivoLocal(db: BaseDatos): Promise<string[]> {
+  return db.transaccion(async (tx) => {
+    const sesiones = await tx.consultar<{ uuid_sesion: string }>(
+      'SELECT uuid_sesion FROM sesion ORDER BY rowid',
+    );
+    await tx.ejecutar('UPDATE borrado_pendiente SET avisar = 0 WHERE avisar <> 0');
+    await tx.ejecutar(
+      `INSERT OR IGNORE INTO borrado_pendiente (
+         uuid_sesion, evidencia_envio, registro_posiblemente_despachado, registrada_en, fase, avisar
+       )
+       SELECT uuid_sesion, 0, 0, NULL, 'limpiar', 0
+         FROM sesion
+        ORDER BY rowid`,
+    );
+    await tx.ejecutar('DELETE FROM sesion');
+    await tx.ejecutar('DELETE FROM aviso_borrado');
+    await borrarAjuste(tx, CLAVE_ULTIMO_ENVIO);
+    const vigente = await versionVigente(tx);
+    if (vigente !== null) await purgarVersionesSinUso(tx, vigente.id_version);
+    return sesiones.map((s) => s.uuid_sesion);
+  });
+}
+
 export function borradosPendientes(ejecutor: Ejecutor): Promise<BorradoPendiente[]> {
   return ejecutor.consultar<BorradoPendiente>(
     'SELECT uuid_sesion, evidencia_envio, fase FROM borrado_pendiente ORDER BY rowid',
@@ -89,7 +125,7 @@ export function leerRegistroPorBorrar(
   uuidSesion: string,
 ): Promise<RegistroPorBorrar | null> {
   return ejecutor.primero<RegistroPorBorrar>(
-    `SELECT registro_posiblemente_despachado, registrada_en, reconfirmar_en
+    `SELECT registro_posiblemente_despachado, registrada_en, reconfirmar_en, avisar
        FROM borrado_pendiente WHERE uuid_sesion = ?`,
     [uuidSesion],
   );
@@ -122,11 +158,16 @@ export function prepararLimpiezaToken(
   resultado: ResultadoCentral | null,
 ): Promise<void> {
   return db.transaccion(async (tx) => {
+    const fila = await tx.primero<{ avisar: 0 | 1 }>(
+      "SELECT avisar FROM borrado_pendiente WHERE uuid_sesion = ? AND fase <> 'limpiar'",
+      [uuidSesion],
+    );
+    if (fila === null) return;
     const { cambios } = await tx.ejecutar(
       "UPDATE borrado_pendiente SET fase = 'limpiar', reconfirmar_en = NULL WHERE uuid_sesion = ? AND fase <> 'limpiar'",
       [uuidSesion],
     );
-    if (cambios > 0 && resultado !== null) {
+    if (cambios > 0 && resultado !== null && fila.avisar === 1) {
       await tx.ejecutar('INSERT INTO aviso_borrado (resultado) VALUES (?)', [resultado]);
     }
   });
@@ -139,7 +180,7 @@ export async function terminarLimpiezaToken(db: BaseDatos, uuidSesion: string): 
 export function leerAvisoBorrado(db: BaseDatos): Promise<AvisoBorrado> {
   return db.transaccion(async (tx) => {
     const filaPendientes = await tx.primero<FilaPendientes>(
-      "SELECT COUNT(*) AS total FROM borrado_pendiente WHERE fase <> 'limpiar' AND evidencia_envio = 1",
+      "SELECT COUNT(*) AS total FROM borrado_pendiente WHERE fase <> 'limpiar' AND evidencia_envio = 1 AND avisar = 1",
     );
     const filas = await tx.consultar<FilaResumenAvisos>(
       `SELECT resultado, COUNT(*) AS total, MAX(id_aviso) AS hasta_id

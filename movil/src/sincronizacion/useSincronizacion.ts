@@ -39,6 +39,7 @@ export { AVISO_BORRADO_VACIO, type AvisoBorrado, type CotasDescarteBorrado };
 export interface ValorSincronizacion extends EstadoSincronizacion {
   enviarAhora: () => Promise<void>;
   borrarVisita: (uuidSesion: string) => Promise<boolean>;
+  reiniciarDispositivo: () => Promise<boolean>;
   avisoBorrado: AvisoBorrado;
   descartarAvisoBorrado: (cotas: CotasDescarteBorrado) => Promise<void>;
 }
@@ -48,6 +49,7 @@ export const VALOR_SIN_SINCRONIZADOR: ValorSincronizacion = {
   ...ESTADO_INICIAL,
   enviarAhora: () => Promise.resolve(),
   borrarVisita: () => Promise.resolve(false),
+  reiniciarDispositivo: () => Promise.resolve(false),
   avisoBorrado: AVISO_BORRADO_VACIO,
   descartarAvisoBorrado: () => Promise.resolve(),
 };

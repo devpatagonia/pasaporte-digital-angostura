@@ -462,7 +462,28 @@ para silenciar avisos de borrados previos de HU14 tras un reinicio de equipo.
   un bloqueo vigente; sin bloqueo vigente, un hash o una sal nuevos reinician `intentos_fallidos` a `0` (recibir el
   mismo hash y la misma sal conserva el contador actual).
 - **Bandera de modo equipo del centro (`esModoEquipoCentro`):** solo `EXPO_PUBLIC_MODO_EQUIPO_CENTRO === '1'` activa el
-  modo equipo del centro.
+  modo equipo del centro. Con cualquier otro valor (ausente, vacío, `'0'`, `'true'`, con espacios, etc.), la app
+  **nunca** consulta `GET /api/v1/configuracion-centro` ni guarda hash o sal en `configuracion_local`.
+- **Descarga del PIN (`src/actualizacion/actualizadorCentro.ts`, `clienteContenido.ts`):** cuando el modo equipo del
+  centro está activo, el ciclo de actualización de contenido acompaña la consulta con `GET /api/v1/configuracion-centro`
+  (y `actualizarConfiguracionCentro({ ignorarIntervalo: true })` permite consultarlo bajo demanda). No envía token,
+  sesión ni `Authorization` (RN09, RNF09). Si ya existe hash+sal local, envía `If-None-Match` con el `ETag` fuerte
+  `"<sha256(pin_reinicio_hash + ':' + pin_sal)>"` para aprovechar respuestas `304` sin reescribir SQLite; `404` indica
+  que aún no hay PIN configurado (no guarda nada y consume el intervalo de 1 hora en `ajuste` bajo
+  `centro.ultima_consulta`; los errores de red o servidor no consumen el intervalo).
+- **Reinicio local y coordinación con el sincronizador (`reiniciarDispositivoLocal`, `sincronizador.reiniciarDispositivo`):**
+  en **una sola transacción SQLite**, `reiniciarDispositivoLocal` borra todas las sesiones (activas y cerradas, con
+  cascada a `evento`, `visita_estacion`, `respuesta_desafio`, `insignia_obtenida` y `registro_sesion_despachado`),
+  inserta cada UUID eliminado en `borrado_pendiente` con `evidencia_envio = 0`, `registro_posiblemente_despachado = 0`,
+  `registrada_en = NULL`, `fase = 'limpiar'` y `avisar = 0` (`INSERT OR IGNORE`, de modo que solo limpia SecureStore y
+  **nunca** envía `DELETE` al servidor), pone `avisar = 0` en los `borrado_pendiente` previos de HU14 para que
+  concluyan en el servidor (RNF09) sin crear avisos para el grupo siguiente, vacía `aviso_borrado`, elimina
+  `sincronizacion.ultimo_envio_correcto`, llama a `purgarVersionesSinUso` con la versión vigente y conserva intactos
+  `configuracion_local` y el contenido instalado. `reiniciarDispositivo()` en el sincronizador coordina la suspensión
+  de envíos, la marca `borrando` y la espera de transportes en vuelo acotada a 20 segundos (`ESPERA_TRAS_ABORTO_MS`)
+  igual que HU14 antes de limpiar SecureStore; si la app sufre un cierre forzado a mitad, reanuda la limpieza al
+  reabrir. `leerAvisoBorrado` solo cuenta pendientes con `avisar = 1` y `procesarBorradosPendientes` /
+  `prepararLimpiezaToken` no escriben en `aviso_borrado` cuando `avisar = 0`.
 
 ## Pruebas que deben existir (Jest)
 - Visitar dos veces la misma estación → 1 visita, 1 evento (RN02).
@@ -500,6 +521,15 @@ para silenciar avisos de borrados previos de HU14 tras un reinicio de equipo.
   durante el bloqueo; reloj atrasado y fechas ilegibles reprogramando 5 minutos completos; vencimiento y acierto
   reiniciando el contador a 0; rotación de hash conservando bloqueo vigente y reiniciando contador sin bloqueo; rollback
   ante fallo de SQLite.
+- Descarga del PIN y reinicio de equipo (`src/actualizacion/actualizadorCentro.test.ts`, `ProveedorActualizacion.test.tsx`,
+  `src/datos/repoBorrado.test.ts`, `src/sincronizacion/reinicioDispositivo.test.ts`): cero llamadas de red y cero
+  escrituras sin `EXPO_PUBLIC_MODO_EQUIPO_CENTRO === '1'`; descarga en el ciclo de actualización y bajo demanda con
+  `If-None-Match`/`304`, `404` sin PIN y rotación sin romper bloqueo vigente; reinicio local en una transacción
+  (cascada total, fase `'limpiar'` sin `DELETE` al servidor, `avisar = 0`, vaciado de `aviso_borrado` y
+  `ultimo_envio_correcto`, purga de versiones sin uso, conservación de `configuracion_local` y contenido, rollback);
+  coordinación de `reiniciarDispositivo()` con transportes en vuelo y espera acotada de 20 s; recuperación de limpieza
+  de SecureStore tras cierre forzado (incluso sin URL); pendientes previos de HU14 que completan su `DELETE` en el
+  servidor sin escribir en `aviso_borrado` (incluida carrera con `DELETE` en vuelo).
 - Sincronización (`src/sincronizacion/*.test.ts*`, SQLite real y fetch falso): sin consentimiento no hay llamadas
   ni token; 201 eventos → lotes de 200 + 1; reenvío idempotente (respuesta perdida y reenvío completo); rechazos
   parciales; red caída y tiempo agotado (siguen pendientes, espera 5 s → 10 s → 20 s, se reinicia tras el éxito);

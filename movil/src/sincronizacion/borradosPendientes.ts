@@ -66,16 +66,17 @@ export async function procesarBorradosPendientes(
         }
         const token = await almacenTokens.leer(clave);
         if (detenido()) break;
+        const debeAvisar = registro.avisar === 1;
         if (!esTokenValido(token)) {
           const hayEvidencia = borrado.evidencia_envio === 1 || token !== null;
-          await prepararLimpiezaToken(db, uuid, hayEvidencia ? 'fallido' : null);
-          if (hayEvidencia) await notificarCambioEstado();
+          await prepararLimpiezaToken(db, uuid, hayEvidencia && debeAvisar ? 'fallido' : null);
+          if (hayEvidencia && debeAvisar) await notificarCambioEstado();
         } else {
           // En instalaciones anteriores a la 007, el token puede ser la única evidencia.
           if (!borrado.evidencia_envio) {
             await marcarEvidenciaEnvio(db, uuid);
             registro.registro_posiblemente_despachado = 1;
-            await notificarCambioEstado();
+            if (debeAvisar) await notificarCambioEstado();
             if (detenido()) break;
           }
           if (detenido() || urlBase === null || plataforma === null) continue;
@@ -98,8 +99,8 @@ export async function procesarBorradosPendientes(
             recordarReconfirmacion(PLAZO_RECONFIRMACION_MS);
             continue;
           }
-          await prepararLimpiezaToken(db, uuid, resultado.estado);
-          await notificarCambioEstado();
+          await prepararLimpiezaToken(db, uuid, debeAvisar ? resultado.estado : null);
+          if (debeAvisar) await notificarCambioEstado();
         }
       }
       if (detenido()) break;

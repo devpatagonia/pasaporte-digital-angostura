@@ -20,8 +20,14 @@
 // plano, como mucho una consulta por hora.
 import { createContext, useContext } from 'react';
 
+import type { OpcionesBusquedaCentro, ResultadoActualizacionCentro } from './actualizadorCentro';
 import type { OpcionesBusqueda, ResultadoActualizacion } from './actualizadorContenido';
 
+export type {
+  CausaErrorConfiguracionCentro,
+  OpcionesBusquedaCentro,
+  ResultadoActualizacionCentro,
+} from './actualizadorCentro';
 export type {
   CausaErrorActualizacion,
   OpcionesBusqueda,
@@ -33,6 +39,10 @@ export interface ValorActualizacion {
   buscando: boolean;
   ultimoResultado: ResultadoActualizacion | null;
   buscarContenidoNuevo: (opciones?: OpcionesBusqueda) => Promise<ResultadoActualizacion>;
+  modoEquipoCentro: boolean;
+  actualizarConfiguracionCentro: (
+    opciones?: OpcionesBusquedaCentro,
+  ) => Promise<ResultadoActualizacionCentro>;
 }
 
 /** Valor neutro para mocks en pruebas de pantallas. */
@@ -41,6 +51,8 @@ export const VALOR_SIN_ACTUALIZADOR: ValorActualizacion = {
   buscando: false,
   ultimoResultado: null,
   buscarContenidoNuevo: () => Promise.resolve({ estado: 'error', causa: 'sin_configurar' }),
+  modoEquipoCentro: false,
+  actualizarConfiguracionCentro: () => Promise.resolve({ estado: 'desactivado' }),
 };
 
 export const ContextoActualizacion = createContext<ValorActualizacion | null>(null);

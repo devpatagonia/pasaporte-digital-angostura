@@ -3,6 +3,7 @@
 import * as Crypto from 'expo-crypto';
 
 import type { DependenciasActualizacion } from '@/datos/dependencias';
+import { esModoEquipoCentro } from '@/dominio/pin';
 import { normalizarUrlBase } from '@/sincronizacion/configuracion';
 
 export function dependenciasActualizacionExpo(): DependenciasActualizacion {
@@ -20,5 +21,6 @@ export function dependenciasActualizacionExpo(): DependenciasActualizacion {
     },
     // Expo reemplaza EXPO_PUBLIC_* al empaquetar; debe leerse con esta forma literal.
     urlBase: normalizarUrlBase(process.env.EXPO_PUBLIC_URL_API),
+    modoEquipoCentro: esModoEquipoCentro(process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO),
   };
 }
