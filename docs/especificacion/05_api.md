@@ -21,7 +21,7 @@ Ver «Pendientes registrados» en `06_flujo_trabajo.md`.
 | `POST /api/v1/eventos` | Recibe un lote (≤ 200) | `Authorization: Bearer <token>` (401 si no coincide); 201 eventos → 413. `INSERT … ON CONFLICT (uuid_evento) DO NOTHING`; responde `{aceptados: [uuid], rechazados: [{uuid, motivo}]}`. Un UUID ya aceptado cuenta como aceptado. Los eventos identifican el contenido por claves estables (ver abajo) |
 | `DELETE /api/v1/sesiones/{uuid}` | Borrado a solicitud (HU14) | Cascada en la misma petición una vez recibida (RNF09) |
 | `GET /e/{codigo}` | Página informativa estática (sin la app) | Servida por Caddy desde `infra/sitio/e/` (parte 5d): un solo `index.html` para todos los códigos |
-| `/admin` | Panel SQLAdmin con roles (HU15–HU18) | Solo red interna (IP privadas en Caddy). Parte 6a: ingreso, usuarios, roles, auditoría y «Cambiar mi contraseña» (ver «Panel de administración»). Parte 6b: contenido en borrador (ver «Contenido en borrador»). Parte 6c: revisar y publicar (ver «Revisar y publicar»). Parte 6d: indicadores del encargado (ver «Indicadores, parte 6d») |
+| `/admin` | Panel SQLAdmin con roles (HU15–HU18, HU20) | Solo red interna (IP privadas en Caddy). Parte 6a: ingreso, usuarios, roles, auditoría y «Cambiar mi contraseña» (ver «Panel de administración»). Parte 6b: contenido en borrador (ver «Contenido en borrador»). Parte 6c: revisar y publicar (ver «Revisar y publicar»). Parte 6d: indicadores del encargado (ver «Indicadores, parte 6d»). Parte 6g: configuración del PIN de reinicio en `/admin/configuracion` (ver «Contrato implementado (parte 6g)») |
 
 ### Borrar una sesión (HU14, CU-11, CP-12)
 
@@ -265,6 +265,22 @@ no escribe en la base ni en los registros de aplicación (RNF09).
   `ETag` y `Cache-Control: no-cache`). Al rotar el PIN cambia la sal, el hash y el `ETag`.
 - **No se registra nada (RNF09).** No escribe en ninguna tabla ni deja registros de aplicación con IP, cabeceras ni
   parámetros (`pruebas/test_configuracion_centro.py`).
+
+**Panel `/admin/configuracion` (no forma parte de `/api/v1`).**
+- **Roles:** solo `administrador` (identidad `configuracion`, acciones `LIST` y `EDIT` en `MATRIZ`). `GET` negado
+  responde `403` sin auditar; `POST` negado responde `403` auditado como `rechazado` (`cambiar_pin`,
+  `configuracion_centro`, `-`). El rol se relee dentro de la transacción bajo `pg_advisory_xact_lock(50_003)`.
+- **Vista GET:** muestra si hay PIN configurado, última actualización en hora de Chile (`hora_chile`/`desfase_chile`)
+  y correo del administrador que lo actualizó; nunca muestra el PIN, su hash ni su sal. `HEAD` responde `200`.
+- **Formulario POST:** exige `contrasena_actual` del administrador (verificada con Argon2id en `hilos.en_hilo_argon2`,
+  compartiendo el contador único de `api/app/intentos.py`: cinco fallos seguidos bloquean 15 minutos y el quinto
+  cierra todas las sesiones del administrador, igual que «Cambiar mi contraseña»), `pin_nuevo` (6 a 8 dígitos ASCII,
+  rechazando todos iguales y secuencias consecutivas ascendentes o descendentes) y `pin_confirmacion` igual. Los
+  errores `400` y `422` nunca devuelven en el HTML lo tecleado; los `422` no cuentan en `intentos_fallidos` ni se
+  auditan. `Origin` inválido responde `403` sin auditar.
+- **Auditoría (RN10, falla cerrado):** registra `cambiar_pin` sobre `configuracion_centro` en la misma transacción que
+  el cambio (con `id_entidad = str(id_config)` en éxito y `-` en fallo/bloqueo/rechazo); si falla la auditoría, se
+  revierte todo y responde `500` sin traza. Nunca guarda ni muestra PIN, hash, sal ni contraseña.
 
 ## Proxy inverso y HTTPS (parte 5d)
 

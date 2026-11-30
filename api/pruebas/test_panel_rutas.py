@@ -37,6 +37,8 @@ INVENTARIO = {
     # Parte 6d: indicadores (la exportacion es una ruta propia, no la «export» de SQLAdmin).
     ("/indicadores", "GET HEAD"),
     ("/indicadores/csv", "POST"),
+    # Parte 6g: configuracion del PIN de reinicio del centro (solo administrador).
+    ("/configuracion", "GET HEAD POST"),
     *(
         (ruta.format(tipo=tipo), "GET HEAD POST")
         for tipo in ("estacion", "especie", "insignia")
@@ -69,6 +71,7 @@ def test_las_vistas_no_borran_exportan_ni_importan() -> None:
         "usuarios",
         "auditoria",
         "roles",
+        "configuracion",
         "mi-contrasena",
         "contenido",
         "indicadores",
@@ -169,6 +172,10 @@ CASOS = [
     ("GET", "/admin/indicadores/csv", "metodo", 405),
     ("POST", "/admin/indicadores", "metodo", 405),
     ("GET", "/admin/indicadores/export/csv", "sin_ruta", 404),
+    # Configuracion del PIN de reinicio (parte 6g): solo el administrador.
+    ("GET", "/admin/configuracion", "admin", 200),
+    ("POST", "/admin/configuracion", "admin", 422),
+    ("PUT", "/admin/configuracion", "metodo", 405),
 ]
 
 
@@ -238,12 +245,12 @@ def test_matriz_completa_de_rol_por_ruta(
 
 def test_el_menu_solo_muestra_lo_permitido(clientes: dict[str, TestClient]) -> None:
     administrador = clientes["administrador"].get("/admin/").text
-    for enlace in ("Usuarios", "Roles", "Auditoría", "Cambiar mi contraseña"):
+    for enlace in ("Usuarios", "Roles", "Auditoría", "Configuración", "Cambiar mi contraseña"):
         assert f">{enlace}</a>" in administrador
     for actor in ("sin_rol", "editor", "publicador", "encargado"):
         html = clientes[actor].get("/admin/").text
         assert ">Cambiar mi contraseña</a>" in html
-        for enlace in ("Usuarios", "Roles", "Auditoría"):
+        for enlace in ("Usuarios", "Roles", "Auditoría", "Configuración"):
             assert f">{enlace}</a>" not in html, (actor, enlace)
         assert (">Contenido</a>" in html) == (actor in ("editor", "publicador")), actor
         assert (">Indicadores</a>" in html) == (actor == "encargado"), actor
@@ -255,4 +262,4 @@ def test_la_pagina_de_roles_sale_de_la_matriz(clientes: dict[str, TestClient]) -
     html = clientes["administrador"].get("/admin/roles").text
     for etiqueta in ("Administrador", "Editor de contenidos", "Publicador", "Encargado del centro"):
         assert etiqueta in html
-    assert "Usuarios: " in html and "Auditoría: " in html
+    assert "Usuarios: " in html and "Auditoría: " in html and "Configuración: " in html

@@ -1,0 +1,47 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Configuración{% endblock %}
+{% block contenido %}
+<h1>Configuración del centro</h1>
+<h2>PIN de reinicio de dispositivos compartidos</h2>
+{% if hecho %}
+<p class="aviso exito" role="status"><strong>Listo:</strong> {% if creado %}el PIN de reinicio quedó configurado.{% else %}el PIN de reinicio se actualizó.{% endif %} Los equipos del centro recibirán el nuevo PIN cuando vuelvan a conectarse.</p>
+{% endif %}
+{% if estado is not none %}
+  {% if estado.configurado %}
+<dl class="ficha">
+  <dt>Estado</dt><dd>Configurado</dd>
+  <dt>Última actualización (hora de Chile)</dt><dd>{{ estado.actualizado_en|hora_chile }} ({{ estado.actualizado_en|desfase_chile }})</dd>
+  <dt>Actualizado por</dt><dd>{{ estado.actualizado_por_correo }}</dd>
+</dl>
+  {% else %}
+<p class="aviso" role="status"><strong>Sin configurar:</strong> todavía no hay un PIN de reinicio configurado. Mientras no se defina uno, los equipos del centro no podrán reiniciarse desde la aplicación.</p>
+  {% endif %}
+{% endif %}
+<div class="aviso">
+  <p><strong>Antes de cambiar el PIN:</strong></p>
+  <ul>
+    <li>El PIN no se puede recuperar después de guardarlo; si se olvida, defina uno nuevo en esta página.</li>
+    <li>No reutilice una contraseña usada en el panel ni en otros sistemas.</li>
+    <li>Los equipos del centro que estén sin conexión seguirán aceptando el PIN anterior hasta que vuelvan a conectarse.</li>
+  </ul>
+</div>
+<form class="formulario" method="post" action="{{ url_for('admin:view-configuracion') }}">
+  <p class="campo">
+    <label for="contrasena_actual">Contraseña actual del administrador</label>
+    <input id="contrasena_actual" name="contrasena_actual" type="password" autocomplete="current-password" maxlength="128" required{% if 'contrasena_actual' in errores_campo %} aria-invalid="true" aria-describedby="e-contrasena_actual"{% endif %}>
+    {% if 'contrasena_actual' in errores_campo %}<span id="e-contrasena_actual" class="error-campo">Error: {{ errores_campo['contrasena_actual'] }}</span>{% endif %}
+  </p>
+  <p class="campo">
+    <label for="pin_nuevo">PIN de reinicio nuevo (6 a 8 dígitos)</label>
+    <input id="pin_nuevo" name="pin_nuevo" type="password" inputmode="numeric" autocomplete="new-password" minlength="6" maxlength="8" pattern="[0-9]{6,8}" required aria-describedby="a-pin_nuevo{% if 'pin_nuevo' in errores_campo %} e-pin_nuevo{% endif %}"{% if 'pin_nuevo' in errores_campo %} aria-invalid="true"{% endif %}>
+    <span id="a-pin_nuevo" class="nota">Solo números del 0 al 9. No se admiten todos los dígitos iguales ni secuencias consecutivas.</span>
+    {% if 'pin_nuevo' in errores_campo %}<span id="e-pin_nuevo" class="error-campo">Error: {{ errores_campo['pin_nuevo'] }}</span>{% endif %}
+  </p>
+  <p class="campo">
+    <label for="pin_confirmacion">Repita el PIN de reinicio nuevo</label>
+    <input id="pin_confirmacion" name="pin_confirmacion" type="password" inputmode="numeric" autocomplete="new-password" minlength="6" maxlength="8" pattern="[0-9]{6,8}" required{% if 'pin_confirmacion' in errores_campo %} aria-invalid="true" aria-describedby="e-pin_confirmacion"{% endif %}>
+    {% if 'pin_confirmacion' in errores_campo %}<span id="e-pin_confirmacion" class="error-campo">Error: {{ errores_campo['pin_confirmacion'] }}</span>{% endif %}
+  </p>
+  <p><button type="submit" class="boton">{% if estado and estado.configurado %}Cambiar PIN de reinicio{% else %}Guardar PIN de reinicio{% endif %}</button></p>
+</form>
+{% endblock %}

@@ -14,6 +14,8 @@ no esta en la matriz se niega. La pagina «Roles» se genera de esta misma matri
 - Indicadores (parte 6d, HU18): solo el encargado los consulta (LIST) y los exporta a CSV (accion
   propia EXPORTAR, que no es la exportacion de SQLAdmin: esa sigue quitada). Sin superusuario
   implicito: el administrador no los ve (app/panel/vistas_indicadores.py).
+- Configuracion (parte 6g, HU20, CU-12): solo el rol administrador consulta el estado del PIN de
+  reinicio (LIST) y lo cambia (EDIT) en /admin/configuracion (app/panel/vistas_configuracion.py).
 - Ninguna vista de SQLAdmin exporta ni importa; la auditoria es de solo lectura. El unico DELETE de
   la matriz es el del contenido, y no es la ruta de borrar de SQLAdmin (que el panel quita): son
   formularios propios con confirmacion.
@@ -29,6 +31,7 @@ from starlette.requests import Request
 USUARIOS = "usuarios"
 AUDITORIA = "auditoria"
 ROLES = "roles"
+CONFIGURACION = "configuracion"
 MI_CONTRASENA = "mi-contrasena"
 CONTENIDO = "contenido"
 INDICADORES = "indicadores"
@@ -47,6 +50,7 @@ MATRIZ: dict[str, dict[str, frozenset[str]]] = {
         USUARIOS: frozenset({Action.LIST, Action.DETAILS, Action.CREATE, Action.EDIT}),
         ROLES: LEER,
         AUDITORIA: LEER_DETALLE,
+        CONFIGURACION: frozenset({Action.LIST, Action.EDIT}),
     },
     "editor": {
         CONTENIDO: frozenset(
@@ -64,7 +68,10 @@ ETIQUETAS_ROL = {
     "encargado": "Encargado del centro",
 }
 DESCRIPCION_ROL = {
-    "administrador": "Gestiona usuarios y roles y consulta la auditoría (CU-17).",
+    "administrador": (
+        "Gestiona usuarios y roles, consulta la auditoría y configura el PIN de reinicio "
+        "(CU-12, CU-17)."
+    ),
     "editor": "Prepara el contenido del recorrido en un borrador (HU16, CU-14).",
     "publicador": (
         "Revisa el borrador, lo devuelve con observaciones o lo publica (HU17, CU-15); no puede "
@@ -79,6 +86,7 @@ ETIQUETAS_VISTA = {
     USUARIOS: "Usuarios",
     ROLES: "Roles",
     AUDITORIA: "Auditoría",
+    CONFIGURACION: "Configuración",
     MI_CONTRASENA: "Cambiar mi contraseña",
     CONTENIDO: "Contenido",
     INDICADORES: "Indicadores",
@@ -111,6 +119,10 @@ ETIQUETAS_ACCION_VISTA: dict[str, dict[str, str]] = {
     INDICADORES: {
         Action.LIST: "consultar los indicadores agregados por mes y estación",
         EXPORTAR: "exportarlos a CSV",
+    },
+    CONFIGURACION: {
+        Action.LIST: "ver el estado del PIN de reinicio",
+        Action.EDIT: "cambiar el PIN de reinicio de los equipos del centro",
     },
 }
 # Orden en que se listan las acciones en la pagina «Roles».

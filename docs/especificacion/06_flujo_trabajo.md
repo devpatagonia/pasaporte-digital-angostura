@@ -151,6 +151,51 @@ React ni de SQLite.
   cerradas propuesta en el Informe 1. HU14 cubre la visita activa. Para HU20 queda pendiente la
   limpieza por UUID al reiniciar el equipo con PIN. SecureStore no permite listar claves, por lo
   que los tokens históricos cuyo UUID se perdió siguen fuera de alcance.
+- **Parte 6g (HU20, CU-12): decisiones del guía:**
+  1. **Contrato HTTP (Opción B):** `GET /api/v1/configuracion-centro` separado de `/api/v1/version-vigente` y
+     `/api/v1/versiones/{numero}/paquete` (que no cambian ni alteran su `ETag = "<sha256>"`); sin token ni
+     consentimiento (RN09), sin escribir en BD ni en registros (RNF09), `Cache-Control: no-cache`,
+     `ETag: "<sha256(pin_reinicio_hash + ':' + pin_sal)>"`, `304` con `If-None-Match` y `404` en español sin PIN.
+  2. **Hash y sal del PIN:** `SHA-256(UTF-8("<pin_sal>:<pin>"))` en hexadecimal minúsculas (64 caracteres); sal
+     aleatoria `secrets.token_hex(16)` (32 hex) renovada en cada cambio. Vectores de prueba compartibles en
+     `api/pruebas/vectores_pin.json` que el tramo 2 reutilizará en Jest.
+  3. **Formato del PIN:** 6 a 8 dígitos ASCII (`0`–`9`); rechaza todos los dígitos iguales y secuencias consecutivas
+     ascendentes o descendentes; confirmación igual.
+  4. **Reautenticación en el panel:** exige la contraseña actual del administrador, verificada con Argon2id en
+     `hilos.en_hilo_argon2`, compartiendo el contador único de `api/app/intentos.py` (5 fallos bloquean 15 minutos y
+     el quinto cierra todas las sesiones del administrador, mismo comportamiento que `VistaMiContrasena`).
+  5. **Rol autorizado y auditoría:** solo rol `administrador` (releído dentro de la transacción bajo
+     `pg_advisory_xact_lock(50_003)`); `GET` negado `403` sin auditar y `POST` negado `403` auditado como
+     `rechazado`. Auditoría `cambiar_pin` sobre `configuracion_centro` en la misma transacción (falla cerrado); nunca
+     guardar ni mostrar PIN, hash, sal ni contraseña en HTML, auditoría ni logs.
+  6. **Modo equipo del centro:** `EXPO_PUBLIC_MODO_EQUIPO_CENTRO=1` habilita en Ajustes la sección «Equipo del centro»
+     con «Reiniciar dispositivo» y la consulta de `/api/v1/configuracion-centro`; sin ella (teléfono propio del
+     visitante) la sección no aparece y la app nunca descarga el hash ni la sal (Informe 2, línea 491 y Tabla 29). En
+     modo equipo del centro se mantiene HU14.
+  7. **Avisos y borrados pendientes de HU14 al reiniciar (`borrado_pendiente.avisar`):** al reiniciar se vacía
+     `aviso_borrado` y se conservan los `borrado_pendiente` de HU14, que se completan en el servidor (RNF09). La
+     migración SQLite 009 agrega `borrado_pendiente.avisar` (`0` o `1`, por defecto `1`); el reinicio pone
+     `avisar = 0` en los pendientes existentes y, al terminar, estos no escriben en `aviso_borrado`, para que el grupo
+     siguiente no vea avisos de una visita ajena.
+  - **Limitaciones aceptadas (parte 6g):** (a) el PIN es una barrera operativa (Informe 2, Tabla 24): al distribuir
+    el hash SHA-256 + sal para verificación sin conexión (RNF01), se acepta el riesgo de fuerza bruta offline (los
+    datos locales son anónimos bajo RNF09, el PIN no da acceso al panel ni a la API y solo se descarga en modo equipo
+    del centro); (b) un visitante puede provocar un bloqueo local temporal de 5 minutos errando el PIN 5 veces;
+    (c) retroceder el reloj del dispositivo se mitiga con `bloqueado_desde` (reprograma 5 min completos), pero
+    adelantar el reloj manual puede saltar el bloqueo porque Expo Go no ofrece un reloj monotónico persistente entre
+    reinicios; (d) un equipo sin conexión sigue aceptando el PIN anterior hasta reconectarse tras una rotación;
+    (e) los tokens históricos huérfanos en SecureStore cuyo UUID ya no existe en SQLite siguen fuera de alcance;
+    (f) en `/admin/configuracion` rige la misma limitación aceptada del contador único de `intentos.py` documentada
+    para «Cambiar mi contraseña».
+  - **Pendiente del Informe 2 (parte 6g, lo actualiza el usuario):** (a) Tabla 24 (CU-12): indicar que el hash con sal
+    del PIN se obtiene desde el endpoint separado `GET /api/v1/configuracion-centro` en lugar de viajar dentro de
+    `/api/v1/version-vigente`; (b) Tabla B1 (Anexo B, `configuracion_local`): agregar `bloqueado_desde` para mitigar
+    retrocesos del reloj y documentar `borrado_pendiente.avisar`; (c) Tabla A1 (Anexo A): incorporar la acción
+    `cambiar_pin` (entidad `configuracion_centro`) y las restricciones de fila única y formato hex de la migración 0010.
+  - **Preguntas abiertas al centro (Anexo D, parte 6g):** (a) ¿el centro facilitará equipos propios a los visitantes y
+    cuántos serán (Android / iPadOS)?; (b) ¿quién custodiará el PIN de reinicio, con qué frecuencia se rotará y qué
+    administrador tendrá asignado ese rol?; (c) ¿los equipos del centro tendrán acceso a wifi interna al finalizar los
+    recorridos para sincronizar eventos pendientes (CU-12 paso 5a) y recibir cambios de PIN?
 - **Pendiente (auditoría final):** `npm audit` reporta 25 vulnerabilidades moderadas transitivas (expo, jest, glob,
   minimatch, node-forge), sin altas ni críticas y anteriores a la etapa 5; revisar y, si corresponde, ejecutar
   `pip-audit`.

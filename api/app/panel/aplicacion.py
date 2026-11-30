@@ -1,5 +1,5 @@
 """Monta el panel SQLAdmin en /admin (etapa 6: partes 6a, HU15, CU-13, CU-17; 6b, HU16, CU-14;
-6c, HU17, CU-15; y 6d, HU18, CU-16).
+6c, HU17, CU-15; 6d, HU18, CU-16; y 6g, HU20, CU-12).
 
 - Sin SECRETO_PANEL valido (32 caracteres o mas) no se monta: /admin responde 404, el registro
   deja una advertencia SIN valores y la API sigue funcionando (decision P1).
@@ -44,6 +44,7 @@ from app.panel.vistas import (
     bloqueo_vigente,
     puede_desbloquearse,
 )
+from app.panel.vistas_configuracion import VistaConfiguracion
 from app.panel.vistas_contenido import VistaContenido
 from app.panel.vistas_indicadores import VistaIndicadores
 
@@ -186,6 +187,7 @@ def montar_panel(app: FastAPI, configuracion: Configuracion) -> ContextoPanel | 
         VistaUsuarios,
         VistaRoles,
         VistaAuditoria,
+        VistaConfiguracion,
         VistaMiContrasena,
     ):
         # SQLAdmin guarda la referencia al Admin en la CLASE de la vista: una subclase por
