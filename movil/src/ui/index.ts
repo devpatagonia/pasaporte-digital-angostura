@@ -192,4 +192,27 @@ export type {
   ResumenAvisoBorradoVista,
   LineaAvisoBorrado,
 } from './AvisoBorrado';
+export {
+  VistaReinicioDispositivo,
+  LARGO_MAXIMO_PIN_ENTRADA,
+  TEXTO_SIN_PIN,
+  TEXTO_ACTUALIZAR_CONFIG,
+  TEXTO_VALIDAR_PIN,
+  TEXTO_SINCRONIZAR_ANTES,
+  TEXTO_REINICIAR_SIN_SINCRONIZAR,
+  TEXTO_CONTINUAR_REINICIO,
+  TEXTO_CONFIRMAR_REINICIO,
+  TEXTO_CANCELAR,
+  textoTiempoRestanteBloqueo,
+  textoBloqueoPin,
+  textoPinIncorrecto,
+  textoAdvertenciaPendientes,
+  textoResultadoConfigCentro,
+} from './VistaReinicioDispositivo';
+export type {
+  PropsVistaReinicioDispositivo,
+  PasoVistaReinicio,
+  ResultadoConfigCentroVista,
+  CausaErrorConfigCentroVista,
+} from './VistaReinicioDispositivo';
 export { useReducirMovimiento } from './useReducirMovimiento';

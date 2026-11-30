@@ -6,6 +6,7 @@ import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { estadoRecorrido } from '@/datos/consultas';
 import { cerrarSesion } from '@/datos/repoSesion';
 import { registrarVisita } from '@/datos/repoVisitas';
+import { esModoEquipoCentro } from '@/dominio/pin';
 import { escalaTextoUnaColumna, espaciado, tipografia } from '@/tema';
 import { useSincronizacion } from '@/sincronizacion/useSincronizacion';
 import { useActualizacionContenido } from '@/actualizacion/useActualizacionContenido';
@@ -35,6 +36,7 @@ export default function Ajustes() {
   const enCurso = useRef(false);
   // SOLO DESARROLLO: escala de letra actual del sistema; se actualiza en vivo al cambiarla.
   const { fontScale } = useWindowDimensions();
+  const modoEquipoCentro = esModoEquipoCentro(process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO);
 
   // Sin sesión (tras cerrarla o reiniciar la base) no hay nada que ajustar: vuelve al inicio.
   if (sesion === null) return <Redirect href="/bienvenida" />;
@@ -168,6 +170,20 @@ export default function Ajustes() {
           <MensajeError mensaje="No pudimos completar el borrado. Intenta de nuevo." />
         ) : null}
       </View>
+
+      {modoEquipoCentro ? (
+        <View testID="seccion-equipo-centro" style={estilos.seccion}>
+          <Titulo style={tipografia.subtitulo}>Equipo del centro</Titulo>
+          <Boton
+            testID="boton-reiniciar-dispositivo"
+            titulo="Reiniciar dispositivo"
+            icono="refresh-outline"
+            variante="secundario"
+            accessibilityHint="Abre la pantalla para reiniciar el equipo con el PIN del centro"
+            onPress={() => router.push('/reiniciar-dispositivo')}
+          />
+        </View>
+      ) : null}
 
       {__DEV__ ? (
         <View testID="seccion-desarrollo" style={estilos.seccion}>

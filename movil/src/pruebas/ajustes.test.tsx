@@ -77,11 +77,13 @@ jest.mock('@/actualizacion/useActualizacionContenido', () => ({
 
 const globalDev = globalThis as unknown as { __DEV__: boolean };
 const devOriginal = globalDev.__DEV__;
+const modoCentroOriginal = process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO;
 const mockBuscar = jest.fn();
 
 beforeEach(() => {
   mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1 };
   globalDev.__DEV__ = true;
+  delete process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO;
   mockDatos.sesion = { uuid_sesion: 'sesion-1', id_version: 1 };
   mockDatos.refrescarSesion.mockReset().mockResolvedValue(null);
   mockDatos.reiniciar.mockReset();
@@ -94,6 +96,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   globalDev.__DEV__ = devOriginal;
+  if (modoCentroOriginal === undefined) delete process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO;
+  else process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO = modoCentroOriginal;
 });
 
 describe('Ajustes · Desarrollo', () => {
@@ -333,5 +337,36 @@ describe('Ajustes · Privacidad (HU14)', () => {
     } finally {
       alerta.mockRestore();
     }
+  });
+});
+
+describe('Ajustes · Equipo del centro (HU20)', () => {
+  it.each([undefined, '', '0', 'true', ' 1', '1 '])(
+    'sin EXPO_PUBLIC_MODO_EQUIPO_CENTRO="1" (%p) no renderiza la sección ni el botón',
+    async (valorBandera) => {
+      if (valorBandera === undefined) delete process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO;
+      else process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO = valorBandera;
+
+      await render(<Ajustes />);
+      expect(screen.queryByTestId('seccion-equipo-centro')).toBeNull();
+      expect(screen.queryByText('Equipo del centro')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Reiniciar dispositivo' })).toBeNull();
+    },
+  );
+
+  it('con EXPO_PUBLIC_MODO_EQUIPO_CENTRO="1" muestra la sección y navega a /reiniciar-dispositivo', async () => {
+    process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO = '1';
+    await render(<Ajustes />);
+
+    expect(screen.getByTestId('seccion-equipo-centro')).toBeTruthy();
+    expect(screen.getByText('Equipo del centro')).toBeTruthy();
+    const botonReinicio = screen.getByRole('button', { name: 'Reiniciar dispositivo' });
+    const estilo = StyleSheet.flatten(botonReinicio.props.style);
+    expect(estilo.minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
+    expect(estilo.height).toBeUndefined();
+
+    await fireEvent.press(botonReinicio);
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    expect(mockRouter.push).toHaveBeenCalledWith('/reiniciar-dispositivo');
   });
 });

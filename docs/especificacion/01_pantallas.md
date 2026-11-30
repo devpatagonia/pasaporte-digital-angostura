@@ -20,6 +20,7 @@ src/app/
 │   ├── pasaporte.tsx      HU09, HU10 · CU-09
 │   └── ajustes.tsx        HU12, HU14, HU19, HU20
 ├── ingresar-codigo.tsx    HU04 · CU-05 (código escrito a mano; en el stack, con botón atrás)
+├── reiniciar-dispositivo.tsx HU20 · CU-12 (reinicio de equipo del centro con PIN; solo con EXPO_PUBLIC_MODO_EQUIPO_CENTRO=1)
 ├── estacion/[codigo].tsx  HU05 · CU-06
 ├── desafio/[id].tsx       HU08 · CU-07
 └── especie/[id].tsx       HU07
@@ -221,7 +222,25 @@ src/app/
     explícito «Entendido» (área táctil mínima de 48), que descarta únicamente los resultados finalizados
     del resumen mostrado sin afectar pendientes ni resultados concurrentes. Los avisos no bloquean el botón
     «Comenzar recorrido».
-- «Reiniciar dispositivo (personal del centro)» con PIN — HU20 / CU-12 (etapa 6, opcional C).
+- Equipo del centro → «Reiniciar dispositivo» (HU20, CU-12, CP-19, CP-20). Se muestra **únicamente** cuando la
+  bandera `EXPO_PUBLIC_MODO_EQUIPO_CENTRO` es exactamente `'1'` (en teléfonos propios de visitantes no se renderiza
+  nada y la app no consulta el PIN). Navega a la pantalla dedicada `/reiniciar-dispositivo`:
+  - Sin PIN recibido en `configuracion_local`, falla cerrado con un aviso claro y el botón «Actualizar configuración
+    ahora» (consulta `/api/v1/configuracion-centro` ignorando el intervalo).
+  - Ingreso del PIN numérico enmascarado (`secureTextEntry`, máximo 8 dígitos, sin autocompletar ni autocorrección).
+    El PIN se borra del estado inmediatamente después de verificar, al salir de la pantalla y al pasar a segundo plano;
+    un PIN validado deja de valer si la pantalla se cierra o pasa a segundo plano.
+  - PIN incorrecto muestra los intentos restantes; el 5.º fallo bloquea el reinicio por 5 minutos (persistido en
+    SQLite con resistencia a retrocesos de reloj), con ícono, tiempo restante y región viva `assertive`, manteniendo
+    intacto el avance (CP-19).
+  - Tras un PIN válido, cuenta los eventos pendientes de todas las sesiones locales. Si existen pendientes y al menos
+    una sesión tiene consentimiento aceptado y URL configurada, advierte el conteo y ofrece «Sincronizar antes de
+    reiniciar» (`enviarAhora()`, mostrando el estado y releyendo el conteo) junto a «Reiniciar sin sincronizar». Si hay
+    pendientes sin consentimiento, solo advierte que se perderán sin usar la red (RN09).
+  - Confirmación final explícita sobre lo que se borra (sesión, avance local y cola de eventos) y lo que se conserva
+    (el contenido del recorrido). Al confirmar ejecuta el reinicio local, limpia avisos y sellos vistos en memoria,
+    refresca la sesión y vuelve a Bienvenida únicamente mediante `<Redirect>` (sin `reset` ni `replace`, CP-20). Ante
+    un error permanece en la pantalla mostrando el aviso. Nunca muestra hash, sal ni PIN en textos o etiquetas.
 - Acerca de: versión de la app, versión del contenido, créditos y fuentes.
 
 ## Reglas de interfaz (todas las pantallas)

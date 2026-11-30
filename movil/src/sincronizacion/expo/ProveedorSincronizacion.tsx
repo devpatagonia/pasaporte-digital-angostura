@@ -19,6 +19,7 @@ import {
 } from '@/datos/repoBorrado';
 import type { Sesion } from '@/datos/repoSesion';
 
+import { normalizarUrlBase } from '../configuracion';
 import { crearSincronizador, ESTADO_INICIAL, type Sincronizador } from '../sincronizador';
 import { ContextoSincronizacion, type ValorSincronizacion } from '../useSincronizacion';
 import { dependenciasSincronizacionExpo } from './dependenciasSincronizacionExpo';
@@ -104,16 +105,29 @@ export function ProveedorSincronizacion({
       sincronizador.current?.descartarAvisoBorrado(cotas) ?? Promise.resolve(),
     [],
   );
+  const urlConfigurada =
+    dependencias !== undefined
+      ? dependencias.urlBase !== null
+      : normalizarUrlBase(process.env.EXPO_PUBLIC_URL_API) !== null;
   const valor = useMemo<ValorSincronizacion>(
     () => ({
       ...estado,
+      urlConfigurada,
       enviarAhora,
       avisoBorrado,
       borrarVisita,
       reiniciarDispositivo,
       descartarAvisoBorrado,
     }),
-    [estado, enviarAhora, avisoBorrado, borrarVisita, reiniciarDispositivo, descartarAvisoBorrado],
+    [
+      estado,
+      urlConfigurada,
+      enviarAhora,
+      avisoBorrado,
+      borrarVisita,
+      reiniciarDispositivo,
+      descartarAvisoBorrado,
+    ],
   );
 
   return (

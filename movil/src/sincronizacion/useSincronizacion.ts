@@ -37,6 +37,7 @@ export type { CausaErrorPermanente, EstadoEnvio, EstadoSincronizacion } from './
 export { AVISO_BORRADO_VACIO, type AvisoBorrado, type CotasDescarteBorrado };
 
 export interface ValorSincronizacion extends EstadoSincronizacion {
+  urlConfigurada: boolean;
   enviarAhora: () => Promise<void>;
   borrarVisita: (uuidSesion: string) => Promise<boolean>;
   reiniciarDispositivo: () => Promise<boolean>;
@@ -47,6 +48,7 @@ export interface ValorSincronizacion extends EstadoSincronizacion {
 /** Valor neutro ('desactivado', contadores en 0) para mocks en pruebas de pantallas. */
 export const VALOR_SIN_SINCRONIZADOR: ValorSincronizacion = {
   ...ESTADO_INICIAL,
+  urlConfigurada: false,
   enviarAhora: () => Promise.resolve(),
   borrarVisita: () => Promise.resolve(false),
   reiniciarDispositivo: () => Promise.resolve(false),

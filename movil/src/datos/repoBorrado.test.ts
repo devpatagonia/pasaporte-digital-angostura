@@ -23,11 +23,14 @@ import {
 } from './repoBorrado';
 import { responderDesafio } from './repoDesafios';
 import { guardarPinCentro, leerConfiguracionLocal } from './repoPin';
-import { cerrarSesion, iniciarSesion, sesionActiva } from './repoSesion';
+import { cerrarSesion, guardarConsentimiento, iniciarSesion, sesionActiva } from './repoSesion';
 import {
+  aplicarResultadoLote,
   CLAVE_ULTIMO_ENVIO,
+  lotePendiente,
   marcarRegistroDespachado,
   marcarSesionRegistrada,
+  resumenPendientesReinicio,
 } from './repoSincronizacion';
 import { registrarVisita } from './repoVisitas';
 
@@ -408,6 +411,41 @@ describe('borrado local de la visita activa', () => {
       expect(await db.consultar('SELECT resultado FROM aviso_borrado')).toEqual([
         { resultado: 'confirmado' },
       ]);
+    });
+
+    it('resumenPendientesReinicio cuenta pendientes de todas las sesiones y separa los con consentimiento', async () => {
+      const { db } = base;
+      expect(await resumenPendientesReinicio(db)).toEqual({
+        totalPendientes: 0,
+        pendientesConConsentimiento: 0,
+      });
+
+      // Sesion 1 cerrada con consentimiento aceptado: 1 confirmado + 1 rechazado + 1 pendiente (cierre).
+      const s1 = (await iniciarSesion(db, deps)).sesion;
+      await guardarConsentimiento(db, s1.uuid_sesion, 'aceptado');
+      await registrarVisita(db, { entrada: '1', metodo: 'qr' }, deps);
+      await registrarVisita(db, { entrada: '2', metodo: 'manual' }, deps);
+      const lote1 = await lotePendiente(db, s1.uuid_sesion);
+      await aplicarResultadoLote(
+        db,
+        lote1.map((e) => e.uuid_evento),
+        {
+          aceptados: [lote1[0].uuid_evento],
+          rechazados: [{ uuid: lote1[1].uuid_evento, motivo: 'motivo' }],
+        },
+        deps.ahora(),
+      );
+      await cerrarSesion(db, s1.uuid_sesion, deps);
+
+      // Sesion 2 activa sin consentimiento: 1 evento pendiente.
+      const s2 = (await iniciarSesion(db, deps)).sesion;
+      await guardarConsentimiento(db, s2.uuid_sesion, 'rechazado');
+      await registrarVisita(db, { entrada: '1', metodo: 'qr' }, deps);
+
+      expect(await resumenPendientesReinicio(db)).toEqual({
+        totalPendientes: 2,
+        pendientesConConsentimiento: 1,
+      });
     });
   });
 });
