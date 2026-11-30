@@ -128,9 +128,22 @@ React ni de SQLite.
   `aviso_borrado` para conservar fallos y confirmaciones sin identificadores (RNF09) ante confirmaciones
   posteriores, nuevos borrados locales, nuevas visitas y cierres de la app; Bienvenida muestra un
   resumen simultáneo (fallidas, pendientes, confirmadas) y descarta solo las cotas finalizadas mostradas
-  al pulsar «Entendido». **CP-12 permanece pendiente de prueba manual** en Android e iPad (procedimiento
-  en `movil/README.md`), incluidas la verificación visual de Bienvenida con aviso de borrado a 640 dp y
-  texto al 200 %, TalkBack, VoiceOver y la revisión de registros en Caddy en ejecución.
+  al pulsar «Entendido». **CP-12 verificado en Android (emulador) el 2026-11-29** (procedimiento en
+  `movil/README.md`, capturas `etapa-6/92` a `101`); quedan pendientes iPad, VoiceOver, TalkBack y la
+  verificación visual a 640 dp en iPad.
+- **Verificado en Caddy (HU14, 2026-11-29):** tras recrear el contenedor `caddy` con el `infra/Caddyfile`
+  vigente, `infra\pruebas\verificar_stack.ps1 -SinLevantar -ProbarCaidaApi` resultó en **95 pasan y 0
+  fallan**, confirmando `DELETE /api/v1/sesiones/<uuid>` con la API caída → `502` sin UUID ni `"uri"` en
+  el registro de Caddy.
+- **Corregido (O1 de CP-12, `b0364f0`):** en la prueba manual de CP-12, el `reset` despachado tras
+  `refrescarSesion` llegaba a una pantalla desmontada por `<Redirect>` y Expo Go mostraba un aviso que
+  tapaba «Comenzar recorrido» (capturas `etapa-6/94a` a `94d`). Se eliminó en `b0364f0` dejando la
+  navegación solo en `<Redirect>`; la repetición posterior fue verificada por Gerald sin el aviso (sin
+  captura).
+- **Pendiente (O2 de CP-12, rediseño de Bienvenida):** con un borrado confirmado no descartado y otro
+  pendiente, el resumen muestra ambos estados a la vez (captura `etapa-6/101-cp12-texto-maximo.png`), lo
+  que puede confundir al visitante; por RNF09 no se identifica la visita. Resolver con redacción por
+  cantidad (por ejemplo «1 borrado confirmado», «1 borrado pendiente») en el bloque de diseño.
 - **Aclaración aprobada por el guía (RNF09):** los siete días se cuentan desde la recepción de la
   solicitud por el servidor. El servicio ejecuta el borrado en esa misma petición. El teléfono
   elimina el avance al confirmar, aunque todavía no consiga comunicarse con el servidor.
@@ -577,6 +590,7 @@ describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06
 | CP-13 | Evidencia: la auditoría (`18-sql-auditoria-bloqueo-cp13.png` y `23-sql-auditoria-final-6a.png`, horas en UTC). Cinco `acceder` «fallo» de la cuenta 2 (registros 8 a 12, 01:29:04 a 01:30:04) y luego tres intentos «bloqueado» (13 a 15, 01:30:54 a 01:31:33), dentro de los 15 minutos; tres «fallo» con correo inexistente, sin `id_usuario` (16 a 18); al vencer el bloqueo, la cuenta 2 vuelve a ingresar con «exito» (19, 09:52:59). En pantalla, siempre el mensaje genérico (`17-panel-ingreso-fallido.png`). La consulta no muestra `bloqueado_hasta`: que los intentos «bloqueado» no extienden el plazo lo verifican `test_cp13_cinco_fallos_bloquean_y_el_sexto_correcto_se_rechaza` y `test_cp13_por_http` (pytest) | Chrome de PC, Windows 11, servidor en Docker | 2026-11-23 |
 | HU15 propio rol (CU-17) | El administrador intenta quitarse el rol de administrador: «No puede quitarse su propio rol de administrador: debe hacerlo otro administrador.» (`19-panel-rechazo-quitar-rol-propio.png`); la auditoría registra `quitar_rol` `1:administrador` «rechazado» dos veces (`22-panel-auditoria-rechazos.png`; registros 22 y 23 en `23-sql-auditoria-final-6a.png`). La captura 19 muestra las casillas desmarcadas tras el rechazo; corregido en `44f2abd` (ahora vuelven los roles reales) | Chrome de PC, Windows 11, servidor en Docker | 2026-11-23 |
 | HU15 restablecer contraseña de otro usuario | El administrador restablece la contraseña de la cuenta 2: temporal mostrada una sola vez (`20-panel-contrasena-restablecida.png`, oculta en la captura) y la ficha queda con contraseña temporal, 0 intentos y sin bloqueo (`21-panel-usuario-2-restablecido.png`). Auditoría: `restablecer_contrasena` de la entidad 2, «exito» (`22`; registro 24 en `23`). La ficha 21 aún ofrecía «Desbloquear» sin bloqueo; corregido en `6850b74` | Chrome de PC, Windows 11, servidor en Docker | 2026-11-23 |
+| CP-12 | Con conexión: «Cancelar» conserva el avance; «Borrar esta visita» vuelve a Bienvenida con «El servidor confirmó el borrado.» sin identificadores; Atrás no regresa; «Entendido» descarta el aviso; nuevo recorrido normal. Conteos en PostgreSQL (sesiones/eventos/visitas/auditoría): `11/32/16/87` → `12/34/18/87` → `11/32/16/87` (cascada, auditoría sin cambios). Sin conexión (`adb reverse --remove`): borrado local inmediato y «Borrado en el servidor pendiente.» persiste tras cierre forzado; al reconectar con Bienvenida abierta pasa solo a confirmado; conteos `12/33/17/87` → `11/32/16/87`; «Comenzar recorrido» funciona sin pulsar «Entendido». Texto al máximo: resumen simultáneo legible. O1 (aviso del `reset` en `94a` a `94d`) corregido en `b0364f0` y verificado sin aviso en repetición posterior (sin captura). Caddy (`verificar_stack.ps1 -SinLevantar -ProbarCaidaApi`): 95 pasan, 0 fallan; `DELETE /api/v1/sesiones/<uuid>` con API caída → 502 sin UUID ni `"uri"` en el registro. Capturas `etapa-6/92` a `101` | Emulador Pixel 4 (Android), Expo Go, servidor en Docker | 2026-11-29 |
 
 **Pendiente de la parte 5b:** revisión con TalkBack (lectura del estado, contadores y «Enviar ahora») y prueba en el
 teléfono real (Android e iPad).

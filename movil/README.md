@@ -108,7 +108,7 @@ resultados nuevos. Los avisos no bloquean «Comenzar recorrido». Limitaciones y
 Logcat de Android, 204 frente a 401 y comprobación indirecta de pantalla activa en Bienvenida): ver
 `../docs/especificacion/05_api.md` y `../docs/especificacion/06_flujo_trabajo.md`.
 
-### Procedimiento de prueba manual CP-12 (pendiente en Android e iPad)
+### Procedimiento de prueba manual CP-12 (verificado en Android el 2026-11-29; pendiente en iPad)
 
 1. **Con conexión:** inicia una visita con consentimiento aceptado, registra al menos una estación y
    verifica en Ajustes que quedó sincronizada («Al día»). En Privacidad, toca «Borrar mis datos de
