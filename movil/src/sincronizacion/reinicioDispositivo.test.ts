@@ -1,6 +1,7 @@
 // HU20: coordinacion de reiniciarDispositivo() en el sincronizador, limpieza de SecureStore sin
 // DELETE al servidor, transporte en vuelo (y espera acotada de 20 s), recuperacion tras cierre
 // forzado, y pendientes previos de HU14 que terminan en el servidor sin escribir en aviso_borrado.
+import type { BaseDatos } from '@/datos/baseDatos';
 import { cargarContenido } from '@/datos/cargaContenido';
 import type { DependenciasSincronizacion, RespuestaHttp } from '@/datos/dependencias';
 import {
@@ -14,6 +15,7 @@ import {
   borrarVisitaLocal,
   borradosPendientes,
   leerAvisoBorrado,
+  leerRegistroPorBorrar,
   prepararLimpiezaToken,
   reiniciarDispositivoLocal,
   terminarLimpiezaToken,
@@ -28,6 +30,7 @@ import {
 import { marcarSesionRegistrada, resumenCola } from '@/datos/repoSincronizacion';
 import { registrarVisita } from '@/datos/repoVisitas';
 
+import { procesarBorradosPendientes } from './borradosPendientes';
 import { crearSincronizador } from './sincronizador';
 import { claveToken, crearAlmacenTokensMemoria, generarToken } from './token';
 
@@ -329,5 +332,116 @@ describe('HU20 · reiniciarDispositivo() y borrados pendientes con avisar = 0', 
     expect(await db.consultar('SELECT * FROM aviso_borrado')).toEqual([]);
     expect(await leerAvisoBorrado(db)).toEqual(AVISO_BORRADO_VACIO);
     sincronizador.detener();
+  });
+
+  it('con un borrado previo de HU14 y fetch fallando por red, el reinicio limpia igual la credencial local sin avisos', async () => {
+    const { db } = base;
+    // Visitante 1 solicita HU14 y queda pendiente en servidor (rowid anterior).
+    const uuidHu14 = (await iniciarSesion(db, depsDatos)).sesion.uuid_sesion;
+    const tokenHu14 = tokenDe(7);
+    await marcarSesionRegistrada(db, uuidHu14, deps.ahora());
+    await deps.almacenTokens.guardar(claveToken(uuidHu14), tokenHu14);
+    await borrarVisitaLocal(db, uuidHu14);
+
+    // Visitante 2 inicia sesion, acepta envio, sincroniza y luego el guia reinicia sin red.
+    const uuidActual = (await iniciarSesion(db, depsDatos)).sesion.uuid_sesion;
+    await guardarConsentimiento(db, uuidActual, 'aceptado');
+    await marcarSesionRegistrada(db, uuidActual, deps.ahora());
+    await deps.almacenTokens.guardar(claveToken(uuidActual), tokenDe(8));
+
+    fetch.mockRejectedValue(new Error('Sin conexion'));
+    const avisosPublicados: (typeof AVISO_BORRADO_VACIO)[] = [];
+    const sincronizador = crearSincronizador(db, deps, (aviso) => avisosPublicados.push(aviso));
+
+    expect(await sincronizador.reiniciarDispositivo()).toBe(true);
+    await vaciarCola();
+
+    // Solo el pendiente de HU14 intento DELETE; la sesion reiniciada nunca toca la red.
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0][0]).toBe(`https://pasaporte.prueba/api/v1/sesiones/${uuidHu14}`);
+    expect(fetch.mock.calls[0][1].method).toBe('DELETE');
+
+    // La credencial de la sesion reiniciada se borro y su fila desaparecio; HU14 sigue pendiente.
+    expect(await deps.almacenTokens.leer(claveToken(uuidActual))).toBeNull();
+    expect(await deps.almacenTokens.leer(claveToken(uuidHu14))).toBe(tokenHu14);
+    expect(await borradosPendientes(db)).toEqual([
+      { uuid_sesion: uuidHu14, evidencia_envio: 1, fase: 'pendiente' },
+    ]);
+    expect(await leerRegistroPorBorrar(db, uuidHu14)).toMatchObject({ avisar: 0 });
+
+    // Sin avisos para el grupo siguiente y con reintento programado para HU14.
+    expect(await db.consultar('SELECT * FROM aviso_borrado')).toEqual([]);
+    expect(await leerAvisoBorrado(db)).toEqual(AVISO_BORRADO_VACIO);
+    for (const publicado of avisosPublicados) {
+      expect(publicado).toEqual(AVISO_BORRADO_VACIO);
+    }
+    const reintentos = jest.mocked(deps.programar).mock.calls.filter(([, ms]) => ms !== 15_000);
+    expect(reintentos.length).toBeGreaterThan(0);
+    sincronizador.detener();
+  });
+
+  it('con dos filas de HU14 donde la primera falla por red, no intenta la segunda y limpia igual una fila limpiar detras', async () => {
+    const { db } = base;
+    const uuid1 = (await iniciarSesion(db, depsDatos)).sesion.uuid_sesion;
+    const token1 = tokenDe(10);
+    await marcarSesionRegistrada(db, uuid1, deps.ahora());
+    await deps.almacenTokens.guardar(claveToken(uuid1), token1);
+    await borrarVisitaLocal(db, uuid1);
+
+    const uuid2 = (await iniciarSesion(db, depsDatos)).sesion.uuid_sesion;
+    const token2 = tokenDe(11);
+    await marcarSesionRegistrada(db, uuid2, deps.ahora());
+    await deps.almacenTokens.guardar(claveToken(uuid2), token2);
+    await borrarVisitaLocal(db, uuid2);
+
+    const uuidLimpiar = (await iniciarSesion(db, depsDatos)).sesion.uuid_sesion;
+    await marcarSesionRegistrada(db, uuidLimpiar, deps.ahora());
+    await deps.almacenTokens.guardar(claveToken(uuidLimpiar), tokenDe(12));
+    await borrarVisitaLocal(db, uuidLimpiar);
+    await prepararLimpiezaToken(db, uuidLimpiar, 'confirmado');
+
+    // borradosPendientes ordena 'limpiar' primero aunque su rowid sea posterior.
+    expect(await borradosPendientes(db)).toEqual([
+      { uuid_sesion: uuidLimpiar, evidencia_envio: 1, fase: 'limpiar' },
+      { uuid_sesion: uuid1, evidencia_envio: 1, fase: 'pendiente' },
+      { uuid_sesion: uuid2, evidencia_envio: 1, fase: 'pendiente' },
+    ]);
+
+    // 429 con Retry-After comprueba ademas que reintentarEnMs se conserva sin pisarse.
+    fetch.mockResolvedValue({
+      status: 429,
+      headers: { get: (nombre: string) => (nombre === 'Retry-After' ? '45' : null) },
+      json: async () => null,
+    });
+
+    // Aun si la fila 'limpiar' aparece detras de las dos filas 'pendiente' en la cola,
+    // 'reintentar' marca la red no disponible, omite la segunda y sigue limpiando 'limpiar'.
+    const dbOrdenRowid: BaseDatos = {
+      ...db,
+      consultar: <T>(sql: string, parametros?: readonly (string | number | null)[]) =>
+        sql.includes('FROM borrado_pendiente')
+          ? db.consultar<T>(
+              'SELECT uuid_sesion, evidencia_envio, fase FROM borrado_pendiente ORDER BY rowid',
+            )
+          : db.consultar<T>(sql, parametros),
+    };
+
+    const resultado = await procesarBorradosPendientes(
+      dbOrdenRowid,
+      deps,
+      () => false,
+      () => false,
+    );
+
+    expect(resultado.reintentarEnMs).toBe(45_000);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0][0]).toBe(`https://pasaporte.prueba/api/v1/sesiones/${uuid1}`);
+    expect(await deps.almacenTokens.leer(claveToken(uuidLimpiar))).toBeNull();
+    expect(await deps.almacenTokens.leer(claveToken(uuid1))).toBe(token1);
+    expect(await deps.almacenTokens.leer(claveToken(uuid2))).toBe(token2);
+    expect(await borradosPendientes(db)).toEqual([
+      { uuid_sesion: uuid1, evidencia_envio: 1, fase: 'pendiente' },
+      { uuid_sesion: uuid2, evidencia_envio: 1, fase: 'pendiente' },
+    ]);
   });
 });

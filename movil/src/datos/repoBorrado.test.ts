@@ -364,11 +364,11 @@ describe('borrado local de la visita activa', () => {
         bloqueado_desde: null,
       });
 
-      // HU14 previo sigue pendiente pero con avisar = 0; las reiniciadas quedan en limpiar sin evidencia.
+      // Las filas en fase limpiar van primero; el pendiente de HU14 queda detras con avisar = 0.
       expect(await borradosPendientes(reabierta)).toEqual([
-        { uuid_sesion: sHu14Pendiente.uuid_sesion, evidencia_envio: 1, fase: 'pendiente' },
         { uuid_sesion: sCerrada.uuid_sesion, evidencia_envio: 0, fase: 'limpiar' },
         { uuid_sesion: sActiva.uuid_sesion, evidencia_envio: 0, fase: 'limpiar' },
+        { uuid_sesion: sHu14Pendiente.uuid_sesion, evidencia_envio: 1, fase: 'pendiente' },
       ]);
       expect(await leerRegistroPorBorrar(reabierta, sHu14Pendiente.uuid_sesion)).toMatchObject({
         avisar: 0,

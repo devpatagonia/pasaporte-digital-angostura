@@ -116,7 +116,9 @@ export function reiniciarDispositivoLocal(db: BaseDatos): Promise<string[]> {
 
 export function borradosPendientes(ejecutor: Ejecutor): Promise<BorradoPendiente[]> {
   return ejecutor.consultar<BorradoPendiente>(
-    'SELECT uuid_sesion, evidencia_envio, fase FROM borrado_pendiente ORDER BY rowid',
+    `SELECT uuid_sesion, evidencia_envio, fase
+       FROM borrado_pendiente
+      ORDER BY CASE WHEN fase = 'limpiar' THEN 0 ELSE 1 END, rowid`,
   );
 }
 

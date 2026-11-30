@@ -25,6 +25,7 @@ export async function procesarBorradosPendientes(
   const { almacenTokens, urlBase, plataforma } = deps;
   let reintentarEnMs: number | null = null;
   let reconfirmarEnMs: number | null = null;
+  let redNoDisponible = false;
   const recordarReconfirmacion = (demora: number) => {
     reconfirmarEnMs = Math.min(reconfirmarEnMs ?? demora, demora);
   };
@@ -79,12 +80,13 @@ export async function procesarBorradosPendientes(
             if (debeAvisar) await notificarCambioEstado();
             if (detenido()) break;
           }
-          if (detenido() || urlBase === null || plataforma === null) continue;
+          if (detenido() || urlBase === null || plataforma === null || redNoDisponible) continue;
           const resultado = await solicitarBorrado({ ...deps, urlBase }, uuid, token);
           if (detenido()) break;
           if (resultado.estado === 'reintentar') {
             reintentarEnMs = Math.max(reintentarEnMs ?? 0, resultado.esperaMinimaMs);
-            break;
+            redNoDisponible = true;
+            continue;
           }
           if (
             resultado.estado === 'confirmado' &&
