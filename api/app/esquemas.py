@@ -59,6 +59,22 @@ class VersionVigente(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Configuracion del centro (PIN de reinicio para equipos compartidos; HU20, CU-12)
+# ---------------------------------------------------------------------------
+class ConfiguracionCentroPublica(BaseModel):
+    """Hash con sal del PIN de reinicio para verificación local sin conexión."""
+
+    pin_reinicio_hash: str = Field(
+        description='SHA-256(UTF-8("<pin_sal>:<pin>")) en hexadecimal minúsculas (64 caracteres)',
+        pattern=r"^[0-9a-f]{64}$",
+    )
+    pin_sal: str = Field(
+        description="Sal aleatoria de 16 bytes en hexadecimal minúsculas (32 caracteres)",
+        pattern=r"^[0-9a-f]{32}$",
+    )
+
+
+# ---------------------------------------------------------------------------
 # Sesiones
 # ---------------------------------------------------------------------------
 def token_valido(valor: str) -> bool:

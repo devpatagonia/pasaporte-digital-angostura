@@ -16,6 +16,7 @@ Ver «Pendientes registrados» en `06_flujo_trabajo.md`.
 | `GET /api/v1/salud` | Endpoint de salud (KPI-10) | Verifica conexión a PostgreSQL |
 | `GET /api/v1/version-vigente` | Número, huella y tamaño de la versión publicada | < 1 KB; sin token ni consentimiento; ETag/304 (parte 5c) |
 | `GET /api/v1/versiones/{numero}/paquete` | Paquete de contenido | ≤ 80 MB (RNF12); la app verifica la huella; sin token ni consentimiento; ETag/304 (parte 5c) |
+| `GET /api/v1/configuracion-centro` | Hash con sal del PIN de reinicio para equipos del centro (HU20, CU-12) | < 1 KB; sin token ni consentimiento; sin escrituras ni registros; `Cache-Control: no-cache`, ETag/304; 404 sin PIN (parte 6g) |
 | `POST /api/v1/sesiones` | Registra una sesión anónima con la credencial que genera la app | Body: uuid_sesion, numero_version, plataforma, version_app, version_aviso, **token** (32 bytes aleatorios en base64url, 43 caracteres; lo genera la app). El servidor valida el formato y guarda solo su SHA-256; **la respuesta nunca devuelve el token**. Sesión nueva → 201; mismo uuid_sesion con el mismo token → 200 sin cambios (idempotente); con otro token → 409. Versión inexistente → 422 |
 | `POST /api/v1/eventos` | Recibe un lote (≤ 200) | `Authorization: Bearer <token>` (401 si no coincide); 201 eventos → 413. `INSERT … ON CONFLICT (uuid_evento) DO NOTHING`; responde `{aceptados: [uuid], rechazados: [{uuid, motivo}]}`. Un UUID ya aceptado cuenta como aceptado. Los eventos identifican el contenido por claves estables (ver abajo) |
 | `DELETE /api/v1/sesiones/{uuid}` | Borrado a solicitud (HU14) | Cascada en la misma petición una vez recibida (RNF09) |
@@ -244,6 +245,26 @@ migración 0003 no se aplica si queda alguna así: falla con la lista de version
 **Versión 4 de prueba.** `api/herramientas_dev/contenido_prueba_v4.json` es la v3 con `version.numero = 4` y el
 texto de EST-01 cambiado (marcador `[PRUEBA v4]`). Solo sirve para probar la actualización en desarrollo; no
 reemplaza `contenido/contenido_prueba.json` ni la copia de `movil/`. Se carga con `--ruta` (ver `api/README.md`).
+
+## Contrato implementado (parte 6g): configuración del centro (HU20, CU-12)
+
+Ruta de solo lectura separada de `/version-vigente` (decisión del guía, Opción B): `GET /api/v1/version-vigente` y
+`GET /api/v1/versiones/{numero}/paquete` no cambian ni alteran su `ETag = "<sha256>"`. **No requiere token ni
+consentimiento (RN09)**, porque no recibe ni entrega datos del visitante: ignora cualquier cabecera `Authorization` y
+no escribe en la base ni en los registros de aplicación (RNF09).
+
+**`GET /api/v1/configuracion-centro`.**
+- 200 `{"pin_reinicio_hash": "<64 hex>", "pin_sal": "<32 hex>"}` (< 1 KB; `Content-Type: application/json; charset=utf-8`),
+  donde `pin_reinicio_hash = SHA-256(UTF-8("<pin_sal>:<pin>"))` en hexadecimal minúsculas y `pin_sal` son 16 bytes
+  aleatorios (`secrets.token_hex(16)`) renovados en cada cambio de PIN. Vectores compartibles con la app en
+  `api/pruebas/vectores_pin.json`.
+- 404 `{"detalle": "No hay un PIN de reinicio configurado.", "errores": null}` si aún no existe fila en
+  `configuracion_centro` (también con `If-None-Match`).
+- **ETag y 304.** `ETag: "<sha256(pin_reinicio_hash + ':' + pin_sal)>"` y `Cache-Control: no-cache`. Con
+  `If-None-Match` igual al ETag (`"…"`, `W/"…"`, lista separada por comas o `*`), responde **304 sin cuerpo** (con su
+  `ETag` y `Cache-Control: no-cache`). Al rotar el PIN cambia la sal, el hash y el `ETag`.
+- **No se registra nada (RNF09).** No escribe en ninguna tabla ni deja registros de aplicación con IP, cabeceras ni
+  parámetros (`pruebas/test_configuracion_centro.py`).
 
 ## Proxy inverso y HTTPS (parte 5d)
 

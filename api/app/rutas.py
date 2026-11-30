@@ -14,6 +14,7 @@ from app.cargar_contenido import Paquete
 from app.errores import MENSAJES_HTTP, ErrorApi, registro
 from app.esquemas import (
     MAXIMO_LOTE,
+    ConfiguracionCentroPublica,
     RespuestaError,
     RespuestaSalud,
     ResultadoLote,
@@ -24,6 +25,7 @@ from app.esquemas import (
 from app.limite_borrado import limitar_borrado
 from app.modelos import SesionVisita
 from app.seguridad import CabeceraSesion, huella_bearer, no_autorizado, sesion_autenticada
+from app.servicio_configuracion import configuracion_publica
 from app.servicio_eventos import procesar_lote
 from app.servicio_sesiones import borrar_sesion, registrar_sesion
 from app.servicio_versiones import bytes_paquete, coincide_etag, datos_paquete, version_vigente
@@ -131,6 +133,32 @@ def obtener_paquete(numero: int, bd: BaseDatos, if_none_match: SinCambios = None
         content=bytes_paquete(bd, numero),
         media_type=TIPO_PAQUETE,
         headers={"ETag": datos.etag, "Cache-Control": CACHE_REVALIDAR},
+    )
+
+
+@router.get(
+    "/configuracion-centro",
+    response_model=ConfiguracionCentroPublica,
+    summary="Hash con sal del PIN de reinicio para equipos del centro (HU20, CU-12)",
+    description=(
+        "No requiere token ni consentimiento: no recibe datos del visitante y no escribe en la "
+        "base ni en los registros. "
+        "`ETag` = `\"<sha256(pin_reinicio_hash + ':' + pin_sal)>\"`; con `If-None-Match` igual "
+        "responde 304 sin cuerpo. 404 si aún no hay un PIN de reinicio configurado."
+    ),
+    responses={**RESPUESTA_304, **_errores(404)},
+    tags=["configuracion"],
+)
+def obtener_configuracion_centro(bd: BaseDatos, if_none_match: SinCambios = None) -> Response:
+    config = configuracion_publica(bd)
+    if coincide_etag(if_none_match, config.etag):
+        return _sin_cambios(config.etag)
+    return JSONResponse(
+        content=ConfiguracionCentroPublica(
+            pin_reinicio_hash=config.pin_reinicio_hash,
+            pin_sal=config.pin_sal,
+        ).model_dump(),
+        headers={"ETag": config.etag, "Cache-Control": CACHE_REVALIDAR},
     )
 
 
