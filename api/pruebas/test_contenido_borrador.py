@@ -28,7 +28,16 @@ from app.servicio_contenido import (
     usuarios_que_tocaron_borrador,
 )
 from pruebas.conftest import cuerpo_sesion
-from pruebas.contenido_ayuda import IMAGEN, LICENCIA, Entorno, auditoria, vaciar_todo
+from pruebas.contenido_ayuda import (
+    IMAGEN,
+    LICENCIA,
+    ORIGEN_IMAGEN,
+    TEXTO_ALTERNATIVO_ESP,
+    TEXTO_ALTERNATIVO_EST,
+    Entorno,
+    auditoria,
+    vaciar_todo,
+)
 from pruebas.guardia_base import exigir_base_de_pruebas
 
 INSIGNIA = DatosInsignia("Explorador [PRUEBA]", "Visita dos estaciones", "estaciones_visitadas", 2)
@@ -70,8 +79,18 @@ def test_crear_copia_fielmente_la_publicada(entorno: Entorno) -> None:
     assert copia == original  # incluidas imagen, licencia y codigos de especie
     est01 = borrador.estacion("EST-01")
     esp01 = borrador.especie("ESP-01")
-    assert est01 is not None and (est01.imagen_ruta, est01.licencia_imagen) == (IMAGEN, LICENCIA)
-    assert esp01 is not None and (esp01.imagen_ruta, esp01.licencia_imagen) == (IMAGEN, LICENCIA)
+    assert est01 is not None and (
+        est01.imagen_sha256,
+        est01.licencia_imagen,
+        est01.origen_imagen,
+        est01.texto_alternativo,
+    ) == (IMAGEN, LICENCIA, ORIGEN_IMAGEN, TEXTO_ALTERNATIVO_EST)
+    assert esp01 is not None and (
+        esp01.imagen_sha256,
+        esp01.licencia_imagen,
+        esp01.origen_imagen,
+        esp01.texto_alternativo,
+    ) == (IMAGEN, LICENCIA, ORIGEN_IMAGEN, TEXTO_ALTERNATIVO_ESP)
     # Filas nuevas, no las de la publicada.
     assert not {e.id_estacion for e in borrador.estaciones} & {
         e.id_estacion for e in publicada.estaciones

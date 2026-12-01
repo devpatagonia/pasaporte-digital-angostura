@@ -39,7 +39,14 @@ from app.contenido import (
     huella_version,
     leer_version,
 )
-from app.contenido_campos import DatosDesafio, DatosEspecie, DatosEstacion, DatosInsignia
+from app.contenido_campos import (
+    DatosDesafio,
+    DatosEspecie,
+    DatosEstacion,
+    DatosImagenFormulario,
+    DatosInsignia,
+)
+from app.imagenes import ImagenSaneada, guardar_imagen, limpiar_imagenes_huerfanas
 from app.modelos import (
     Desafio,
     Especie,
@@ -162,6 +169,15 @@ TRADUCCIONES: dict[str, tuple[int, str]] = {
     "uq_especie_id_version_codigo": (409, MENSAJE_CODIGO_REPETIDO.format(que="una especie")),
     "uq_insignia_id_version_codigo": (409, MENSAJE_CODIGO_REPETIDO.format(que="una insignia")),
     "ck_version_recorrido_separacion_funciones": (403, MENSAJE_SEPARACION_FUNCIONES),
+    "ck_estacion_imagen_metadatos": (
+        409,
+        "Una imagen exige licencia, origen y texto alternativo. No se guardó nada.",
+    ),
+    "ck_especie_imagen_metadatos": (
+        409,
+        "Una imagen exige licencia, origen y texto alternativo. No se guardó nada.",
+    ),
+    "tg_imagen_contenido_inmutable": (409, MENSAJE_INTEGRIDAD),
 }
 
 
@@ -366,7 +382,10 @@ def _copiar(bd: Session, origen: ContenidoVersion, id_destino: int) -> None:
             descripcion=e.descripcion,
             lugar_observacion=e.lugar_observacion,
             imagen_ruta=e.imagen_ruta,
+            imagen_sha256=e.imagen_sha256,
             licencia_imagen=e.licencia_imagen,
+            origen_imagen=e.origen_imagen,
+            texto_alternativo=e.texto_alternativo,
         )
         bd.add(nueva)
         bd.flush()
@@ -384,7 +403,10 @@ def _copiar(bd: Session, origen: ContenidoVersion, id_destino: int) -> None:
             texto=est.texto,
             fuente=est.fuente,
             imagen_ruta=est.imagen_ruta,
+            imagen_sha256=est.imagen_sha256,
             licencia_imagen=est.licencia_imagen,
+            origen_imagen=est.origen_imagen,
+            texto_alternativo=est.texto_alternativo,
         )
         bd.add(nueva_estacion)
         bd.flush()
@@ -499,6 +521,7 @@ def descartar_borrador(bd: Session, id_actor: int, id_version: int, huella: str)
         contenido = leer_version(bd, id_version)
         if contenido is None or huella_version(contenido) != huella:
             raise _Rechazo(409, MENSAJE_BORRADOR_CAMBIO, conflicto=True)
+        imagenes_borrador = [img.sha256 for img in contenido.imagenes]
         estaciones = _ids_estaciones(id_version)
         desafios = select(Desafio.id_desafio).where(Desafio.id_estacion.in_(estaciones))
         bd.execute(delete(Opcion).where(Opcion.id_desafio.in_(desafios)))
@@ -508,6 +531,7 @@ def descartar_borrador(bd: Session, id_actor: int, id_version: int, huella: str)
         bd.execute(delete(Especie).where(Especie.id_version == id_version))
         bd.execute(delete(Insignia).where(Insignia.id_version == id_version))
         bd.execute(delete(VersionRecorrido).where(VersionRecorrido.id_version == id_version))
+        limpiar_imagenes_huerfanas(bd, imagenes_borrador)
         _auditar(bd, id_actor, "eliminar", ENTIDAD_VERSION, str(id_version))
 
     en_transaccion(bd, id_actor, intento, cambio)
@@ -703,6 +727,63 @@ def _guardar_especies_de(
         )
 
 
+def _campos_imagen(
+    bd: Session,
+    datos_imagen: DatosImagenFormulario,
+    imagen_nueva: ImagenSaneada | None,
+    *,
+    actual: Estacion | Especie | None = None,
+) -> tuple[dict[str, object], str | None]:
+    """Campos de imagen a guardar y el sha256 anterior si dejo de referenciarse."""
+    sha_anterior = actual.imagen_sha256 if actual is not None else None
+    if imagen_nueva is not None:
+        guardar_imagen(bd, imagen_nueva)
+        bd.flush()
+        reemplazada = sha_anterior if sha_anterior != imagen_nueva.sha256 else None
+        return (
+            {
+                "imagen_sha256": imagen_nueva.sha256,
+                "imagen_ruta": imagen_nueva.ruta_canonica,
+                "licencia_imagen": datos_imagen.licencia_imagen,
+                "origen_imagen": datos_imagen.origen_imagen,
+                "texto_alternativo": datos_imagen.texto_alternativo,
+            },
+            reemplazada,
+        )
+    if datos_imagen.quitar_imagen:
+        return (
+            {
+                "imagen_sha256": None,
+                "imagen_ruta": None,
+                "licencia_imagen": None,
+                "origen_imagen": None,
+                "texto_alternativo": None,
+            },
+            sha_anterior,
+        )
+    if actual is not None and actual.imagen_sha256 is not None:
+        return (
+            {
+                "imagen_sha256": actual.imagen_sha256,
+                "imagen_ruta": actual.imagen_ruta,
+                "licencia_imagen": datos_imagen.licencia_imagen,
+                "origen_imagen": datos_imagen.origen_imagen,
+                "texto_alternativo": datos_imagen.texto_alternativo,
+            },
+            None,
+        )
+    return (
+        {
+            "imagen_sha256": None,
+            "imagen_ruta": None,
+            "licencia_imagen": None,
+            "origen_imagen": None,
+            "texto_alternativo": None,
+        },
+        None,
+    )
+
+
 def _campos_estacion(datos: DatosEstacion) -> dict[str, object]:
     return {
         "nombre": datos.nombre,
@@ -716,7 +797,13 @@ def _campos_estacion(datos: DatosEstacion) -> dict[str, object]:
 
 
 def crear_estacion(
-    bd: Session, id_actor: int, id_version: int, codigo: str, datos: DatosEstacion
+    bd: Session,
+    id_actor: int,
+    id_version: int,
+    codigo: str,
+    datos: DatosEstacion,
+    *,
+    imagen_nueva: ImagenSaneada | None = None,
 ) -> None:
     """Estacion nueva en el borrador. El codigo se fija aqui y no se edita despues."""
     intento = Intento("crear", "estacion", id_entidad(id_version, codigo))
@@ -727,8 +814,13 @@ def crear_estacion(
             raise _Rechazo(409, MENSAJE_CODIGO_REPETIDO.format(que="una estación"))
         if _ocupante(bd, id_version, datos.orden) is not None:
             raise _Rechazo(409, MENSAJE_POSICION_OCUPADA.format(orden=datos.orden))
+        campos_img, _ = _campos_imagen(bd, datos.imagen, imagen_nueva)
         estacion = Estacion(
-            id_version=id_version, codigo=codigo, orden=datos.orden, **_campos_estacion(datos)
+            id_version=id_version,
+            codigo=codigo,
+            orden=datos.orden,
+            **_campos_estacion(datos),
+            **campos_img,
         )
         bd.add(estacion)
         bd.flush()
@@ -740,7 +832,14 @@ def crear_estacion(
 
 
 def editar_estacion(
-    bd: Session, id_actor: int, id_version: int, codigo: str, datos: DatosEstacion, huella: str
+    bd: Session,
+    id_actor: int,
+    id_version: int,
+    codigo: str,
+    datos: DatosEstacion,
+    huella: str,
+    *,
+    imagen_nueva: ImagenSaneada | None = None,
 ) -> None:
     """Guarda la estacion con su desafio, opciones y especies, si nadie la cambio (`huella`).
 
@@ -757,7 +856,10 @@ def editar_estacion(
             raise _Rechazo(
                 409, MENSAJE_EDICION_SIMULTANEA.format(que="esta estación"), conflicto=True
             )
-        campos = _campos_estacion(datos)
+        campos_img, sha_reemplazada = _campos_imagen(
+            bd, datos.imagen, imagen_nueva, actual=estacion
+        )
+        campos = {**_campos_estacion(datos), **campos_img}
         cambio_campos = any(getattr(estacion, k) != v for k, v in campos.items())
         orden_anterior = estacion.orden
         if datos.orden != orden_anterior:
@@ -780,6 +882,8 @@ def editar_estacion(
         for k, v in campos.items():
             setattr(estacion, k, v)
         bd.flush()
+        if sha_reemplazada is not None:
+            limpiar_imagenes_huerfanas(bd, [sha_reemplazada])
         if cambio_campos:
             _auditar(bd, id_actor, "editar", "estacion", id_entidad(id_version, codigo))
         _guardar_desafio(bd, id_actor, id_version, estacion, datos.desafio)
@@ -802,6 +906,7 @@ def eliminar_estacion(
             raise _Rechazo(
                 409, MENSAJE_EDICION_SIMULTANEA.format(que="esta estación"), conflicto=True
             )
+        sha_anterior = estacion.imagen_sha256
         desafios = select(Desafio.id_desafio).where(Desafio.id_estacion == estacion.id_estacion)
         bd.execute(delete(Opcion).where(Opcion.id_desafio.in_(desafios)))
         bd.execute(delete(Desafio).where(Desafio.id_estacion == estacion.id_estacion))
@@ -809,6 +914,8 @@ def eliminar_estacion(
             delete(EstacionEspecie).where(EstacionEspecie.id_estacion == estacion.id_estacion)
         )
         bd.execute(delete(Estacion).where(Estacion.id_estacion == estacion.id_estacion))
+        if sha_anterior is not None:
+            limpiar_imagenes_huerfanas(bd, [sha_anterior])
         _auditar(bd, id_actor, "eliminar", "estacion", id_entidad(id_version, codigo))
 
     en_transaccion(bd, id_actor, intento, cambio)
@@ -841,7 +948,13 @@ def _campos_especie(datos: DatosEspecie) -> dict[str, object]:
 
 
 def crear_especie(
-    bd: Session, id_actor: int, id_version: int, codigo: str, datos: DatosEspecie
+    bd: Session,
+    id_actor: int,
+    id_version: int,
+    codigo: str,
+    datos: DatosEspecie,
+    *,
+    imagen_nueva: ImagenSaneada | None = None,
 ) -> None:
     """Especie nueva. El codigo (ESP-NN) se fija aqui y no se edita despues."""
     intento = Intento("crear", "especie", id_entidad(id_version, codigo))
@@ -850,7 +963,15 @@ def crear_especie(
         exigir_borrador(bd, id_version)
         if _existe_codigo(bd, Especie, id_version, codigo):
             raise _Rechazo(409, MENSAJE_CODIGO_REPETIDO.format(que="una especie"))
-        bd.add(Especie(id_version=id_version, codigo=codigo, **_campos_especie(datos)))
+        campos_img, _ = _campos_imagen(bd, datos.imagen, imagen_nueva)
+        bd.add(
+            Especie(
+                id_version=id_version,
+                codigo=codigo,
+                **_campos_especie(datos),
+                **campos_img,
+            )
+        )
         bd.flush()
         _auditar(bd, id_actor, "crear", "especie", id_entidad(id_version, codigo))
 
@@ -858,7 +979,14 @@ def crear_especie(
 
 
 def editar_especie(
-    bd: Session, id_actor: int, id_version: int, codigo: str, datos: DatosEspecie, huella: str
+    bd: Session,
+    id_actor: int,
+    id_version: int,
+    codigo: str,
+    datos: DatosEspecie,
+    huella: str,
+    *,
+    imagen_nueva: ImagenSaneada | None = None,
 ) -> None:
     intento = Intento("editar", "especie", id_entidad(id_version, codigo))
 
@@ -870,12 +998,15 @@ def editar_especie(
             raise _Rechazo(
                 409, MENSAJE_EDICION_SIMULTANEA.format(que="esta especie"), conflicto=True
             )
-        campos = _campos_especie(datos)
+        campos_img, sha_reemplazada = _campos_imagen(bd, datos.imagen, imagen_nueva, actual=especie)
+        campos = {**_campos_especie(datos), **campos_img}
         if all(getattr(especie, k) == v for k, v in campos.items()):
             return
         for k, v in campos.items():
             setattr(especie, k, v)
         bd.flush()
+        if sha_reemplazada is not None:
+            limpiar_imagenes_huerfanas(bd, [sha_reemplazada])
         _auditar(bd, id_actor, "editar", "especie", id_entidad(id_version, codigo))
 
     en_transaccion(bd, id_actor, intento, cambio)
@@ -902,7 +1033,10 @@ def eliminar_especie(bd: Session, id_actor: int, id_version: int, codigo: str, h
                 f"{segun_numero(len(usada_en), 'esa estación', 'esas estaciones')} antes de "
                 "eliminarla. No se eliminó nada.",
             )
+        sha_anterior = especie.imagen_sha256
         bd.execute(delete(Especie).where(Especie.id_especie == especie.id_especie))
+        if sha_anterior is not None:
+            limpiar_imagenes_huerfanas(bd, [sha_anterior])
         _auditar(bd, id_actor, "eliminar", "especie", id_entidad(id_version, codigo))
 
     en_transaccion(bd, id_actor, intento, cambio)

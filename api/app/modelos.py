@@ -262,6 +262,42 @@ class ObservacionRevision(Base):
     creada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class ImagenContenido(Base):
+    """Almacen de imagenes de contenido deduplicadas por SHA-256 (parte 6f, RNF12, migracion 0011).
+
+    Inmutable (trigger tg_imagen_contenido_inmutable impide UPDATE). Las claves foraneas desde
+    estacion y especie son RESTRICT: solo se borra cuando ninguna version la referencia.
+    """
+
+    __tablename__ = "imagen_contenido"
+    __table_args__ = (
+        CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256_hex"),
+        CheckConstraint("tipo_mime IN ('image/jpeg', 'image/webp', 'image/png')", name="tipo_mime"),
+        CheckConstraint("tamano_bytes > 0 AND tamano_bytes <= 307200", name="tamano"),
+        CheckConstraint(
+            "octet_length(datos) = tamano_bytes AND sha256 = encode(sha256(datos), 'hex')",
+            name="datos",
+        ),
+    )
+
+    sha256: Mapped[str] = mapped_column(CHAR(64), primary_key=True)
+    # Diferido: las consultas de metadatos o 304 nunca cargan los bytes binarios.
+    datos: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    tipo_mime: Mapped[str] = mapped_column(String(20))
+    tamano_bytes: Mapped[int] = mapped_column(Integer)
+    creada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+_CK_IMAGEN_METADATOS = (
+    "(imagen_sha256 IS NULL AND imagen_ruta IS NULL AND licencia_imagen IS NULL "
+    "AND origen_imagen IS NULL AND texto_alternativo IS NULL) OR "
+    "(imagen_sha256 IS NOT NULL AND licencia_imagen IS NOT NULL "
+    "AND origen_imagen IS NOT NULL AND texto_alternativo IS NOT NULL "
+    "AND btrim(licencia_imagen) <> '' AND btrim(origen_imagen) <> '' "
+    "AND btrim(texto_alternativo) <> '')"
+)
+
+
 class Estacion(Base):
     __tablename__ = "estacion"
     __table_args__ = (
@@ -270,6 +306,8 @@ class Estacion(Base):
         CheckConstraint("orden > 0", name="orden"),
         CheckConstraint("pos_x BETWEEN 0 AND 100 AND pos_y BETWEEN 0 AND 100", name="posicion"),
         CheckConstraint("imagen_ruta IS NULL OR licencia_imagen IS NOT NULL", name="licencia"),
+        CheckConstraint(_CK_IMAGEN_METADATOS, name="imagen_metadatos"),
+        Index("ix_estacion_imagen_sha256", "imagen_sha256"),
     )
 
     id_estacion: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
@@ -284,7 +322,12 @@ class Estacion(Base):
     texto: Mapped[str] = mapped_column(Text)
     fuente: Mapped[str] = mapped_column(String(300))
     imagen_ruta: Mapped[str | None] = mapped_column(String(200))
+    imagen_sha256: Mapped[str | None] = mapped_column(
+        CHAR(64), ForeignKey("imagen_contenido.sha256")
+    )
     licencia_imagen: Mapped[str | None] = mapped_column(String(200))
+    origen_imagen: Mapped[str | None] = mapped_column(String(200))
+    texto_alternativo: Mapped[str | None] = mapped_column(String(200))
 
 
 class Especie(Base):
@@ -293,7 +336,9 @@ class Especie(Base):
         UniqueConstraint("id_version", "codigo"),
         CheckConstraint("grupo IN ('flora', 'fauna')", name="grupo"),
         CheckConstraint("imagen_ruta IS NULL OR licencia_imagen IS NOT NULL", name="licencia"),
+        CheckConstraint(_CK_IMAGEN_METADATOS, name="imagen_metadatos"),
         Index("ix_especie_id_version", "id_version"),
+        Index("ix_especie_imagen_sha256", "imagen_sha256"),
     )
 
     id_especie: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
@@ -307,7 +352,12 @@ class Especie(Base):
     descripcion: Mapped[str] = mapped_column(Text)
     lugar_observacion: Mapped[str | None] = mapped_column(String(200))
     imagen_ruta: Mapped[str | None] = mapped_column(String(200))
+    imagen_sha256: Mapped[str | None] = mapped_column(
+        CHAR(64), ForeignKey("imagen_contenido.sha256")
+    )
     licencia_imagen: Mapped[str | None] = mapped_column(String(200))
+    origen_imagen: Mapped[str | None] = mapped_column(String(200))
+    texto_alternativo: Mapped[str | None] = mapped_column(String(200))
 
 
 class EstacionEspecie(Base):

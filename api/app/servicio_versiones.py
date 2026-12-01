@@ -7,15 +7,17 @@ cabeceras en la base ni en los registros.
 
 from dataclasses import dataclass
 
-from sqlalchemy import ColumnElement, select
+from sqlalchemy import ColumnElement, exists, select
 from sqlalchemy.orm import Session
 
 from app.errores import ErrorApi
-from app.modelos import VersionRecorrido
+from app.imagenes import PATRON_SHA256
+from app.modelos import Especie, Estacion, ImagenContenido, VersionRecorrido
 
 ESTADOS_ENTREGABLES = ("publicada", "retirada")
 SIN_VERSION_PUBLICADA = "No hay ninguna versión de contenido publicada."
 PAQUETE_NO_DISPONIBLE = "La versión solicitada no existe o no está publicada."
+IMAGEN_NO_DISPONIBLE = "La imagen solicitada no existe o no está publicada."
 MAXIMO_INTEGER = 2**31 - 1
 
 
@@ -24,6 +26,17 @@ class DatosVersion:
     numero: int
     tamano_bytes: int
     sha256: str
+
+    @property
+    def etag(self) -> str:
+        return etag_de(self.sha256)
+
+
+@dataclass(frozen=True)
+class DatosImagen:
+    sha256: str
+    tipo_mime: str
+    tamano_bytes: int
 
     @property
     def etag(self) -> str:
@@ -94,3 +107,70 @@ def bytes_paquete(bd: Session, numero: int) -> bytes:
     if paquete is None:
         raise ErrorApi(404, PAQUETE_NO_DISPONIBLE)
     return paquete
+
+
+def _imagen_referenciada_en_entregables(bd: Session, sha256: str) -> bool:
+    """True si el sha256 lo referencia alguna estacion o especie de una version publicada/retirada.
+
+    Las imagenes usadas solo en un borrador (o huerfanas) nunca son visibles en /api/v1.
+    """
+    en_estacion = select(
+        exists().where(
+            Estacion.imagen_sha256 == sha256,
+            Estacion.id_version == VersionRecorrido.id_version,
+            VersionRecorrido.estado.in_(ESTADOS_ENTREGABLES),
+        )
+    )
+    if bd.scalar(en_estacion):
+        return True
+    en_especie = select(
+        exists().where(
+            Especie.imagen_sha256 == sha256,
+            Especie.id_version == VersionRecorrido.id_version,
+            VersionRecorrido.estado.in_(ESTADOS_ENTREGABLES),
+        )
+    )
+    return bool(bd.scalar(en_especie))
+
+
+def datos_imagen_publica(bd: Session, sha256: str) -> DatosImagen:
+    """Metadatos de una imagen publicada/retirada sin leer sus bytes (basta para 304)."""
+    if not PATRON_SHA256.fullmatch(sha256) or not _imagen_referenciada_en_entregables(bd, sha256):
+        raise ErrorApi(404, IMAGEN_NO_DISPONIBLE)
+    fila = bd.execute(
+        select(ImagenContenido.tipo_mime, ImagenContenido.tamano_bytes).where(
+            ImagenContenido.sha256 == sha256
+        )
+    ).one_or_none()
+    if fila is None:
+        raise ErrorApi(404, IMAGEN_NO_DISPONIBLE)
+    return DatosImagen(sha256=sha256, tipo_mime=fila.tipo_mime, tamano_bytes=fila.tamano_bytes)
+
+
+def bytes_imagen_publica(bd: Session, sha256: str) -> bytes:
+    datos = bd.scalar(select(ImagenContenido.datos).where(ImagenContenido.sha256 == sha256))
+    if datos is None:
+        raise ErrorApi(404, IMAGEN_NO_DISPONIBLE)
+    return bytes(datos)
+
+
+def imagen_de_version(bd: Session, id_version: int, sha256: str) -> tuple[str, bytes] | None:
+    """(tipo_mime, datos) si `sha256` pertenece a una estacion o especie de `id_version` (panel)."""
+    if not PATRON_SHA256.fullmatch(sha256):
+        return None
+    en_estacion = select(
+        exists().where(Estacion.id_version == id_version, Estacion.imagen_sha256 == sha256)
+    )
+    en_especie = select(
+        exists().where(Especie.id_version == id_version, Especie.imagen_sha256 == sha256)
+    )
+    if not bd.scalar(en_estacion) and not bd.scalar(en_especie):
+        return None
+    fila = bd.execute(
+        select(ImagenContenido.tipo_mime, ImagenContenido.datos).where(
+            ImagenContenido.sha256 == sha256
+        )
+    ).one_or_none()
+    if fila is None:
+        return None
+    return fila.tipo_mime, bytes(fila.datos)

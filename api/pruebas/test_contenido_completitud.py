@@ -21,6 +21,7 @@ from app.contenido import (
     DesafioLeido,
     EspecieLeida,
     EstacionLeida,
+    ImagenLeida,
     InsigniaLeida,
     OpcionLeida,
     leer_version,
@@ -106,6 +107,8 @@ def _quitar_estacion(c: ContenidoVersion, codigo: str) -> ContenidoVersion:
 
 
 OP = OpcionLeida
+SHA_IMG = "a" * 64
+IMG_OK = ImagenLeida(SHA_IMG, 1024, "image/png")
 VARIACIONES: dict[str, Cambio] = {
     "sin-estaciones": lambda c: replace(c, estaciones=(), especies=()),
     "codigo-estacion": lambda c: _estacion(c, 0, codigo="EST-1"),
@@ -122,10 +125,43 @@ VARIACIONES: dict[str, Cambio] = {
     "fuente-larga": lambda c: _estacion(c, 0, fuente="x" * 301),
     "texto-vacio": lambda c: _estacion(c, 2, texto=""),
     "posicion": lambda c: _estacion(c, 0, pos_x=Decimal("100.5")),
-    "imagen-sin-licencia": lambda c: _estacion(c, 0, imagen_ruta="a.webp"),
-    "imagen-vacia-sin-licencia": lambda c: _estacion(c, 0, imagen_ruta=""),
+    "imagen-sin-licencia": lambda c: _estacion(
+        replace(c, imagenes=(IMG_OK,)),
+        0,
+        imagen_sha256=SHA_IMG,
+        origen_imagen="Equipo",
+        texto_alternativo="Vista",
+    ),
+    "imagen-sin-origen": lambda c: _estacion(
+        replace(c, imagenes=(IMG_OK,)),
+        0,
+        imagen_sha256=SHA_IMG,
+        licencia_imagen="CC BY 4.0",
+        texto_alternativo="Vista",
+    ),
+    "imagen-sin-alt": lambda c: _estacion(
+        replace(c, imagenes=(IMG_OK,)),
+        0,
+        imagen_sha256=SHA_IMG,
+        licencia_imagen="CC BY 4.0",
+        origen_imagen="Equipo",
+    ),
+    "imagen-sin-manifiesto": lambda c: _estacion(
+        c,
+        0,
+        imagen_sha256=SHA_IMG,
+        licencia_imagen="CC BY 4.0",
+        origen_imagen="Equipo",
+        texto_alternativo="Vista",
+    ),
+    "imagen-vacia-sin-licencia": lambda c: _estacion(c, 0, imagen_sha256=""),
     "imagen-con-licencia-vacia": lambda c: _estacion(
-        c, 0, imagen_ruta="a.webp", licencia_imagen=""
+        replace(c, imagenes=(IMG_OK,)),
+        0,
+        imagen_sha256=SHA_IMG,
+        licencia_imagen="",
+        origen_imagen="Equipo",
+        texto_alternativo="Vista",
     ),
     "especie-repetida-en-estacion": lambda c: _estacion(c, 0, especies=("ESP-01", "ESP-01")),
     "dos-opciones": lambda c: _opciones(c, 0, list(c.estaciones[0].desafio.opciones[:2])),  # type: ignore[union-attr]
@@ -159,7 +195,13 @@ VARIACIONES: dict[str, Cambio] = {
     "nombre-cientifico-largo": lambda c: _especie(c, 0, nombre_cientifico="x" * 121),
     "estado-largo": lambda c: _especie(c, 0, estado_conservacion="x" * 41),
     "descripcion-vacia": lambda c: _especie(c, 0, descripcion=""),
-    "especie-sin-licencia": lambda c: _especie(c, 0, imagen_ruta="a.webp"),
+    "especie-sin-licencia": lambda c: _especie(
+        replace(c, imagenes=(IMG_OK,)),
+        0,
+        imagen_sha256=SHA_IMG,
+        origen_imagen="Equipo",
+        texto_alternativo="Vista",
+    ),
     "especie-inexistente": lambda c: _estacion(c, 0, especies=("ESP-01", "ESP-99")),
     "especie-sin-estacion": lambda c: _estacion(c, 0, especies=("ESP-02",)),
     "especies-inexistentes": lambda c: _estacion(c, 0, especies=("ESP-01", "ESP-98", "ESP-99")),
@@ -284,7 +326,7 @@ def test_advertencia_de_umbral_en_singular_con_uno(
 
 def test_los_mensajes_no_copian_texto_del_contenido(v3: ContenidoVersion) -> None:
     marcador = "MARCADOR-CONTENIDO"
-    variacion = _estacion(v3, 0, nombre=marcador * 10, imagen_ruta=marcador)
+    variacion = _estacion(v3, 0, nombre=marcador * 10, imagen_sha256=marcador)
     variacion = _especie(variacion, 0, nombre_comun=marcador * 10)
     revision = revisar(variacion)
     assert revision.errores

@@ -121,6 +121,11 @@ def test_el_paquete_coincide_byte_a_byte_con_su_huella_y_tamano(
     archivo = json.loads(RUTA_V3.read_bytes())
     archivo.pop("aviso")
     archivo["version"] = {"numero": 3}
+    archivo.setdefault("imagenes", [])
+    for lista in ("estaciones", "especies"):
+        for item in archivo[lista]:
+            item.setdefault("origen_imagen", None)
+            item.setdefault("texto_alternativo", None)
     assert respuesta.json() == archivo
     validar_paquete(respuesta.json())
 

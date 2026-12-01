@@ -28,7 +28,14 @@ from app.seguridad import CabeceraSesion, huella_bearer, no_autorizado, sesion_a
 from app.servicio_configuracion import configuracion_publica
 from app.servicio_eventos import procesar_lote
 from app.servicio_sesiones import borrar_sesion, registrar_sesion
-from app.servicio_versiones import bytes_paquete, coincide_etag, datos_paquete, version_vigente
+from app.servicio_versiones import (
+    bytes_imagen_publica,
+    bytes_paquete,
+    coincide_etag,
+    datos_imagen_publica,
+    datos_paquete,
+    version_vigente,
+)
 
 router = APIRouter(prefix="/api/v1")
 
@@ -63,6 +70,7 @@ def salud(bd: BaseDatos) -> JSONResponse:
 # registra nada de quien pide (ni IP, ni cabeceras, ni en la base ni en los logs).
 # ---------------------------------------------------------------------------
 CACHE_REVALIDAR = "no-cache"
+CACHE_INMUTABLE = "public, max-age=31536000, immutable"
 SinCambios = Annotated[
     str | None,
     Header(
@@ -133,6 +141,44 @@ def obtener_paquete(numero: int, bd: BaseDatos, if_none_match: SinCambios = None
         content=bytes_paquete(bd, numero),
         media_type=TIPO_PAQUETE,
         headers={"ETag": datos.etag, "Cache-Control": CACHE_REVALIDAR},
+    )
+
+
+@router.get(
+    "/imagenes/{sha256}",
+    response_model=None,
+    summary="Imagen de contenido inmutable identificada por SHA-256 (parte 6f, RNF12)",
+    description=(
+        "Entrega los bytes saneados (<= 300 KiB, sin EXIF/XMP/ICC) de una imagen referenciada "
+        "por al menos una versión publicada o retirada (RN01). No requiere token ni "
+        "consentimiento y no escribe en la base ni en los registros. "
+        'ETag = `"<sha256>"` con `Cache-Control: public, max-age=31536000, immutable` y '
+        "`X-Content-Type-Options: nosniff`; con `If-None-Match` igual responde 304 sin cuerpo. "
+        "404 si la imagen no existe o solo pertenece a un borrador."
+    ),
+    responses={
+        200: {
+            "description": "Bytes de la imagen (image/jpeg, image/webp o image/png)",
+            "content": {"image/jpeg": {}, "image/webp": {}, "image/png": {}},
+        },
+        **RESPUESTA_304,
+        **_errores(404),
+    },
+    tags=["contenido"],
+)
+def obtener_imagen(sha256: str, bd: BaseDatos, if_none_match: SinCambios = None) -> Response:
+    datos = datos_imagen_publica(bd, sha256)
+    cabeceras = {
+        "ETag": datos.etag,
+        "Cache-Control": CACHE_INMUTABLE,
+        "X-Content-Type-Options": "nosniff",
+    }
+    if coincide_etag(if_none_match, datos.etag):
+        return Response(status_code=304, headers=cabeceras)
+    return Response(
+        content=bytes_imagen_publica(bd, sha256),
+        media_type=datos.tipo_mime,
+        headers=cabeceras,
     )
 
 

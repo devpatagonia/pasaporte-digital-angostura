@@ -19,6 +19,7 @@ from collections import Counter
 from dataclasses import dataclass
 
 from app.contenido import ContenidoVersion, EstacionLeida
+from app.imagenes import PATRON_SHA256, TAMANO_MAXIMO_IMAGEN, TIPOS_MIME_PERMITIDOS
 from app.redaccion import lista_codigos, segun_numero
 
 # Digitos ASCII y fullmatch, igual que los patrones de la carga (app/cargar_contenido.py).
@@ -63,11 +64,28 @@ def _largo(
         errores.append(f"{quien}: «{campo}» supera los {maximo} caracteres.")
 
 
-def _imagen(errores: list[str], quien: str, imagen: str | None, licencia: str | None) -> None:
-    _largo(errores, quien, "imagen", imagen, 200, obligatorio=False)
+def _imagen(
+    errores: list[str],
+    quien: str,
+    imagen_sha256: str | None,
+    licencia: str | None,
+    origen: str | None,
+    alternativo: str | None,
+) -> None:
+    if imagen_sha256 is not None and not PATRON_SHA256.fullmatch(imagen_sha256):
+        errores.append(f"{quien}: la huella de la imagen no es un SHA-256 válido.")
     _largo(errores, quien, "licencia de la imagen", licencia, 200, obligatorio=False)
-    if imagen and not licencia:
-        errores.append(f"{quien}: tiene imagen sin licencia.")
+    _largo(errores, quien, "origen de la imagen", origen, 200, obligatorio=False)
+    _largo(errores, quien, "texto alternativo", alternativo, 200, obligatorio=False)
+    if imagen_sha256 is not None:
+        if not licencia or not licencia.strip():
+            errores.append(f"{quien}: tiene imagen sin licencia.")
+        if not origen or not origen.strip():
+            errores.append(f"{quien}: tiene imagen sin origen.")
+        if not alternativo or not alternativo.strip():
+            errores.append(f"{quien}: tiene imagen sin texto alternativo.")
+    elif licencia is not None or origen is not None or alternativo is not None:
+        errores.append(f"{quien}: tiene metadatos de imagen sin imagen asignada.")
 
 
 def _codigos_repetidos(de: str, codigos: list[str]) -> str:
@@ -119,7 +137,14 @@ def revisar(contenido: ContenidoVersion) -> Revision:
         _largo(errores, quien, "fuente", e.fuente, 300)
         if not (0 <= e.pos_x <= 100 and 0 <= e.pos_y <= 100):
             errores.append(f"{quien}: la posición en el mapa debe estar entre 0 y 100.")
-        _imagen(errores, quien, e.imagen_ruta, e.licencia_imagen)
+        _imagen(
+            errores,
+            quien,
+            e.imagen_sha256,
+            e.licencia_imagen,
+            e.origen_imagen,
+            e.texto_alternativo,
+        )
         if len(set(e.especies)) != len(e.especies):
             errores.append(f"{quien}: una especie se repite.")
         _desafio(errores, e)
@@ -145,7 +170,14 @@ def revisar(contenido: ContenidoVersion) -> Revision:
         _largo(errores, quien, "estado de conservación", s.estado_conservacion, 40, False)
         _largo(errores, quien, "descripción", s.descripcion, None)
         _largo(errores, quien, "lugar de observación", s.lugar_observacion, 200, False)
-        _imagen(errores, quien, s.imagen_ruta, s.licencia_imagen)
+        _imagen(
+            errores,
+            quien,
+            s.imagen_sha256,
+            s.licencia_imagen,
+            s.origen_imagen,
+            s.texto_alternativo,
+        )
     claves = [s.codigo for s in contenido.especies]
     repetidas = sorted(c for c, n in Counter(claves).items() if n > 1)
     if repetidas:
@@ -173,6 +205,33 @@ def revisar(contenido: ContenidoVersion) -> Revision:
             + lista_codigos(sin_estacion)
             + "."
         )
+
+    # Manifiesto de imagenes
+    shas_manifiesto = [img.sha256 for img in contenido.imagenes]
+    for img in contenido.imagenes:
+        if not PATRON_SHA256.fullmatch(img.sha256):
+            errores.append("Una imagen del manifiesto no tiene un SHA-256 válido.")
+        if img.tipo_mime not in TIPOS_MIME_PERMITIDOS:
+            errores.append("Una imagen del manifiesto tiene un tipo MIME no admitido.")
+        if not 1 <= img.tamano_bytes <= TAMANO_MAXIMO_IMAGEN:
+            errores.append(
+                f"Una imagen del manifiesto supera el tamaño máximo ({TAMANO_MAXIMO_IMAGEN} bytes)."
+            )
+    if len(set(shas_manifiesto)) != len(shas_manifiesto):
+        errores.append("El manifiesto de imágenes tiene huellas SHA-256 repetidas.")
+    referenciadas = {
+        s
+        for s in (
+            *(e.imagen_sha256 for e in estaciones),
+            *(s.imagen_sha256 for s in contenido.especies),
+        )
+        if s is not None
+    }
+    en_manifiesto = set(shas_manifiesto)
+    if referenciadas - en_manifiesto:
+        errores.append("Hay imágenes referenciadas que no están en el manifiesto de la versión.")
+    if en_manifiesto - referenciadas:
+        errores.append("Hay imágenes en el manifiesto que no usa ninguna estación ni especie.")
 
     # Insignias
     total = len(estaciones)

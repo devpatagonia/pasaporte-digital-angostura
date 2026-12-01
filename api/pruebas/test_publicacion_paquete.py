@@ -31,6 +31,7 @@ from app.config import obtener_configuracion
 from app.contenido import (
     ContenidoVersion,
     ErrorContenido,
+    ImagenLeida,
     OpcionLeida,
     generar_paquete,
     huella_version,
@@ -94,8 +95,16 @@ LIMITES: dict[str, Callable[[ContenidoVersion], ContenidoVersion]] = {
     "posicion-2-decimales": lambda c: _estacion(
         c, 1, pos_x=Decimal("12.34"), pos_y=Decimal("0.01")
     ),
-    "imagen-200-con-licencia-200": lambda c: _estacion(
-        c, 0, imagen_ruta="i" * 200, licencia_imagen="l" * 200
+    "imagen-con-metadatos-200": lambda c: replace(
+        _estacion(
+            c,
+            0,
+            imagen_sha256="a" * 64,
+            licencia_imagen="l" * 200,
+            origen_imagen="o" * 200,
+            texto_alternativo="t" * 200,
+        ),
+        imagenes=(ImagenLeida("a" * 64, 307200, "image/webp"),),
     ),
     "enunciado-300": lambda c: _desafio(c, 0, enunciado="¿" + "x" * 298 + "?"),
     "cuatro-opciones-200": _cuatro_opciones,
@@ -103,7 +112,7 @@ LIMITES: dict[str, Callable[[ContenidoVersion], ContenidoVersion]] = {
     "nombre-cientifico-120": lambda c: _especie(c, 0, nombre_cientifico="x" * 120),
     "estado-40": lambda c: _especie(c, 0, estado_conservacion="x" * 40),
     "opcionales-nulos": lambda c: _especie(
-        c, 0, estado_conservacion=None, lugar_observacion=None, imagen_ruta=None
+        c, 0, estado_conservacion=None, lugar_observacion=None, imagen_sha256=None
     ),
     "lugar-200": lambda c: _especie(c, 0, lugar_observacion="x" * 200),
     "insignia-descripcion-200": lambda c: _insignia(c, 0, descripcion="x" * 200),

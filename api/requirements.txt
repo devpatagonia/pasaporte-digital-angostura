@@ -26,3 +26,5 @@ cffi==2.1.1
 pycparser==3.12
 # Firma de la cookie de sesion del panel con SECRETO_PANEL.
 itsdangerous==2.2.0
+# Validacion por decodificacion real y saneado sin EXIF/XMP/ICC de imagenes de contenido (parte 6f, RNF09, RNF12).
+pillow==13.0.0

@@ -19,7 +19,7 @@ from app.contenido import (
     huella_insignia,
     leer_version,
 )
-from app.contenido_campos import DatosEspecie, DatosInsignia
+from app.contenido_campos import DatosEspecie, DatosImagenFormulario, DatosInsignia
 from app.modelos import UsuarioAdmin
 from app.servicio_contenido import (
     MENSAJE_ESPECIE_ELEGIDA_NO_EXISTE,
@@ -68,6 +68,11 @@ def _datos_especie(entorno: Entorno, v: int, codigo: str) -> tuple[DatosEspecie,
         e.estado_conservacion,
         e.descripcion,
         e.lugar_observacion,
+        DatosImagenFormulario(
+            licencia_imagen=e.licencia_imagen,
+            origen_imagen=e.origen_imagen,
+            texto_alternativo=e.texto_alternativo,
+        ),
     )
     return datos, huella_especie(e)
 

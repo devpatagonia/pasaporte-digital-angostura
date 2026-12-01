@@ -60,10 +60,31 @@ def v3_y_v4(bd: Session) -> Iterator[Session]:
 
 
 def _sin_lo_de_prueba(paquete: dict[str, Any]) -> dict[str, Any]:
-    """El paquete sin lo que el servidor no guarda: el «aviso» y el «estado» de prueba."""
+    """El paquete sin lo que el servidor no guarda: el «aviso» y el «estado» de prueba.
+
+    Tambien completa los campos opcionales de imagen introducidos en la parte 6f cuando el archivo
+    de entrada aun no los trae.
+    """
     esperado = dict(paquete)
     esperado.pop("aviso")
     esperado["version"] = {"numero": paquete["version"]["numero"]}
+    esperado.setdefault("imagenes", [])
+    esperado["estaciones"] = [
+        {
+            **e,
+            "origen_imagen": e.get("origen_imagen"),
+            "texto_alternativo": e.get("texto_alternativo"),
+        }
+        for e in paquete["estaciones"]
+    ]
+    esperado["especies"] = [
+        {
+            **s,
+            "origen_imagen": s.get("origen_imagen"),
+            "texto_alternativo": s.get("texto_alternativo"),
+        }
+        for s in paquete["especies"]
+    ]
     return esperado
 
 

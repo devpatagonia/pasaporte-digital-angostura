@@ -61,17 +61,27 @@ from app.contenido import (
     ErrorPaqueteGrande,
     EspecieLeida,
     EstacionLeida,
+    ImagenLeida,
     InsigniaLeida,
     OpcionLeida,
     generar_paquete,
     leer_version,
 )
 from app.errores import traducir_errores
+from app.imagenes import (
+    PATRON_SHA256,
+    TAMANO_MAXIMO_IMAGEN,
+    ErrorImagen,
+    guardar_imagen,
+    ruta_de_imagen,
+    validar_y_sanear,
+)
 from app.modelos import (
     Desafio,
     Especie,
     Estacion,
     EstacionEspecie,
+    ImagenContenido,
     Insignia,
     Opcion,
     RegistroAuditoria,
@@ -128,6 +138,30 @@ class PaqueteDesafio(_Modelo):
         return self
 
 
+class PaqueteImagen(_Modelo):
+    sha256: str = Field(pattern=PATRON_SHA256.pattern, min_length=64, max_length=64)
+    tamano_bytes: int = Field(ge=1, le=TAMANO_MAXIMO_IMAGEN)
+    tipo_mime: Literal["image/jpeg", "image/webp", "image/png"]
+
+
+def _validar_metadatos_imagen(
+    imagen: str | None,
+    licencia: str | None,
+    origen: str | None,
+    alternativo: str | None,
+    quien: str,
+) -> None:
+    if imagen is not None:
+        if not licencia or not licencia.strip():
+            raise ValueError(f"una imagen de {quien} requiere «licencia_imagen»")
+        if not origen or not origen.strip():
+            raise ValueError(f"una imagen de {quien} requiere «origen_imagen»")
+        if not alternativo or not alternativo.strip():
+            raise ValueError(f"una imagen de {quien} requiere «texto_alternativo»")
+    elif licencia is not None or origen is not None or alternativo is not None:
+        raise ValueError(f"no puede indicar metadatos de imagen sin «imagen» en {quien}")
+
+
 class PaqueteEstacion(_Modelo):
     codigo: str = Field(pattern=PATRON_ESTACION.pattern, max_length=12)
     orden: int = Field(ge=1)
@@ -138,8 +172,12 @@ class PaqueteEstacion(_Modelo):
     pos_y: float = Field(ge=0, le=100)
     texto: Texto
     fuente: Texto300
-    imagen: str | None = Field(default=None, max_length=200)
+    imagen: str | None = Field(
+        default=None, pattern=PATRON_SHA256.pattern, min_length=64, max_length=64
+    )
     licencia_imagen: str | None = Field(default=None, max_length=200)
+    origen_imagen: str | None = Field(default=None, max_length=200)
+    texto_alternativo: str | None = Field(default=None, max_length=200)
     especies: list[str]
     desafio: PaqueteDesafio | None = None
 
@@ -154,8 +192,13 @@ class PaqueteEstacion(_Modelo):
 
     @model_validator(mode="after")
     def _reglas(self) -> Self:
-        if self.imagen and not self.licencia_imagen:
-            raise ValueError("una imagen de estación requiere «licencia_imagen»")
+        _validar_metadatos_imagen(
+            self.imagen,
+            self.licencia_imagen,
+            self.origen_imagen,
+            self.texto_alternativo,
+            "estación",
+        )
         if len(set(self.especies)) != len(self.especies):
             raise ValueError("una especie no puede repetirse dentro de la misma estación")
         return self
@@ -169,13 +212,22 @@ class PaqueteEspecie(_Modelo):
     estado_conservacion: str | None = Field(default=None, max_length=40)
     descripcion: Texto
     lugar_observacion: str | None = Field(default=None, max_length=200)
-    imagen: str | None = Field(default=None, max_length=200)
+    imagen: str | None = Field(
+        default=None, pattern=PATRON_SHA256.pattern, min_length=64, max_length=64
+    )
     licencia_imagen: str | None = Field(default=None, max_length=200)
+    origen_imagen: str | None = Field(default=None, max_length=200)
+    texto_alternativo: str | None = Field(default=None, max_length=200)
 
     @model_validator(mode="after")
     def _licencia(self) -> Self:
-        if self.imagen and not self.licencia_imagen:
-            raise ValueError("una imagen de especie requiere «licencia_imagen»")
+        _validar_metadatos_imagen(
+            self.imagen,
+            self.licencia_imagen,
+            self.origen_imagen,
+            self.texto_alternativo,
+            "especie",
+        )
         return self
 
 
@@ -196,6 +248,7 @@ class Paquete(_Modelo):
     version: PaqueteVersion
     estaciones: list[PaqueteEstacion] = Field(min_length=1)
     especies: list[PaqueteEspecie]
+    imagenes: list[PaqueteImagen] = Field(default_factory=list)
     insignias: list[PaqueteInsignia]
 
     @model_validator(mode="after")
@@ -225,6 +278,22 @@ class Paquete(_Modelo):
                 "especies que no aparecen en ninguna estación",
             )
             raise ValueError(f"{inicio}: {lista_codigos(sorted(sin_estacion))}")
+        shas_manifiesto = [img.sha256 for img in self.imagenes]
+        if len(set(shas_manifiesto)) != len(shas_manifiesto):
+            raise ValueError("las huellas SHA-256 en «imagenes» deben ser únicas")
+        referenciadas = {
+            s
+            for s in (
+                *(e.imagen for e in self.estaciones),
+                *(s.imagen for s in self.especies),
+            )
+            if s is not None
+        }
+        en_manifiesto = set(shas_manifiesto)
+        if referenciadas - en_manifiesto:
+            raise ValueError("hay imágenes referenciadas que no figuran en «imagenes»")
+        if en_manifiesto - referenciadas:
+            raise ValueError("hay imágenes en «imagenes» que no usa ninguna estación ni especie")
         codigos_insignia = [i.codigo for i in self.insignias]
         if len(set(codigos_insignia)) != len(codigos_insignia):
             raise ValueError("los códigos de insignia deben ser únicos")
@@ -297,6 +366,7 @@ def contenido_de_paquete(paquete: Paquete) -> ContenidoVersion:
     generar_paquete de ambos coincide si y solo si el contenido es el mismo. Las posiciones pasan
     por Decimal como en la columna numeric(5,2) (el paquete ya admite a lo mas 2 decimales).
     """
+    mimes = {img.sha256: img.tipo_mime for img in paquete.imagenes}
     return ContenidoVersion(
         id_version=0,
         numero=paquete.version.numero,
@@ -316,8 +386,11 @@ def contenido_de_paquete(paquete: Paquete) -> ContenidoVersion:
                 pos_y=Decimal(repr(e.pos_y)),
                 texto=e.texto,
                 fuente=e.fuente,
-                imagen_ruta=e.imagen,
+                imagen_ruta=ruta_de_imagen(e.imagen, mimes[e.imagen]) if e.imagen else None,
+                imagen_sha256=e.imagen,
                 licencia_imagen=e.licencia_imagen,
+                origen_imagen=e.origen_imagen,
+                texto_alternativo=e.texto_alternativo,
                 especies=tuple(e.especies),
                 desafio=None
                 if e.desafio is None
@@ -341,8 +414,11 @@ def contenido_de_paquete(paquete: Paquete) -> ContenidoVersion:
                 estado_conservacion=s.estado_conservacion,
                 descripcion=s.descripcion,
                 lugar_observacion=s.lugar_observacion,
-                imagen_ruta=s.imagen,
+                imagen_ruta=ruta_de_imagen(s.imagen, mimes[s.imagen]) if s.imagen else None,
+                imagen_sha256=s.imagen,
                 licencia_imagen=s.licencia_imagen,
+                origen_imagen=s.origen_imagen,
+                texto_alternativo=s.texto_alternativo,
             )
             for s in paquete.especies
         ),
@@ -350,32 +426,102 @@ def contenido_de_paquete(paquete: Paquete) -> ContenidoVersion:
             InsigniaLeida(0, i.codigo, i.nombre, i.descripcion, i.tipo_regla, i.umbral)
             for i in paquete.insignias
         ),
+        imagenes=tuple(
+            ImagenLeida(i.sha256, i.tamano_bytes, i.tipo_mime)
+            for i in sorted(paquete.imagenes, key=lambda i: i.sha256)
+        ),
     )
 
 
 def mensaje_paquete_grande(tamano: int) -> str:
     megas = modulo_contenido.TAMANO_MAXIMO_PAQUETE // (1024 * 1024)
     return (
-        f"El paquete pesa {tamano / (1024 * 1024):.1f} MB y supera el máximo de {megas} MB "
-        "(RNF12). No se publicó nada."
+        f"El paquete con sus imágenes pesa {tamano / (1024 * 1024):.1f} MB y supera el máximo de "
+        f"{megas} MB (RNF12). No se publicó nada."
     )
 
 
 def paquete_publicable(contenido: ContenidoVersion) -> bytes:
     """El paquete canonico listo para publicar: generar_paquete, validar_paquete y tope de 80 MB.
 
-    Lo usan la carga por archivo y la publicacion del panel (app/servicio_publicacion.py), asi las
-    dos guardan exactamente los mismos bytes para el mismo contenido. ErrorPaqueteGrande si supera
-    TAMANO_MAXIMO_PAQUETE (se lee en cada llamada: las pruebas lo reducen).
+    El tope de 80 MB (RNF12) suma el JSON canonico y los bytes de todas las imagenes unicas de la
+    version. Lo usan la carga por archivo y la publicacion del panel (app/servicio_publicacion.py).
     """
     paquete = generar_paquete(contenido)
-    if len(paquete) > modulo_contenido.TAMANO_MAXIMO_PAQUETE:
-        raise ErrorPaqueteGrande(mensaje_paquete_grande(len(paquete)))
+    tamano_total = len(paquete) + contenido.tamano_imagenes_bytes()
+    if tamano_total > modulo_contenido.TAMANO_MAXIMO_PAQUETE:
+        raise ErrorPaqueteGrande(mensaje_paquete_grande(tamano_total))
     validar_paquete(leer_json(paquete))
     return paquete
 
 
-def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
+def _asegurar_imagenes_en_bd(
+    bd: Session, paquete: Paquete, directorio_imagenes: Path | None
+) -> dict[str, str]:
+    """Verifica o carga en imagen_contenido todas las imagenes declaradas en el manifiesto."""
+    mimes = {img.sha256: img.tipo_mime for img in paquete.imagenes}
+    if not paquete.imagenes:
+        return mimes
+    existentes = {
+        fila.sha256: (fila.tamano_bytes, fila.tipo_mime)
+        for fila in bd.execute(
+            select(
+                ImagenContenido.sha256,
+                ImagenContenido.tamano_bytes,
+                ImagenContenido.tipo_mime,
+            ).where(ImagenContenido.sha256.in_(list(mimes)))
+        ).all()
+    }
+    faltantes: list[PaqueteImagen] = []
+    for img in paquete.imagenes:
+        actual = existentes.get(img.sha256)
+        if actual is None:
+            faltantes.append(img)
+        elif actual != (img.tamano_bytes, img.tipo_mime):
+            raise ErrorContenido(
+                "El manifiesto de imágenes no coincide con los metadatos guardados para "
+                f"{img.sha256[:12]}."
+            )
+    if not faltantes:
+        return mimes
+
+    carpeta = directorio_imagenes or (
+        Path(obtener_configuracion().ruta_contenido).parent / "imagenes"
+    )
+    archivos_por_sha: dict[str, Path] = {}
+    if carpeta.is_dir():
+        for archivo in sorted(carpeta.iterdir()):
+            if archivo.is_file():
+                crudo = archivo.read_bytes()
+                archivos_por_sha[hashlib.sha256(crudo).hexdigest()] = archivo
+
+    for img in faltantes:
+        ruta_img = archivos_por_sha.get(img.sha256)
+        if ruta_img is None:
+            raise ErrorContenido(
+                f"Falta el archivo binario de la imagen {img.sha256[:12]} en {carpeta}."
+            )
+        try:
+            saneada = validar_y_sanear(ruta_img.read_bytes())
+        except ErrorImagen as error:
+            raise ErrorContenido(f"Imagen inválida ({img.sha256[:12]}): {error}") from error
+        if (
+            saneada.sha256 != img.sha256
+            or saneada.tamano_bytes != img.tamano_bytes
+            or saneada.tipo_mime != img.tipo_mime
+        ):
+            raise ErrorContenido(
+                f"La imagen {ruta_img.name} no coincide tras sanearla con el manifiesto "
+                f"({img.sha256[:12]})."
+            )
+        guardar_imagen(bd, saneada)
+    bd.flush()
+    return mimes
+
+
+def cargar_paquete(
+    bd: Session, crudo: bytes, *, directorio_imagenes: Path | None = None
+) -> ResultadoCarga:
     """Valida y carga un paquete (bytes del JSON) en una sola transaccion.
 
     Queda como paquete descargable el paquete canonico de lo guardado (paquete_publicable), con su
@@ -445,6 +591,8 @@ def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
         bd.add(version)
         bd.flush()
 
+        mimes = _asegurar_imagenes_en_bd(bd, paquete, directorio_imagenes)
+
         id_especie: dict[str, int] = {}
         for e in paquete.especies:
             especie = Especie(
@@ -456,8 +604,11 @@ def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
                 estado_conservacion=e.estado_conservacion,
                 descripcion=e.descripcion,
                 lugar_observacion=e.lugar_observacion,
-                imagen_ruta=e.imagen,
+                imagen_ruta=ruta_de_imagen(e.imagen, mimes[e.imagen]) if e.imagen else None,
+                imagen_sha256=e.imagen,
                 licencia_imagen=e.licencia_imagen,
+                origen_imagen=e.origen_imagen,
+                texto_alternativo=e.texto_alternativo,
             )
             bd.add(especie)
             bd.flush()
@@ -475,8 +626,11 @@ def cargar_paquete(bd: Session, crudo: bytes) -> ResultadoCarga:
                 autoguiada=e.autoguiada,
                 texto=e.texto,
                 fuente=e.fuente,
-                imagen_ruta=e.imagen,
+                imagen_ruta=ruta_de_imagen(e.imagen, mimes[e.imagen]) if e.imagen else None,
+                imagen_sha256=e.imagen,
                 licencia_imagen=e.licencia_imagen,
+                origen_imagen=e.origen_imagen,
+                texto_alternativo=e.texto_alternativo,
             )
             bd.add(estacion)
             bd.flush()
@@ -573,7 +727,7 @@ def cargar_archivo(bd: Session, ruta: Path) -> ResultadoCarga:
         crudo = ruta.read_bytes()
     except OSError as error:
         raise ErrorContenido(f"No se pudo leer {ruta}: {error.strerror}") from error
-    return cargar_paquete(bd, crudo)
+    return cargar_paquete(bd, crudo, directorio_imagenes=ruta.parent / "imagenes")
 
 
 def main(argumentos: list[str] | None = None) -> int:

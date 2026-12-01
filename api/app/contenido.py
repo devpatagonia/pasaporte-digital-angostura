@@ -33,6 +33,7 @@ from app.modelos import (
     Especie,
     Estacion,
     EstacionEspecie,
+    ImagenContenido,
     Insignia,
     Opcion,
     VersionRecorrido,
@@ -70,6 +71,13 @@ class DesafioLeido:
 
 
 @dataclass(frozen=True)
+class ImagenLeida:
+    sha256: str
+    tamano_bytes: int
+    tipo_mime: str
+
+
+@dataclass(frozen=True)
 class EstacionLeida:
     id_estacion: int
     codigo: str
@@ -85,6 +93,9 @@ class EstacionLeida:
     licencia_imagen: str | None
     especies: tuple[str, ...]  # codigos, ordenados
     desafio: DesafioLeido | None
+    imagen_sha256: str | None = None
+    origen_imagen: str | None = None
+    texto_alternativo: str | None = None
 
 
 @dataclass(frozen=True)
@@ -99,6 +110,9 @@ class EspecieLeida:
     lugar_observacion: str | None
     imagen_ruta: str | None
     licencia_imagen: str | None
+    imagen_sha256: str | None = None
+    origen_imagen: str | None = None
+    texto_alternativo: str | None = None
 
 
 @dataclass(frozen=True)
@@ -122,6 +136,7 @@ class ContenidoVersion:
     estaciones: tuple[EstacionLeida, ...]  # por orden (y codigo)
     especies: tuple[EspecieLeida, ...]  # por codigo
     insignias: tuple[InsigniaLeida, ...]  # por codigo
+    imagenes: tuple[ImagenLeida, ...] = ()  # manifiesto ordenado por sha256
 
     def estacion(self, codigo: str) -> EstacionLeida | None:
         return next((e for e in self.estaciones if e.codigo == codigo), None)
@@ -132,8 +147,14 @@ class ContenidoVersion:
     def insignia(self, codigo: str) -> InsigniaLeida | None:
         return next((i for i in self.insignias if i.codigo == codigo), None)
 
+    def imagen(self, sha256: str) -> ImagenLeida | None:
+        return next((i for i in self.imagenes if i.sha256 == sha256), None)
+
     def estaciones_con_especie(self, codigo: str) -> tuple[str, ...]:
         return tuple(e.codigo for e in self.estaciones if codigo in e.especies)
+
+    def tamano_imagenes_bytes(self) -> int:
+        return sum(i.tamano_bytes for i in self.imagenes)
 
 
 def leer_version(bd: Session, id_version: int) -> ContenidoVersion | None:
@@ -162,7 +183,10 @@ def leer_version(bd: Session, id_version: int) -> ContenidoVersion | None:
             descripcion=e.descripcion,
             lugar_observacion=e.lugar_observacion,
             imagen_ruta=e.imagen_ruta,
+            imagen_sha256=e.imagen_sha256,
             licencia_imagen=e.licencia_imagen,
+            origen_imagen=e.origen_imagen,
+            texto_alternativo=e.texto_alternativo,
         )
         for e in bd.scalars(select(Especie).where(Especie.id_version == id_version))
     ]
@@ -204,7 +228,10 @@ def leer_version(bd: Session, id_version: int) -> ContenidoVersion | None:
                 texto=e.texto,
                 fuente=e.fuente,
                 imagen_ruta=e.imagen_ruta,
+                imagen_sha256=e.imagen_sha256,
                 licencia_imagen=e.licencia_imagen,
+                origen_imagen=e.origen_imagen,
+                texto_alternativo=e.texto_alternativo,
                 especies=tuple(sorted(relaciones.get(e.id_estacion, []))),
                 desafio=None
                 if desafio is None
@@ -221,6 +248,31 @@ def leer_version(bd: Session, id_version: int) -> ContenidoVersion | None:
         InsigniaLeida(i.id_insignia, i.codigo, i.nombre, i.descripcion, i.tipo_regla, i.umbral)
         for i in bd.scalars(select(Insignia).where(Insignia.id_version == id_version))
     ]
+    shas = sorted(
+        {
+            s
+            for s in (
+                *(e.imagen_sha256 for e in estaciones),
+                *(s.imagen_sha256 for s in especies),
+            )
+            if s is not None
+        }
+    )
+    imagenes: list[ImagenLeida] = []
+    if shas:
+        filas_img = bd.execute(
+            select(
+                ImagenContenido.sha256,
+                ImagenContenido.tamano_bytes,
+                ImagenContenido.tipo_mime,
+            )
+            .where(ImagenContenido.sha256.in_(shas))
+            .order_by(ImagenContenido.sha256)
+        ).all()
+        imagenes = [
+            ImagenLeida(sha256=f.sha256, tamano_bytes=f.tamano_bytes, tipo_mime=f.tipo_mime)
+            for f in filas_img
+        ]
     return ContenidoVersion(
         id_version=version.id_version,
         numero=version.numero,
@@ -231,6 +283,7 @@ def leer_version(bd: Session, id_version: int) -> ContenidoVersion | None:
         estaciones=tuple(sorted(estaciones, key=lambda e: (e.orden, e.codigo))),
         especies=tuple(sorted(especies, key=lambda e: e.codigo)),
         insignias=tuple(sorted(insignias, key=lambda i: i.codigo)),
+        imagenes=tuple(imagenes),
     )
 
 
@@ -266,8 +319,10 @@ def serializar_estacion(estacion: EstacionLeida) -> dict[str, Any]:
         "pos_y": _numero(estacion.pos_y),
         "texto": estacion.texto,
         "fuente": estacion.fuente,
-        "imagen": estacion.imagen_ruta,
+        "imagen": estacion.imagen_sha256,
         "licencia_imagen": estacion.licencia_imagen,
+        "origen_imagen": estacion.origen_imagen,
+        "texto_alternativo": estacion.texto_alternativo,
         "especies": sorted(estacion.especies),
         "desafio": serializar_desafio(estacion.desafio),
     }
@@ -282,8 +337,18 @@ def serializar_especie(especie: EspecieLeida) -> dict[str, Any]:
         "estado_conservacion": especie.estado_conservacion,
         "descripcion": especie.descripcion,
         "lugar_observacion": especie.lugar_observacion,
-        "imagen": especie.imagen_ruta,
+        "imagen": especie.imagen_sha256,
         "licencia_imagen": especie.licencia_imagen,
+        "origen_imagen": especie.origen_imagen,
+        "texto_alternativo": especie.texto_alternativo,
+    }
+
+
+def serializar_imagen(imagen: ImagenLeida) -> dict[str, Any]:
+    return {
+        "sha256": imagen.sha256,
+        "tamano_bytes": imagen.tamano_bytes,
+        "tipo_mime": imagen.tipo_mime,
     }
 
 
@@ -300,9 +365,9 @@ def serializar_insignia(insignia: InsigniaLeida) -> dict[str, Any]:
 def serializar(contenido: ContenidoVersion) -> dict[str, Any]:
     """La version en el formato del paquete (sin «aviso» ni el «estado» de prueba).
 
-    Ordena aqui (estaciones por orden y codigo; especies e insignias por codigo; opciones por orden;
-    especies de cada estacion por codigo): el resultado no depende del orden en que llegaron las
-    filas ni de sus id.
+    Ordena aqui (estaciones por orden y codigo; especies e insignias por codigo; imagenes por
+    sha256; opciones por orden; especies de cada estacion por codigo): el resultado no depende del
+    orden en que llegaron las filas ni de sus id.
     """
     estaciones = sorted(contenido.estaciones, key=lambda e: (e.orden, e.codigo))
     return {
@@ -310,6 +375,9 @@ def serializar(contenido: ContenidoVersion) -> dict[str, Any]:
         "estaciones": [serializar_estacion(e) for e in estaciones],
         "especies": [
             serializar_especie(e) for e in sorted(contenido.especies, key=lambda e: e.codigo)
+        ],
+        "imagenes": [
+            serializar_imagen(i) for i in sorted(contenido.imagenes, key=lambda i: i.sha256)
         ],
         "insignias": [
             serializar_insignia(i) for i in sorted(contenido.insignias, key=lambda i: i.codigo)

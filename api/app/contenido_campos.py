@@ -188,6 +188,16 @@ class DatosDesafio:
 
 
 @dataclass(frozen=True)
+class DatosImagenFormulario:
+    """Metadatos y decision sobre la imagen en el formulario de estacion o especie."""
+
+    licencia_imagen: str | None = None
+    origen_imagen: str | None = None
+    texto_alternativo: str | None = None
+    quitar_imagen: bool = False
+
+
+@dataclass(frozen=True)
 class DatosEstacion:
     nombre: str
     tema: str
@@ -199,6 +209,7 @@ class DatosEstacion:
     fuente: str
     especies: tuple[str, ...]  # codigos ESP-NN, sin repetir, ordenados
     desafio: DatosDesafio | None
+    imagen: DatosImagenFormulario = DatosImagenFormulario()
 
 
 @dataclass(frozen=True)
@@ -209,6 +220,7 @@ class DatosEspecie:
     estado_conservacion: str | None
     descripcion: str
     lugar_observacion: str | None
+    imagen: DatosImagenFormulario = DatosImagenFormulario()
 
 
 @dataclass(frozen=True)
@@ -227,7 +239,39 @@ def leer_codigo(datos: Mapping[str, object], prefijo: str, etiqueta: str) -> str
     return codigo
 
 
-def leer_estacion(datos: Mapping[str, object]) -> DatosEstacion:
+def _leer_imagen(
+    v: Validador, *, tiene_imagen_actual: bool = False, sube_imagen: bool = False
+) -> DatosImagenFormulario:
+    quitar = v.casilla("quitar_imagen") and not sube_imagen
+    tendra_imagen = sube_imagen or (tiene_imagen_actual and not quitar)
+    licencia = v.texto("licencia_imagen", "Licencia de la imagen", 200, obligatorio=tendra_imagen)
+    origen = v.texto("origen_imagen", "Origen de la imagen", 200, obligatorio=tendra_imagen)
+    alternativo = v.texto("texto_alternativo", "Texto alternativo", 200, obligatorio=tendra_imagen)
+    if not tendra_imagen:
+        # Si quita la imagen, se limpian los metadatos sin obligar a borrarlos a mano.
+        if quitar:
+            return DatosImagenFormulario(quitar_imagen=True)
+        # Si no hay imagen y el editor escribio metadatos sueltos, se informa junto al archivo.
+        if any(x is not None for x in (licencia, origen, alternativo)):
+            v.error(
+                "archivo_imagen",
+                "Suba una imagen para guardar la licencia, el origen y el texto alternativo.",
+            )
+        return DatosImagenFormulario()
+    return DatosImagenFormulario(
+        licencia_imagen=licencia,
+        origen_imagen=origen,
+        texto_alternativo=alternativo,
+        quitar_imagen=False,
+    )
+
+
+def leer_estacion(
+    datos: Mapping[str, object],
+    *,
+    tiene_imagen_actual: bool = False,
+    sube_imagen: bool = False,
+) -> DatosEstacion:
     v = Validador(datos)
     nombre = v.texto("nombre", "Nombre", 80)
     tema = v.texto("tema", "Tema", 80)
@@ -237,6 +281,7 @@ def leer_estacion(datos: Mapping[str, object]) -> DatosEstacion:
     autoguiada = v.casilla("autoguiada")
     texto = v.texto("texto", "Texto", LARGO_TEXTO_LARGO, multilinea=True)
     fuente = v.texto("fuente", "Fuente", 300)
+    imagen = _leer_imagen(v, tiene_imagen_actual=tiene_imagen_actual, sube_imagen=sube_imagen)
     especies = []
     for codigo in v.lista("especies"):
         codigo = codigo.upper()
@@ -259,6 +304,7 @@ def leer_estacion(datos: Mapping[str, object]) -> DatosEstacion:
         fuente=fuente,
         especies=tuple(sorted(especies)),
         desafio=desafio,
+        imagen=imagen,
     )
 
 
@@ -293,7 +339,12 @@ def _leer_desafio(v: Validador) -> DatosDesafio | None:
     )
 
 
-def leer_especie(datos: Mapping[str, object]) -> DatosEspecie:
+def leer_especie(
+    datos: Mapping[str, object],
+    *,
+    tiene_imagen_actual: bool = False,
+    sube_imagen: bool = False,
+) -> DatosEspecie:
     v = Validador(datos)
     nombre_comun = v.texto("nombre_comun", "Nombre común", 80)
     nombre_cientifico = v.texto("nombre_cientifico", "Nombre científico", 120)
@@ -301,9 +352,12 @@ def leer_especie(datos: Mapping[str, object]) -> DatosEspecie:
     estado = v.texto("estado_conservacion", "Estado de conservación", 40, obligatorio=False)
     descripcion = v.texto("descripcion", "Descripción", LARGO_TEXTO_LARGO, multilinea=True)
     lugar = v.texto("lugar_observacion", "Lugar de observación", 200, obligatorio=False)
+    imagen = _leer_imagen(v, tiene_imagen_actual=tiene_imagen_actual, sube_imagen=sube_imagen)
     v.terminar()
     assert nombre_comun and nombre_cientifico and grupo and descripcion
-    return DatosEspecie(nombre_comun, nombre_cientifico, grupo, estado, descripcion, lugar)
+    return DatosEspecie(
+        nombre_comun, nombre_cientifico, grupo, estado, descripcion, lugar, imagen=imagen
+    )
 
 
 LARGO_OBSERVACION = 2000

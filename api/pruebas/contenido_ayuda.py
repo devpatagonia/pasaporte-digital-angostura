@@ -13,7 +13,7 @@ from app import contrasenas
 from app.cargar_contenido import cargar_paquete
 from app.config import obtener_configuracion
 from app.contenido import EstacionLeida
-from app.contenido_campos import DatosDesafio, DatosEstacion, DatosOpcion
+from app.contenido_campos import DatosDesafio, DatosEstacion, DatosImagenFormulario, DatosOpcion
 from pruebas.conftest import descartar_borradores, vaciar_administracion
 from pruebas.guardia_base import exigir_base_de_pruebas
 from pruebas.panel_ayuda import CLAVE, UsuarioPrueba, crear_usuario
@@ -21,10 +21,16 @@ from pruebas.panel_ayuda import CLAVE, UsuarioPrueba, crear_usuario
 RUTA_V3 = Path(obtener_configuracion().ruta_contenido)
 VACIAR_CONTENIDO = (
     "TRUNCATE version_recorrido, estacion, especie, estacion_especie, desafio, opcion, "
-    "insignia, sesion_visita CASCADE"
+    "insignia, sesion_visita, imagen_contenido CASCADE"
 )
-IMAGEN = "imagenes/est01.webp"
-LICENCIA = "[PRUEBA] CC BY 4.0"
+# Imagen sintetica de prueba en contenido/imagenes/prueba_estacion_01.png (parte 6f).
+IMAGEN = "a45bba02080ff5483378470bc26b051dbe30a652e9090612ed3de2f773da7d76"
+IMAGEN_TAMANO = 7062
+IMAGEN_MIME = "image/png"
+LICENCIA = "[PRUEBA] imagen sintética generada por el equipo"
+ORIGEN_IMAGEN = "[PRUEBA] imagen sintética generada por el equipo"
+TEXTO_ALTERNATIVO_EST = "[PRUEBA] Ilustración del embalse Angostura"
+TEXTO_ALTERNATIVO_ESP = "[PRUEBA] Ilustración botánica de especie nativa"
 
 
 def vaciar_todo(bd: Session) -> None:
@@ -39,12 +45,19 @@ def vaciar_todo(bd: Session) -> None:
 
 
 def v3_con_imagenes() -> dict[str, Any]:
-    """La v3 real con imagen y licencia en EST-01 y ESP-01 (para probar que se copian)."""
+    """La v3 real con imagen y metadatos en EST-01 y ESP-01 (para probar que se copian)."""
     datos = copy.deepcopy(json.loads(RUTA_V3.read_bytes()))
     datos["estaciones"][0]["imagen"] = IMAGEN
     datos["estaciones"][0]["licencia_imagen"] = LICENCIA
+    datos["estaciones"][0]["origen_imagen"] = ORIGEN_IMAGEN
+    datos["estaciones"][0]["texto_alternativo"] = TEXTO_ALTERNATIVO_EST
     datos["especies"][0]["imagen"] = IMAGEN
     datos["especies"][0]["licencia_imagen"] = LICENCIA
+    datos["especies"][0]["origen_imagen"] = ORIGEN_IMAGEN
+    datos["especies"][0]["texto_alternativo"] = TEXTO_ALTERNATIVO_ESP
+    datos["imagenes"] = [
+        {"sha256": IMAGEN, "tamano_bytes": IMAGEN_TAMANO, "tipo_mime": IMAGEN_MIME}
+    ]
     return datos
 
 
@@ -115,5 +128,10 @@ def datos_de(estacion: EstacionLeida) -> DatosEstacion:
             desafio.enunciado,
             desafio.retroalimentacion,
             tuple(DatosOpcion(o.texto, o.orden, o.es_correcta) for o in desafio.opciones),
+        ),
+        imagen=DatosImagenFormulario(
+            licencia_imagen=estacion.licencia_imagen,
+            origen_imagen=estacion.origen_imagen,
+            texto_alternativo=estacion.texto_alternativo,
         ),
     )

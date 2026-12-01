@@ -37,7 +37,10 @@ def _vaciar(bd: Session) -> None:
     bd.rollback()
     exigir_base_de_pruebas(bd)
     bd.execute(
-        text(f"TRUNCATE {', '.join(TABLAS_CONTENIDO)}, sesion_visita, registro_auditoria CASCADE")
+        text(
+            f"TRUNCATE {', '.join(TABLAS_CONTENIDO)}, sesion_visita, registro_auditoria, "
+            "imagen_contenido CASCADE"
+        )
     )
     bd.commit()
 
@@ -104,7 +107,12 @@ def test_carga_el_contenido_real_con_su_numero_y_campos(vacia: Session) -> None:
 
     est08 = bd.scalars(select(Estacion).where(Estacion.codigo == "EST-08")).one()
     assert est08.autoguiada is False
-    assert est08.imagen_ruta is None and est08.licencia_imagen is None
+    assert (
+        est08.imagen_sha256 is None
+        and est08.licencia_imagen is None
+        and est08.origen_imagen is None
+        and est08.texto_alternativo is None
+    )
     assert sorted(bd.scalars(select(Insignia.codigo))) == ["INS-01", "INS-02", "INS-03", "INS-04"]
     assert sorted(set(bd.scalars(select(Opcion.orden)))) == [1, 2, 3]
     # especie.codigo = la «clave» de cada especie del paquete (migracion 0005).
@@ -177,7 +185,26 @@ def test_version_menor_que_la_publicada_no_se_carga(vacia: Session) -> None:
         (lambda d: d["estaciones"][1].update(codigo="EST-01"), "estación deben ser únicos"),
         (lambda d: d["estaciones"][1].update(orden=1), "orden"),
         (lambda d: d["especies"][0].update(grupo="hongo"), "valor no permitido"),
-        (lambda d: d["estaciones"][0].update(imagen="a.webp"), "licencia_imagen"),
+        (lambda d: d["estaciones"][0].update(imagen="a.webp"), "imagen"),
+        (lambda d: d["estaciones"][0].update(imagen="a" * 64), "licencia_imagen"),
+        (
+            lambda d: d["estaciones"][0].update(
+                imagen="a" * 64, licencia_imagen="CC", texto_alternativo="Alt"
+            ),
+            "origen_imagen",
+        ),
+        (
+            lambda d: d["estaciones"][0].update(
+                imagen="a" * 64, licencia_imagen="CC", origen_imagen="Orig"
+            ),
+            "texto_alternativo",
+        ),
+        (
+            lambda d: d["estaciones"][0].update(
+                imagen="a" * 64, licencia_imagen="CC", origen_imagen="Orig", texto_alternativo="Alt"
+            ),
+            "no figuran en «imagenes»",
+        ),
         (
             lambda d: d["estaciones"][0]["especies"].append("ESP-99"),
             "especie referenciada que no existe: ESP-99",
