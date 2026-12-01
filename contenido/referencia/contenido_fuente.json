@@ -14,6 +14,8 @@
       "fuente": "[PRUEBA] Fuente pendiente",
       "imagen": null,
       "licencia_imagen": null,
+      "origen_imagen": null,
+      "texto_alternativo": null,
       "especies": [],
       "desafio": null
     },
@@ -27,8 +29,10 @@
       "pos_y": 0,
       "texto": "[PRUEBA] Texto de la estación 1 con un carácter de 4 bytes (𠮷, U+20BB7) que no es emoji.",
       "fuente": "[PRUEBA] Fuente pendiente de validación",
-      "imagen": "imagenes/estacion_01.jpg",
-      "licencia_imagen": "[PRUEBA] Licencia pendiente",
+      "imagen": "a45bba02080ff5483378470bc26b051dbe30a652e9090612ed3de2f773da7d76",
+      "licencia_imagen": "[PRUEBA] imagen sintética generada por el equipo",
+      "origen_imagen": "[PRUEBA] imagen sintética generada por el equipo",
+      "texto_alternativo": "[PRUEBA] Ilustración sintética del embalse Angostura con cerros verdes",
       "especies": ["ESP-02", "ESP-01"],
       "desafio": {
         "enunciado": "[PRUEBA] ¿Qué opción es la correcta?",
@@ -51,7 +55,9 @@
       "descripcion": "[PRUEBA] Descripción con ñ y 𠮷.",
       "lugar_observacion": null,
       "imagen": null,
-      "licencia_imagen": null
+      "licencia_imagen": null,
+      "origen_imagen": null,
+      "texto_alternativo": null
     },
     {
       "clave": "ESP-01",
@@ -62,7 +68,16 @@
       "descripcion": "[PRUEBA] Descripción de la especie uno.",
       "lugar_observacion": "[PRUEBA] Sendero de la estación 1",
       "imagen": null,
-      "licencia_imagen": null
+      "licencia_imagen": null,
+      "origen_imagen": null,
+      "texto_alternativo": null
+    }
+  ],
+  "imagenes": [
+    {
+      "sha256": "a45bba02080ff5483378470bc26b051dbe30a652e9090612ed3de2f773da7d76",
+      "tamano_bytes": 7062,
+      "tipo_mime": "image/png"
     }
   ],
   "insignias": [
