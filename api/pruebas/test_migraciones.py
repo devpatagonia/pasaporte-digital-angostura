@@ -18,27 +18,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from alembic import command
-from app.cargar_contenido import ErrorContenido, cargar_archivo
+from app.cargar_contenido import ErrorContenido, cargar_archivo, cargar_paquete
 from app.config import obtener_configuracion
 from app.contenido import generar_paquete, leer_version
 from app.modelos import VersionRecorrido
-from pruebas.guardia_base import config_alembic, config_alembic_de_pruebas, exigir_base_de_pruebas
+from pruebas.contenido_ayuda import paquete_sin_imagenes, vaciar_contenido
+from pruebas.guardia_base import config_alembic, config_alembic_de_pruebas
 
 RUTA = Path(obtener_configuracion().ruta_contenido)
 CHECK = "ck_version_recorrido_paquete_publicada"
 VIGENTE = "/api/v1/version-vigente"
-
-
-def _vaciar(bd: Session) -> None:
-    bd.rollback()
-    exigir_base_de_pruebas(bd)
-    bd.execute(
-        text(
-            "TRUNCATE version_recorrido, estacion, especie, estacion_especie, desafio, opcion, "
-            "insignia, sesion_visita CASCADE"
-        )
-    )
-    bd.commit()
 
 
 def _config_alembic() -> Config:
@@ -71,27 +60,27 @@ def _sin_paquete(bd: Session) -> None:
         text(
             "UPDATE version_recorrido SET paquete = NULL, tamano_bytes = NULL, huella_sha256 = :h"
         ),
-        {"h": hashlib.sha256(RUTA.read_bytes()).hexdigest()},
+        {"h": hashlib.sha256(paquete_sin_imagenes(RUTA)).hexdigest()},
     )
     bd.commit()
 
 
 @pytest.fixture
 def vacia(bd: Session) -> Iterator[Session]:
-    _vaciar(bd)
+    vaciar_contenido(bd)
     yield bd
-    _vaciar(bd)
+    vaciar_contenido(bd)
 
 
 @pytest.fixture
 def en_0002(bd: Session) -> Iterator[Session]:
     """Base de pruebas en la revision 0002; al terminar se vacia y vuelve a head."""
-    _vaciar(bd)  # sin transaccion abierta: el DDL de Alembic no queda esperando un bloqueo
+    vaciar_contenido(bd)
     command.downgrade(_config_alembic(), "0002")
     try:
         yield bd
     finally:
-        _vaciar(bd)
+        vaciar_contenido(bd)
         command.upgrade(_config_alembic(), "head")
 
 
@@ -103,14 +92,14 @@ def v3_en_0002(bd: Session) -> Iterator[Session]:
     y luego se baja. Con la base en 0002 el comando solo se usa para guardar el paquete de una
     version ya cargada (no inserta especies).
     """
-    _vaciar(bd)
-    cargar_archivo(bd, RUTA)
+    vaciar_contenido(bd)
+    cargar_paquete(bd, paquete_sin_imagenes(RUTA))
     bd.rollback()
     command.downgrade(_config_alembic(), "0002")
     try:
         yield bd
     finally:
-        _vaciar(bd)
+        vaciar_contenido(bd)
         command.upgrade(_config_alembic(), "head")
 
 
@@ -217,12 +206,13 @@ def test_en_0002_recargar_el_mismo_archivo_guarda_el_paquete_y_permite_la_0003(
     assert cliente.get(VIGENTE).status_code == 404
     assert cliente.get("/api/v1/versiones/3/paquete").status_code == 404
 
-    resultado = cargar_archivo(bd, RUTA)
+    crudo = paquete_sin_imagenes(RUTA)
+    resultado = cargar_paquete(bd, crudo)
     assert resultado.resultado == "paquete_guardado"
     assert "se guardó su paquete para descarga" in resultado.mensaje()
-    assert cliente.get(VIGENTE).json()["sha256"] == hashlib.sha256(RUTA.read_bytes()).hexdigest()
-    assert cliente.get("/api/v1/versiones/3/paquete").content == RUTA.read_bytes()
-    assert cargar_archivo(bd, RUTA).resultado == "ya_cargada"
+    assert cliente.get(VIGENTE).json()["sha256"] == hashlib.sha256(crudo).hexdigest()
+    assert cliente.get("/api/v1/versiones/3/paquete").content == crudo
+    assert cargar_paquete(bd, crudo).resultado == "ya_cargada"
 
     bd.rollback()
     command.upgrade(_config_alembic(), "head")

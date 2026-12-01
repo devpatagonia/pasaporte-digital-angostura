@@ -31,9 +31,11 @@ from app.contenido_campos import (
     DatosDesafio,
     DatosEspecie,
     DatosEstacion,
+    DatosImagenFormulario,
     DatosInsignia,
     DatosOpcion,
 )
+from app.imagenes import validar_y_sanear
 from app.servicio_contenido import (
     MENSAJE_HISTORIAL_INCOMPLETO,
     MENSAJE_NO_ES_BORRADOR,
@@ -57,7 +59,7 @@ from app.servicio_publicacion import (
     publicar_borrador,
 )
 from pruebas.conftest import SesionPrueba
-from pruebas.contenido_ayuda import RUTA_V3, Entorno, auditoria
+from pruebas.contenido_ayuda import RUTA_V3, Entorno, auditoria, vaciar_contenido
 from pruebas.guardia_base import exigir_base_de_pruebas
 from pruebas.panel_ayuda import UsuarioPrueba, crear_usuario
 
@@ -627,6 +629,18 @@ def test_post_sesiones_no_espera_a_la_publicacion(
 # ---------------------------------------------------------------------------
 def _llenar(bd: Session, id_actor: int, pk: int, datos: dict[str, Any]) -> None:
     """Escribe el contenido de `datos` (formato del paquete) en el borrador, por el servicio."""
+    imagenes = {}
+    for ruta in RUTA_V3.parent.joinpath("imagenes").glob("*.png"):
+        imagen = validar_y_sanear(ruta.read_bytes(), permitir_metadatos=False)
+        imagenes[imagen.sha256] = imagen
+
+    def metadatos(elemento: dict[str, Any]) -> DatosImagenFormulario:
+        return DatosImagenFormulario(
+            elemento.get("licencia_imagen"),
+            elemento.get("origen_imagen"),
+            elemento.get("texto_alternativo"),
+        )
+
     for e in datos["especies"]:
         crear_especie(
             bd,
@@ -640,7 +654,9 @@ def _llenar(bd: Session, id_actor: int, pk: int, datos: dict[str, Any]) -> None:
                 e["estado_conservacion"],
                 e["descripcion"],
                 e["lugar_observacion"],
+                metadatos(e),
             ),
+            imagen_nueva=None if e["imagen"] is None else imagenes[e["imagen"]],
         )
     for e in datos["estaciones"]:
         desafio = e["desafio"]
@@ -669,7 +685,9 @@ def _llenar(bd: Session, id_actor: int, pk: int, datos: dict[str, Any]) -> None:
                         for o in desafio["opciones"]
                     ),
                 ),
+                imagen=metadatos(e),
             ),
+            imagen_nueva=None if e["imagen"] is None else imagenes[e["imagen"]],
         )
     for i in datos["insignias"]:
         crear_insignia(
@@ -685,13 +703,7 @@ def test_bytes_identicos_entre_la_carga_por_archivo_y_el_panel(entorno: Entorno)
     """El mismo contenido da el mismo paquete (bytes y huella) por los dos caminos (C1)."""
     bd = entorno.bd
     datos = json.loads(RUTA_V3.read_bytes())
-    vaciar_contenido = (
-        "TRUNCATE version_recorrido, estacion, especie, estacion_especie, desafio, opcion, "
-        "insignia, sesion_visita CASCADE"
-    )
-    exigir_base_de_pruebas(bd)
-    bd.execute(text(vaciar_contenido))
-    bd.commit()
+    vaciar_contenido(bd)
 
     # Panel: borrador vacio (numero 1) llenado por el editor y publicado por el publicador.
     pk = crear_borrador(bd, entorno.editor.id_usuario)
@@ -700,10 +712,7 @@ def test_bytes_identicos_entre_la_carga_por_archivo_y_el_panel(entorno: Entorno)
     del_panel = bytes(_version(bd, pk)["paquete"])
 
     # Archivo: el mismo contenido con el numero 1, en la base vacia (con otro orden de listas).
-    bd.rollback()
-    exigir_base_de_pruebas(bd)
-    bd.execute(text(vaciar_contenido))
-    bd.commit()
+    vaciar_contenido(bd)
     archivo = copy.deepcopy(datos)
     archivo["version"]["numero"] = 1
     archivo["estaciones"].reverse()

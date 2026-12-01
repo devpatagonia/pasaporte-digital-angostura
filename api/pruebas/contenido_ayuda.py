@@ -21,7 +21,7 @@ from pruebas.panel_ayuda import CLAVE, UsuarioPrueba, crear_usuario
 RUTA_V3 = Path(obtener_configuracion().ruta_contenido)
 VACIAR_CONTENIDO = (
     "TRUNCATE version_recorrido, estacion, especie, estacion_especie, desafio, opcion, "
-    "insignia, sesion_visita, imagen_contenido CASCADE"
+    "insignia, sesion_visita"
 )
 # Imagen sintetica de prueba en contenido/imagenes/prueba_estacion_01.png (parte 6f).
 IMAGEN = "a45bba02080ff5483378470bc26b051dbe30a652e9090612ed3de2f773da7d76"
@@ -33,15 +33,34 @@ TEXTO_ALTERNATIVO_EST = "[PRUEBA] Ilustración del embalse Angostura"
 TEXTO_ALTERNATIVO_ESP = "[PRUEBA] Ilustración botánica de especie nativa"
 
 
+def vaciar_contenido(bd: Session) -> None:
+    """Limpia datos de prueba incluso en revisiones anteriores a la 0011."""
+    bd.rollback()
+    exigir_base_de_pruebas(bd)
+    imagenes = (
+        ", imagen_contenido" if bd.scalar(text("SELECT to_regclass('imagen_contenido')")) else ""
+    )
+    bd.execute(text(f"{VACIAR_CONTENIDO}{imagenes} CASCADE"))
+    bd.commit()
+
+
 def vaciar_todo(bd: Session) -> None:
     """Sin contenido, borradores ni administracion. El contenido va primero: una version publicada
     desde el panel (parte 6c) apunta a su creador y a su publicador."""
-    bd.rollback()
-    exigir_base_de_pruebas(bd)
     descartar_borradores(bd)
-    bd.execute(text(VACIAR_CONTENIDO))
-    bd.commit()
+    vaciar_contenido(bd)
     vaciar_administracion(bd)
+
+
+def paquete_sin_imagenes(ruta: Path) -> bytes:
+    """Datos válidos antes de la 0011 para probar migraciones históricas."""
+    datos = json.loads(ruta.read_bytes())
+    datos.pop("imagenes", None)
+    for elemento in datos["estaciones"] + datos["especies"]:
+        elemento["imagen"] = None
+        for campo in ("licencia_imagen", "origen_imagen", "texto_alternativo"):
+            elemento.pop(campo, None)
+    return json.dumps(datos, ensure_ascii=False).encode("utf-8")
 
 
 def v3_con_imagenes() -> dict[str, Any]:

@@ -18,6 +18,7 @@ from alembic import command
 from app.config import obtener_configuracion
 from app.modelos import ACCIONES_AUDITORIA, RESULTADOS_AUDITORIA, RegistroAuditoria, UsuarioAdmin
 from pruebas.conftest import vaciar_administracion
+from pruebas.contenido_ayuda import vaciar_todo
 from pruebas.guardia_base import config_alembic, config_alembic_de_pruebas, exigir_base_de_pruebas
 
 AHORA = datetime(2026, 11, 22, 12, 0, tzinfo=UTC)
@@ -72,7 +73,7 @@ def limpia(bd: Session) -> Iterator[Session]:
 
 @pytest.fixture
 def en_0003(bd: Session) -> Iterator[Session]:
-    vaciar_administracion(bd)  # sin transaccion abierta: el DDL no queda esperando un bloqueo
+    vaciar_todo(bd)
     command.downgrade(_config_alembic(), "0003")
     try:
         yield bd
@@ -201,7 +202,7 @@ def test_0004_no_se_aplica_si_hay_filas_que_incumplen(
 @pytest.fixture
 def en_head_limpia(bd: Session) -> Iterator[Session]:
     """En head y sin filas de administracion; al terminar vuelve a head aunque la prueba falle."""
-    vaciar_administracion(bd)
+    vaciar_todo(bd)
     try:
         yield bd
     finally:

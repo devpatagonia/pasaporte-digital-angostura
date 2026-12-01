@@ -15,14 +15,10 @@ from sqlalchemy.orm import Session
 
 from alembic import command
 from app.config import obtener_configuracion
-from pruebas.conftest import vaciar_administracion
-from pruebas.guardia_base import config_alembic, config_alembic_de_pruebas, exigir_base_de_pruebas
+from pruebas.contenido_ayuda import vaciar_todo
+from pruebas.guardia_base import config_alembic, config_alembic_de_pruebas
 
 HEAD = ScriptDirectory.from_config(config_alembic()).get_current_head()
-VACIAR = (
-    "TRUNCATE version_recorrido, estacion, especie, estacion_especie, desafio, opcion, "
-    "insignia, sesion_visita CASCADE"
-)
 FUNCIONES = (
     "contenido_versiones",
     "tg_contenido_solo_en_borrador",
@@ -33,14 +29,6 @@ FUNCIONES = (
 def _config_alembic() -> Config:
     # Guardia: comprueba (conectando) que la base es *_pruebas antes de cualquier upgrade/downgrade.
     return config_alembic_de_pruebas(obtener_configuracion().url_bd())
-
-
-def _vaciar(bd: Session) -> None:
-    bd.rollback()
-    exigir_base_de_pruebas(bd)
-    vaciar_administracion(bd)
-    bd.execute(text(VACIAR))
-    bd.commit()
 
 
 def _revision(bd: Session) -> str:
@@ -83,12 +71,12 @@ def _restriccion(error: pytest.ExceptionInfo[IntegrityError]) -> str | None:
 
 @pytest.fixture
 def en_0005(bd: Session) -> Iterator[Session]:
-    _vaciar(bd)
+    vaciar_todo(bd)
     command.downgrade(_config_alembic(), "0005")
     try:
         yield bd
     finally:
-        _vaciar(bd)
+        vaciar_todo(bd)
         command.upgrade(_config_alembic(), "head")
 
 

@@ -18,17 +18,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from alembic import command
-from app.cargar_contenido import cargar_archivo
+from app.cargar_contenido import cargar_paquete
 from app.config import obtener_configuracion
 from herramientas_dev.generar_contenido_v4 import RUTA_V4
-from pruebas.conftest import vaciar_administracion
-from pruebas.guardia_base import config_alembic, config_alembic_de_pruebas, exigir_base_de_pruebas
+from pruebas.contenido_ayuda import paquete_sin_imagenes, vaciar_todo
+from pruebas.guardia_base import config_alembic, config_alembic_de_pruebas
 
 RUTA_V3 = Path(obtener_configuracion().ruta_contenido)
-VACIAR = (
-    "TRUNCATE version_recorrido, estacion, especie, estacion_especie, desafio, opcion, "
-    "insignia, sesion_visita CASCADE"
-)
 TRIGGERS = {
     "tg_estacion_solo_en_borrador",
     "tg_especie_solo_en_borrador",
@@ -46,14 +42,6 @@ def _config_alembic() -> Config:
 
 
 HEAD = ScriptDirectory.from_config(config_alembic()).get_current_head()
-
-
-def _vaciar(bd: Session) -> None:
-    bd.rollback()
-    exigir_base_de_pruebas(bd)
-    vaciar_administracion(bd)
-    bd.execute(text(VACIAR))
-    bd.commit()
 
 
 def _revision(bd: Session) -> str:
@@ -85,15 +73,15 @@ def _indice_borrador(bd: Session) -> bool:
 @pytest.fixture
 def en_0004(bd: Session) -> Iterator[Session]:
     """v3 (retirada) y v4 (publicada) cargadas en head y la base bajada a 0004."""
-    _vaciar(bd)
-    cargar_archivo(bd, RUTA_V3)
-    cargar_archivo(bd, RUTA_V4)
+    vaciar_todo(bd)
+    cargar_paquete(bd, paquete_sin_imagenes(RUTA_V3))
+    cargar_paquete(bd, paquete_sin_imagenes(RUTA_V4))
     bd.rollback()
     command.downgrade(_config_alembic(), "0004")
     try:
         yield bd
     finally:
-        _vaciar(bd)
+        vaciar_todo(bd)
         command.upgrade(_config_alembic(), "head")
 
 
@@ -265,13 +253,13 @@ def test_0005_no_se_aplica_si_no_puede_rellenar_sin_inventar(
 
 @pytest.fixture
 def en_head(bd: Session) -> Iterator[Session]:
-    _vaciar(bd)
-    cargar_archivo(bd, RUTA_V3)
+    vaciar_todo(bd)
+    cargar_paquete(bd, paquete_sin_imagenes(RUTA_V3))
     bd.rollback()
     try:
         yield bd
     finally:
-        _vaciar(bd)
+        vaciar_todo(bd)
         command.upgrade(_config_alembic(), "head")
 
 
