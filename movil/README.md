@@ -274,3 +274,87 @@ apertura o vuelta a primer plano. Estas peticiones no llevan token ni datos del 
 no requieren consentimiento. La interfaz usa `useActualizacionContenido()`
 (`src/actualizacion/useActualizacionContenido.ts`). Detalle en
 `../docs/especificacion/02_datos_locales.md`, «Actualización de contenido desde el servidor».
+
+## Imágenes de contenido (parte 6f, HU05, HU16, HU17, RNF12)
+
+Las imágenes de estaciones (16:9) y especies (1:1) se empaquetan para la demo sin conexión y, al
+actualizar desde el servidor, se descargan con verificación real de tamaño y SHA-256 a
+`documentDirectory/imagenes/`. Las vistas nunca piden imágenes a la red: resuelven primero el
+archivo local, luego el recurso empaquetado y, si no hay imagen, el respaldo visual.
+
+### Imágenes de prueba locales (no versionadas)
+
+Las imágenes generadas para la prueba manual viven en `docs/revisiones/imagenes_prueba_6f/` (no se
+versionan en git):
+
+- `prueba_6f_gps.jpg`: JPEG válido con metadatos EXIF y GPS ficticio; el panel la acepta y elimina
+  todos los metadatos (RNF09).
+- `prueba_6f_grande.jpg`: JPEG de 445 KB; el panel la rechaza con 422 por superar el tope de
+  300 KB (RNF12).
+
+### Procedimiento de prueba manual de la parte 6f (verificado en Android el 2026-12-01; pendiente en iPad)
+
+Todos los comandos están pensados para **Windows PowerShell 5.1** (desde la raíz del repositorio).
+
+1. **Demo v3 sin servidor (capturas `109` a `113`):**
+   - Si el emulador ya tiene una versión del servidor superior instalada (por ejemplo v7), la app no
+     bajará a la v3 empaquetada. Borra los datos de Expo Go antes de arrancar sin servidor:
+
+     ```powershell
+     adb shell pm clear host.exp.exponent
+     adb reverse --remove-all
+     cd movil
+     Remove-Item Env:EXPO_PUBLIC_URL_API -ErrorAction SilentlyContinue
+     npx expo start -c
+     ```
+
+   - Inicia una visita en v3 y comprueba: EST-01 con imagen empaquetada 16:9 y pie completo (`109`),
+     especie con imagen 1:1 (`110`), EST-02 sin imagen (`111`), especie sin imagen con hexágono de
+     respaldo (`112`) y el pie de imagen legible al 200 % de tamaño de fuente (`113`).
+
+2. **Carga, rechazo, revisión y publicación en el panel (capturas `114` y `115`):**
+   - Respalda la base de desarrollo (`.\infra\respaldar_bd.ps1`) y levanta el stack
+     (`docker compose -f infra/docker-compose.yml up -d --wait`).
+   - Como editor, crea un borrador (por ejemplo v8) y edita `EST-02`. Sube primero
+     `docs\revisiones\imagenes_prueba_6f\prueba_6f_grande.jpg` (445 KB) y verifica el rechazo con
+     motivo de tope de 300 KB (`114`).
+   - Luego sube `docs\revisiones\imagenes_prueba_6f\prueba_6f_gps.jpg` con licencia, origen y texto
+     alternativo marcados `[PRUEBA]` y guarda.
+   - Como publicador, abre la revisión del borrador y verifica la vista previa, el texto alternativo
+     y el peso saneado (`115`), y publica la versión.
+
+3. **Endpoint público, caché, `304` y eliminación de EXIF/GPS (captura `115b`):**
+   - Obtén el `sha256` publicado desde `/api/v1/versiones/<numero>/paquete` y comprueba cabeceras,
+     eliminación de EXIF/GPS y `304` en Windows PowerShell 5.1 (`-UseBasicParsing` y `try/catch` en
+     lugar de `-SkipHttpErrorCheck`):
+
+     ```powershell
+     $sha = '<sha256_de_la_imagen_publicada>'
+     $r = Invoke-WebRequest "http://127.0.0.1:8000/api/v1/imagenes/$sha" -OutFile "$env:TEMP\img6f.jpg" -PassThru -UseBasicParsing
+     $r.StatusCode; $r.Headers['Content-Type']; $r.Headers['Cache-Control']; $r.Headers['ETag']; $r.Headers['X-Content-Type-Options']
+     Select-String -Path docs\revisiones\imagenes_prueba_6f\prueba_6f_gps.jpg -Pattern 'Exif' -SimpleMatch -Quiet
+     Select-String -Path "$env:TEMP\img6f.jpg" -Pattern 'Exif' -SimpleMatch -Quiet
+     try { (Invoke-WebRequest "http://127.0.0.1:8000/api/v1/imagenes/$sha" -UseBasicParsing -Headers @{'If-None-Match'=$r.Headers['ETag']}).StatusCode } catch { [int]$_.Exception.Response.StatusCode }
+     ```
+
+   - Resultado esperado: `200`, `image/jpeg`, `public, max-age=31536000, immutable`,
+     `"<sha256>"`, `nosniff`; `Select-String` devuelve `True` en el original y `False` en el archivo
+     descargado; el `try/catch` devuelve `304`.
+
+4. **Actualización en la app y separación RN01 (capturas `116` a `118b`):**
+   - Con una sesión activa iniciada en la v3, reconecta el servidor por `adb reverse` y reinicia
+     Metro con `EXPO_PUBLIC_URL_API=http://127.0.0.1:8000`:
+
+     ```powershell
+     adb reverse tcp:8000 tcp:8000
+     adb shell am force-stop host.exp.exponent
+     $env:EXPO_PUBLIC_URL_API = 'http://127.0.0.1:8000'
+     cd movil
+     npx expo start -c
+     ```
+
+   - Verifica que Ajustes instala la v8 con descarga y verificación SHA-256 real (`116`).
+   - Comprueba RN01: la visita iniciada en v3 sigue sin mostrar la imagen nueva en EST-02 (`117a`,
+     `117b`).
+   - Corta el acceso a la API (`adb reverse --remove tcp:8000`), inicia una sesión nueva (v8) y
+     abre EST-02: la imagen descargada se muestra desde el archivo local sin red (`118a`, `118b`).
