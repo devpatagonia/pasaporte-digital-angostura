@@ -1,0 +1,4 @@
+# Herramientas de las pruebas de aceptación, instaladas solo en su contenedor.
+locust==2.43.3
+pip-audit==2.10.0
+mypy==1.20.2
