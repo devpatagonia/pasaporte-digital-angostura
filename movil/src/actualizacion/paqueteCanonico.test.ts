@@ -81,8 +81,9 @@ function leerContenidoOriginal(): Json {
 // Claves que produce `serializar` en api/app/contenido.py. Es el contrato de forma que la app
 // espera; si la API agrega o quita una clave, la referencia cambia y esta prueba lo hace visible.
 const CLAVES_API = {
-  raiz: ['especies', 'estaciones', 'insignias', 'version'],
+  raiz: ['especies', 'estaciones', 'imagenes', 'insignias', 'version'],
   version: ['numero'],
+  imagen: ['sha256', 'tamano_bytes', 'tipo_mime'],
   estacion: [
     'autoguiada',
     'codigo',
@@ -93,10 +94,12 @@ const CLAVES_API = {
     'licencia_imagen',
     'nombre',
     'orden',
+    'origen_imagen',
     'pos_x',
     'pos_y',
     'tema',
     'texto',
+    'texto_alternativo',
   ],
   desafio: ['enunciado', 'opciones', 'retroalimentacion'],
   opcion: ['es_correcta', 'orden', 'texto'],
@@ -110,6 +113,8 @@ const CLAVES_API = {
     'lugar_observacion',
     'nombre_cientifico',
     'nombre_comun',
+    'origen_imagen',
+    'texto_alternativo',
   ],
   insignia: ['codigo', 'descripcion', 'nombre', 'tipo_regla', 'umbral'],
 } as const;
@@ -166,6 +171,10 @@ describe('paquete canonico de referencia (bytes exactos de la API)', () => {
       }
       for (const especie of datos.especies) {
         expect(Object.keys(especie)).toEqual(CLAVES_API.especie);
+      }
+      expect(datos.imagenes.length).toBeGreaterThan(0);
+      for (const imagen of datos.imagenes) {
+        expect(Object.keys(imagen)).toEqual(CLAVES_API.imagen);
       }
       for (const insignia of datos.insignias) {
         expect(Object.keys(insignia)).toEqual(CLAVES_API.insignia);
