@@ -13,6 +13,7 @@
 // Nunca se modifican ni borran datos del visitante (sesion, visitas, respuestas, insignias
 // obtenidas, eventos).
 import { validarContenido, type ContenidoRecorrido } from '@/dominio/contenido';
+import type { TipoMimeImagen } from '@/dominio/imagenes';
 
 import type { BaseDatos, Ejecutor } from './baseDatos';
 import type { Dependencias } from './dependencias';
@@ -72,12 +73,19 @@ async function insertarContenido(
     [contenido.version.numero, huella, instaladaEn],
   );
 
+  const mimePorSha = new Map<string, TipoMimeImagen>(
+    (contenido.imagenes ?? []).map((img) => [img.sha256, img.tipo_mime]),
+  );
+
   const idPorClave = new Map<string, number>();
   for (const especie of contenido.especies) {
+    const sha = especie.imagen;
+    const mime = sha !== null ? (mimePorSha.get(sha) ?? null) : null;
     const { ultimoId } = await tx.ejecutar(
       `INSERT INTO especie (id_version, nombre_comun, nombre_cientifico, grupo, estado_conservacion,
-                            descripcion, lugar_observacion, imagen, licencia_imagen)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                            descripcion, lugar_observacion, imagen, imagen_sha256, tipo_mime,
+                            licencia_imagen, origen_imagen, texto_alternativo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         idVersion,
         especie.nombre_comun,
@@ -86,18 +94,25 @@ async function insertarContenido(
         especie.estado_conservacion,
         especie.descripcion,
         especie.lugar_observacion,
-        especie.imagen,
+        sha,
+        sha,
+        mime,
         especie.licencia_imagen,
+        especie.origen_imagen ?? null,
+        especie.texto_alternativo ?? null,
       ],
     );
     idPorClave.set(especie.clave, ultimoId);
   }
 
   for (const estacion of contenido.estaciones) {
+    const sha = estacion.imagen;
+    const mime = sha !== null ? (mimePorSha.get(sha) ?? null) : null;
     const { ultimoId: idEstacion } = await tx.ejecutar(
       `INSERT INTO estacion (id_version, codigo, nombre, tema, orden, autoguiada, pos_x, pos_y,
-                             texto, fuente, imagen, licencia_imagen)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                             texto, fuente, imagen, imagen_sha256, tipo_mime,
+                             licencia_imagen, origen_imagen, texto_alternativo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         idVersion,
         estacion.codigo,
@@ -109,8 +124,12 @@ async function insertarContenido(
         estacion.pos_y,
         estacion.texto,
         estacion.fuente,
-        estacion.imagen,
+        sha,
+        sha,
+        mime,
         estacion.licencia_imagen ?? null,
+        estacion.origen_imagen ?? null,
+        estacion.texto_alternativo ?? null,
       ],
     );
     for (const clave of estacion.especies) {
@@ -206,6 +225,26 @@ export async function purgarVersionesSinUso(tx: Ejecutor, idVigente: number): Pr
     await tx.ejecutar('DELETE FROM version_recorrido WHERE id_version = ?', [id]);
   }
   return purgables.map((version) => version.numero);
+}
+
+export interface ReferenciaImagenLocal {
+  sha256: string;
+  tipo_mime: TipoMimeImagen;
+}
+
+/**
+ * Imagenes referenciadas por TODAS las versiones conservadas en SQLite (vigente y anteriores en
+ * uso por sesiones, RN01). Sirve para purgar solo los archivos locales sin ninguna referencia.
+ */
+export function imagenesReferenciadasEnBase(ejecutor: Ejecutor): Promise<ReferenciaImagenLocal[]> {
+  return ejecutor.consultar<ReferenciaImagenLocal>(
+    `SELECT DISTINCT imagen_sha256 AS sha256, tipo_mime FROM estacion
+      WHERE imagen_sha256 IS NOT NULL AND tipo_mime IS NOT NULL
+     UNION
+     SELECT DISTINCT imagen_sha256 AS sha256, tipo_mime FROM especie
+      WHERE imagen_sha256 IS NOT NULL AND tipo_mime IS NOT NULL
+     ORDER BY sha256`,
+  );
 }
 
 export interface OpcionesCarga {

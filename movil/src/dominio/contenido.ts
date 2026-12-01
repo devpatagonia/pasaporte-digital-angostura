@@ -1,8 +1,19 @@
 // Tipos del JSON de contenido y sus validaciones (03_contenido.md). Logica pura.
 // Si la validacion falla, el contenido no se instala y se informan TODOS los errores encontrados.
 
+import { TAMANO_MAXIMO_PAQUETE } from './actualizacion';
 import { esCodigoEstacion } from './codigos';
+import {
+  esSha256Valido,
+  esTipoMimeImagen,
+  LARGO_MAXIMO_METADATO_IMAGEN,
+  TAMANO_MAXIMO_IMAGEN,
+  tamanoTotalImagenes,
+  type ImagenManifiesto,
+} from './imagenes';
 import { esTipoRegla, type TipoRegla } from './insignias';
+
+export type { ImagenManifiesto } from './imagenes';
 
 export interface OpcionContenido {
   /** Clave estable de la opcion dentro de su desafio (1..N sin repetir); viaja en los eventos. */
@@ -27,9 +38,14 @@ export interface EstacionContenido {
   pos_y: number;
   texto: string;
   fuente: string;
+  /** SHA-256 (64 hex minusculas) presente en el manifiesto raiz `imagenes`, o null. */
   imagen: string | null;
   /** Obligatoria si hay imagen; sin imagen puede ser null u omitirse. */
   licencia_imagen?: string | null;
+  /** Obligatorio si hay imagen; sin imagen puede ser null u omitirse. */
+  origen_imagen?: string | null;
+  /** Obligatorio si hay imagen (accesibilidad RNF06); sin imagen puede ser null u omitirse. */
+  texto_alternativo?: string | null;
   especies: string[];
   desafio: DesafioContenido | null;
 }
@@ -54,6 +70,8 @@ export interface EspecieContenido {
   lugar_observacion: string | null;
   imagen: string | null;
   licencia_imagen: string | null;
+  origen_imagen?: string | null;
+  texto_alternativo?: string | null;
 }
 
 export interface InsigniaContenido {
@@ -70,6 +88,7 @@ export interface ContenidoRecorrido {
   aviso?: string;
   estaciones: EstacionContenido[];
   especies: EspecieContenido[];
+  imagenes?: ImagenManifiesto[];
   insignias: InsigniaContenido[];
 }
 
@@ -122,10 +141,99 @@ function exigirTextosONulos(
   }
 }
 
-/** "imagen" es null o un nombre de archivo; "" o solo espacios no es una imagen valida. */
-function rechazarImagenVacia(objeto: Objeto, lugar: string, errores: string[]) {
-  if (typeof objeto.imagen === 'string' && objeto.imagen.trim().length === 0) {
-    errores.push(`${lugar}: "imagen" no puede ser un texto vacio (usa null si no hay imagen)`);
+const METADATOS_IMAGEN = ['licencia_imagen', 'origen_imagen', 'texto_alternativo'] as const;
+
+function validarImagenes(imagenes: unknown, errores: string[]): Map<string, ImagenManifiesto> {
+  const mapa = new Map<string, ImagenManifiesto>();
+  if (imagenes === undefined) {
+    return mapa;
+  }
+  if (!Array.isArray(imagenes)) {
+    errores.push('"imagenes" debe ser una lista');
+    return mapa;
+  }
+  imagenes.forEach((entrada: unknown, indice) => {
+    const lugar = `Imagen ${indice + 1}`;
+    if (!esObjeto(entrada)) {
+      errores.push(`${lugar}: debe ser un objeto`);
+      return;
+    }
+    const { sha256, tamano_bytes: tamano, tipo_mime: mime } = entrada;
+    const shaValido = esSha256Valido(sha256);
+    if (!shaValido) {
+      errores.push(`${lugar}: "sha256" debe tener 64 caracteres hexadecimales en minusculas`);
+    } else if (mapa.has(sha256)) {
+      errores.push(`${lugar}: sha256 "${sha256}" repetido en "imagenes"`);
+    }
+    const tamValido = esEnteroPositivo(tamano) && tamano <= TAMANO_MAXIMO_IMAGEN;
+    if (!tamValido) {
+      errores.push(`${lugar}: "tamano_bytes" debe ser un entero entre 1 y ${TAMANO_MAXIMO_IMAGEN}`);
+    }
+    const mimeValido = esTipoMimeImagen(mime);
+    if (!mimeValido) {
+      errores.push(`${lugar}: "tipo_mime" debe ser image/jpeg, image/webp o image/png`);
+    }
+    if (shaValido && tamValido && mimeValido && !mapa.has(sha256)) {
+      mapa.set(sha256, { sha256, tamano_bytes: tamano, tipo_mime: mime });
+    }
+  });
+  if (tamanoTotalImagenes([...mapa.values()]) > TAMANO_MAXIMO_PAQUETE) {
+    errores.push(`El tamano total de las imagenes supera ${TAMANO_MAXIMO_PAQUETE} bytes`);
+  }
+  return mapa;
+}
+
+function validarImagenEntidad(
+  objeto: Objeto,
+  lugar: string,
+  manifiesto: Map<string, ImagenManifiesto>,
+  usadas: Set<string>,
+  errores: string[],
+  exigirLicenciaPresente: boolean,
+) {
+  if (!esTextoONulo(objeto.imagen)) {
+    errores.push(`${lugar}: "imagen" debe ser texto o null`);
+  }
+  for (const campo of METADATOS_IMAGEN) {
+    const valor = objeto[campo];
+    if (valor === undefined) {
+      if (campo === 'licencia_imagen' && exigirLicenciaPresente) {
+        errores.push(`${lugar}: "licencia_imagen" debe ser texto o null`);
+      }
+      continue;
+    }
+    if (!esTextoONulo(valor)) {
+      errores.push(`${lugar}: "${campo}" debe ser texto o null`);
+    } else if (typeof valor === 'string' && valor.length > LARGO_MAXIMO_METADATO_IMAGEN) {
+      errores.push(
+        `${lugar}: "${campo}" no puede superar ${LARGO_MAXIMO_METADATO_IMAGEN} caracteres`,
+      );
+    }
+  }
+  if (typeof objeto.imagen === 'string') {
+    if (objeto.imagen.trim().length === 0) {
+      errores.push(`${lugar}: "imagen" no puede ser un texto vacio (usa null si no hay imagen)`);
+      return;
+    }
+    if (!esSha256Valido(objeto.imagen)) {
+      errores.push(`${lugar}: "imagen" debe ser un SHA-256 valido (64 hex minusculas)`);
+      return;
+    }
+    usadas.add(objeto.imagen);
+    if (!manifiesto.has(objeto.imagen)) {
+      errores.push(`${lugar}: la imagen "${objeto.imagen}" no existe en "imagenes"`);
+    }
+    for (const campo of METADATOS_IMAGEN) {
+      if (!esTextoNoVacio(objeto[campo])) {
+        errores.push(`${lugar}: tiene imagen pero no "${campo}"`);
+      }
+    }
+  } else if (objeto.imagen === null) {
+    for (const campo of METADATOS_IMAGEN) {
+      if (objeto[campo] !== undefined && objeto[campo] !== null) {
+        errores.push(`${lugar}: no tiene imagen pero declara "${campo}"`);
+      }
+    }
   }
 }
 
@@ -189,7 +297,12 @@ function sonCorrelativos(numeros: readonly number[]): boolean {
 /** Formato de la clave estable de una insignia (03_contenido.md). */
 export const PATRON_CODIGO_INSIGNIA = /^INS-\d{2}$/;
 
-function validarEspecies(especies: unknown[], errores: string[]): Set<string> {
+function validarEspecies(
+  especies: unknown[],
+  manifiesto: Map<string, ImagenManifiesto>,
+  imagenesUsadas: Set<string>,
+  errores: string[],
+): Set<string> {
   const claves = new Set<string>();
   especies.forEach((especie: unknown, indice) => {
     const lugar = `Especie ${indice + 1}`;
@@ -203,13 +316,8 @@ function validarEspecies(especies: unknown[], errores: string[]): Set<string> {
       lugar,
       errores,
     );
-    exigirTextosONulos(
-      especie,
-      ['estado_conservacion', 'lugar_observacion', 'imagen', 'licencia_imagen'],
-      lugar,
-      errores,
-    );
-    rechazarImagenVacia(especie, lugar, errores);
+    exigirTextosONulos(especie, ['estado_conservacion', 'lugar_observacion'], lugar, errores);
+    validarImagenEntidad(especie, lugar, manifiesto, imagenesUsadas, errores, true);
     if (especie.grupo === undefined || especie.grupo === null) {
       errores.push(`${lugar}: falta "grupo" (debe ser "flora" o "fauna")`);
     } else if (!esGrupoEspecie(especie.grupo)) {
@@ -223,9 +331,6 @@ function validarEspecies(especies: unknown[], errores: string[]): Set<string> {
       }
       claves.add(especie.clave);
     }
-    if (esTextoNoVacio(especie.imagen) && !esTextoNoVacio(especie.licencia_imagen)) {
-      errores.push(`${lugar}: tiene imagen pero no "licencia_imagen"`);
-    }
   });
   return claves;
 }
@@ -234,6 +339,8 @@ function validarEspecies(especies: unknown[], errores: string[]): Set<string> {
 function validarEstaciones(
   estaciones: unknown[],
   clavesEspecies: Set<string>,
+  manifiesto: Map<string, ImagenManifiesto>,
+  imagenesUsadas: Set<string>,
   errores: string[],
 ): Set<string> {
   if (estaciones.length === 0) {
@@ -271,16 +378,7 @@ function validarEstaciones(
     if (!esPorcentaje(estacion.pos_y)) {
       errores.push(`${lugar}: "pos_y" debe estar entre 0 y 100`);
     }
-    exigirTextosONulos(estacion, ['imagen'], lugar, errores);
-    rechazarImagenVacia(estacion, lugar, errores);
-    // licencia_imagen puede omitirse (equivale a null); si viene, debe ser texto o null.
-    if (estacion.licencia_imagen !== undefined && !esTextoONulo(estacion.licencia_imagen)) {
-      errores.push(`${lugar}: "licencia_imagen" debe ser texto o null`);
-    }
-    // 03_contenido.md: toda imagen tiene licencia (misma regla que especie).
-    if (esTextoNoVacio(estacion.imagen) && !esTextoNoVacio(estacion.licencia_imagen)) {
-      errores.push(`${lugar}: tiene imagen pero no "licencia_imagen"`);
-    }
+    validarImagenEntidad(estacion, lugar, manifiesto, imagenesUsadas, errores, false);
     if (!Array.isArray(estacion.especies)) {
       errores.push(`${lugar}: "especies" debe ser una lista`);
     } else {
@@ -363,16 +461,31 @@ export function validarContenido(datos: unknown): ResultadoValidacion {
   if (!esObjeto(datos.version) || !esEnteroPositivo(datos.version.numero)) {
     errores.push('"version.numero" debe ser un entero mayor que 0');
   }
-  const { estaciones, especies, insignias } = datos;
+  const { estaciones, especies, insignias, imagenes } = datos;
   if (!Array.isArray(estaciones)) errores.push('"estaciones" debe ser una lista');
   if (!Array.isArray(especies)) errores.push('"especies" debe ser una lista');
   if (!Array.isArray(insignias)) errores.push('"insignias" debe ser una lista');
+  const manifiesto = validarImagenes(imagenes, errores);
 
   if (Array.isArray(estaciones) && Array.isArray(especies) && Array.isArray(insignias)) {
-    const clavesEspecies = validarEspecies(especies, errores);
-    const usadas = validarEstaciones(estaciones, clavesEspecies, errores);
+    const imagenesUsadas = new Set<string>();
+    const clavesEspecies = validarEspecies(especies, manifiesto, imagenesUsadas, errores);
+    const usadas = validarEstaciones(
+      estaciones,
+      clavesEspecies,
+      manifiesto,
+      imagenesUsadas,
+      errores,
+    );
     exigirEspeciesEnEstaciones(especies, usadas, errores);
     validarInsignias(insignias, estaciones.length, errores);
+    for (const sha of manifiesto.keys()) {
+      if (!imagenesUsadas.has(sha)) {
+        errores.push(
+          `Imagen "${sha}" en "imagenes" no esta referenciada por ninguna estacion ni especie`,
+        );
+      }
+    }
   }
 
   if (errores.length > 0) {

@@ -518,6 +518,108 @@ describe('prepararBaseDatos', () => {
     });
   });
 
+  describe('010 · imagenes de contenido en estacion y especie', () => {
+    const shaValido = 'a45bba02080ff5483378470bc26b051dbe30a652e9090612ed3de2f773da7d76';
+
+    it('migra desde 009 conservando versiones, estaciones, especies y sesiones existentes', async () => {
+      const carpeta = mkdtempSync(join(tmpdir(), 'pasaporte-009-'));
+      const db = await prepararBaseDatos(
+        abrirConexionNode(join(carpeta, 'vieja009.db')),
+        MIGRACIONES.slice(0, 9),
+      );
+      try {
+        expect(await versionEsquema(db)).toBe(9);
+        await db.ejecutar(
+          "INSERT INTO version_recorrido (numero, instalada_en) VALUES (3, '2026-11-30T10:00:00.000Z')",
+        );
+        await db.ejecutar(
+          `INSERT INTO estacion (id_version, codigo, nombre, tema, orden, autoguiada, pos_x, pos_y, texto, fuente)
+           VALUES (1, 'EST-01', 'Embalse', 'Tema', 1, 1, 10, 20, 'Texto', 'Fuente')`,
+        );
+        await db.ejecutar(
+          `INSERT INTO especie (id_version, nombre_comun, nombre_cientifico, grupo, descripcion)
+           VALUES (1, 'Roble', 'Nothofagus obliqua', 'flora', 'Arbol nativo')`,
+        );
+        await db.ejecutar(
+          `INSERT INTO sesion (uuid_sesion, id_version, creada_en)
+           VALUES ('11111111-1111-4111-8111-111111111111', 1, '2026-11-30T10:01:00.000Z')`,
+        );
+
+        expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
+        expect(await versionEsquema(db)).toBe(10);
+        expect(
+          await db.primero(
+            'SELECT codigo, nombre, imagen_sha256, tipo_mime, origen_imagen, texto_alternativo FROM estacion',
+          ),
+        ).toEqual({
+          codigo: 'EST-01',
+          nombre: 'Embalse',
+          imagen_sha256: null,
+          tipo_mime: null,
+          origen_imagen: null,
+          texto_alternativo: null,
+        });
+        expect(
+          await db.primero(
+            'SELECT nombre_comun, imagen_sha256, tipo_mime, origen_imagen, texto_alternativo FROM especie',
+          ),
+        ).toEqual({
+          nombre_comun: 'Roble',
+          imagen_sha256: null,
+          tipo_mime: null,
+          origen_imagen: null,
+          texto_alternativo: null,
+        });
+        expect(await db.primero('SELECT uuid_sesion, id_version FROM sesion')).toEqual({
+          uuid_sesion: '11111111-1111-4111-8111-111111111111',
+          id_version: 1,
+        });
+      } finally {
+        await db.cerrar();
+        rmSync(carpeta, { recursive: true, force: true });
+      }
+    });
+
+    it('rechaza SHA-256 invalido, tipo_mime prohibido y metadatos incompletos', async () => {
+      await base.db.ejecutar(
+        "INSERT INTO version_recorrido (numero, instalada_en) VALUES (1, '2026-11-30T10:00:00.000Z')",
+      );
+      const insertarEstacion = (
+        codigo: string,
+        orden: number,
+        sha: string | null,
+        mime: string | null,
+        licencia: string | null,
+        origen: string | null,
+        alt: string | null,
+      ) =>
+        base.db.ejecutar(
+          `INSERT INTO estacion
+             (id_version, codigo, nombre, tema, orden, autoguiada, pos_x, pos_y, texto, fuente,
+              imagen_sha256, tipo_mime, licencia_imagen, origen_imagen, texto_alternativo)
+           VALUES (1, ?, 'N', 'T', ?, 1, 10, 20, 'X', 'F', ?, ?, ?, ?, ?)`,
+          [codigo, orden, sha, mime, licencia, origen, alt],
+        );
+
+      await expect(
+        insertarEstacion('EST-01', 1, 'no-es-sha', 'image/png', 'CC', 'Orig', 'Alt'),
+      ).rejects.toThrow(/CHECK constraint failed/);
+      await expect(
+        insertarEstacion('EST-01', 1, shaValido, 'image/svg+xml', 'CC', 'Orig', 'Alt'),
+      ).rejects.toThrow(/CHECK constraint failed/);
+      await expect(
+        insertarEstacion('EST-01', 1, shaValido, 'image/png', 'CC', null, 'Alt'),
+      ).rejects.toThrow(/metadatos de imagen incompletos/);
+      await expect(
+        insertarEstacion('EST-01', 1, null, null, null, 'Orig sin imagen', null),
+      ).rejects.toThrow(/metadatos de imagen incompletos/);
+
+      await expect(
+        insertarEstacion('EST-01', 1, shaValido, 'image/png', 'CC BY 4.0', 'Equipo', 'Vista'),
+      ).resolves.toMatchObject({ cambios: 1 });
+    });
+  });
+
   it('exige migraciones correlativas', async () => {
     const salto = [{ version: MIGRACIONES.length + 2, nombre: 'salto', sql: 'SELECT 1;' }];
     await expect(aplicarMigraciones(base.db, salto)).rejects.toThrow(/Falta la migracion/);

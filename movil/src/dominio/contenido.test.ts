@@ -177,42 +177,85 @@ describe('validarContenido (03_contenido.md)', () => {
       );
     });
 
-    it('imagen de especie exige licencia', () => {
+    const SHA_PRUEBA = 'a'.repeat(64);
+    const agregarImagen = (c: Json, destino: Json) => {
+      c.imagenes = [{ sha256: SHA_PRUEBA, tamano_bytes: 1234, tipo_mime: 'image/png' }];
+      destino.imagen = SHA_PRUEBA;
+      destino.licencia_imagen = 'CC BY 4.0';
+      destino.origen_imagen = 'Equipo Angostura';
+      destino.texto_alternativo = 'Ilustracion de prueba';
+    };
+
+    it('imagen de especie exige SHA-256 valido, metadatos completos y entrada en manifiesto', () => {
       expect(errores((c) => (c.especies[0].imagen = 'esp01.webp'))).toEqual([
-        'Especie 1: tiene imagen pero no "licencia_imagen"',
+        'Especie 1: "imagen" debe ser un SHA-256 valido (64 hex minusculas)',
       ]);
       expect(
         errores((c) => {
-          c.especies[0].imagen = 'esp01.webp';
-          c.especies[0].licencia_imagen = 'CC BY 4.0';
+          c.imagenes = [{ sha256: SHA_PRUEBA, tamano_bytes: 1234, tipo_mime: 'image/png' }];
+          c.especies[0].imagen = SHA_PRUEBA;
         }),
-      ).toEqual([]);
+      ).toEqual([
+        'Especie 1: tiene imagen pero no "licencia_imagen"',
+        'Especie 1: tiene imagen pero no "origen_imagen"',
+        'Especie 1: tiene imagen pero no "texto_alternativo"',
+      ]);
+      expect(errores((c) => agregarImagen(c, c.especies[0]))).toEqual([]);
     });
 
-    it('imagen de estacion exige licencia (null, vacia u omitida se rechaza)', () => {
-      const esperado = ['Estacion 1: tiene imagen pero no "licencia_imagen"'];
-      expect(errores((c) => (c.estaciones[0].imagen = 'est01.webp'))).toEqual(esperado);
+    it('imagen de estacion exige licencia, origen, texto_alternativo y manifiesto', () => {
       expect(
         errores((c) => {
-          c.estaciones[0].imagen = 'est01.webp';
+          c.imagenes = [{ sha256: SHA_PRUEBA, tamano_bytes: 1234, tipo_mime: 'image/webp' }];
+          c.estaciones[0].imagen = SHA_PRUEBA;
           c.estaciones[0].licencia_imagen = '   ';
+          c.estaciones[0].origen_imagen = 'Equipo';
+          c.estaciones[0].texto_alternativo = 'Vista';
         }),
-      ).toEqual(esperado);
+      ).toEqual(['Estacion 1: tiene imagen pero no "licencia_imagen"']);
       expect(
         errores((c) => {
-          c.estaciones[0].imagen = 'est01.webp';
-          delete c.estaciones[0].licencia_imagen;
+          c.estaciones[0].imagen = SHA_PRUEBA;
+          c.estaciones[0].licencia_imagen = 'CC BY 4.0';
+          c.estaciones[0].origen_imagen = 'Equipo';
+          c.estaciones[0].texto_alternativo = 'Vista';
         }),
-      ).toEqual(esperado);
+      ).toEqual([`Estacion 1: la imagen "${SHA_PRUEBA}" no existe en "imagenes"`]);
+      expect(errores((c) => agregarImagen(c, c.estaciones[0]))).toEqual([]);
     });
 
-    it('imagen de estacion con licencia se acepta', () => {
+    it('manifiesto imagenes rechaza duplicados, huerfanas, MIME prohibido y tamano > 300 KB', () => {
       expect(
         errores((c) => {
-          c.estaciones[0].imagen = 'est01.webp';
-          c.estaciones[0].licencia_imagen = 'CC BY 4.0';
+          c.imagenes = [{ sha256: SHA_PRUEBA, tamano_bytes: 1234, tipo_mime: 'image/png' }];
         }),
-      ).toEqual([]);
+      ).toEqual([
+        `Imagen "${SHA_PRUEBA}" en "imagenes" no esta referenciada por ninguna estacion ni especie`,
+      ]);
+      expect(
+        errores((c) => {
+          agregarImagen(c, c.estaciones[0]);
+          c.imagenes[0].tipo_mime = 'image/gif';
+        }),
+      ).toEqual([
+        'Imagen 1: "tipo_mime" debe ser image/jpeg, image/webp o image/png',
+        `Estacion 1: la imagen "${SHA_PRUEBA}" no existe en "imagenes"`,
+      ]);
+      expect(
+        errores((c) => {
+          agregarImagen(c, c.estaciones[0]);
+          c.imagenes[0].tamano_bytes = 307201;
+        }),
+      ).toEqual([
+        'Imagen 1: "tamano_bytes" debe ser un entero entre 1 y 307200',
+        `Estacion 1: la imagen "${SHA_PRUEBA}" no existe en "imagenes"`,
+      ]);
+      expect(
+        errores((c) => {
+          agregarImagen(c, c.estaciones[0]);
+          c.imagenes.push({ sha256: SHA_PRUEBA, tamano_bytes: 1234, tipo_mime: 'image/png' });
+        }),
+      ).toEqual([`Imagen 2: sha256 "${SHA_PRUEBA}" repetido en "imagenes"`]);
     });
 
     it('estacion sin imagen: licencia null u omitida se acepta', () => {
@@ -243,22 +286,30 @@ describe('validarContenido (03_contenido.md)', () => {
       ]);
     });
 
-    it('imagen null o con nombre de archivo sigue aceptandose', () => {
+    it('imagen null o con SHA-256 valido en manifiesto sigue aceptandose', () => {
       expect(
         errores((c) => {
           c.estaciones[0].imagen = null;
-          c.especies[0].imagen = 'esp01.webp';
-          c.especies[0].licencia_imagen = 'CC BY 4.0';
+          agregarImagen(c, c.especies[0]);
         }),
       ).toEqual([]);
     });
 
-    it('imagen y licencia_imagen de estacion deben ser texto o null', () => {
+    it('imagen y metadatos de estacion deben ser texto o null', () => {
       expect(errores((c) => (c.estaciones[0].imagen = 7))).toEqual([
         'Estacion 1: "imagen" debe ser texto o null',
       ]);
       expect(errores((c) => (c.estaciones[0].licencia_imagen = 7))).toEqual([
         'Estacion 1: "licencia_imagen" debe ser texto o null',
+        'Estacion 1: no tiene imagen pero declara "licencia_imagen"',
+      ]);
+      expect(errores((c) => (c.estaciones[0].origen_imagen = 7))).toEqual([
+        'Estacion 1: "origen_imagen" debe ser texto o null',
+        'Estacion 1: no tiene imagen pero declara "origen_imagen"',
+      ]);
+      expect(errores((c) => (c.estaciones[0].texto_alternativo = 7))).toEqual([
+        'Estacion 1: "texto_alternativo" debe ser texto o null',
+        'Estacion 1: no tiene imagen pero declara "texto_alternativo"',
       ]);
     });
 
