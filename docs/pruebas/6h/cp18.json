@@ -1,0 +1,73 @@
+{
+  "caso": "CP-18",
+  "resultado": "aprobado",
+  "fecha_utc": "2026-12-01T22:13:00.794914+00:00",
+  "base": "pasaporte_pruebas",
+  "version_contenido": 3,
+  "sesiones_sinteticas": 5,
+  "eventos_por_lote": 200,
+  "eventos_unicos": {
+    "generados": 1000,
+    "confirmados": 1000,
+    "presentes": 1000,
+    "rechazados": 0,
+    "pendientes": 0
+  },
+  "igualdad_exacta_uuid": true,
+  "huella_sha256_uuid_ordenados": "6a9ed6b658043bcaa9c92c7809ab07e8953edf6d1cf13f2df200cabbe4a5a148",
+  "efectos_de_dominio": {
+    "eventos": 1000,
+    "visitas": 5,
+    "respuestas": 995,
+    "insignias": 0
+  },
+  "primeros_intentos": 5,
+  "filas_tras_corte": 0,
+  "filas_tras_respuesta_descartada": 200,
+  "filas_extra_tras_reenvio_confirmado": 0,
+  "intentos_transporte": 8,
+  "post_eventos_entregados": 7,
+  "intentos": [
+    {
+      "lote": 1,
+      "resultado": "corte_antes_de_enviar",
+      "confirmados": 0
+    },
+    {
+      "lote": 2,
+      "resultado": "respuesta_200_descartada",
+      "confirmados": 0
+    },
+    {
+      "lote": 3,
+      "resultado": "entregado",
+      "confirmados": 200
+    },
+    {
+      "lote": 4,
+      "resultado": "entregado",
+      "confirmados": 200
+    },
+    {
+      "lote": 5,
+      "resultado": "entregado",
+      "confirmados": 200
+    },
+    {
+      "lote": 1,
+      "resultado": "reintento",
+      "confirmados": 200
+    },
+    {
+      "lote": 2,
+      "resultado": "reintento",
+      "confirmados": 200
+    },
+    {
+      "lote": 3,
+      "resultado": "reenvio_confirmado",
+      "confirmados": 200
+    }
+  ],
+  "kpi_06_porcentaje": 100
+}

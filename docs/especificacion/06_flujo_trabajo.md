@@ -335,8 +335,14 @@ React ni de SQLite.
   - Línea base de tipado: mypy 1.20.2 con Python 3.13 registró 27 errores en 7 archivos de los 43
     revisados. Para el hardening posterior a la etapa 6 quedan los diagnósticos, los stubs de
     WTForms y la configuración permanente de mypy.
-  - CP-18, CP-17 y la medición de RNF02 corresponden a T2, T3 y T4. La prueba de estrés se reserva
-    para la candidata, sobre la que se repetirán las pruebas de aceptación.
+  - **T2, CP-18 aprobado (01-12-2026).** Cinco sesiones sintéticas enviaron 1.000 eventos lógicos
+    en lotes de 200. El corte antes de enviar dejó cero filas y el descarte de la confirmación
+    dejó 200 aceptadas. Tras ocho intentos de transporte, PostgreSQL y el cliente coincidieron
+    por UUID en 1.000 aceptados, cero rechazados y cero pendientes (KPI-06 = 100 %). Se comprobaron
+    cinco visitas, 995 respuestas y cero efectos extra tras repetir un lote confirmado.
+    [Evidencia de CP-18](../pruebas/6h/cp18.json).
+  - CP-17 y la medición de RNF02 quedan para T3 y T4. La prueba de estrés se reserva para la
+    candidata, sobre la que se repetirán las pruebas de aceptación.
 - **Pendiente (piloto, migraciones explícitas):** hoy el contenedor `api` ejecuta `alembic upgrade head` al arrancar, así
   que reiniciarlo aplica migraciones sin respaldo previo (ya pasó con la 0006 y pasará con la 0007). Propuesta, sin
   aplicar: una variable `MIGRAR_AL_ARRANCAR` (por omisión `0` en el piloto y `1` en desarrollo) que el comando de

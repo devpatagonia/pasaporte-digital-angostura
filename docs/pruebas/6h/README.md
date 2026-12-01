@@ -134,3 +134,43 @@ Expo Go 58.0.5 mostró el mapa y el avance de la visita existente en el emulador
 `expo start --go --localhost --no-dev --minify`. La primera apertura en modo desarrollo
 reportó un error de `ExpoCrypto`. El arranque minificado permitió completar la comprobación
 sin actualizar Expo Go ni alterar los datos de la visita.
+
+## T2 · CP-18, integridad con cortes y reintentos
+
+Con el stack de 6h iniciado, copiar la raíz pública de Caddy a un archivo temporal como en
+el procedimiento del entorno. Los comandos usan las variables `$compose6h` y `$ca6h` de esa
+sección:
+
+```powershell
+docker @compose6h cp infra/pruebas/cp18.py herramientas:/tmp/cp18.py
+docker @compose6h cp $ca6h herramientas:/tmp/pasaporte-6h-ca.crt
+docker @compose6h exec -T -e PYTHONPATH=/srv/api herramientas python /tmp/cp18.py --ca /tmp/pasaporte-6h-ca.crt
+docker @compose6h stop
+```
+
+El guion abre cinco sesiones sintéticas con consentimiento simulado, fija la versión vigente
+y genera 200 eventos por sesión. El primer lote abre TLS y cierra la conexión antes de enviar
+la petición. El cliente descarta la respuesta HTTP 200 del segundo lote antes de leer las
+confirmaciones. Luego entrega tres lotes, reintenta los dos pendientes y reenvía el tercer
+lote ya confirmado. Cada reenvío conserva los UUID, las cargas y las fechas originales.
+
+El 1 de diciembre de 2026, PostgreSQL mostró cero filas tras el primer corte y 200 aceptadas
+tras la respuesta descartada. Los conjuntos de UUID generados, confirmados y persistidos
+coincidieron exactamente (1.000 cada uno). Hubo cinco visitas, 995 respuestas, cinco primeros
+intentos y cero insignias. El último reenvío no alteró las filas de las sesiones de la prueba.
+Se registraron ocho intentos de transporte de lotes y siete POST de eventos entregados.
+Resultado **aprobado**, KPI-06 **100 %**. Los registros de la prueba se conservan en el volumen
+aislado. [Evidencia de conciliación](cp18.json)
+
+Con el stack de 6h detenido y un respaldo verificado, se repitió pytest completo en
+`bd:5432` con `current_database() = pasaporte_pruebas`. Jest también se repitió.
+
+```text
+1183 passed, 2 skipped in 554.90s (0:09:14)
+
+Test Suites: 70 passed, 70 total
+Tests:       1143 passed, 1143 total
+Snapshots:   0 total
+Time:        155.029 s, estimated 200 s
+Ran all test suites.
+```
