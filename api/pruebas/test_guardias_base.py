@@ -286,14 +286,13 @@ def test_estas_pruebas_corren_en_la_base_de_pruebas(bd: Session) -> None:
 LIMPIEZAS = [
     ("pruebas.conftest", "descartar_borradores"),
     ("pruebas.conftest", "vaciar_administracion"),
+    ("pruebas.contenido_ayuda", "vaciar_contenido"),
     ("pruebas.contenido_ayuda", "vaciar_todo"),
     ("pruebas.test_carga_contenido", "_vaciar"),
     ("pruebas.test_contenido_completitud", "_vaciar"),
     ("pruebas.test_contenido_inmutable", "_vaciar"),
     ("pruebas.test_contenido_serializacion", "_vaciar"),
-    ("pruebas.test_migraciones", "_vaciar"),
     ("pruebas.test_migracion_0004", "_vaciar_en_0003"),
-    ("pruebas.test_migracion_0005", "_vaciar"),
     ("pruebas.test_versiones", "_vaciar"),
 ]
 MIGRACIONES = [
