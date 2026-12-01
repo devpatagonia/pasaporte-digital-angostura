@@ -504,6 +504,16 @@ espaldar_bd.ps1` y después `docker compose run --rm api alembic upgrade head`. 
 No se usan emojis en código, pruebas, documentación ni páginas. Los símbolos ★ ✓ ✕ en comentarios y documentación
 describen íconos vectoriales de la interfaz (estado nunca solo por color, RNF06) y no son emojis; se mantienen.
 
+## Regla de imágenes
+- Para probar en el panel (base de desarrollo) se puede usar cualquier imagen (de internet, generada
+  con IA u otras), llenando licencia y origen con texto `[PRUEBA]` (por ejemplo,
+  `[PRUEBA] sin licencia, solo desarrollo`).
+- Lo que se versiona en el repositorio (`contenido/imagenes/`, empaquetado en la app) solo puede ser
+  material propio, generado con IA o de licencia libre, marcado `[PRUEBA]`; nunca imágenes con
+  derechos de terceros.
+- Los campos de licencia, origen y texto alternativo siguen siendo obligatorios: para el contenido
+  real del centro cumplen la atribución y el registro editorial (RN10).
+
 ## Limitaciones conocidas
 
 - **HU14 y respaldos:** restaurar una copia central anterior al DELETE devuelve la visita a la base
