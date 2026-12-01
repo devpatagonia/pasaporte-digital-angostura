@@ -72,7 +72,7 @@ def _formulario_estacion(html: str) -> dict[str, object]:
     correcta = re.findall(r'name="correcta" type="radio" value="([^"]+)" checked', html)
     if correcta:
         datos["correcta"] = correcta[0]
-    for casilla in ("autoguiada", "tiene_desafio"):
+    for casilla in ("autoguiada", "tiene_desafio", "quitar_imagen"):
         if not re.search(rf'name="{casilla}" type="checkbox" value="1" checked', html):
             datos.pop(casilla, None)
     return datos
@@ -252,7 +252,7 @@ def test_el_panel_decide_el_conflicto_por_el_campo_no_por_el_texto(
     actual = _estacion(entorno, pk, "EST-03").nombre
     datos["nombre"] = "Enviado por el editor"
 
-    def rechazar(*_a: object) -> None:
+    def rechazar(*_a: object, **_k: object) -> None:
         # Mensaje sin «Otro editor cambió»: antes el panel lo detectaba por ese texto.
         raise ErrorContenidoPanel(409, "Rechazo de prueba.", conflicto=conflicto)
 

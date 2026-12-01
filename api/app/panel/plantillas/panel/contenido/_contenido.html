@@ -13,7 +13,11 @@
     <dt>Posición en el mapa</dt><dd>{{ e.pos_x }} % horizontal, {{ e.pos_y }} % vertical</dd>
     <dt>Texto</dt><dd class="texto-largo">{{ e.texto }}</dd>
     <dt>Fuente</dt><dd>{{ e.fuente }}</dd>
-    <dt>Imagen</dt><dd>{% if e.imagen_ruta %}{{ e.imagen_ruta }} (licencia: {{ e.licencia_imagen }}){% else %}Sin imagen{% endif %}</dd>
+    <dt>Imagen</dt>
+    <dd>{% if e.imagen_sha256 %}{% set img = c.imagen(e.imagen_sha256) %}
+      <img class="vista-previa-imagen" src="{{ url_for('admin:view-contenido-imagen_ver', pk=c.id_version, sha256=e.imagen_sha256) }}" alt="{{ e.texto_alternativo or '' }}">
+      <p class="nota">Origen: {{ e.origen_imagen }} · Licencia: {{ e.licencia_imagen }}<br>Texto alternativo: {{ e.texto_alternativo }}{% if img %} · {{ img.tipo_mime }} ({{ "%.1f"|format(img.tamano_bytes / 1024) }} KB){% endif %}</p>
+    {% else %}Sin imagen{% endif %}</dd>
     <dt>Especies</dt><dd>{{ e.especies|join(", ") if e.especies else "Ninguna" }}</dd>
     <dt>Desafío</dt>
     <dd>{% if e.desafio %}
@@ -42,7 +46,11 @@
     <dt>Estado de conservación</dt><dd>{{ s.estado_conservacion or "Sin dato" }}</dd>
     <dt>Descripción</dt><dd class="texto-largo">{{ s.descripcion }}</dd>
     <dt>Lugar de observación</dt><dd>{{ s.lugar_observacion or "Sin dato" }}</dd>
-    <dt>Imagen</dt><dd>{% if s.imagen_ruta %}{{ s.imagen_ruta }} (licencia: {{ s.licencia_imagen }}){% else %}Sin imagen{% endif %}</dd>
+    <dt>Imagen</dt>
+    <dd>{% if s.imagen_sha256 %}{% set img = c.imagen(s.imagen_sha256) %}
+      <img class="vista-previa-imagen" src="{{ url_for('admin:view-contenido-imagen_ver', pk=c.id_version, sha256=s.imagen_sha256) }}" alt="{{ s.texto_alternativo or '' }}">
+      <p class="nota">Origen: {{ s.origen_imagen }} · Licencia: {{ s.licencia_imagen }}<br>Texto alternativo: {{ s.texto_alternativo }}{% if img %} · {{ img.tipo_mime }} ({{ "%.1f"|format(img.tamano_bytes / 1024) }} KB){% endif %}</p>
+    {% else %}Sin imagen{% endif %}</dd>
     <dt>Aparece en</dt><dd>{{ c.estaciones_con_especie(s.codigo)|join(", ") or "Ninguna estación" }}</dd>
   </dl>
   {% if editable %}

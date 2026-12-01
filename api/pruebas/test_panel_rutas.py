@@ -34,6 +34,8 @@ INVENTARIO = {
     # Parte 6c: revisar y publicar.
     ("/contenido/borrador/publicar/{pk}", "GET HEAD POST"),
     ("/contenido/borrador/devolver/{pk}", "POST"),
+    # Parte 6f: vista previa autenticada de imagenes de una version.
+    ("/contenido/imagen/{pk}/{sha256}", "GET HEAD"),
     # Parte 6d: indicadores (la exportacion es una ruta propia, no la «export» de SQLAdmin).
     ("/indicadores", "GET HEAD"),
     ("/indicadores/csv", "POST"),
@@ -164,6 +166,9 @@ CASOS = [
     ("DELETE", "/admin/contenido/delete?pks={ver}", "sin_ruta", 404),
     ("GET", "/admin/contenido/export/csv", "sin_ruta", 404),
     ("GET", "/admin/contenido/borrador/crear", "metodo", 405),
+    # Vista previa de imagen (parte 6f): solo lector (editor y publicador); sha inexistente -> 404.
+    ("GET", f"/admin/contenido/imagen/{{ver}}/{'0' * 64}", "lector", 404),
+    ("POST", f"/admin/contenido/imagen/{{ver}}/{'0' * 64}", "metodo", 405),
     # Indicadores (parte 6d): solo el encargado; sin datos, el mes en curso.
     ("GET", "/admin/indicadores", "encargado", 200),
     ("GET", "/admin/indicadores?mes=2026-13", "encargado", 422),

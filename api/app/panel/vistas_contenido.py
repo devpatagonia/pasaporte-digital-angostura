@@ -36,6 +36,7 @@ from typing import Any
 
 from sqladmin import ModelView, expose
 from sqladmin.authorization import Action
+from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import RedirectResponse, Response
@@ -65,8 +66,15 @@ from app.contenido_campos import (
     leer_observacion,
 )
 from app.contenido_completitud import revisar
+from app.imagenes import (
+    PATRON_SHA256,
+    TAMANO_MAXIMO_ENTRADA,
+    ErrorImagen,
+    ImagenSaneada,
+    validar_y_sanear,
+)
 from app.modelos import VersionRecorrido
-from app.panel import autorizacion
+from app.panel import autorizacion, hilos
 from app.panel.vistas import (
     MENSAJE_INTERNO,
     _RechazosAuditados,
@@ -106,6 +114,7 @@ from app.servicio_publicacion import (
     estado_revision,
     publicar_borrador,
 )
+from app.servicio_versiones import imagen_de_version
 
 registro = logging.getLogger("pasaporte.panel")
 # Codigos de la ruta; se comparan con fullmatch (todo el texto, sin salto de linea final).
@@ -131,6 +140,10 @@ CAMPOS_ESTACION = (
     "autoguiada",
     "texto",
     "fuente",
+    "licencia_imagen",
+    "origen_imagen",
+    "texto_alternativo",
+    "quitar_imagen",
     "tiene_desafio",
     "enunciado",
     "retroalimentacion",
@@ -146,6 +159,10 @@ CAMPOS_ESPECIE = (
     "estado_conservacion",
     "descripcion",
     "lugar_observacion",
+    "licencia_imagen",
+    "origen_imagen",
+    "texto_alternativo",
+    "quitar_imagen",
 )
 CAMPOS_INSIGNIA = ("codigo", "nombre", "descripcion", "tipo_regla", "umbral")
 CAMPOS = {"estacion": CAMPOS_ESTACION, "especie": CAMPOS_ESPECIE, "insignia": CAMPOS_INSIGNIA}
@@ -158,14 +175,24 @@ def _seguro(valor: object) -> str:
     return valor if contrasenas.codificable(valor) else ""
 
 
-async def _leer_formulario(request: Request, tipo: str) -> dict[str, Any]:
-    """Los campos del formulario (los demas se ignoran). «especies» es una lista."""
+async def _leer_formulario(request: Request, tipo: str) -> tuple[dict[str, Any], bytes | None]:
+    """Los campos del formulario (los demas se ignoran) y los bytes de archivo_imagen, si subio."""
     formulario = await request.form()
     datos: dict[str, Any] = {campo: formulario.get(campo) for campo in CAMPOS[tipo]}
     datos["huella"] = formulario.get("huella")
     if tipo == "estacion":
         datos["especies"] = formulario.getlist("especies")
-    return datos
+    archivo_bytes: bytes | None = None
+    if tipo in ("estacion", "especie"):
+        archivo = formulario.get("archivo_imagen")
+        if isinstance(archivo, UploadFile):
+            try:
+                crudo = await archivo.read(TAMANO_MAXIMO_ENTRADA + 1)
+                if crudo or (archivo.filename or "").strip():
+                    archivo_bytes = crudo
+            finally:
+                await archivo.close()
+    return datos, archivo_bytes
 
 
 def _mostrables(datos: Mapping[str, Any]) -> dict[str, Any]:
@@ -194,6 +221,11 @@ def valores_estacion(e: EstacionLeida) -> dict[str, Any]:
         "autoguiada": "1" if e.autoguiada else "",
         "texto": e.texto,
         "fuente": e.fuente,
+        "imagen_sha256": e.imagen_sha256 or "",
+        "licencia_imagen": e.licencia_imagen or "",
+        "origen_imagen": e.origen_imagen or "",
+        "texto_alternativo": e.texto_alternativo or "",
+        "quitar_imagen": "",
         "especies": list(e.especies),
         "tiene_desafio": "1" if e.desafio else "",
         "enunciado": e.desafio.enunciado if e.desafio else "",
@@ -219,6 +251,11 @@ def valores_especie(e: EspecieLeida) -> dict[str, Any]:
         "estado_conservacion": e.estado_conservacion or "",
         "descripcion": e.descripcion,
         "lugar_observacion": e.lugar_observacion or "",
+        "imagen_sha256": e.imagen_sha256 or "",
+        "licencia_imagen": e.licencia_imagen or "",
+        "origen_imagen": e.origen_imagen or "",
+        "texto_alternativo": e.texto_alternativo or "",
+        "quitar_imagen": "",
     }
 
 
@@ -614,7 +651,7 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
             return await self._pagina(
                 request, PLANTILLA[tipo], {**base, "valores": valores, "huella": huella}
             )
-        return await self._guardar(request, tipo, pk, codigo, base, huella)
+        return await self._guardar(request, tipo, pk, codigo, base, huella, contenido)
 
     async def _guardar(
         self,
@@ -624,11 +661,15 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
         codigo: str | None,
         base: dict[str, Any],
         huella_actual: str,
+        contenido_actual: ContenidoVersion,
     ) -> Response:
-        datos = await _leer_formulario(request, tipo)
+        datos, archivo_bytes = await _leer_formulario(request, tipo)
         actor = request.state.usuario_panel.id_usuario
-        lector = {"estacion": leer_estacion, "especie": leer_especie, "insignia": leer_insignia}
-        # Primero todos los errores de formato (codigo y resto juntos); despues el servicio.
+        parte_actual = None if codigo is None else _parte(contenido_actual, tipo, codigo)
+        imagen_actual_sha = (
+            getattr(parte_actual, "imagen_sha256", None) if parte_actual is not None else None
+        )
+        # Primero todos los errores de formato (codigo, imagen y resto juntos); despues el servicio.
         errores: dict[str, str] = {}
         nuevo = None
         if codigo is None:  # nueva: el codigo se fija aqui
@@ -636,14 +677,38 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
                 nuevo = leer_codigo(datos, PREFIJO[tipo], "Código")
             except ErroresCampo as error:
                 errores.update(error.errores)
+
+        imagen_nueva: ImagenSaneada | None = None
+        if tipo in ("estacion", "especie") and archivo_bytes is not None:
+            try:
+                imagen_nueva = await hilos.en_hilo_imagenes(validar_y_sanear, archivo_bytes)
+            except ErrorImagen as error:
+                errores["archivo_imagen"] = str(error)
+
+        parte: Any = None
         try:
-            parte = lector[tipo](datos)
+            if tipo == "estacion":
+                parte = leer_estacion(
+                    datos,
+                    tiene_imagen_actual=imagen_actual_sha is not None,
+                    sube_imagen=archivo_bytes is not None,
+                )
+            elif tipo == "especie":
+                parte = leer_especie(
+                    datos,
+                    tiene_imagen_actual=imagen_actual_sha is not None,
+                    sube_imagen=archivo_bytes is not None,
+                )
+            else:
+                parte = leer_insignia(datos)
         except ErroresCampo as error:
             errores.update(error.errores)
         if errores:
             valores = _mostrables(datos)
             if codigo is not None:
                 valores["codigo"] = codigo
+            if imagen_actual_sha:
+                valores["imagen_sha256"] = imagen_actual_sha
             contexto = {
                 **base,
                 "valores": valores,
@@ -654,19 +719,47 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
             return await self._pagina(request, PLANTILLA[tipo], contexto, 422)
         try:
             if nuevo is not None:
-                crear = {
-                    "estacion": crear_estacion,
-                    "especie": crear_especie,
-                    "insignia": crear_insignia,
-                }[tipo]
-                await self._cambiar(crear, actor, pk, nuevo, parte)
+                if tipo == "estacion":
+                    await self._cambiar(
+                        lambda bd, *a: crear_estacion(bd, *a, imagen_nueva=imagen_nueva),
+                        actor,
+                        pk,
+                        nuevo,
+                        parte,
+                    )
+                elif tipo == "especie":
+                    await self._cambiar(
+                        lambda bd, *a: crear_especie(bd, *a, imagen_nueva=imagen_nueva),
+                        actor,
+                        pk,
+                        nuevo,
+                        parte,
+                    )
+                else:
+                    await self._cambiar(crear_insignia, actor, pk, nuevo, parte)
             else:
-                editar = {
-                    "estacion": editar_estacion,
-                    "especie": editar_especie,
-                    "insignia": editar_insignia,
-                }[tipo]
-                await self._cambiar(editar, actor, pk, codigo, parte, _seguro(datos["huella"]))
+                if tipo == "estacion":
+                    await self._cambiar(
+                        lambda bd, *a: editar_estacion(bd, *a, imagen_nueva=imagen_nueva),
+                        actor,
+                        pk,
+                        codigo,
+                        parte,
+                        _seguro(datos["huella"]),
+                    )
+                elif tipo == "especie":
+                    await self._cambiar(
+                        lambda bd, *a: editar_especie(bd, *a, imagen_nueva=imagen_nueva),
+                        actor,
+                        pk,
+                        codigo,
+                        parte,
+                        _seguro(datos["huella"]),
+                    )
+                else:
+                    await self._cambiar(
+                        editar_insignia, actor, pk, codigo, parte, _seguro(datos["huella"])
+                    )
         except ErrorContenidoPanel as error:
             if error.codigo in (403, 404):
                 raise HTTPException(status_code=error.codigo) from None
@@ -678,6 +771,8 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
                 valores = _mostrables(datos)
                 if codigo is not None:
                     valores["codigo"] = codigo
+                if imagen_actual_sha:
+                    valores["imagen_sha256"] = imagen_actual_sha
                 huella = _seguro(datos["huella"]) or huella_actual
             contexto = {
                 **base,
@@ -745,6 +840,25 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
                 request, "panel/contenido/confirmar.html", contexto, error.codigo
             )
         return self._a_la_version(request, pk)
+
+    @expose("/imagen/{pk}/{sha256}", methods=["GET"])
+    async def imagen_ver(self, request: Request) -> Response:
+        """Vista previa autenticada de una imagen de la version `pk` (editor y publicador)."""
+        pk = self._pk(request)
+        sha256 = request.path_params.get("sha256", "")
+        if not self.has_permission(request, Action.DETAILS):
+            raise HTTPException(status_code=403)
+        if pk is None or not isinstance(sha256, str) or not PATRON_SHA256.fullmatch(sha256):
+            raise HTTPException(status_code=404)
+        encontrada = await ejecutar(imagen_de_version, pk, sha256)
+        if encontrada is None:
+            raise HTTPException(status_code=404)
+        tipo_mime, datos = encontrada
+        return Response(
+            content=datos,
+            media_type=tipo_mime,
+            headers={"Content-Disposition": "inline"},
+        )
 
     @expose("/estacion/nueva/{pk}", methods=["GET", "POST"])
     async def estacion_nueva(self, request: Request) -> Response:

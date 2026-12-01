@@ -24,8 +24,10 @@ from anyio import CapacityLimiter
 from anyio.lowlevel import RunVar
 
 HILOS_ARGON2 = 4
+HILOS_IMAGENES = 4
 
 _limitador: RunVar[CapacityLimiter] = RunVar("limitador_argon2_panel")
+_limitador_imagenes: RunVar[CapacityLimiter] = RunVar("limitador_imagenes_panel")
 
 
 def limitador_argon2() -> CapacityLimiter:
@@ -38,6 +40,21 @@ def limitador_argon2() -> CapacityLimiter:
         return limitador
 
 
+def limitador_imagenes() -> CapacityLimiter:
+    """Limitador propio del panel para decodificacion y saneado de imagenes (Pillow)."""
+    try:
+        return _limitador_imagenes.get()
+    except LookupError:
+        limitador = CapacityLimiter(HILOS_IMAGENES)
+        _limitador_imagenes.set(limitador)
+        return limitador
+
+
 async def en_hilo_argon2[T](funcion: Callable[..., T], *argumentos: Any) -> T:
     """Corre `funcion` (sincrona, con Argon2id) en un hilo bajo el limitador propio del panel."""
     return await anyio.to_thread.run_sync(funcion, *argumentos, limiter=limitador_argon2())
+
+
+async def en_hilo_imagenes[T](funcion: Callable[..., T], *argumentos: Any) -> T:
+    """Corre `funcion` (decodificacion/saneado Pillow) fuera del bucle de eventos."""
+    return await anyio.to_thread.run_sync(funcion, *argumentos, limiter=limitador_imagenes())

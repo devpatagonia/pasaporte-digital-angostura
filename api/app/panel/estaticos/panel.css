@@ -111,6 +111,16 @@ textarea:focus-visible, select:focus-visible {
 .parte { border-top: 2px solid var(--borde); margin-top: 1.5rem; }
 .texto-largo { white-space: pre-line; }
 .opciones { margin: 0.25rem 0; }
+.vista-previa-imagen {
+  display: block;
+  max-width: 20rem;
+  max-height: 14rem;
+  height: auto;
+  margin: 0.5rem 0;
+  border: 1px solid var(--borde);
+  border-radius: 4px;
+}
+input[type="file"] { min-height: 44px; padding: 0.4rem 0; }
 @media (max-width: 40rem) {
   .salir { margin-left: 0; }
   table, thead, tbody, tr, th, td { display: block; }

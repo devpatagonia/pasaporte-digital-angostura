@@ -8,7 +8,7 @@
 Si otro editor cambia esta estación mientras usted la edita, no se guarda nada y se muestran los datos actuales.</p>
 {% if errores %}<p class="nota">No se guardó nada. Corrija los campos marcados con «Error».</p>{% endif %}
 {% set accion = url_for('admin:view-contenido-estacion_nueva', pk=contenido.id_version) if nueva else url_for('admin:view-contenido-estacion_editar', pk=contenido.id_version, codigo=codigo) %}
-<form class="formulario ancho" method="post" action="{{ accion }}">
+<form class="formulario ancho" method="post" enctype="multipart/form-data" action="{{ accion }}">
   <input type="hidden" name="huella" value="{{ huella }}">
   {{ f.codigo("estacion", nueva, v, errores, "EST") }}
   {{ f.texto("nombre", "Nombre", v, errores, 80) }}
@@ -19,6 +19,23 @@ Si otro editor cambia esta estación mientras usted la edita, no se guarda nada 
   {{ f.casilla("autoguiada", "Estación autoguiada (desmarque si es guiada)", v) }}
   {{ f.area("texto", "Texto", v, errores, 5000) }}
   {{ f.texto("fuente", "Fuente", v, errores, 300) }}
+  <fieldset>
+    <legend>Imagen (opcional)</legend>
+    {% if v.get("imagen_sha256") %}
+    {% set img_info = contenido.imagen(v.get("imagen_sha256")) %}
+    <p><img class="vista-previa-imagen" src="{{ url_for('admin:view-contenido-imagen_ver', pk=contenido.id_version, sha256=v.get('imagen_sha256')) }}" alt="{{ v.get('texto_alternativo') or '' }}"></p>
+    {% if img_info %}<p class="nota">Imagen actual: {{ img_info.tipo_mime }} · {{ "%.1f"|format(img_info.tamano_bytes / 1024) }} KB</p>{% endif %}
+    {{ f.casilla("quitar_imagen", "Quitar la imagen actual", v) }}
+    {% endif %}
+    <p class="campo">
+      <label for="c-archivo_imagen">{% if v.get("imagen_sha256") %}Reemplazar imagen (opcional){% else %}Archivo de imagen (opcional){% endif %}</label>
+      <input id="c-archivo_imagen" name="archivo_imagen" type="file" accept="image/jpeg,image/webp,image/png"{{ f.describe("archivo_imagen", "ayuda", errores) }}>
+      {{ f.ayuda_y_error("archivo_imagen", "JPEG, WebP o PNG de hasta 300 KB y 1600 × 1600 px. Los metadatos EXIF y GPS se eliminan automáticamente al guardar.", errores) }}
+    </p>
+    {{ f.texto("licencia_imagen", "Licencia de la imagen", v, errores, 200, requerido=false, ayuda="Obligatoria si hay imagen (por ejemplo, CC BY 4.0 o foto propia del centro).") }}
+    {{ f.texto("origen_imagen", "Origen o autor de la imagen", v, errores, 200, requerido=false, ayuda="Obligatorio si hay imagen (autor, institución o repositorio).") }}
+    {{ f.texto("texto_alternativo", "Texto alternativo (accesibilidad)", v, errores, 200, requerido=false, ayuda="Obligatorio si hay imagen: describa brevemente qué muestra la foto para lectores de pantalla.") }}
+  </fieldset>
   <fieldset{% if "especies" in errores %} aria-describedby="e-especies"{% endif %}>
     <legend>Especies que se descubren en esta estación</legend>
     {% for s in contenido.especies %}

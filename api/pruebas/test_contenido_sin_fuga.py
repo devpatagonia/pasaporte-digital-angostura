@@ -104,6 +104,9 @@ def test_el_contenido_no_llega_a_registros_ni_auditoria(
             "pos_y": "1",
             "texto": marcador,
             "fuente": marcador,
+            "licencia_imagen": marcador,
+            "origen_imagen": marcador,
+            "texto_alternativo": marcador,
             "especies": ["ESP-01", "ESP-02", "ESP-15"],
             "huella": huella,
         }
