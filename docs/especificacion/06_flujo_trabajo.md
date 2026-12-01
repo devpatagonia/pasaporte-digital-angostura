@@ -327,11 +327,21 @@ React ni de SQLite.
   versión vigente. El procedimiento y los informes están en [pruebas de la parte 6h](../pruebas/6h/README.md).
   - `pip-audit` detectó cero avisos en 31 dependencias de ejecución y 39 de desarrollo.
     npm 11.13.0 registró 26 moderadas, 1 alta (`zod`) y 1 crítica (`cross-spawn`) en el árbol completo.
-    Con `--omit=dev` registró 21 moderadas y 1 crítica (`cross-spawn`). Se fijó `cross-spawn@7.1.0`
-    mediante un override. El guía aceptó el riesgo de `zod` en herramientas, pues corregirlo exige
-    cambiar de versión mayor y el mapa Hermes confirmó su ausencia del bundle Android. La segunda
-    auditoría quedó sin críticas y registró un aviso alto nuevo de `ws` en ambos alcances, pendiente
-    de decisión. Los avisos moderados quedan registrados sin acción.
+    Con `--omit=dev` registró 21 moderadas y 1 crítica (`cross-spawn`). El guía aceptó el riesgo
+    de `zod` en herramientas, pues corregirlo exige cambiar de versión mayor y el mapa Hermes
+    confirmó su ausencia del bundle Android. Los avisos moderados quedan registrados sin acción.
+  - **Riesgo aceptado de `cross-spawn` (GHSA-ghv9-86vm-4v8m).** Se retiró el override de `7.1.0`
+    y el lock volvió a `7.0.6`. Con la versión corregida, el guía comprobó que lanzar Expo Go con
+    `a` en la CLI de Expo SDK 58 en Windows daba `Cannot find native module 'ExpoCrypto'`, mientras
+    abrir manualmente `exp://127.0.0.1:8081` funcionaba. El paquete pertenece a cadenas de herramientas
+    de desarrollo y compilación, incluida `@expo/cli`, y no apareció en las 1.479 fuentes de Android
+    inspeccionadas. Reevaluar cuando Expo publique una versión de la CLI compatible.
+  - **Aviso alto de `ws` (GHSA-37g9-w4hg-h9qr).** Hay versiones corregidas en ambas ramas instaladas
+    (`7.5.14` y `8.23.0`). El paquete estuvo ausente de las 1.479 fuentes del export Android.
+    Su aplicación queda pendiente de comprobar el lanzamiento con `a` antes de un commit.
+    Tras la reversión, `expo lint` volvió a pasar. La auditoría volvió a detectar `cross-spawn`
+    y mantuvo `ws` en los dos alcances y `zod` en el completo.
+    [Cadenas y resultados](../pruebas/6h/README.md).
   - Línea base de tipado: mypy 1.20.2 con Python 3.13 registró 27 errores en 7 archivos de los 43
     revisados. Para el hardening posterior a la etapa 6 quedan los diagnósticos, los stubs de
     WTForms y la configuración permanente de mypy.

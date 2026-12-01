@@ -45,14 +45,11 @@
     "react-test-renderer": "^19.3.0",
     "typescript": "~6.0.3"
   },
-  "overrides": {
-    "cross-spawn": "7.1.0"
-  },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "lint": "eslint src --ext .js,.jsx,.ts,.tsx,.mjs,.cjs",
+    "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:cobertura": "jest --coverage",

@@ -99,15 +99,45 @@ antes del override. Metro compiló 1.550 módulos. La búsqueda por nombre de se
 1.479 entradas `sources` del mapa Hermes encontró cero para `zod` y cero para `cross-spawn`.
 El mapa incluyó la pantalla de bienvenida y el export se mantuvo fuera del repositorio.
 
-El override fijó `cross-spawn` en 7.1.0. `npm ls` confirmó esa versión en todas las cadenas
-observadas y el lockfile cambió solo su entrada. En Windows, el nuevo lanzador de procesos
-dejó de resolver el `npx` de `expo lint`. `npm run lint` invoca ESLint directamente con la
-configuración existente, sobre `src/` y las mismas extensiones que usaba Expo.
-
-La segunda auditoría confirmó cero críticas. El árbol completo quedó con 27 moderadas y dos
-altas (`zod` y `ws`). El árbol sin dependencias de desarrollo quedó con 22 moderadas y una
-alta (`ws`). El aviso nuevo de `ws` (GHSA-37g9-w4hg-h9qr) queda pendiente de decisión del guía.
+El override de `cross-spawn@7.1.0` eliminó el aviso crítico durante la segunda auditoría.
+El árbol completo registró 27 moderadas y dos altas (`zod` y `ws`). El árbol sin dependencias
+de desarrollo registró 22 moderadas y una alta (`ws`).
 [Completo después del override](npm-despues/npm-completo.json) · [Sin desarrollo](npm-despues/npm-runtime.json)
+
+**Riesgo aceptado de `cross-spawn` (GHSA-ghv9-86vm-4v8m).** El guía verificó que, con
+`7.1.0`, al presionar `a` en la CLI de Expo SDK 58 en Windows, Expo Go abría el proyecto
+con `Cannot find native module 'ExpoCrypto'`. Abrir manualmente `exp://127.0.0.1:8081`
+en Expo Go sí funcionó. El cambio de escapado también impidió que `expo lint` resolviera
+`npx`. Se retiró el override y el lock volvió a `7.0.6`. El paquete se usa en las cadenas
+de herramientas de desarrollo y compilación descritas arriba, incluida `@expo/cli`, y estuvo
+ausente de las 1.479 fuentes del bundle Android. El alcance `--omit=dev` lo detecta por
+las cadenas que parten de dependencias de Expo. Reevaluar cuando Expo publique una versión
+de la CLI compatible con la corrección. [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+
+**Aviso alto de `ws` (GHSA-37g9-w4hg-h9qr, CVE-2026-140009).** El aviso describe agotamiento
+de memoria por acumulación de respuestas Pong automáticas. El JSON informa
+`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H` (7,5). Los rangos afectados en este
+proyecto son `>=7.0.0 <7.5.14` y `>=8.0.0 <8.23.0`. Hay correcciones en las mismas
+versiones mayores, **7.5.14** y **8.23.0**. Su aplicación queda pendiente de probar la
+apertura con `a` en la CLI de Expo antes de un commit. [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)
+
+`npm ls ws --all` mostró estas cadenas:
+
+- `ws@7.5.13` por `expo → @expo/cli → @react-native/dev-middleware` y
+  `expo → @expo/metro → metro`.
+- `ws@7.5.13` por `react-native → react-devtools-core`, también directo de `react-native`,
+  y por `react-native-worklets → @react-native/metro-config → metro-config → metro`.
+- `ws@8.22.1` por `expo → @expo/cli`, también mediante `@expo/ws-tunnel`.
+- `ws@8.22.0` por `jest-expo → jest-environment-jsdom → jsdom`.
+
+El export Android tras la reversión compiló 1.550 módulos. El mapa Hermes volvió a tener
+1.479 fuentes y registró cero rutas con el paquete npm `ws`, cero con `cross-spawn`
+y cero con `zod`. El export y el mapa quedaron en un directorio temporal fuera del repositorio.
+
+La auditoría posterior a la reversión informó 27 moderadas, dos altas (`ws` y `zod`) y una
+crítica (`cross-spawn`) en el árbol completo. Con `--omit=dev` informó 22 moderadas, una alta
+(`ws`) y una crítica (`cross-spawn`). Con `7.0.6` volvió a pasar `npm run lint` con el comando
+original `expo lint`. [Completo tras la reversión](npm-tras-reversion/npm-completo.json) · [Sin desarrollo](npm-tras-reversion/npm-runtime.json)
 
 ### Suites completas
 
