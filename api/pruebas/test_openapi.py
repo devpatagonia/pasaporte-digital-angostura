@@ -16,6 +16,15 @@ def test_openapi_json_esta_actualizado() -> None:
     )
 
 
+def test_respuesta_de_imagen_solo_documenta_formatos_binarios() -> None:
+    operacion = app.openapi()["paths"]["/api/v1/imagenes/{sha256}"]["get"]
+    assert set(operacion["responses"]["200"]["content"]) == {
+        "image/jpeg",
+        "image/webp",
+        "image/png",
+    }
+
+
 def test_el_cuerpo_de_eventos_documenta_el_formato_del_lote() -> None:
     esquema = app.openapi()
     cuerpo = esquema["paths"]["/api/v1/eventos"]["post"]["requestBody"]

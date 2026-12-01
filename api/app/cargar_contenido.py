@@ -502,19 +502,19 @@ def _asegurar_imagenes_en_bd(
                 f"Falta el archivo binario de la imagen {img.sha256[:12]} en {carpeta}."
             )
         try:
-            saneada = validar_y_sanear(ruta_img.read_bytes())
+            crudo = ruta_img.read_bytes()
+            imagen = validar_y_sanear(crudo, permitir_metadatos=False)
         except ErrorImagen as error:
             raise ErrorContenido(f"Imagen inválida ({img.sha256[:12]}): {error}") from error
         if (
-            saneada.sha256 != img.sha256
-            or saneada.tamano_bytes != img.tamano_bytes
-            or saneada.tipo_mime != img.tipo_mime
+            hashlib.sha256(crudo).hexdigest() != img.sha256
+            or imagen.tamano_bytes != img.tamano_bytes
+            or imagen.tipo_mime != img.tipo_mime
         ):
             raise ErrorContenido(
-                f"La imagen {ruta_img.name} no coincide tras sanearla con el manifiesto "
-                f"({img.sha256[:12]})."
+                f"La imagen {ruta_img.name} no coincide con el manifiesto ({img.sha256[:12]})."
             )
-        guardar_imagen(bd, saneada)
+        guardar_imagen(bd, imagen)
     bd.flush()
     return mimes
 

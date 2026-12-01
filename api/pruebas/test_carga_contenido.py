@@ -6,19 +6,35 @@ vuelven a cargar la v3 real con la fixture `contenido`, asi que el orden no impo
 
 import copy
 import hashlib
+import io
 import json
 from pathlib import Path
 from typing import Any
 
 import pytest
+from PIL import Image
 from sqlalchemy import event, select, text
 from sqlalchemy.orm import Session
 
 from app import cargar_contenido
-from app.cargar_contenido import ErrorContenido, cargar_archivo, cargar_paquete, main
+from app.cargar_contenido import (
+    ErrorContenido,
+    cargar_archivo,
+    cargar_paquete,
+    main,
+    validar_paquete,
+)
 from app.config import obtener_configuracion
 from app.contenido import generar_paquete, leer_version
-from app.modelos import Especie, Estacion, Insignia, Opcion, RegistroAuditoria, VersionRecorrido
+from app.modelos import (
+    Especie,
+    Estacion,
+    ImagenContenido,
+    Insignia,
+    Opcion,
+    RegistroAuditoria,
+    VersionRecorrido,
+)
 from pruebas.guardia_base import exigir_base_de_pruebas
 
 RUTA = Path(obtener_configuracion().ruta_contenido)
@@ -79,6 +95,48 @@ def _versiones(bd: Session) -> dict[int, tuple[str, str]]:
 def vacia(bd: Session) -> Session:
     _vaciar(bd)
     return bd
+
+
+@pytest.mark.parametrize(("formato", "mime"), [("JPEG", "image/jpeg"), ("WEBP", "image/webp")])
+@pytest.mark.parametrize("con_metadatos", [False, True])
+def test_carga_verifica_binarios_sin_recodificarlos(
+    vacia: Session, tmp_path: Path, formato: str, mime: str, con_metadatos: bool
+) -> None:
+    exif = Image.Exif()
+    if con_metadatos:
+        exif[271] = "Cámara de prueba"
+    salida = io.BytesIO()
+    parametros = {"exif": exif.tobytes()} if con_metadatos else {}
+    Image.effect_noise((64, 64), 40).convert("RGB").save(
+        salida, format=formato, quality=71, **parametros
+    )
+    binario = salida.getvalue()
+    sha = hashlib.sha256(binario).hexdigest()
+    (tmp_path / "imagen.bin").write_bytes(binario)
+    datos = _json_real()
+    for elemento in datos["estaciones"] + datos["especies"]:
+        if elemento["imagen"] is not None:
+            elemento["imagen"] = sha
+    datos["imagenes"] = [{"sha256": sha, "tamano_bytes": len(binario), "tipo_mime": mime}]
+    crudo = json.dumps(datos).encode()
+    if con_metadatos:
+        with pytest.raises(ErrorContenido, match="contiene metadatos de imagen"):
+            cargar_paquete(vacia, crudo, directorio_imagenes=tmp_path)
+        assert vacia.get(ImagenContenido, sha) is None
+        assert _versiones(vacia) == {}
+    else:
+        assert cargar_paquete(vacia, crudo, directorio_imagenes=tmp_path).resultado == "cargada"
+        imagen = vacia.get(ImagenContenido, sha)
+        assert imagen is not None and imagen.datos == binario
+
+
+def test_texto_alternativo_cuenta_caracteres_unicode() -> None:
+    datos = _json_real()
+    datos["estaciones"][0]["texto_alternativo"] = "a" * 199 + "\U00020bb7"
+    validar_paquete(datos)
+    datos["estaciones"][0]["texto_alternativo"] = "a" * 200 + "\U00020bb7"
+    with pytest.raises(ErrorContenido, match="texto_alternativo"):
+        validar_paquete(datos)
 
 
 def test_carga_el_contenido_real_con_su_numero_y_campos(vacia: Session) -> None:

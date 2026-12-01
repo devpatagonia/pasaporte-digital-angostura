@@ -10,8 +10,8 @@ Reglas de seguridad y privacidad:
   decodificacion real con Pillow. SVG, GIF, formatos animados y archivos corruptos se rechazan.
 - Image.MAX_IMAGE_PIXELS queda acotado y las dimensiones se validan antes de decodificar los
   pixeles completos, rechazando bombas de descompresion sin agotar la memoria.
-- Se aplica orientacion EXIF si existe y se eliminan SIEMPRE EXIF, XMP, ICC y comentarios
-  (incluido GPS, RNF09). Los JPEG conservan sus tablas de cuantizacion con quality="keep".
+- Se conservan los bytes de las imagenes limpias. Si hay metadatos se aplica la orientacion
+  EXIF y se quitan EXIF, XMP, ICC, IPTC y comentarios (incluido GPS, RNF09).
 - El tamano maximo (307200 bytes) y el SHA-256 se calculan sobre los bytes SANEADOS; si supera
   el tope se rechaza con ErrorImagen (422) sin recomprimir.
 - En el panel, `validar_y_sanear` corre fuera del bucle de eventos (app/panel/hilos.py).
@@ -83,28 +83,25 @@ def _es_animada(imagen: Image.Image) -> bool:
     return bool(getattr(imagen, "is_animated", False)) or int(getattr(imagen, "n_frames", 1)) > 1
 
 
-def _sanear_pixeles(imagen: Image.Image, formato: str) -> tuple[bytes, bool]:
-    """Genera los bytes finales sin EXIF, XMP, ICC ni comentarios (RNF09).
-
-    Devuelve (bytes_saneados, enderezada_por_exif).
-    """
-    qtables = getattr(imagen, "quantization", None) if formato == "JPEG" else None
-    orientacion = 1
-    try:
-        orientacion = int(imagen.getexif().get(274, 1))
-    except Exception:
-        orientacion = 1
-
-    enderezada = orientacion != 1
-    procesada = ImageOps.exif_transpose(imagen) if enderezada else imagen
-    if procesada.width < 1 or procesada.height < 1:
-        raise ErrorImagen("La imagen no tiene dimensiones válidas.")
-    if procesada.width > LADO_MAXIMO_IMAGEN or procesada.height > LADO_MAXIMO_IMAGEN:
-        raise ErrorImagen(
-            f"La imagen supera las dimensiones máximas permitidas "
-            f"({LADO_MAXIMO_IMAGEN} × {LADO_MAXIMO_IMAGEN} píxeles)."
+def _tiene_metadatos(imagen: Image.Image) -> bool:
+    if {"exif", "xmp", "icc_profile", "iptc", "photoshop", "comment"} & imagen.info.keys():
+        return True
+    if imagen.format == "PNG":
+        # Incluye comentarios y perfiles EXIF/IPTC guardados como texto.
+        return bool(getattr(imagen, "text", {}))
+    if imagen.format == "JPEG":
+        return any(
+            marcador == "APP13"
+            or (marcador == "APP1" and datos.startswith(b"http://ns.adobe.com/xmp/"))
+            for marcador, datos in getattr(imagen, "applist", ())
         )
+    return False
 
+
+def _sanear_pixeles(imagen: Image.Image, formato: str, *, enderezada: bool) -> bytes:
+    """Reconstruye la imagen desde sus píxeles y conserva la transparencia."""
+    qtables = getattr(imagen, "quantization", None) if formato == "JPEG" else None
+    procesada = ImageOps.exif_transpose(imagen) if enderezada else imagen
     salida = io.BytesIO()
     if formato == "JPEG":
         modo_original = procesada.mode
@@ -125,14 +122,16 @@ def _sanear_pixeles(imagen: Image.Image, formato: str) -> tuple[bytes, bool]:
         limpia = Image.frombytes(procesada.mode, procesada.size, procesada.tobytes())
         limpia.save(salida, format="WEBP")
     else:  # PNG
-        if procesada.mode not in ("RGB", "RGBA", "L", "LA", "1"):
-            procesada = procesada.convert("RGBA" if "A" in procesada.getbands() else "RGB")
+        if "transparency" in procesada.info:
+            procesada = procesada.convert("RGBA")
+        elif procesada.mode == "P":
+            procesada = procesada.convert("RGB")
         limpia = Image.frombytes(procesada.mode, procesada.size, procesada.tobytes())
         limpia.save(salida, format="PNG")
-    return salida.getvalue(), enderezada
+    return salida.getvalue()
 
 
-def validar_y_sanear(crudo: bytes) -> ImagenSaneada:
+def validar_y_sanear(crudo: bytes, *, permitir_metadatos: bool = True) -> ImagenSaneada:
     """Valida por decodificacion real, elimina metadatos y exige <= 307200 bytes.
 
     Ejecutar fuera del bucle de eventos (anyio.to_thread / hilos.en_hilo_imagenes).
@@ -169,7 +168,15 @@ def validar_y_sanear(crudo: bytes) -> ImagenSaneada:
                     )
                 # Decodificacion real completa: detecta archivos truncados o corruptos.
                 imagen.load()
-                saneados, enderezada = _sanear_pixeles(imagen, formato)
+                enderezada = imagen.getexif().get(274) in (2, 3, 4, 5, 6, 7, 8)
+                saneados = crudo
+                if enderezada or _tiene_metadatos(imagen):
+                    if not permitir_metadatos:
+                        raise ErrorImagen(
+                            "El archivo contiene metadatos de imagen. "
+                            "Elimínelos y actualice el manifiesto antes de cargarlo."
+                        )
+                    saneados = _sanear_pixeles(imagen, formato, enderezada=enderezada)
     except ErrorImagen:
         raise
     except (Image.DecompressionBombError, Image.DecompressionBombWarning):

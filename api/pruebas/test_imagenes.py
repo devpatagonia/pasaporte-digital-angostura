@@ -7,6 +7,7 @@ import os
 import struct
 import zlib
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,6 +15,7 @@ from PIL import Image, PngImagePlugin
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.config import obtener_configuracion
 from app.contenido import huella_estacion, huella_version, leer_version
 from app.contenido_campos import DatosImagenFormulario
 from app.imagenes import (
@@ -107,6 +109,62 @@ def _png_ruido_pesado() -> bytes:
 # ---------------------------------------------------------------------------
 # Validacion y saneado con Pillow (RNF09, RNF12)
 # ---------------------------------------------------------------------------
+@pytest.mark.parametrize("formato", ["JPEG", "WEBP", "PNG"])
+def test_saneado_idempotente_y_preserva_bytes_limpios(formato: str) -> None:
+    imagen = Image.effect_noise((64, 64), 40).convert("RGB")
+    limpia = io.BytesIO()
+    imagen.save(limpia, format=formato, quality=71)
+    assert validar_y_sanear(limpia.getvalue()).datos == limpia.getvalue()
+
+    con_exif = io.BytesIO()
+    exif = Image.Exif()
+    exif[274] = 6
+    imagen.save(con_exif, format=formato, quality=71, exif=exif.tobytes())
+    saneada = validar_y_sanear(con_exif.getvalue())
+    assert saneada.datos != con_exif.getvalue()
+    assert validar_y_sanear(saneada.datos) == saneada
+
+
+def test_saneado_png_de_paleta_conserva_alfa() -> None:
+    imagen = Image.new("P", (2, 1))
+    imagen.putpalette([80, 120, 200, 10, 20, 30])
+    imagen.putpixel((1, 0), 1)
+    buf = io.BytesIO()
+    info = PngImagePlugin.PngInfo()
+    info.add_text("Comment", "Quitar este comentario")
+    imagen.save(buf, format="PNG", transparency=b"\x00\x80", pnginfo=info)
+
+    saneada = validar_y_sanear(buf.getvalue())
+    with Image.open(io.BytesIO(saneada.datos)) as verificada:
+        assert verificada.getpixel((0, 0)) == (80, 120, 200, 0)
+        assert verificada.getpixel((1, 0)) == (10, 20, 30, 128)
+        assert not verificada.text
+
+
+def test_quita_iptc_y_comentario_jpeg() -> None:
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8)).save(buf, format="JPEG", comment=b"COMENTARIO_PRIVADO")
+    perfil = b"Photoshop 3.0\0" + b"8BIM\x04\x04\0\0\0\0\0\x0cIPTC_PRIVADO"
+    crudo = buf.getvalue()
+    crudo = crudo[:2] + b"\xff\xed" + struct.pack(">H", len(perfil) + 2) + perfil + crudo[2:]
+    saneada = validar_y_sanear(crudo)
+    assert b"IPTC_PRIVADO" not in saneada.datos
+    assert b"COMENTARIO_PRIVADO" not in saneada.datos
+
+
+def test_imagenes_de_contenido_empaquetables_sin_metadatos() -> None:
+    carpeta = Path(obtener_configuracion().ruta_contenido).parent / "imagenes"
+    archivos = sorted(
+        ruta
+        for ruta in carpeta.iterdir()
+        if ruta.suffix.lower() in (".png", ".jpeg", ".jpg", ".webp")
+    )
+    assert archivos
+    for ruta in archivos:
+        crudo = ruta.read_bytes()
+        assert validar_y_sanear(crudo, permitir_metadatos=False).datos == crudo, ruta.name
+
+
 def test_jpeg_con_gps_xmp_icc_sale_completamente_limpio() -> None:
     crudo = _jpeg_con_gps(orientacion=6, ancho=120, alto=80)
     assert b"CamaraSecretaColbun" in crudo

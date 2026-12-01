@@ -108,7 +108,7 @@
           "contenido"
         ],
         "summary": "Paquete de contenido de una versión publicada o retirada",
-        "description": "Mismo formato que `contenido/contenido_prueba.json` (03_contenido.md), sin `aviso` ni `version.estado`. El cuerpo son los bytes exactos guardados al publicar la versión, servidos tal cual: el paquete canónico (JSON UTF-8 sin BOM, claves ordenadas, sin espacios ni saltos de línea), el mismo para la carga por archivo y el panel. Las versiones publicadas antes de la parte 6c conservan los bytes de su archivo. Su SHA-256 y su tamaño coinciden con `/version-vigente`. No requiere token ni consentimiento y no registra nada. ETag = `\"<sha256>\"`; con `If-None-Match` igual responde 304 sin cuerpo. 404 si el número no existe o es un borrador.",
+        "description": "Mismo formato que `contenido/contenido_prueba.json` (03_contenido.md), sin `aviso` ni `version.estado`. El cuerpo son los bytes exactos guardados al publicar la versión, servidos tal cual: el paquete canónico (JSON UTF-8 sin BOM, claves ordenadas, sin espacios ni saltos de línea), el mismo para la carga por archivo y el panel. Las versiones publicadas antes de la parte 6c conservan los bytes de su archivo. Su SHA-256 y su tamaño coinciden con `/version-vigente`. El JSON y sus imágenes únicas suman como máximo 80 MiB. No requiere token ni consentimiento y no registra nada. ETag = `\"<sha256>\"`; con `If-None-Match` igual responde 304 sin cuerpo. 404 si el número no existe o es un borrador.",
         "operationId": "obtener_paquete_api_v1_versiones__numero__paquete_get",
         "parameters": [
           {
@@ -182,7 +182,7 @@
           "contenido"
         ],
         "summary": "Imagen de contenido inmutable identificada por SHA-256 (parte 6f, RNF12)",
-        "description": "Entrega los bytes saneados (<= 300 KiB, sin EXIF/XMP/ICC) de una imagen referenciada por al menos una versión publicada o retirada (RN01). No requiere token ni consentimiento y no escribe en la base ni en los registros. ETag = `\"<sha256>\"` con `Cache-Control: public, max-age=31536000, immutable` y `X-Content-Type-Options: nosniff`; con `If-None-Match` igual responde 304 sin cuerpo. 404 si la imagen no existe o solo pertenece a un borrador.",
+        "description": "Entrega los bytes saneados (<= 300 KiB, lado mayor <= 1600 px, sin EXIF, XMP, ICC, IPTC ni comentarios) de una imagen referenciada por al menos una versión publicada o retirada (RN01). No requiere token ni consentimiento y no escribe en la base ni en los registros. ETag = `\"<sha256>\"` con `Cache-Control: public, max-age=31536000, immutable` y `X-Content-Type-Options: nosniff`; con `If-None-Match` igual responde 304 sin cuerpo. 404 si la imagen no existe o solo pertenece a un borrador.",
         "operationId": "obtener_imagen_api_v1_imagenes__sha256__get",
         "parameters": [
           {
@@ -217,9 +217,6 @@
           "200": {
             "description": "Bytes de la imagen (image/jpeg, image/webp o image/png)",
             "content": {
-              "application/json": {
-                "schema": {}
-              },
               "image/jpeg": {},
               "image/webp": {},
               "image/png": {}

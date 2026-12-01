@@ -122,7 +122,8 @@ def obtener_version_vigente(bd: BaseDatos, if_none_match: SinCambios = None) -> 
         "servidos tal cual: el paquete canónico (JSON UTF-8 sin BOM, claves ordenadas, sin "
         "espacios ni saltos de línea), el mismo para la carga por archivo y el panel. Las "
         "versiones publicadas antes de la parte 6c conservan los bytes de su archivo. Su SHA-256 "
-        "y su tamaño coinciden con `/version-vigente`. No requiere token ni consentimiento y no "
+        "y su tamaño coinciden con `/version-vigente`. El JSON y sus imágenes únicas suman como "
+        "máximo 80 MiB. No requiere token ni consentimiento y no "
         'registra nada. ETag = `"<sha256>"`; con `If-None-Match` igual responde 304 sin cuerpo. '
         "404 si el número no existe o es un borrador."
     ),
@@ -147,9 +148,11 @@ def obtener_paquete(numero: int, bd: BaseDatos, if_none_match: SinCambios = None
 @router.get(
     "/imagenes/{sha256}",
     response_model=None,
+    response_class=Response,
     summary="Imagen de contenido inmutable identificada por SHA-256 (parte 6f, RNF12)",
     description=(
-        "Entrega los bytes saneados (<= 300 KiB, sin EXIF/XMP/ICC) de una imagen referenciada "
+        "Entrega los bytes saneados (<= 300 KiB, lado mayor <= 1600 px, sin EXIF, XMP, ICC, "
+        "IPTC ni comentarios) de una imagen referenciada "
         "por al menos una versión publicada o retirada (RN01). No requiere token ni "
         "consentimiento y no escribe en la base ni en los registros. "
         'ETag = `"<sha256>"` con `Cache-Control: public, max-age=31536000, immutable` y '
