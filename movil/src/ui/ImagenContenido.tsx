@@ -40,12 +40,19 @@ export function textoPieImagen(origen: string, licencia: string): string {
 }
 
 type EstadoImagen = 'cargando' | 'lista' | 'error';
+type ClaveFuente = number | string;
+
+function claveFuente(fuente: FuenteImagenVista | null): ClaveFuente | null {
+  if (fuente === null) return null;
+  return typeof fuente === 'number' ? fuente : fuente.uri;
+}
 
 /**
  * Imagen local de contenido (`expo-image`) para Estación (16:9) y Ficha de especie (1:1).
  * Nunca consulta la red; muestra estados de carga y error con ícono + texto (RNF06),
- * expone `accessibilityRole="image"` con `texto_alternativo`, respeta reducir movimiento
- * y presenta el pie «Imagen: <origen> · <licencia>» debajo sobre fondo claro.
+ * expone `accessibilityRole="image"` con `texto_alternativo` al quedar lista (no accesible
+ * mientras carga para evitar doble foco en TalkBack), respeta reducir movimiento y presenta
+ * el pie «Imagen: <origen> · <licencia>» debajo sobre fondo claro.
  */
 export function ImagenContenido({
   fuente,
@@ -56,16 +63,18 @@ export function ImagenContenido({
   testID = 'imagen-contenido',
 }: PropsImagenContenido) {
   const reducirMovimiento = useReducirMovimiento();
+  const clave = claveFuente(fuente);
   const [registro, setRegistro] = useState<{
-    fuente: FuenteImagenVista | null;
+    clave: ClaveFuente | null;
     estado: EstadoImagen;
   }>({
-    fuente,
-    estado: fuente === null ? 'error' : 'cargando',
+    clave,
+    estado: clave === null ? 'error' : 'cargando',
   });
 
   const estado: EstadoImagen =
-    fuente === null ? 'error' : registro.fuente === fuente ? registro.estado : 'cargando';
+    clave === null ? 'error' : registro.clave === clave ? registro.estado : 'cargando';
+  const lista = estado === 'lista';
 
   const transicion = reducirMovimiento === false ? TRANSICION_IMAGEN_MS : 0;
   const proporcion = RELACION_ASPECTO[relacion];
@@ -80,11 +89,13 @@ export function ImagenContenido({
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             transition={transicion}
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel={textoAlternativo}
-            onLoad={() => setRegistro({ fuente, estado: 'lista' })}
-            onError={() => setRegistro({ fuente, estado: 'error' })}
+            accessible={lista}
+            accessibilityElementsHidden={!lista}
+            importantForAccessibility={lista ? 'yes' : 'no'}
+            accessibilityRole={lista ? 'image' : undefined}
+            accessibilityLabel={lista ? textoAlternativo : undefined}
+            onLoad={() => setRegistro({ clave, estado: 'lista' })}
+            onError={() => setRegistro({ clave, estado: 'error' })}
           />
         ) : null}
 

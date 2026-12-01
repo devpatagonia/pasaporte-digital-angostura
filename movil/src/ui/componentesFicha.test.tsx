@@ -1,6 +1,6 @@
 // Componentes de la Ficha de especie (08): VistaFichaEspecie y lo que se agregó a Chip, FichaDato y Hexagono.
 import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { colores, tipografia } from '@/tema';
 import { Chip } from './Chip';
@@ -79,6 +79,9 @@ describe('VistaFichaEspecie', () => {
         licencia: '[PRUEBA] CC BY 4.0',
       },
     }).vista;
+    await act(async () => {
+      fireEvent(screen.getByTestId('ficha-imagen-imagen', oculto), 'load');
+    });
     const img = screen.getByRole('image', { name: '[PRUEBA] Cisne de cuello negro nadando' });
     expect(img.props.source).toEqual({ uri: 'file:///imagenes/prueba.webp' });
     expect(estilo(screen.getByTestId('ficha-imagen-marco')).aspectRatio).toBe(1);

@@ -250,6 +250,12 @@ describe('Estación (HU05)', () => {
       mockCodigo = 'EST-01';
       await render(<Estacion />);
       expect(await screen.findByText(/ESTACIÓN 01/)).toBeTruthy();
+      await act(async () => {
+        fireEvent(
+          screen.getByTestId('estacion-imagen-imagen', { includeHiddenElements: true }),
+          'load',
+        );
+      });
       expect(
         screen.getByRole('image', {
           name: '[PRUEBA] Ilustración del embalse Angostura y su entorno natural',

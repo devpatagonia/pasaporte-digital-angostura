@@ -318,6 +318,9 @@ describe('Ficha de especie (HU07)', () => {
   it('ESP-01 descubierta: muestra la imagen empaquetada con ImagenContenido, alt y pie sin Hexagono', async () => {
     await visitar('EST-01');
     await abrir(String(await idDe(1)));
+    await act(async () => {
+      fireEvent(screen.getByTestId('ficha-imagen-imagen', oculto), 'load');
+    });
     expect(
       screen.getByRole('image', { name: '[PRUEBA] Ilustración botánica de especie nativa' }),
     ).toBeTruthy();

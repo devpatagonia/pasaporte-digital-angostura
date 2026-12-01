@@ -59,11 +59,11 @@ describe('ImagenContenido (expo-image, RNF06)', () => {
     expect(screen.getByTestId('imagen-contenido-carga-icono', oculto)).toBeTruthy();
     expect(screen.getByText(TEXTO_CARGANDO_IMAGEN, oculto)).toBeTruthy();
 
-    // Imagen accesible con role="image" y texto_alternativo.
-    const imagen = screen.getByRole('image', {
-      name: '[PRUEBA] Embalse Angostura rodeado de bosque',
-    });
-    expect(imagen.props.source).toEqual({ uri: 'file:///imagenes/demo.png' });
+    // Mientras carga, la Image no es accesible para que TalkBack no enfoque dos elementos.
+    const imagenCargando = screen.getByTestId('imagen-contenido-imagen', oculto);
+    expect(imagenCargando.props.accessible).toBe(false);
+    expect(imagenCargando.props.source).toEqual({ uri: 'file:///imagenes/demo.png' });
+    expect(screen.queryByRole('image')).toBeNull();
 
     // Pie debajo de la foto, sin altura fija ni tope de escala (200%).
     const textoPie = within(screen.getByTestId('imagen-contenido-pie')).getByText(
@@ -75,12 +75,16 @@ describe('ImagenContenido (expo-image, RNF06)', () => {
     expect(estilo(textoPie).height).toBeUndefined();
     expect(textoPie.props.maxFontSizeMultiplier).toBeUndefined();
 
-    // Al cargar, desaparece el indicador de carga.
+    // Al cargar, desaparece el indicador de carga y la imagen vuelve a ser accesible con su alt.
     await act(async () => {
-      fireEvent(imagen, 'load');
+      fireEvent(imagenCargando, 'load');
     });
     expect(screen.queryByTestId('imagen-contenido-carga')).toBeNull();
     expect(screen.queryByTestId('imagen-contenido-error')).toBeNull();
+    const imagenLista = screen.getByRole('image', {
+      name: '[PRUEBA] Embalse Angostura rodeado de bosque',
+    });
+    expect(imagenLista.props.accessible).toBe(true);
   });
 
   it('al fallar la carga muestra estado de error con icono + texto y mantiene el pie', async () => {
@@ -95,7 +99,7 @@ describe('ImagenContenido (expo-image, RNF06)', () => {
     );
 
     expect(estilo(screen.getByTestId('imagen-contenido-marco')).aspectRatio).toBe(1);
-    const imagen = screen.getByTestId('imagen-contenido-imagen');
+    const imagen = screen.getByTestId('imagen-contenido-imagen', oculto);
     await act(async () => {
       fireEvent(imagen, 'error');
     });
@@ -139,7 +143,7 @@ describe('ImagenContenido (expo-image, RNF06)', () => {
       />,
     );
     await waitFor(() =>
-      expect(screen.getByTestId('imagen-contenido-imagen').props.transition).toBe(0),
+      expect(screen.getByTestId('imagen-contenido-imagen', oculto).props.transition).toBe(0),
     );
     await primera.unmount();
 
@@ -154,9 +158,59 @@ describe('ImagenContenido (expo-image, RNF06)', () => {
       />,
     );
     await waitFor(() =>
-      expect(screen.getByTestId('imagen-contenido-imagen').props.transition).toBe(
+      expect(screen.getByTestId('imagen-contenido-imagen', oculto).props.transition).toBe(
         TRANSICION_IMAGEN_MS,
       ),
     );
+  });
+
+  it('mantiene la imagen visible al re-renderizar con un objeto { uri } nuevo de igual uri y vuelve a cargando si cambia la uri', async () => {
+    const vista = await render(
+      <ImagenContenido
+        fuente={{ uri: 'file:///x.png' }}
+        textoAlternativo="[PRUEBA] Foto descargada"
+        origen="[PRUEBA] Centro Angostura"
+        licencia="[PRUEBA] CC BY 4.0"
+        relacion="estacion"
+      />,
+    );
+
+    expect(screen.getByTestId('imagen-contenido-carga')).toBeTruthy();
+    await act(async () => {
+      fireEvent(screen.getByTestId('imagen-contenido-imagen', oculto), 'load');
+    });
+    expect(screen.queryByTestId('imagen-contenido-carga')).toBeNull();
+    expect(screen.getByRole('image', { name: '[PRUEBA] Foto descargada' }).props.accessible).toBe(
+      true,
+    );
+
+    // Re-render con un objeto nuevo de igual uri (simula crear { uri } en cada render).
+    await vista.rerender(
+      <ImagenContenido
+        fuente={{ uri: 'file:///x.png' }}
+        textoAlternativo="[PRUEBA] Foto descargada"
+        origen="[PRUEBA] Centro Angostura"
+        licencia="[PRUEBA] CC BY 4.0"
+        relacion="estacion"
+      />,
+    );
+    expect(screen.queryByTestId('imagen-contenido-carga')).toBeNull();
+    expect(screen.getByRole('image', { name: '[PRUEBA] Foto descargada' }).props.accessible).toBe(
+      true,
+    );
+
+    // Con uri distinta vuelve a estado de carga y oculta la Image a lectores de pantalla.
+    await vista.rerender(
+      <ImagenContenido
+        fuente={{ uri: 'file:///y.png' }}
+        textoAlternativo="[PRUEBA] Otra foto descargada"
+        origen="[PRUEBA] Centro Angostura"
+        licencia="[PRUEBA] CC BY 4.0"
+        relacion="estacion"
+      />,
+    );
+    expect(screen.getByTestId('imagen-contenido-carga')).toBeTruthy();
+    expect(screen.getByTestId('imagen-contenido-imagen', oculto).props.accessible).toBe(false);
+    expect(screen.queryByRole('image')).toBeNull();
   });
 });
