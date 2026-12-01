@@ -56,10 +56,14 @@ export function uriImagenDescargada(nombreArchivo: string): string | null {
 
 export function crearAlmacenImagenesExpo(): AlmacenImagenesLocal {
   return {
-    async existeIntegro(nombreArchivo: string, tamanoEsperado: number): Promise<boolean> {
+    async existeIntegro(nombreArchivo, tamanoEsperado, sha256Esperado): Promise<boolean> {
       try {
         const archivo = new File(directorioDefinitivo(), nombreArchivo);
-        return archivo.exists && archivo.size === tamanoEsperado;
+        return (
+          archivo.exists &&
+          archivo.size === tamanoEsperado &&
+          (await archivo.digest('SHA-256')).toLowerCase() === sha256Esperado
+        );
       } catch {
         return false;
       }

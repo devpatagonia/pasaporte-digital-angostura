@@ -2,6 +2,10 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { TAMANO_MAXIMO_PAQUETE } from '@/dominio/actualizacion';
+import { validarContenido } from '@/dominio/contenido';
+import { TAMANO_MAXIMO_IMAGEN } from '@/dominio/imagenes';
+
 import { ErrorDatos, type ConexionSqlite } from './baseDatos';
 import { prepararBaseDatos } from './migraciones/aplicarMigraciones';
 import { abrirYCargar, crearPreparador, type FuentesArranque } from './prepararDatos';
@@ -60,6 +64,12 @@ function crearFabrica(ruta: string): Fabrica {
 
 const vivas = (f: Fabrica) => f.abiertas - f.cerradas;
 
+function contenidoValido() {
+  const resultado = validarContenido(leerContenidoPrueba());
+  if (!resultado.valido) throw new Error(resultado.errores.join(', '));
+  return resultado.contenido;
+}
+
 describe('prepararDatos: arranque de la base local (HU02)', () => {
   let carpeta: string;
   let ruta: string;
@@ -110,6 +120,67 @@ describe('prepararDatos: arranque de la base local (HU02)', () => {
       expect(fila?.n).toBe(8);
       await db.cerrar();
       expect(vivas(fabrica)).toBe(0);
+    });
+
+    it('completa las imágenes en la v3 empaquetada existente y conserva la sesión', async () => {
+      const paquete = contenidoValido();
+      const anterior = contenidoValido();
+      anterior.imagenes = [];
+      for (const elemento of [...anterior.estaciones, ...anterior.especies]) {
+        elemento.imagen = null;
+        elemento.licencia_imagen = null;
+        elemento.origen_imagen = null;
+        elemento.texto_alternativo = null;
+      }
+      const { db } = await abrirYCargar(fuentes(anterior));
+      const deps = dependenciasDePrueba();
+      const { sesion } = await iniciarSesion(db, deps);
+      await registrarVisita(db, { entrada: 'EST-01', metodo: 'qr' }, deps);
+      await db.cerrar();
+
+      const inicio = await abrirYCargar(fuentes(paquete));
+      expect(inicio.carga).toEqual({
+        estado: 'ya_instalada',
+        numero: 3,
+        id_version: sesion.id_version,
+      });
+      const estacion = await inicio.db.primero(
+        'SELECT imagen_sha256, texto_alternativo FROM estacion WHERE id_version = ? AND codigo = ?',
+        [sesion.id_version, 'EST-01'],
+      );
+      expect(estacion).toEqual({
+        imagen_sha256: paquete.estaciones[0].imagen,
+        texto_alternativo: paquete.estaciones[0].texto_alternativo,
+      });
+      const especie = await inicio.db.primero(
+        'SELECT imagen_sha256, licencia_imagen FROM especie WHERE id_version = ? AND nombre_comun = ?',
+        [sesion.id_version, paquete.especies[0].nombre_comun],
+      );
+      expect(especie).toEqual({
+        imagen_sha256: paquete.especies[0].imagen,
+        licencia_imagen: paquete.especies[0].licencia_imagen,
+      });
+      expect((await iniciarSesion(inicio.db, deps)).sesion.uuid_sesion).toBe(sesion.uuid_sesion);
+      expect(await inicio.db.primero('SELECT count(*) AS n FROM visita_estacion')).toEqual({
+        n: 1,
+      });
+    });
+
+    it('rechaza en el arranque un total mayor a 80 MiB aunque las imágenes solas quepan', async () => {
+      const paquete = contenidoValido();
+      const base = paquete.especies[0];
+      const imagenes = paquete.imagenes ?? [];
+      for (let i = imagenes.length; i < 273; i += 1) {
+        const sha256 = i.toString(16).padStart(64, '0');
+        const clave = `prueba-${i}`;
+        paquete.especies.push({ ...base, clave, imagen: sha256 });
+        paquete.estaciones[0].especies.push(clave);
+        imagenes.push({ sha256, tipo_mime: 'image/png', tamano_bytes: TAMANO_MAXIMO_IMAGEN });
+      }
+      for (const imagen of imagenes) imagen.tamano_bytes = TAMANO_MAXIMO_IMAGEN;
+      expect(imagenes.length * TAMANO_MAXIMO_IMAGEN).toBeLessThan(TAMANO_MAXIMO_PAQUETE);
+      await expect(abrirYCargar(fuentes(paquete))).rejects.toThrow('supera 80 MiB');
+      expect(await versionesInstaladas()).toBe(0);
     });
 
     it('contenido invalido: lanza ErrorDatos contenido_invalido con el detalle y cierra', async () => {

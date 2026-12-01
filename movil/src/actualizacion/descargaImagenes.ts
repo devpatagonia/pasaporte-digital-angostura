@@ -56,7 +56,7 @@ export async function descargarYVerificarImagenes(
     const nombre = nombreArchivoImagen(img.sha256, img.tipo_mime);
     let yaEsta = false;
     try {
-      yaEsta = await almacen.existeIntegro(nombre, img.tamano_bytes);
+      yaEsta = await almacen.existeIntegro(nombre, img.tamano_bytes, img.sha256);
     } catch {
       return { tipo: 'error', causa: 'almacenamiento' };
     }
@@ -143,17 +143,17 @@ export async function descargarYVerificarImagenes(
 
 /**
  * Elimina del directorio local solo los archivos que NINGUNA version conservada en SQLite
- * referencia (RN01). Devuelve los nombres eliminados.
+ * referencia (RN01). Se ejecuta dentro del mismo candado que la instalación.
  */
 export async function purgarImagenesSinUso(
   db: BaseDatos,
   almacen: AlmacenImagenesLocal,
 ): Promise<string[]> {
+  const presentes = await almacen.listarArchivos();
   const referenciadas = await imagenesReferenciadasEnBase(db);
   const nombresVigentes = new Set(
     referenciadas.map((ref) => nombreArchivoImagen(ref.sha256, ref.tipo_mime)),
   );
-  const presentes = await almacen.listarArchivos();
   const eliminados: string[] = [];
   for (const nombre of presentes) {
     if (!nombresVigentes.has(nombre)) {

@@ -102,7 +102,11 @@ export type ResultadoDescargaImagen =
 /** Almacen local de imagenes de contenido (expo-file-system en la app; memoria en pruebas). */
 export interface AlmacenImagenesLocal {
   /** true si el archivo definitivo ya existe en disco con exactamente `tamanoEsperado` bytes. */
-  existeIntegro(nombreArchivo: string, tamanoEsperado: number): Promise<boolean>;
+  existeIntegro(
+    nombreArchivo: string,
+    tamanoEsperado: number,
+    sha256Esperado: string,
+  ): Promise<boolean>;
   /**
    * Descarga `url` a un archivo temporal (sin token ni datos del visitante), calcula tamano y
    * SHA-256 binario, y devuelve las operaciones para confirmar o descartar.

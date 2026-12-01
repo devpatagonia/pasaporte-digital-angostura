@@ -54,9 +54,13 @@ export function crearAlmacenImagenesFalso(): AlmacenImagenesFalso {
       return sha;
     },
 
-    async existeIntegro(nombreArchivo, tamanoEsperado) {
+    async existeIntegro(nombreArchivo, tamanoEsperado, sha256Esperado) {
       const guardado = definitivos.get(nombreArchivo);
-      return guardado !== undefined && guardado.byteLength === tamanoEsperado;
+      return (
+        guardado !== undefined &&
+        guardado.byteLength === tamanoEsperado &&
+        sha256BinarioNode(guardado) === sha256Esperado
+      );
     },
 
     async descargarATemporal(url, nombreDestino): Promise<ResultadoDescargaImagen> {

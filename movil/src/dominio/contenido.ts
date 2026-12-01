@@ -69,7 +69,7 @@ export interface EspecieContenido {
   descripcion: string;
   lugar_observacion: string | null;
   imagen: string | null;
-  licencia_imagen: string | null;
+  licencia_imagen?: string | null;
   origen_imagen?: string | null;
   texto_alternativo?: string | null;
 }
@@ -120,23 +120,46 @@ function esPorcentaje(valor: unknown): valor is number {
   return typeof valor === 'number' && Number.isFinite(valor) && valor >= 0 && valor <= 100;
 }
 
-function exigirTextos(objeto: Objeto, claves: readonly string[], lugar: string, errores: string[]) {
-  for (const clave of claves) {
-    if (!esTextoNoVacio(objeto[clave])) {
+function validarLargo(
+  valor: string,
+  campo: string,
+  maximo: number | null,
+  lugar: string,
+  errores: string[],
+) {
+  if (maximo !== null && [...valor].length > maximo) {
+    errores.push(`${lugar}: "${campo}" no puede superar ${maximo} caracteres`);
+  }
+}
+
+function exigirTextos(
+  objeto: Objeto,
+  topes: Record<string, number | null>,
+  lugar: string,
+  errores: string[],
+) {
+  for (const [clave, tope] of Object.entries(topes)) {
+    const valor = objeto[clave];
+    if (!esTextoNoVacio(valor)) {
       errores.push(`${lugar}: "${clave}" debe ser un texto no vacio`);
+    } else {
+      validarLargo(valor, clave, tope, lugar, errores);
     }
   }
 }
 
 function exigirTextosONulos(
   objeto: Objeto,
-  claves: readonly string[],
+  topes: Record<string, number>,
   lugar: string,
   errores: string[],
 ) {
-  for (const clave of claves) {
-    if (!esTextoONulo(objeto[clave])) {
+  for (const [clave, tope] of Object.entries(topes)) {
+    const valor = objeto[clave];
+    if (!esTextoONulo(valor)) {
       errores.push(`${lugar}: "${clave}" debe ser texto o null`);
+    } else if (valor !== null) {
+      validarLargo(valor, clave, tope, lugar, errores);
     }
   }
 }
@@ -189,25 +212,17 @@ function validarImagenEntidad(
   manifiesto: Map<string, ImagenManifiesto>,
   usadas: Set<string>,
   errores: string[],
-  exigirLicenciaPresente: boolean,
 ) {
   if (!esTextoONulo(objeto.imagen)) {
     errores.push(`${lugar}: "imagen" debe ser texto o null`);
   }
   for (const campo of METADATOS_IMAGEN) {
     const valor = objeto[campo];
-    if (valor === undefined) {
-      if (campo === 'licencia_imagen' && exigirLicenciaPresente) {
-        errores.push(`${lugar}: "licencia_imagen" debe ser texto o null`);
-      }
-      continue;
-    }
+    if (valor === undefined) continue;
     if (!esTextoONulo(valor)) {
       errores.push(`${lugar}: "${campo}" debe ser texto o null`);
-    } else if (typeof valor === 'string' && valor.length > LARGO_MAXIMO_METADATO_IMAGEN) {
-      errores.push(
-        `${lugar}: "${campo}" no puede superar ${LARGO_MAXIMO_METADATO_IMAGEN} caracteres`,
-      );
+    } else if (valor !== null) {
+      validarLargo(valor, campo, LARGO_MAXIMO_METADATO_IMAGEN, lugar, errores);
     }
   }
   if (typeof objeto.imagen === 'string') {
@@ -245,7 +260,7 @@ function validarDesafio(desafio: unknown, lugar: string, errores: string[]) {
     errores.push(`${lugar}: "desafio" debe ser un objeto o null`);
     return;
   }
-  exigirTextos(desafio, ['enunciado', 'retroalimentacion'], `${lugar} desafio`, errores);
+  exigirTextos(desafio, { enunciado: 300, retroalimentacion: null }, `${lugar} desafio`, errores);
   const opciones = desafio.opciones;
   if (!Array.isArray(opciones)) {
     errores.push(`${lugar} desafio: "opciones" debe ser una lista`);
@@ -264,7 +279,7 @@ function validarDesafio(desafio: unknown, lugar: string, errores: string[]) {
       errores.push(`${lugarOpcion}: debe ser un objeto`);
       return;
     }
-    exigirTextos(opcion, ['texto'], lugarOpcion, errores);
+    exigirTextos(opcion, { texto: 200 }, lugarOpcion, errores);
     if (esEnteroPositivo(opcion.orden)) {
       ordenes.push(opcion.orden);
     } else {
@@ -312,12 +327,17 @@ function validarEspecies(
     }
     exigirTextos(
       especie,
-      ['clave', 'nombre_comun', 'nombre_cientifico', 'descripcion'],
+      { clave: 12, nombre_comun: 80, nombre_cientifico: 120, descripcion: null },
       lugar,
       errores,
     );
-    exigirTextosONulos(especie, ['estado_conservacion', 'lugar_observacion'], lugar, errores);
-    validarImagenEntidad(especie, lugar, manifiesto, imagenesUsadas, errores, true);
+    exigirTextosONulos(
+      especie,
+      { estado_conservacion: 40, lugar_observacion: 200 },
+      lugar,
+      errores,
+    );
+    validarImagenEntidad(especie, lugar, manifiesto, imagenesUsadas, errores);
     if (especie.grupo === undefined || especie.grupo === null) {
       errores.push(`${lugar}: falta "grupo" (debe ser "flora" o "fauna")`);
     } else if (!esGrupoEspecie(especie.grupo)) {
@@ -355,7 +375,7 @@ function validarEstaciones(
       errores.push(`${lugar}: debe ser un objeto`);
       return;
     }
-    exigirTextos(estacion, ['nombre', 'tema', 'texto', 'fuente'], lugar, errores);
+    exigirTextos(estacion, { nombre: 80, tema: 80, texto: null, fuente: 300 }, lugar, errores);
     const codigo = estacion.codigo;
     if (typeof codigo !== 'string' || !esCodigoEstacion(codigo)) {
       errores.push(`${lugar}: "codigo" debe tener formato EST-NN`);
@@ -378,7 +398,7 @@ function validarEstaciones(
     if (!esPorcentaje(estacion.pos_y)) {
       errores.push(`${lugar}: "pos_y" debe estar entre 0 y 100`);
     }
-    validarImagenEntidad(estacion, lugar, manifiesto, imagenesUsadas, errores, false);
+    validarImagenEntidad(estacion, lugar, manifiesto, imagenesUsadas, errores);
     if (!Array.isArray(estacion.especies)) {
       errores.push(`${lugar}: "especies" debe ser una lista`);
     } else {
@@ -425,7 +445,7 @@ function validarInsignias(insignias: unknown[], totalEstaciones: number, errores
       errores.push(`${lugar}: debe ser un objeto`);
       return;
     }
-    exigirTextos(insignia, ['nombre', 'descripcion'], lugar, errores);
+    exigirTextos(insignia, { nombre: 80, descripcion: 200 }, lugar, errores);
     // Los eventos de insignia la identifican por su "codigo" (clave estable, 05_api.md C1).
     const codigo = insignia.codigo;
     if (typeof codigo !== 'string' || !PATRON_CODIGO_INSIGNIA.test(codigo)) {

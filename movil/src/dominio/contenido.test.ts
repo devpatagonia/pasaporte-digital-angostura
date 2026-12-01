@@ -244,6 +244,34 @@ describe('validarContenido (03_contenido.md)', () => {
       expect(erroresSinImagenes((c) => agregarImagen(c, c.estaciones[0]))).toEqual([]);
     });
 
+    it.each(['licencia_imagen', 'origen_imagen', 'texto_alternativo'])(
+      '%s acepta 200 caracteres Unicode y rechaza 201',
+      (campo) => {
+        const modificar = (letras: number) => (c: Json) => {
+          agregarImagen(c, c.estaciones[0]);
+          c.estaciones[0][campo] = 'a'.repeat(letras) + '\u{20BB7}';
+        };
+        expect(erroresSinImagenes(modificar(199))).toEqual([]);
+        expect(erroresSinImagenes(modificar(200))).toEqual([
+          `Estacion 1: "${campo}" no puede superar 200 caracteres`,
+        ]);
+      },
+    );
+
+    it('cuenta los caracteres Unicode de los demás campos con tope', () => {
+      const modificar = (letras: number) => (c: Json) => {
+        c.estaciones[0].nombre = 'a'.repeat(79 + letras) + '\u{20BB7}';
+        c.especies[0].lugar_observacion = 'a'.repeat(199 + letras) + '\u{20BB7}';
+      };
+      expect(erroresSinImagenes(modificar(0))).toEqual([]);
+      expect(erroresSinImagenes(modificar(1))).toEqual(
+        expect.arrayContaining([
+          'Estacion 1: "nombre" no puede superar 80 caracteres',
+          'Especie 1: "lugar_observacion" no puede superar 200 caracteres',
+        ]),
+      );
+    });
+
     it('manifiesto imagenes rechaza duplicados, huerfanas, MIME prohibido y tamano > 300 KB', () => {
       expect(
         erroresSinImagenes((c) => {
@@ -281,6 +309,13 @@ describe('validarContenido (03_contenido.md)', () => {
     it('estacion sin imagen: licencia null u omitida se acepta', () => {
       expect(erroresSinImagenes((c) => (c.estaciones[0].licencia_imagen = null))).toEqual([]);
       expect(erroresSinImagenes((c) => delete c.estaciones[0].licencia_imagen)).toEqual([]);
+    });
+
+    it('especie antigua sin imagen admite licencia omitida, pero rechaza una licencia suelta', () => {
+      expect(erroresSinImagenes((c) => delete c.especies[0].licencia_imagen)).toEqual([]);
+      expect(erroresSinImagenes((c) => (c.especies[0].licencia_imagen = 'CC BY 4.0'))).toEqual([
+        'Especie 1: no tiene imagen pero declara "licencia_imagen"',
+      ]);
     });
 
     it.each(['', '   '])('imagen %p (vacia) se rechaza en estacion y en especie', (vacia) => {

@@ -194,6 +194,19 @@ describe('descarga atomica de imagenes y purga RN01 (parte 6f)', () => {
     expect(await versionContenidoInstalada(db)).toBe(3);
   });
 
+  it('vuelve a descargar una imagen local con un byte cambiado y el mismo tamaño', async () => {
+    const img = imagenDePrueba('archivo-local-dañado');
+    const alterada = Uint8Array.from(img.bytes);
+    alterada[0] ^= 0xff;
+    almacen.definitivos.set(img.nombre, alterada);
+    almacen.registrarBytes(img.bytes);
+    servidor.publicar(4, paqueteConImagenes(4, [img]));
+
+    expect(await buscar()).toMatchObject({ estado: 'instalada', numero: 4 });
+    expect(almacen.descargas).toEqual([`${actualizacion.urlBase}/api/v1/imagenes/${img.sha256}`]);
+    expect(almacen.definitivos.get(img.nombre)).toEqual(img.bytes);
+  });
+
   it('tamano real distinto al declarado en el manifiesto: rechaza y conserva v3 intacta', async () => {
     const img = imagenDePrueba('img-tamano', 'image/jpeg');
     almacen.registrarRespuesta(img.sha256, {
@@ -274,5 +287,47 @@ describe('descarga atomica de imagenes y purga RN01 (parte 6f)', () => {
       conservadas: [],
     });
     expect(await almacen.listarArchivos()).toEqual([soloV5.nombre]);
+  });
+
+  it('la purga de A bloquea a B incluso si usa otra instancia del candado de búsqueda', async () => {
+    const imagenA = imagenDePrueba('instalador-a');
+    const imagenB = imagenDePrueba('instalador-b');
+    almacen.registrarBytes(imagenA.bytes);
+    almacen.registrarBytes(imagenB.bytes);
+    servidor.publicar(4, paqueteConImagenes(4, [imagenA]));
+
+    const inicioPurga = Promise.withResolvers<void>();
+    const continuarPurga = Promise.withResolvers<void>();
+    const listar = almacen.listarArchivos;
+    jest.spyOn(almacen, 'listarArchivos').mockImplementationOnce(async () => {
+      inicioPurga.resolve();
+      await continuarPurga.promise;
+      return listar();
+    });
+    const primera = buscar();
+    await inicioPurga.promise;
+
+    servidor.publicar(5, paqueteConImagenes(5, [imagenB]));
+    // Otra identidad de BaseDatos accede a la misma SQLite y al mismo directorio.
+    const segunda = buscarContenidoNuevo({ ...db }, actualizacion, { ignorarIntervalo: true }).then(
+      async (resultado) => {
+        const { sesion } = await iniciarSesion(db, deps);
+        await registrarVisita(db, { entrada: 'EST-01', metodo: 'qr' }, deps);
+        return { resultado, sesion };
+      },
+    );
+    const versionDurantePurga = await Promise.race([
+      segunda.then(({ sesion }) => sesion.id_version),
+      new Promise<null>((resolver) => setImmediate(() => resolver(null))),
+    ]);
+    continuarPurga.resolve();
+    expect(await primera).toMatchObject({ estado: 'instalada', numero: 4 });
+    const { resultado, sesion } = await segunda;
+    expect(versionDurantePurga).toBeNull();
+    expect(resultado).toMatchObject({ estado: 'instalada', numero: 5 });
+    expect(await detalleEstacion(db, sesion, 'EST-01')).toMatchObject({
+      imagen_sha256: imagenB.sha256,
+    });
+    expect(await listar()).toEqual([imagenB.nombre]);
   });
 });
