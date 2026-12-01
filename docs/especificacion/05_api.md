@@ -283,10 +283,15 @@ Constantes únicas compartidas entre el servicio central (`api/app/imagenes.py`)
   `sha256 = encode(sha256(datos), 'hex')`, además de trigger de inmutabilidad (`BEFORE UPDATE`) y FK `RESTRICT` desde
   `estacion.imagen_sha256` y `especie.imagen_sha256`. Deduplicada por `sha256` (`ON CONFLICT DO NOTHING`) y con
   limpieza transaccional de imágenes huérfanas al quitar/reemplazar imágenes, eliminar ítems o descartar el borrador.
-- **Saneado (RNF09):** la decodificación con Pillow corre fuera del bucle de eventos (`hilos.en_hilo_imagenes`), aplica
-  orientación EXIF si existe, elimina siempre EXIF/XMP/ICC (incluido GPS), guarda JPEG con `quality="keep"` y calcula
-  tamaño y SHA-256 sobre los bytes saneados. Si supera `307200` bytes o `1600` px responde `422` en español sin
-  recomprimir.
+- **Saneado (RNF09).** La decodificación con Pillow corre fuera del bucle de eventos del panel
+  (`hilos.en_hilo_imagenes`). Conserva los bytes originales si la imagen carece de metadatos que quitar y la
+  orientación es correcta. Si necesita sanearla, aplica la orientación EXIF, elimina EXIF (incluido GPS), XMP, ICC,
+  IPTC y comentarios, y conserva el alfa del PNG, incluida la transparencia de paleta (`tRNS`).
+  Al recodificar JPEG se conservan las tablas de cuantización con `quality="keep"` cuando es posible. Un JPEG CMYK
+  que requiere saneado se convierte a RGB y se recodifica con calidad 92. El tamaño y el SHA-256 se calculan sobre
+  los bytes finales. Si supera `307200` bytes o `1600` px, el panel responde `422` en español.
+- **Carga por archivo.** Comprueba SHA-256, tamaño y MIME de los bytes del manifiesto. Si un binario trae metadatos,
+  la carga se rechaza con un mensaje que pide quitarlos y actualizar el manifiesto.
 - **Formularios y vista previa:** `estacion` y `especie` en el panel admiten `multipart/form-data` para subir,
   reemplazar o quitar imagen junto con `licencia_imagen`, `origen_imagen` y `texto_alternativo`; cada cambio queda en
   `registro_auditoria` en la misma transacción (RN10, cuenta para P11). Vista previa autenticada para `editor` y

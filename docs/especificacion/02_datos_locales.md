@@ -237,16 +237,19 @@ recientes publicadas en el servicio central (`src/actualizacion/actualizadorCont
   - *Defecto aparte encontrado al investigar:* el candado era por instancia, así que el doble montaje de desarrollo
     (StrictMode) o dos proveedores sobre la misma base **sí** descargaban dos veces (la segunda terminaba en
     `ya_instalada`, sin instalar de nuevo). Lo corrige el candado de módulo.
-  - *Límite:* una recarga completa de Metro reinicia el proceso JS (no queda búsqueda vieja viva). Fast Refresh de
-    `actualizadorContenido.ts` crea otro mapa; ese caso solo de desarrollo lo cubren la comprobación doble y
-    `ya_instalada` (nunca se instala dos veces).
+  - **Instalación y purga (6f).** El candado del entorno JavaScript se conserva incluso con Fast Refresh.
+    Abarca la verificación y confirmación de archivos, la escritura en SQLite y la purga. Tras enumerar el
+    directorio, la purga lee las referencias de todas las versiones conservadas, incluida la de la sesión en
+    curso (RN01). Las consultas de red del JSON pueden avanzar mientras otra instalación mantiene el candado.
 - **Contrato:** `GET {URL_BASE}/api/v1/version-vigente` → `{numero, tamano_bytes, sha256}` (404 = sin publicación) y
   `GET {URL_BASE}/api/v1/versiones/{numero}/paquete` → el JSON con el mismo esquema que `contenido_prueba.json`. La
   URL base es la de la sincronización (`EXPO_PUBLIC_URL_API`); sin ella no se llama a la red (`sin_configurar`).
-- **Pasos:** si `numero` > versión más alta instalada → tamaño declarado ≤ 80 MB (RNF12) → descarga → bytes UTF-8 del
+- **Pasos:** si `numero` > versión más alta instalada → tamaño declarado ≤ 80 MiB (RNF12) → descarga → bytes UTF-8 del
   texto recibido = `tamano_bytes` → SHA-256 (expo-crypto `digestStringAsync`) del **texto exacto, sin re-serializar**
-  = `sha256` → JSON → `version.numero` del paquete = el anunciado → `cargarContenido` (mismo validador y misma recarga
-  por versión, en una transacción; se guarda la huella). Nunca se descarga una versión igual o menor.
+  = `sha256` → JSON → `version.numero` del paquete = el anunciado → tope de 80 MiB entre JSON e imágenes únicas →
+  verificación de tamaño y SHA-256 de los archivos reutilizados o descargados → `cargarContenido` en una transacción
+  que guarda la huella → purga. El arranque también aplica el tope conjunto al JSON compacto UTF-8 y completa las
+  imágenes de la v3 empaquetada existente sin cambiar el identificador de la versión ni los datos de la sesión.
 - **Fallos:** red caída, tiempo agotado (15 s la consulta, 300 s la descarga), 5xx, respuesta sin la forma del
   contrato, tamaño, huella, versión distinta, contenido inválido o error de SQLite → **no se instala nada**, la base
   queda como estaba y se devuelve `{ estado: 'error', causa }`. Nada se lanza hacia la interfaz.

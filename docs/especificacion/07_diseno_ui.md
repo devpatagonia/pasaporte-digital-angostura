@@ -134,7 +134,7 @@ Componentes nuevos de la versión 2:
 
 | Componente | Descripción | Reglas clave |
 |---|---|---|
-| `Hexagono` | Polígono SVG de 6 lados con relleno, borde y contenido centrado; opcional `imagen` recortada a la forma (borde encima) | Base de sellos, íconos e insignias; si es tocable, área ≥ 44 × 44; con imagen, etiqueta accesible que la describe |
+| `Hexagono` | Polígono SVG de 6 lados con relleno, borde y contenido centrado | Base de sellos, íconos e insignias. Si es tocable, área ≥ 44 × 44 |
 | `BotonHex` | Botón principal con forma de hexágono alargado, ícono en hexágono a la izquierda y «›››» | Fondo `acento` con **texto oscuro**; alto ≥ 56; estados deshabilitado y cargando; rol `button` |
 | `BarraPestanas` | 5 pestañas (Mapa, Colección, **Escanear** central destacado en hexágono, Pasaporte, Ajustes) | Ícono + texto en todas; la activa con color **y** peso de texto distinto. **Excepción a RNF06 (texto al 200 %):** la etiqueta visible de cada pestaña crece hasta **1,3×** (`escalaMaxima`, antes se encoge al ancho) y va en una sola línea, para que las 5 quepan en teléfono; compensa que cada pestaña lleva `accessibilityLabel` completo (el título entero, p. ej. «Colección»), que el lector de pantalla lee sin recortes. Se oculta con el teclado abierto (`tabBarHideOnKeyboard`) |
 | `Ilustracion` | Paisaje SVG (cielo, cerros, embalse, sol, nubes) con variantes por pantalla | Decorativa: `accessible={false}`; etiqueta «ilustración provisional» visible |
@@ -229,16 +229,16 @@ Componentes nuevos de la versión 2:
   Flora · Fauna; cuadrícula 2 columnas; no descubiertas con «?» y «Por descubrir · Visita la estación 0N».
   **Requiere el campo `grupo` ('flora' | 'fauna') en cada especie** (contenido, esquema y validación; lo
   agrega el especialista-datos en la etapa 4).
-- **08 Ficha de especie:** encabezado ilustrado con `Hexagono` grande; chips «Fauna» (o «Flora») y «✓ Descubierta»;
+- **08 Ficha de especie:** encabezado ilustrado, chips «Fauna» (o «Flora») y «✓ Descubierta»,
   nombre común (Oswald) y científico (cursiva); `FichaDato` «Dónde verla» (estación) y «Hábitat»
   (`lugar_observacion`); descripción; estado de conservación del contenido (si es null: «Por validar con
   fuente oficial»).
-  Implementado así: el hexágono muestra la imagen recortada o, sin imagen, la hoja/huella del grupo (mismos
-  colores que la Colección: ícono oscuro sobre verde, blanco sobre azul) y lleva **borde blanco grueso** (`fondo`,
-  `grosorBorde.grueso`), por la misma razón que la excepción (a) del punto 03: el verde de flora tiene la misma
-  luminancia que los cerros y sin borde se funde con el dibujo. La licencia va **debajo** del encabezado en texto
-  `pequeno`/`textoSuave` («Imagen: …»), nunca sobre el dibujo; «Ilustración provisional» va al pie del dibujo
-  (`etiquetaIlustracion="pie"`). «Dónde verla» y «Hábitat» usan `FichaDato largo` (fuente del sistema), una línea
+  La imagen de la especie aparece bajo el encabezado en `ImagenContenido` con relación 1:1, texto alternativo y
+  pie con origen y licencia. Si la especie no tiene imagen, el encabezado muestra la hoja o huella del grupo en
+  un `Hexagono` grande (ícono oscuro sobre verde, blanco sobre azul). El borde blanco grueso
+  (`fondo`, `grosorBorde.grueso`) separa el verde de flora de los cerros del fondo.
+  «Ilustración provisional» va al pie del dibujo (`etiquetaIlustracion="pie"`).
+  «Dónde verla» y «Hábitat» usan `FichaDato largo` (fuente del sistema), una línea
   por estación. El estado de conservación va en un recuadro con ícono (`information-circle-outline` o, si falta,
   `help-circle-outline`) + texto. Especie por descubrir: hexágono punteado con «?», sin ningún dato de la especie,
   y `BotonHex` «Ir a Escanear» fijo al pie.
