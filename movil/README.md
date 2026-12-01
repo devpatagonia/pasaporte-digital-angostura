@@ -161,7 +161,7 @@ Remove-Item Env:E2E_PIN_CENTRO
 Termina con `E2E reinicio con PIN: TODO OK` (código de salida 0). Opcionales: `$env:E2E_URL_API`
 (por omisión `http://127.0.0.1:8000`) y `$env:E2E_DOCKER`.
 
-### Procedimiento de prueba manual CP-19 y CP-20
+### Procedimiento de prueba manual CP-19 y CP-20 (verificado en Android el 2026-11-30; pendiente en iPad)
 
 1. **Preparación y respaldo obligatorio:** desde la raíz del repositorio, respalda la base de
    desarrollo, levanta el stack (verifica que la migración `0010` esté aplicada) y carga contenido:
