@@ -41,6 +41,10 @@ import { crearRelojFalso } from '@/sincronizacion/pruebas/servidorFalso';
 
 import { buscarContenidoNuevo } from './actualizadorContenido';
 import {
+  crearAlmacenImagenesFalso,
+  type AlmacenImagenesFalso,
+} from './pruebas/almacenImagenesFalso';
+import {
   crearServidorContenidoFalso,
   type ServidorContenidoFalso,
 } from './pruebas/servidorContenidoFalso';
@@ -50,6 +54,10 @@ type Json = Record<string, any>;
 const DIR_REFERENCIA = resolve(__dirname, '../../../contenido/referencia');
 const RUTA_PAQUETE = resolve(DIR_REFERENCIA, 'paquete_canonico.json');
 const RUTA_HUELLA = resolve(DIR_REFERENCIA, 'paquete_canonico.sha256.json');
+const RUTA_IMAGEN_REFERENCIA = resolve(
+  __dirname,
+  '../../../contenido/imagenes/prueba_estacion_01.png',
+);
 
 /** Bytes del archivo tal cual estan en disco (sin decodificar ni normalizar). */
 const leerBytesReferencia = (): Buffer => readFileSync(RUTA_PAQUETE);
@@ -219,6 +227,7 @@ describe('paquete canonico de referencia (bytes exactos de la API)', () => {
     let db: BaseDatos;
     let deps: Dependencias;
     let servidor: ServidorContenidoFalso;
+    let almacenImagenes: AlmacenImagenesFalso;
     let actualizacion: DependenciasActualizacion;
 
     beforeEach(async () => {
@@ -226,10 +235,13 @@ describe('paquete canonico de referencia (bytes exactos de la API)', () => {
       db = base.db;
       deps = dependenciasDePrueba();
       servidor = crearServidorContenidoFalso();
+      almacenImagenes = crearAlmacenImagenesFalso();
+      almacenImagenes.registrarBytes(readFileSync(RUTA_IMAGEN_REFERENCIA));
       actualizacion = {
         fetch: servidor.fetch,
         // Como la app: SHA-256 de los bytes UTF-8 del texto recibido.
         sha256Hex: async (texto) => sha256Bytes(Buffer.from(texto, 'utf8')),
+        almacenImagenes,
         ahora: () => '2026-11-24T10:00:00.000Z',
         programar: crearRelojFalso().programar,
         urlBase: 'http://127.0.0.1:8000',

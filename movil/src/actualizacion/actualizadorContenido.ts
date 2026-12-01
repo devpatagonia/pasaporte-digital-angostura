@@ -45,12 +45,15 @@ import {
   TAMANO_MAXIMO_PAQUETE,
   type VersionPublicada,
 } from '@/dominio/actualizacion';
+import { validarContenido } from '@/dominio/contenido';
+import { tamanoTotalImagenes } from '@/dominio/imagenes';
 
 import {
   actualizarConfiguracionCentro,
   type ResultadoActualizacionCentro,
 } from './actualizadorCentro';
 import { consultarVersionVigente, descargarPaquete } from './clienteContenido';
+import { descargarYVerificarImagenes, purgarImagenesSinUso } from './descargaImagenes';
 
 export type CausaErrorActualizacion =
   /** No hay URL del servidor (EXPO_PUBLIC_URL_API): no se llama a la red. */
@@ -228,14 +231,47 @@ async function nucleo(
     return error('version_distinta');
   }
 
+  // Validacion previa antes de descargar imagenes: un paquete invalido no toca red ni disco.
+  const validacion = validarContenido(datos);
+  if (!validacion.valido) {
+    await recordarDescartado(db, publicada);
+    return error('contenido_invalido', { errores: validacion.errores });
+  }
+  const imagenes = validacion.contenido.imagenes ?? [];
+  if (publicada.tamano_bytes + tamanoTotalImagenes(imagenes) > TAMANO_MAXIMO_PAQUETE) {
+    return error('paquete_demasiado_grande');
+  }
+  if (imagenes.length > 0) {
+    if (deps.almacenImagenes === undefined) {
+      return error('almacenamiento');
+    }
+    const prep = await descargarYVerificarImagenes(
+      imagenes,
+      urlBase,
+      deps.almacenImagenes,
+      deps.tiempoMaximoDescargaMs,
+    );
+    if (prep.tipo === 'error') {
+      return prep.causa === 'servidor'
+        ? error('servidor', { estado_http: prep.estadoHttp })
+        : error(prep.causa);
+    }
+  }
+
   let carga: Awaited<ReturnType<typeof cargarContenido>>;
   try {
     carga = await cargarContenido(db, datos, { ahora: deps.ahora }, { huella });
   } catch {
+    if (deps.almacenImagenes !== undefined) {
+      await purgarImagenesSinUso(db, deps.almacenImagenes).catch(() => undefined);
+    }
     return error('almacenamiento');
   }
   switch (carga.estado) {
     case 'instalada':
+      if (deps.almacenImagenes !== undefined) {
+        await purgarImagenesSinUso(db, deps.almacenImagenes).catch(() => undefined);
+      }
       await registrarConsulta(db, instante);
       try {
         await borrarAjuste(db, CLAVE_PAQUETE_DESCARTADO);

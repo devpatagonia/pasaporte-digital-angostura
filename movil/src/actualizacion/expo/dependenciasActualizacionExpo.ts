@@ -6,6 +6,8 @@ import type { DependenciasActualizacion } from '@/datos/dependencias';
 import { esModoEquipoCentro } from '@/dominio/pin';
 import { normalizarUrlBase } from '@/sincronizacion/configuracion';
 
+import { crearAlmacenImagenesExpo } from './almacenImagenesExpo';
+
 export function dependenciasActualizacionExpo(): DependenciasActualizacion {
   return {
     fetch: (url, opciones) => fetch(url, opciones),
@@ -14,6 +16,7 @@ export function dependenciasActualizacionExpo(): DependenciasActualizacion {
       Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, texto, {
         encoding: Crypto.CryptoEncoding.HEX,
       }),
+    almacenImagenes: crearAlmacenImagenesExpo(),
     ahora: () => new Date().toISOString(),
     programar: (tarea, ms) => {
       const id = setTimeout(tarea, ms);
