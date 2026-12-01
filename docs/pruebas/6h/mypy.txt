@@ -1,0 +1,40 @@
+app/modelos.py:150: error: Cannot override instance variable (previously declared on base class "DeclarativeBase") with class variable  [misc]
+app/imagenes.py:242: error: "Result[Any]" has no attribute "rowcount"  [attr-defined]
+app/auditoria.py:67: error: "Result[Any]" has no attribute "rowcount"  [attr-defined]
+app/errores.py:149: error: Argument 3 to "respuesta_error" has incompatible type "**dict[str, str]"; expected "list[dict[str, str]] | None"  [arg-type]
+app/errores.py:157: error: Argument 3 to "respuesta_error" has incompatible type "**dict[str, str]"; expected "list[dict[str, str]] | None"  [arg-type]
+app/errores.py:166: error: Argument 3 to "respuesta_error" has incompatible type "**Mapping[str, str]"; expected "list[dict[str, str]] | None"  [arg-type]
+app/panel/vistas.py:24: error: Library stubs not installed for "wtforms"  [import-untyped]
+app/panel/vistas.py:24: note: Hint: "python3 -m pip install types-WTForms"
+app/panel/vistas.py:24: note: (or run "mypy --install-types" to install all missing stub packages)
+app/panel/vistas.py:24: note: See https://mypy.readthedocs.io/en/stable/running_mypy.html#missing-imports
+app/servicio_eventos.py:198: error: Argument 1 to "traducir_errores" has incompatible type "list[ErrorDetails]"; expected "Iterable[dict[str, Any]]"  [arg-type]
+app/cargar_contenido.py:345: error: Argument 1 to "traducir_errores" has incompatible type "list[ErrorDetails]"; expected "Iterable[dict[str, Any]]"  [arg-type]
+app/cargar_contenido.py:464: error: Incompatible return value type (got "dict[str, Literal['image/jpeg', 'image/webp', 'image/png']]", expected "dict[str, str]")  [return-value]
+app/cargar_contenido.py:464: note: "dict" is invariant -- see https://mypy.readthedocs.io/en/stable/common_issues.html#variance
+app/cargar_contenido.py:464: note: Consider using "Mapping" instead, which is covariant in the value type
+app/cargar_contenido.py:464: note: Perhaps you need a type annotation for "mimes"? Suggestion: "dict[str, str]"
+app/cargar_contenido.py:486: error: Incompatible return value type (got "dict[str, Literal['image/jpeg', 'image/webp', 'image/png']]", expected "dict[str, str]")  [return-value]
+app/cargar_contenido.py:486: note: "dict" is invariant -- see https://mypy.readthedocs.io/en/stable/common_issues.html#variance
+app/cargar_contenido.py:486: note: Consider using "Mapping" instead, which is covariant in the value type
+app/cargar_contenido.py:486: note: Perhaps you need a type annotation for "mimes"? Suggestion: "dict[str, str]"
+app/cargar_contenido.py:519: error: Incompatible return value type (got "dict[str, Literal['image/jpeg', 'image/webp', 'image/png']]", expected "dict[str, str]")  [return-value]
+app/cargar_contenido.py:519: note: "dict" is invariant -- see https://mypy.readthedocs.io/en/stable/common_issues.html#variance
+app/cargar_contenido.py:519: note: Consider using "Mapping" instead, which is covariant in the value type
+app/cargar_contenido.py:519: note: Perhaps you need a type annotation for "mimes"? Suggestion: "dict[str, str]"
+app/cargar_contenido.py:617: error: Incompatible types in assignment (expression has type "PaqueteEstacion", variable has type "PaqueteEspecie")  [assignment]
+app/cargar_contenido.py:620: error: "PaqueteEspecie" has no attribute "codigo"  [attr-defined]
+app/cargar_contenido.py:621: error: "PaqueteEspecie" has no attribute "nombre"  [attr-defined]
+app/cargar_contenido.py:622: error: "PaqueteEspecie" has no attribute "tema"  [attr-defined]
+app/cargar_contenido.py:623: error: "PaqueteEspecie" has no attribute "orden"  [attr-defined]
+app/cargar_contenido.py:624: error: "PaqueteEspecie" has no attribute "pos_x"  [attr-defined]
+app/cargar_contenido.py:625: error: "PaqueteEspecie" has no attribute "pos_y"  [attr-defined]
+app/cargar_contenido.py:626: error: "PaqueteEspecie" has no attribute "autoguiada"  [attr-defined]
+app/cargar_contenido.py:627: error: "PaqueteEspecie" has no attribute "texto"  [attr-defined]
+app/cargar_contenido.py:628: error: "PaqueteEspecie" has no attribute "fuente"  [attr-defined]
+app/cargar_contenido.py:637: error: "PaqueteEspecie" has no attribute "especies"  [attr-defined]
+app/cargar_contenido.py:641: error: "PaqueteEspecie" has no attribute "desafio"  [attr-defined]
+app/cargar_contenido.py:644: error: "PaqueteEspecie" has no attribute "desafio"  [attr-defined]
+app/cargar_contenido.py:645: error: "PaqueteEspecie" has no attribute "desafio"  [attr-defined]
+app/cargar_contenido.py:649: error: "PaqueteEspecie" has no attribute "desafio"  [attr-defined]
+Found 27 errors in 7 files (checked 43 source files)

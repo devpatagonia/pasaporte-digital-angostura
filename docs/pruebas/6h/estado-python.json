@@ -1,0 +1,10 @@
+{
+    "pip-runtime":  {
+                        "codigo_salida":  0,
+                        "informe_valido":  true
+                    },
+    "pip-dev":  {
+                    "codigo_salida":  0,
+                    "informe_valido":  true
+                }
+}

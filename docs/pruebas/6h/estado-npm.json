@@ -1,0 +1,10 @@
+{
+    "npm-completo":  {
+                         "codigo_salida":  1,
+                         "informe_valido":  true
+                     },
+    "npm-runtime":  {
+                        "codigo_salida":  1,
+                        "informe_valido":  true
+                    }
+}

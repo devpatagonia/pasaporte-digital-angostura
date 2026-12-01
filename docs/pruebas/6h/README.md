@@ -1,0 +1,136 @@
+# Pruebas de la parte 6h
+
+## Entorno local
+
+Desde la raíz del repositorio, con Docker Desktop iniciado y `docker` en PATH:
+
+```powershell
+if (!(Test-Path infra/.env.6h)) { Copy-Item infra/.env.6h.ejemplo infra/.env.6h }
+$compose6h = @('compose', '-p', 'pasaporte-6h', '--env-file', 'infra/.env.6h',
+    '-f', 'infra/docker-compose.pruebas.yml', '--profile', 'herramientas')
+docker @compose6h up -d --build --wait
+docker @compose6h ps
+```
+
+El proyecto tiene sus propios volúmenes. PostgreSQL queda en la red de Compose. La API escucha en
+`127.0.0.1:18000` y Caddy en `127.0.0.1:18443`. La API comprueba `pasaporte_pruebas` con su motor
+antes de migrar y publica el contenido `[PRUEBA]` del repositorio, que incluye dos imágenes sintéticas.
+El arranque se puede repetir con el mismo paquete. Si se modifica el contenido, se requiere un
+número de versión nuevo.
+
+Para verificar HTTPS desde Windows, copiar solo la raíz pública de Caddy a un archivo temporal y
+usarla para validar el certificado del sitio `caddy`:
+
+```powershell
+$ca6h = Join-Path $env:TEMP 'pasaporte-6h-ca.crt'
+docker @compose6h cp caddy:/data/caddy/pki/authorities/local/root.crt $ca6h
+curl.exe --fail --ssl-revoke-best-effort --cacert $ca6h --resolve caddy:18443:127.0.0.1 https://caddy:18443/api/v1/version-vigente
+```
+
+Schannel usa `--ssl-revoke-best-effort` porque la CA local no publica una lista de revocación.
+El comando valida la cadena y el nombre del sitio. Mantener la raíz fuera del repositorio.
+Al terminar, usar `docker @compose6h stop`.
+
+## Herramientas
+
+`auditar_dependencias.ps1` ejecuta las dos auditorías de Python en el contenedor de herramientas
+y las dos de npm con el lockfile de `movil/` desde Windows. Usar una carpeta de salida nueva por
+corrida. El código 0 indica que los cuatro comandos informaron éxito, el 1 indica hallazgos
+según el umbral de cada herramienta y el 2 indica que faltó un informe válido. En pip-audit
+cualquier hallazgo requiere revisar su severidad publicada. En npm el umbral de salida es alto
+y el JSON incluye también los niveles inferiores.
+
+```powershell
+.\infra\pruebas\auditar_dependencias.ps1 -DirectorioSalida docs/pruebas/6h/nueva-corrida
+docker @compose6h exec -T herramientas mypy --python-version 3.13 --check-untyped-defs --warn-unused-ignores --show-error-codes --cache-dir=/dev/null app/
+```
+
+Repetir las pruebas de aceptación sobre la candidata etiquetada.
+
+## Resultados de T1
+
+Corrida del 1 de diciembre de 2026, sobre la aplicación del corte `aa17fc2`.
+Docker 29.8.1, Compose 5.5.1, Python 3.13.18, npm 11.13.0, pip-audit 2.10.0 y mypy 1.20.2.
+
+- [Entorno y humo HTTPS](entorno.json). La guardia verificó la base, rechazó una configuración
+  incorrecta y la segunda carga conservó la versión publicada. Las dos imágenes respondieron 200
+  con el tipo y tamaño del manifiesto.
+- [pip-audit de ejecución](pip-runtime.json) y [de desarrollo](pip-dev.json). Cero avisos conocidos
+  en 31 y 39 dependencias, respectivamente.
+- [Árbol npm completo](npm-completo.json). 26 moderadas, una alta y una crítica. El aviso alto
+  corresponde a `zod@3.25.76` (GHSA-mrhx-c7xc-m3w5).
+- [Árbol npm sin dependencias de desarrollo](npm-runtime.json). 21 moderadas y una crítica.
+  Ambos alcances reportaron `cross-spawn@7.0.6` como crítica (GHSA-ghv9-86vm-4v8m).
+- [mypy sobre app/](mypy.txt). 27 errores en 7 archivos, 43 archivos analizados.
+
+### Desglose de mypy
+
+- Por módulo, `cargar_contenido.py` (19), `errores.py` (3), y uno en cada uno de
+  `auditoria.py`, `imagenes.py`, `modelos.py`, `panel/vistas.py` y `servicio_eventos.py`.
+- Por código, `attr-defined` (16), `arg-type` (5), `return-value` (3), `assignment` (1),
+  `import-untyped` (1) y `misc` (1). El aviso de tipos importados corresponde a WTForms.
+
+### Revisión de los avisos de npm
+
+Se ejecutó `npm ls zod cross-spawn --all` desde `movil/`. Estas cadenas llegan a las versiones
+informadas por la auditoría inicial:
+
+- `eslint-config-expo → eslint-plugin-react-hooks → zod@3.25.76`, también a través de
+  `zod-validation-error` en ese mismo plugin.
+- `expo → @expo/cli → @react-native/dev-middleware → @react-native/debugger-shell → cross-spawn@7.0.6`
+  y `expo-splash-screen → @expo/image-utils → @expo/spawn-async → cross-spawn@7.0.6`.
+  En desarrollo también llegan desde `eslint`, `jest → @jest/core → jest-changed-files → execa` y
+  `jest-expo → babel-jest → babel-plugin-istanbul → test-exclude → glob → foreground-child`.
+
+El [JSON inicial](npm-completo.json) informa para `zod` el rango `<4.6.6` y el vector
+`CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H` (7,5). El aviso describe agotamiento de memoria
+durante la validación de colecciones. La versión corregida es 4.6.6. El guía acepta el riesgo en
+el entorno de herramientas porque pasar de 3 a 4 exige una versión mayor y el módulo está ausente
+del bundle de Android. [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)
+
+Para `cross-spawn` el JSON informa `>=7.0.0 <7.1.0` y deja el vector en `null`. El aviso del
+proyecto describe inyección de comandos al invocar archivos por lotes en Windows. El registro
+público aporta el vector
+`CVSS:4.0/AV:N/AC:H/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` (9,2) y confirma 7.1.0
+como versión corregida en la rama instalada. [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
+
+Se ejecutó `npx expo export --platform android --output-dir <directorio-temporal> --dump-sourcemap`
+antes del override. Metro compiló 1.550 módulos. La búsqueda por nombre de segmento en las
+1.479 entradas `sources` del mapa Hermes encontró cero para `zod` y cero para `cross-spawn`.
+El mapa incluyó la pantalla de bienvenida y el export se mantuvo fuera del repositorio.
+
+El override fijó `cross-spawn` en 7.1.0. `npm ls` confirmó esa versión en todas las cadenas
+observadas y el lockfile cambió solo su entrada. En Windows, el nuevo lanzador de procesos
+dejó de resolver el `npx` de `expo lint`. `npm run lint` invoca ESLint directamente con la
+configuración existente, sobre `src/` y las mismas extensiones que usaba Expo.
+
+La segunda auditoría confirmó cero críticas. El árbol completo quedó con 27 moderadas y dos
+altas (`zod` y `ws`). El árbol sin dependencias de desarrollo quedó con 22 moderadas y una
+alta (`ws`). El aviso nuevo de `ws` (GHSA-37g9-w4hg-h9qr) queda pendiente de decisión del guía.
+[Completo después del override](npm-despues/npm-completo.json) · [Sin desarrollo](npm-despues/npm-runtime.json)
+
+### Suites completas
+
+La suite de servidor se ejecutó en el proyecto de desarrollo después de un respaldo verificado
+con `pg_restore` y SHA-256. El stack de 6h estuvo detenido. La conexión de la suite fue
+`bd:5432`, con `current_database() = pasaporte_pruebas`.
+
+```text
+1183 passed, 2 skipped in 721.29s (0:12:01)
+```
+
+Las dos omisiones son las mediciones optativas de indicadores y Argon2. Prettier, TypeScript
+y ESLint pasaron con el override. Jest terminó con:
+
+```text
+Test Suites: 70 passed, 70 total
+Tests:       1143 passed, 1143 total
+Snapshots:   0 total
+Time:        204.167 s
+Ran all test suites.
+```
+
+Expo Go 58.0.5 mostró el mapa y el avance de la visita existente en el emulador Android con
+`expo start --go --localhost --no-dev --minify`. La primera apertura en modo desarrollo
+reportó un error de `ExpoCrypto`. El arranque minificado permitió completar la comprobación
+sin actualizar Expo Go ni alterar los datos de la visita.

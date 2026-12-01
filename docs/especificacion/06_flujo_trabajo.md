@@ -321,6 +321,22 @@ React ni de SQLite.
   - **Observación de rendimiento (parte 6f):** primera apertura de EST-01 en 2779 ms en modo desarrollo tras un bundle de 33 s (siguientes en 1900 y 1586 ms); no es representativo, la medición p95 queda para la 6h.
   - **Observación menor (sin corregir ahora, parte 6f):** el mensaje genérico de campo (`api/app/contenido_campos.py:118`) produce `«Licencia de la imagen» es obligatorio.` (falta de concordancia); se revisará en HU19.
   - **Pendientes (parte 6f):** TalkBack y VoiceOver sobre `ImagenContenido`, prueba en iPad y medición p95 en dispositivo.
+- **Parte 6h (T1, 01-12-2026).** El stack `pasaporte-6h` verificó `pasaporte_pruebas` antes de
+  migrar, publicó la v3 con contenido sintético y sirvió las dos imágenes del manifiesto por HTTPS
+  con la CA local. La guardia rechazó un destino incorrecto y la segunda preparación conservó la misma
+  versión vigente. El procedimiento y los informes están en [pruebas de la parte 6h](../pruebas/6h/README.md).
+  - `pip-audit` detectó cero avisos en 31 dependencias de ejecución y 39 de desarrollo.
+    npm 11.13.0 registró 26 moderadas, 1 alta (`zod`) y 1 crítica (`cross-spawn`) en el árbol completo.
+    Con `--omit=dev` registró 21 moderadas y 1 crítica (`cross-spawn`). Se fijó `cross-spawn@7.1.0`
+    mediante un override. El guía aceptó el riesgo de `zod` en herramientas, pues corregirlo exige
+    cambiar de versión mayor y el mapa Hermes confirmó su ausencia del bundle Android. La segunda
+    auditoría quedó sin críticas y registró un aviso alto nuevo de `ws` en ambos alcances, pendiente
+    de decisión. Los avisos moderados quedan registrados sin acción.
+  - Línea base de tipado: mypy 1.20.2 con Python 3.13 registró 27 errores en 7 archivos de los 43
+    revisados. Para el hardening posterior a la etapa 6 quedan los diagnósticos, los stubs de
+    WTForms y la configuración permanente de mypy.
+  - CP-18, CP-17 y la medición de RNF02 corresponden a T2, T3 y T4. La prueba de estrés se reserva
+    para la candidata, sobre la que se repetirán las pruebas de aceptación.
 - **Pendiente (piloto, migraciones explícitas):** hoy el contenedor `api` ejecuta `alembic upgrade head` al arrancar, así
   que reiniciarlo aplica migraciones sin respaldo previo (ya pasó con la 0006 y pasará con la 0007). Propuesta, sin
   aplicar: una variable `MIGRAR_AL_ARRANCAR` (por omisión `0` en el piloto y `1` en desarrollo) que el comando de
