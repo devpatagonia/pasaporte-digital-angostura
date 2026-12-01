@@ -83,8 +83,11 @@ def _es_animada(imagen: Image.Image) -> bool:
     return bool(getattr(imagen, "is_animated", False)) or int(getattr(imagen, "n_frames", 1)) > 1
 
 
-def _sanear_pixeles(imagen: Image.Image, formato: str) -> bytes:
-    """Genera los bytes finales sin EXIF, XMP, ICC ni comentarios (RNF09)."""
+def _sanear_pixeles(imagen: Image.Image, formato: str) -> tuple[bytes, bool]:
+    """Genera los bytes finales sin EXIF, XMP, ICC ni comentarios (RNF09).
+
+    Devuelve (bytes_saneados, enderezada_por_exif).
+    """
     qtables = getattr(imagen, "quantization", None) if formato == "JPEG" else None
     orientacion = 1
     try:
@@ -92,7 +95,8 @@ def _sanear_pixeles(imagen: Image.Image, formato: str) -> bytes:
     except Exception:
         orientacion = 1
 
-    procesada = ImageOps.exif_transpose(imagen) if orientacion != 1 else imagen
+    enderezada = orientacion != 1
+    procesada = ImageOps.exif_transpose(imagen) if enderezada else imagen
     if procesada.width < 1 or procesada.height < 1:
         raise ErrorImagen("La imagen no tiene dimensiones válidas.")
     if procesada.width > LADO_MAXIMO_IMAGEN or procesada.height > LADO_MAXIMO_IMAGEN:
@@ -125,7 +129,7 @@ def _sanear_pixeles(imagen: Image.Image, formato: str) -> bytes:
             procesada = procesada.convert("RGBA" if "A" in procesada.getbands() else "RGB")
         limpia = Image.frombytes(procesada.mode, procesada.size, procesada.tobytes())
         limpia.save(salida, format="PNG")
-    return salida.getvalue()
+    return salida.getvalue(), enderezada
 
 
 def validar_y_sanear(crudo: bytes) -> ImagenSaneada:
@@ -165,7 +169,7 @@ def validar_y_sanear(crudo: bytes) -> ImagenSaneada:
                     )
                 # Decodificacion real completa: detecta archivos truncados o corruptos.
                 imagen.load()
-                saneados = _sanear_pixeles(imagen, formato)
+                saneados, enderezada = _sanear_pixeles(imagen, formato)
     except ErrorImagen:
         raise
     except (Image.DecompressionBombError, Image.DecompressionBombWarning):
@@ -183,6 +187,12 @@ def validar_y_sanear(crudo: bytes) -> ImagenSaneada:
         raise ErrorImagen("El archivo de imagen está vacío.")
     if tamano > TAMANO_MAXIMO_IMAGEN:
         kb = tamano / 1024
+        if enderezada:
+            raise ErrorImagen(
+                f"Al enderezar la orientación de la imagen, el archivo resultante pesa {kb:.1f} KB "
+                "y supera el máximo de 300 KB (RNF12). Guárdela ya orientada y optimícela "
+                "a 300 KB o menos antes de subirla."
+            )
         raise ErrorImagen(
             f"La imagen pesa {kb:.1f} KB y supera el máximo de 300 KB (RNF12). "
             "Optimícela antes de subirla."

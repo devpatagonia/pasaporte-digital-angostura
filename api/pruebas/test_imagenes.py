@@ -202,6 +202,28 @@ def test_rechaza_imagen_que_supera_300_kb_sin_recomprimir() -> None:
         validar_y_sanear(pesada)
 
 
+def test_jpeg_rotado_por_exif_que_supera_300_kb_explica_que_fue_enderezada() -> None:
+    import random
+
+    # JPEG CMYK determinista con ruido y calidad baja (<= 300 KB) + orientacion EXIF 6: al
+    # convertir a RGB y recodificar con quality=92 tras enderezarlo, supera 307200 bytes.
+    ancho, alto = 720, 720
+    ruido = random.Random(42).randbytes(ancho * alto * 4)
+    cmyk = Image.frombytes("CMYK", (ancho, alto), ruido)
+    exif = Image.Exif()
+    exif[274] = 6
+    buf = io.BytesIO()
+    cmyk.save(buf, format="JPEG", quality=4, exif=exif.tobytes())
+    crudo = buf.getvalue()
+    assert len(crudo) <= TAMANO_MAXIMO_IMAGEN
+
+    with pytest.raises(ErrorImagen) as error:
+        validar_y_sanear(crudo)
+    mensaje = str(error.value)
+    assert "enderezar" in mensaje
+    assert "300 KB" in mensaje
+
+
 # ---------------------------------------------------------------------------
 # Endpoint publico GET /api/v1/imagenes/{sha256}
 # ---------------------------------------------------------------------------
