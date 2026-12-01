@@ -69,6 +69,20 @@ Table observacion_revision {
   '''
 }
 
+Table imagen_contenido {
+  sha256 char(64) [pk, note: 'SHA-256 (hex minúsculas) de los bytes exactos saneados de «datos». CHECK ck_imagen_contenido_sha256_hex (^[0-9a-f]{64}$)']
+  datos bytea [not null, note: 'Bytes exactos de la imagen saneada (sin EXIF/XMP/ICC ni GPS, RNF09). Inmutable: trigger tg_imagen_contenido_inmutable impide UPDATE']
+  tipo_mime varchar(20) [not null, note: 'CHECK ck_imagen_contenido_tipo_mime: image/jpeg, image/webp o image/png']
+  tamano_bytes integer [not null, note: 'CHECK ck_imagen_contenido_tamano: 1..307200 (300 KiB, RNF12). CHECK ck_imagen_contenido_datos: octet_length(datos) = tamano_bytes AND sha256 = encode(sha256(datos), \'hex\')']
+  creada_en timestamptz [not null, default: `now()`]
+  Note: '''
+  Almacén deduplicado por contenido (parte 6f, RNF12, migración 0011).
+  Las referencias desde estacion.imagen_sha256 y especie.imagen_sha256 usan FK RESTRICT, por lo que una imagen usada
+  por cualquier versión (publicada, retirada o borrador) no puede borrarse. Al quitar/reemplazar una imagen o descartar
+  un borrador, el servicio elimina únicamente las filas sin referencias. No figura en la Tabla 26 del Informe 2 v4.
+  '''
+}
+
 Table estacion {
   id_estacion integer [pk, increment]
   id_version integer [not null]
@@ -81,16 +95,22 @@ Table estacion {
   autoguiada boolean [not null, note: 'false en la estación guiada (la 8). Agregado en la etapa 5; la app ya la usa (Informe 2 v4 no la trae)']
   texto text [not null]
   fuente varchar(300) [not null]
-  imagen_ruta varchar(200) [note: 'Imagen de la estación (opcional, <= 300 KB). Agregado en la etapa 5']
+  imagen_ruta varchar(200) [note: 'Ruta relativa de la imagen (opcional, <= 300 KiB). En la parte 6f se sincroniza con imagen_sha256']
+  imagen_sha256 char(64) [note: 'FK a imagen_contenido.sha256 (parte 6f, migración 0011). Nula si no hay imagen']
   licencia_imagen varchar(200) [note: 'Obligatoria si hay imagen. Agregado en la etapa 5']
+  origen_imagen varchar(200) [note: 'Autor o procedencia de la imagen; obligatoria si hay imagen (parte 6f, migración 0011)']
+  texto_alternativo varchar(200) [note: 'Texto alternativo de accesibilidad (HU05, RNF06); obligatorio si hay imagen (parte 6f, migración 0011)']
   indexes {
     (id_version, codigo) [unique]
     (id_version, orden) [unique]
+    imagen_sha256 [name: 'ix_estacion_imagen_sha256']
   }
   Note: '''
   ck_estacion_orden: CHECK (orden > 0).
   ck_estacion_posicion: CHECK (pos_x BETWEEN 0 AND 100 AND pos_y BETWEEN 0 AND 100).
   ck_estacion_licencia: CHECK (imagen_ruta IS NULL OR licencia_imagen IS NOT NULL): una imagen exige su licencia.
+  ck_estacion_imagen_metadatos (migración 0011): sin imagen todos los campos de imagen son NULL; con imagen_sha256
+  exige licencia_imagen, origen_imagen y texto_alternativo no vacíos.
   '''
 }
 
@@ -104,13 +124,17 @@ Table especie {
   estado_conservacion varchar(40)
   descripcion text [not null]
   lugar_observacion varchar(200)
-  imagen_ruta varchar(200) [note: 'Imagen optimizada (<= 300 KB)']
+  imagen_ruta varchar(200) [note: 'Ruta relativa de la imagen optimizada (<= 300 KiB). Sincronizada con imagen_sha256 desde la parte 6f']
+  imagen_sha256 char(64) [note: 'FK a imagen_contenido.sha256 (parte 6f, migración 0011). Nula si no hay imagen']
   licencia_imagen varchar(200) [note: 'Obligatoria si hay imagen (ck_especie_licencia)']
+  origen_imagen varchar(200) [note: 'Autor o procedencia de la imagen; obligatoria si hay imagen (parte 6f, migración 0011)']
+  texto_alternativo varchar(200) [note: 'Texto alternativo de accesibilidad (HU05, RNF06); obligatorio si hay imagen (parte 6f, migración 0011)']
   indexes {
     id_version [name: 'ix_especie_id_version']
     (id_version, codigo) [unique, name: 'uq_especie_id_version_codigo']
+    imagen_sha256 [name: 'ix_especie_imagen_sha256']
   }
-  Note: 'ck_especie_licencia: CHECK (imagen_ruta IS NULL OR licencia_imagen IS NOT NULL). ix_especie_id_version: índice (no único) para leer las especies de una versión. uq_especie_id_version_codigo (0005): código único en la versión.'
+  Note: 'ck_especie_licencia: CHECK (imagen_ruta IS NULL OR licencia_imagen IS NOT NULL). ck_especie_imagen_metadatos (0011): coherencia completa de imagen_sha256, licencia_imagen, origen_imagen y texto_alternativo. ix_especie_id_version: índice (no único) para leer las especies de una versión. uq_especie_id_version_codigo (0005): código único en la versión.'
 }
 
 Table estacion_especie {
@@ -309,6 +333,8 @@ Ref: version_recorrido.id_creador > usuario_admin.id_usuario
 Ref: version_recorrido.id_publicador > usuario_admin.id_usuario
 Ref: observacion_revision.id_version > version_recorrido.id_version [delete: cascade]
 Ref: observacion_revision.id_autor > usuario_admin.id_usuario
+Ref: estacion.imagen_sha256 > imagen_contenido.sha256
+Ref: especie.imagen_sha256 > imagen_contenido.sha256
 
 // Visita (el borrado de una sesión elimina en cascada sus eventos y registros: HU14)
 Ref: sesion_visita.id_version > version_recorrido.id_version
@@ -336,6 +362,7 @@ Ref: configuracion_centro.actualizado_por > usuario_admin.id_usuario
 TableGroup contenido_versionado [color: #1F3A5F] {
   version_recorrido
   observacion_revision
+  imagen_contenido
   estacion
   especie
   estacion_especie

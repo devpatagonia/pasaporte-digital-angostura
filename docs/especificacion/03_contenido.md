@@ -31,7 +31,8 @@ El servidor carga este mismo archivo con el mismo número de versión (comando d
     {
       "codigo": "EST-01", "orden": 1, "nombre": "Ciclo de la vida", "tema": "…",
       "autoguiada": true, "pos_x": 12.0, "pos_y": 30.0,
-      "texto": "[PRUEBA] …", "fuente": "…", "imagen": null, "licencia_imagen": null,
+      "texto": "[PRUEBA] …", "fuente": "…",
+      "imagen": null, "licencia_imagen": null, "origen_imagen": null, "texto_alternativo": null,
       "especies": ["ESP-01", "ESP-02"],
       "desafio": {
         "enunciado": "[PRUEBA] …",
@@ -47,7 +48,10 @@ El servidor carga este mismo archivo con el mismo número de versión (comando d
   "especies": [
     { "clave": "ESP-01", "nombre_comun": "…", "nombre_cientifico": "…", "grupo": "flora",
       "estado_conservacion": "…", "descripcion": "…", "lugar_observacion": "…",
-      "imagen": null, "licencia_imagen": null }
+      "imagen": null, "licencia_imagen": null, "origen_imagen": null, "texto_alternativo": null }
+  ],
+  "imagenes": [
+    { "sha256": "<64 hex minúsculas>", "tamano_bytes": 5658, "tipo_mime": "image/png" }
   ],
   "insignias": [
     { "codigo": "INS-01", "nombre": "…", "descripcion": "…", "tipo_regla": "estaciones_visitadas", "umbral": 3 }
@@ -70,8 +74,18 @@ El servidor carga este mismo archivo con el mismo número de versión (comando d
   con otro formato al cargar; en el panel el código se fija al crear la especie y no se edita.
 - `"estado": "PRUEBA"` en `version` **no es un estado del servidor**: el servidor guarda las versiones cargadas desde
   archivo con `origen = 'archivo'` y `estado = 'publicada'` (retira la publicada anterior en la misma transacción).
-- Toda especie referenciada existe; toda imagen (de estación o de especie) tiene `licencia_imagen`. Sin imagen,
-  la licencia puede ser `null`.
+- **Imágenes (parte 6f, RNF12, RNF06):** constantes únicas compartidas entre API y app: tamaño máximo por imagen
+  **`307200` bytes (300 KiB)**, lado mayor **`<= 1600` px**, formatos admitidos **`image/jpeg`**, **`image/webp`** y
+  **`image/png`**, y tamaño total de la versión (bytes del JSON canónico + suma de `tamano_bytes` de todas las imágenes
+  únicas en `imagenes`) **`<= 83886080` bytes (80 MiB)**.
+- En cada estación y cada especie, `imagen` es `null` o el `sha256` (64 hex minúsculas) de una entrada presente en el
+  manifiesto raíz `imagenes`. Si `imagen` no es `null`, son obligatorios `licencia_imagen`, `origen_imagen` y
+  `texto_alternativo` (1..200 caracteres, no vacíos). Si `imagen` es `null`, los tres metadatos deben ser `null` (u
+  omitirse en JSON anteriores sin imagen).
+- El manifiesto `imagenes` lista sin repetir (ordenado por `sha256`) todas y solo las imágenes referenciadas por al
+  menos una estación o especie de la versión; cada entrada declara `sha256`, `tamano_bytes` (`1..307200`) y
+  `tipo_mime` (`image/jpeg`, `image/webp` o `image/png`).
+- Toda especie referenciada existe.
 - Una especie no se repite dentro de la misma estación (sí puede estar en dos estaciones: en la colección cuenta una vez).
 - Toda especie aparece en al menos una estación (si no, nunca podría descubrirse).
 - Cada especie tiene `grupo` obligatorio: `"flora"` o `"fauna"`, en minúsculas. Si falta: «Especie N: falta "grupo"

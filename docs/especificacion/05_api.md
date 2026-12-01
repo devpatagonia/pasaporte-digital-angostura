@@ -15,7 +15,8 @@ Ver «Pendientes registrados» en `06_flujo_trabajo.md`.
 |---|---|---|
 | `GET /api/v1/salud` | Endpoint de salud (KPI-10) | Verifica conexión a PostgreSQL |
 | `GET /api/v1/version-vigente` | Número, huella y tamaño de la versión publicada | < 1 KB; sin token ni consentimiento; ETag/304 (parte 5c) |
-| `GET /api/v1/versiones/{numero}/paquete` | Paquete de contenido | ≤ 80 MB (RNF12); la app verifica la huella; sin token ni consentimiento; ETag/304 (parte 5c) |
+| `GET /api/v1/versiones/{numero}/paquete` | Paquete de contenido | ≤ 80 MB junto con sus imágenes (RNF12); incluye manifiesto `imagenes`; la app verifica la huella; sin token ni consentimiento; ETag/304 (partes 5c y 6f) |
+| `GET /api/v1/imagenes/{sha256}` | Imagen de contenido inmutable (parte 6f, RNF12) | ≤ 300 KiB (`307200` bytes); sin token ni consentimiento; `404` si no está referenciada por una versión publicada/retirada (borradores no se filtran); `Content-Type` según `tipo_mime`, `X-Content-Type-Options: nosniff`, `Cache-Control: public, max-age=31536000, immutable`, `ETag: "<sha256>"` / `304`; sin escrituras ni registros |
 | `GET /api/v1/configuracion-centro` | Hash con sal del PIN de reinicio para equipos del centro (HU20, CU-12) | < 1 KB; sin token ni consentimiento; sin escrituras ni registros; `Cache-Control: no-cache`, ETag/304; 404 sin PIN (parte 6g) |
 | `POST /api/v1/sesiones` | Registra una sesión anónima con la credencial que genera la app | Body: uuid_sesion, numero_version, plataforma, version_app, version_aviso, **token** (32 bytes aleatorios en base64url, 43 caracteres; lo genera la app). El servidor valida el formato y guarda solo su SHA-256; **la respuesta nunca devuelve el token**. Sesión nueva → 201; mismo uuid_sesion con el mismo token → 200 sin cambios (idempotente); con otro token → 409. Versión inexistente → 422 |
 | `POST /api/v1/eventos` | Recibe un lote (≤ 200) | `Authorization: Bearer <token>` (401 si no coincide); 201 eventos → 413. `INSERT … ON CONFLICT (uuid_evento) DO NOTHING`; responde `{aceptados: [uuid], rechazados: [{uuid, motivo}]}`. Un UUID ya aceptado cuenta como aceptado. Los eventos identifican el contenido por claves estables (ver abajo) |
@@ -245,6 +246,52 @@ migración 0003 no se aplica si queda alguna así: falla con la lista de version
 **Versión 4 de prueba.** `api/herramientas_dev/contenido_prueba_v4.json` es la v3 con `version.numero = 4` y el
 texto de EST-01 cambiado (marcador `[PRUEBA v4]`). Solo sirve para probar la actualización en desarrollo; no
 reemplaza `contenido/contenido_prueba.json` ni la copia de `movil/`. Se carga con `--ruta` (ver `api/README.md`).
+
+## Contrato implementado (parte 6f): imágenes de contenido (HU05, HU16, HU17, RNF12)
+
+Constantes únicas compartidas entre el servicio central (`api/app/imagenes.py`) y la app móvil:
+- **Tamaño máximo por imagen:** `307200` bytes (`300 * 1024`, 300 KiB, RNF12).
+- **Dimensiones máximas:** lado mayor `<= 1600` px (`1..1600` ancho y alto); `Image.MAX_IMAGE_PIXELS` acotado para
+  rechazar bombas de descompresión.
+- **Formatos admitidos:** `image/jpeg`, `image/webp` e `image/png` (validados por decodificación real con Pillow, nunca
+  por extensión ni `Content-Type`; SVG, GIF y formatos animados se rechazan).
+- **Tamaño total del paquete:** bytes del paquete JSON canónico + suma de `tamano_bytes` de las imágenes únicas del
+  manifiesto `<= 83886080` bytes (`80 * 1024 * 1024`, 80 MiB, RNF12), verificado al publicar y en la carga por archivo.
+
+**Manifiesto en el paquete canónico (`GET /api/v1/versiones/{numero}/paquete`).**
+- La raíz del paquete incluye `"imagenes": [{"sha256", "tamano_bytes", "tipo_mime"}]` (ordenadas por `sha256`,
+  deduplicadas, solo las referenciadas en la versión).
+- Cada estación y cada especie incluyen `"imagen"` (`sha256` de 64 hex minúsculas o `null`), `"licencia_imagen"`,
+  `"origen_imagen"` y `"texto_alternativo"` (estos tres obligatorios de 1..200 caracteres si hay imagen; `null` si no).
+- `GET /api/v1/version-vigente` mantiene `{numero, tamano_bytes, sha256}` del paquete JSON (mismo `ETag`/`304`).
+
+**`GET /api/v1/imagenes/{sha256}`.**
+- **Sin token ni consentimiento (RN09):** ignora `Authorization`, no escribe en la base ni registra datos del cliente
+  (RNF09).
+- **Visibilidad:** responde **200** con los bytes exactos saneados solo si `{sha256}` tiene formato hexadecimal válido
+  (`^[0-9a-f]{64}$`) y está referenciada por al menos una estación o especie de una versión `publicada` o `retirada`
+  (RN01). Una imagen inexistente, huérfana o referenciada únicamente por un `borrador` responde **404**
+  (`{"detalle": "La imagen solicitada no existe o no está publicada.", "errores": null}`), sin filtrar borradores.
+- **Cabeceras:** `Content-Type: <tipo_mime>`, `X-Content-Type-Options: nosniff`,
+  `Cache-Control: public, max-age=31536000, immutable`, `ETag: "<sha256>"`.
+- **Revalidación (`304`):** con `If-None-Match` coincidente (`"…"`, `W/"…"`, lista separada por comas o `*`), responde
+  **304 sin cuerpo** (con `ETag`, `Cache-Control` y `X-Content-Type-Options`) sin leer los bytes de `imagen_contenido`.
+
+**Almacenamiento y panel (`/admin`, no forma parte de `/api/v1`).**
+- **Tabla `imagen_contenido` (migración 0011):** `sha256` PK, `datos` (`bytea`), `tipo_mime`, `tamano_bytes`,
+  `creada_en`, con `CHECK` de formato hex, MIME, `1..307200` bytes, `octet_length(datos) = tamano_bytes` y
+  `sha256 = encode(sha256(datos), 'hex')`, además de trigger de inmutabilidad (`BEFORE UPDATE`) y FK `RESTRICT` desde
+  `estacion.imagen_sha256` y `especie.imagen_sha256`. Deduplicada por `sha256` (`ON CONFLICT DO NOTHING`) y con
+  limpieza transaccional de imágenes huérfanas al quitar/reemplazar imágenes, eliminar ítems o descartar el borrador.
+- **Saneado (RNF09):** la decodificación con Pillow corre fuera del bucle de eventos (`hilos.en_hilo_imagenes`), aplica
+  orientación EXIF si existe, elimina siempre EXIF/XMP/ICC (incluido GPS), guarda JPEG con `quality="keep"` y calcula
+  tamaño y SHA-256 sobre los bytes saneados. Si supera `307200` bytes o `1600` px responde `422` en español sin
+  recomprimir.
+- **Formularios y vista previa:** `estacion` y `especie` en el panel admiten `multipart/form-data` para subir,
+  reemplazar o quitar imagen junto con `licencia_imagen`, `origen_imagen` y `texto_alternativo`; cada cambio queda en
+  `registro_auditoria` en la misma transacción (RN10, cuenta para P11). Vista previa autenticada para `editor` y
+  `publicador` en `GET /admin/contenido/imagen/{pk}/{sha256}` (`403` para otros roles, `404` si la imagen no pertenece
+  a la versión `pk`), mostrada con su `alt` en la ficha de la versión y en la página de revisión (`revisar.html`).
 
 ## Contrato implementado (parte 6g): configuración del centro (HU20, CU-12)
 
