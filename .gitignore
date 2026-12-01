@@ -16,6 +16,7 @@ __pycache__/
 .env.*
 !.env.example
 !.env.ejemplo
+!/infra/.env.6h.ejemplo
 # Sistema
 .DS_Store
 Thumbs.db
