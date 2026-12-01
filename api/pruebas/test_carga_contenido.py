@@ -185,22 +185,22 @@ def test_version_menor_que_la_publicada_no_se_carga(vacia: Session) -> None:
         (lambda d: d["estaciones"][1].update(codigo="EST-01"), "estación deben ser únicos"),
         (lambda d: d["estaciones"][1].update(orden=1), "orden"),
         (lambda d: d["especies"][0].update(grupo="hongo"), "valor no permitido"),
-        (lambda d: d["estaciones"][0].update(imagen="a.webp"), "imagen"),
-        (lambda d: d["estaciones"][0].update(imagen="a" * 64), "licencia_imagen"),
+        (lambda d: d["estaciones"][1].update(imagen="a.webp"), "imagen"),
+        (lambda d: d["estaciones"][1].update(imagen="a" * 64), "licencia_imagen"),
         (
-            lambda d: d["estaciones"][0].update(
+            lambda d: d["estaciones"][1].update(
                 imagen="a" * 64, licencia_imagen="CC", texto_alternativo="Alt"
             ),
             "origen_imagen",
         ),
         (
-            lambda d: d["estaciones"][0].update(
+            lambda d: d["estaciones"][1].update(
                 imagen="a" * 64, licencia_imagen="CC", origen_imagen="Orig"
             ),
             "texto_alternativo",
         ),
         (
-            lambda d: d["estaciones"][0].update(
+            lambda d: d["estaciones"][1].update(
                 imagen="a" * 64, licencia_imagen="CC", origen_imagen="Orig", texto_alternativo="Alt"
             ),
             "no figuran en «imagenes»",

@@ -16,6 +16,7 @@ import {
 import { crearRelojFalso } from '@/sincronizacion/pruebas/servidorFalso';
 
 import { ProveedorActualizacion } from './expo/ProveedorActualizacion';
+import { crearAlmacenConImagenesPrueba } from './pruebas/almacenImagenesFalso';
 import {
   crearServidorContenidoFalso,
   sha256Node,
@@ -70,6 +71,7 @@ describe('ProveedorActualizacion + useActualizacionContenido', () => {
     dependencias = {
       fetch: servidor.fetch,
       sha256Hex: async (texto) => sha256Node(texto),
+      almacenImagenes: crearAlmacenConImagenesPrueba(),
       ahora: () => new Date(instante).toISOString(),
       programar: crearRelojFalso().programar,
       urlBase: 'http://127.0.0.1:8000',

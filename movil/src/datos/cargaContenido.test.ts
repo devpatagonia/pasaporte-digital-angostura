@@ -221,7 +221,6 @@ describe('cargarContenido (HU02)', () => {
 
     it('con imagen y sin metadatos completos se rechaza y no instala nada', async () => {
       const invalido = conEstaciones();
-      invalido.imagenes = [{ sha256: SHA_EST, tamano_bytes: 7062, tipo_mime: 'image/png' }];
       invalido.estaciones[2].imagen = SHA_EST;
       const resultado = await cargarContenido(base.db, invalido, dependenciasDePrueba());
       expect(resultado).toEqual({
@@ -237,7 +236,6 @@ describe('cargarContenido (HU02)', () => {
 
     it('con imagen, manifiesto y metadatos completos se carga y guarda todo', async () => {
       const contenido = conEstaciones();
-      contenido.imagenes = [{ sha256: SHA_EST, tamano_bytes: 7062, tipo_mime: 'image/png' }];
       contenido.estaciones[2].imagen = SHA_EST;
       contenido.estaciones[2].licencia_imagen = '[PRUEBA] CC BY 4.0';
       contenido.estaciones[2].origen_imagen = '[PRUEBA] Equipo Angostura';
@@ -268,8 +266,8 @@ describe('cargarContenido (HU02)', () => {
         origen_imagen: null,
         texto_alternativo: null,
       };
-      expect(await leerEstacion('EST-01')).toEqual(nulo);
       expect(await leerEstacion('EST-02')).toEqual(nulo);
+      expect(await leerEstacion('EST-03')).toEqual(nulo);
     });
   });
 

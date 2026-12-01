@@ -24,6 +24,7 @@ import { crearRelojFalso } from '@/sincronizacion/pruebas/servidorFalso';
 import { actualizarConfiguracionCentro } from './actualizadorCentro';
 import { buscarContenidoNuevo } from './actualizadorContenido';
 import { dependenciasActualizacionExpo } from './expo/dependenciasActualizacionExpo';
+import { crearAlmacenConImagenesPrueba } from './pruebas/almacenImagenesFalso';
 import {
   crearServidorContenidoFalso,
   sha256Node,
@@ -73,6 +74,7 @@ describe('HU20 · descarga del PIN desde /api/v1/configuracion-centro', () => {
     deps = {
       fetch: servidor.fetch,
       sha256Hex: async (texto) => sha256Node(texto),
+      almacenImagenes: crearAlmacenConImagenesPrueba(),
       ahora: () => new Date(instante).toISOString(),
       programar: reloj.programar,
       urlBase: 'http://127.0.0.1:8000',

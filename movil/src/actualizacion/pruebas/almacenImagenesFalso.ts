@@ -1,6 +1,8 @@
 // SOLO PRUEBAS: almacen de imagenes en memoria con descargas temporales, SHA-256 binario real
 // (node:crypto) y medicion de concurrencia maxima observada.
 import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { extname, resolve } from 'node:path';
 
 import type { AlmacenImagenesLocal, ResultadoDescargaImagen } from '@/datos/dependencias';
 
@@ -118,5 +120,19 @@ export function crearAlmacenImagenesFalso(): AlmacenImagenesFalso {
     },
   };
 
+  return almacen;
+}
+
+const DIR_IMAGENES_PRUEBA = resolve(__dirname, '../../../../contenido/imagenes');
+const EXTENSIONES_PRUEBA = new Set(['.jpg', '.jpeg', '.webp', '.png']);
+
+/** Almacen falso precargado con las respuestas de las imagenes sinteticas de contenido/imagenes/. */
+export function crearAlmacenConImagenesPrueba(): AlmacenImagenesFalso {
+  const almacen = crearAlmacenImagenesFalso();
+  for (const nombre of readdirSync(DIR_IMAGENES_PRUEBA).sort()) {
+    if (EXTENSIONES_PRUEBA.has(extname(nombre).toLowerCase())) {
+      almacen.registrarBytes(readFileSync(resolve(DIR_IMAGENES_PRUEBA, nombre)));
+    }
+  }
   return almacen;
 }

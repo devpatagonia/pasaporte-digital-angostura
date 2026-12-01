@@ -98,13 +98,18 @@ LIMITES: dict[str, Callable[[ContenidoVersion], ContenidoVersion]] = {
     "imagen-con-metadatos-200": lambda c: replace(
         _estacion(
             c,
-            0,
+            1,
             imagen_sha256="a" * 64,
             licencia_imagen="l" * 200,
             origen_imagen="o" * 200,
             texto_alternativo="t" * 200,
         ),
-        imagenes=(ImagenLeida("a" * 64, 307200, "image/webp"),),
+        imagenes=tuple(
+            sorted(
+                (*c.imagenes, ImagenLeida("a" * 64, 307200, "image/webp")),
+                key=lambda i: i.sha256,
+            )
+        ),
     ),
     "enunciado-300": lambda c: _desafio(c, 0, enunciado="¿" + "x" * 298 + "?"),
     "cuatro-opciones-200": _cuatro_opciones,
@@ -112,7 +117,7 @@ LIMITES: dict[str, Callable[[ContenidoVersion], ContenidoVersion]] = {
     "nombre-cientifico-120": lambda c: _especie(c, 0, nombre_cientifico="x" * 120),
     "estado-40": lambda c: _especie(c, 0, estado_conservacion="x" * 40),
     "opcionales-nulos": lambda c: _especie(
-        c, 0, estado_conservacion=None, lugar_observacion=None, imagen_sha256=None
+        c, 1, estado_conservacion=None, lugar_observacion=None, imagen_sha256=None
     ),
     "lugar-200": lambda c: _especie(c, 0, lugar_observacion="x" * 200),
     "insignia-descripcion-200": lambda c: _insignia(c, 0, descripcion="x" * 200),

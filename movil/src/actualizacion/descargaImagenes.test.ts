@@ -72,6 +72,18 @@ function paqueteConImagenes(
 ): string {
   const contenido = leerContenidoPrueba() as Json;
   contenido.version = { numero, estado: 'PRUEBA' };
+  for (const est of contenido.estaciones as Json[]) {
+    est.imagen = null;
+    est.licencia_imagen = null;
+    est.origen_imagen = null;
+    est.texto_alternativo = null;
+  }
+  for (const esp of contenido.especies as Json[]) {
+    esp.imagen = null;
+    esp.licencia_imagen = null;
+    esp.origen_imagen = null;
+    esp.texto_alternativo = null;
+  }
   const manifiestoPorSha = new Map<string, ImagenManifiesto>();
 
   imagenesPorEstacion.forEach((img, idx) => {

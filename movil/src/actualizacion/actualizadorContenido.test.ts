@@ -30,6 +30,7 @@ import { registrarVisita } from '@/datos/repoVisitas';
 import { crearRelojFalso } from '@/sincronizacion/pruebas/servidorFalso';
 
 import { buscarContenidoNuevo, crearActualizadorContenido } from './actualizadorContenido';
+import { crearAlmacenConImagenesPrueba } from './pruebas/almacenImagenesFalso';
 import {
   crearServidorContenidoFalso,
   sha256Node,
@@ -115,6 +116,7 @@ describe('buscarContenidoNuevo', () => {
     actualizacion = {
       fetch: servidor.fetch,
       sha256Hex: async (texto) => sha256Node(texto),
+      almacenImagenes: crearAlmacenConImagenesPrueba(),
       ahora: () => new Date(instante).toISOString(),
       programar: reloj.programar,
       urlBase: 'http://127.0.0.1:8000',
