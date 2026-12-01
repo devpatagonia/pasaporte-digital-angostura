@@ -4,6 +4,7 @@ import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-
 
 import { fichaEspecie, type FichaEspecie as DatosFicha } from '@/datos/coleccion';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
+import { resolverImagenLocal } from '@/datos/resolverImagen';
 import { espaciado } from '@/tema';
 import {
   Boton,
@@ -12,6 +13,7 @@ import {
   MensajeError,
   Pantalla,
   VistaFichaEspecie,
+  type DatosImagenVista,
   type FichaVista,
 } from '@/ui';
 
@@ -37,6 +39,16 @@ function aFichaVista(ficha: DatosFicha): FichaVista {
   if (!ficha.descubierta) {
     return { tipo: 'por_descubrir', estacion: ficha.estaciones[0]?.orden ?? null };
   }
+  let imagen: DatosImagenVista | null = null;
+  if (ficha.imagen_sha256 !== null) {
+    const resuelta = resolverImagenLocal(ficha.imagen_sha256, ficha.tipo_mime);
+    imagen = {
+      fuente: resuelta.tipo === 'respaldo' ? null : resuelta.source,
+      textoAlternativo: ficha.texto_alternativo ?? '',
+      origen: ficha.origen_imagen ?? '',
+      licencia: ficha.licencia_imagen ?? '',
+    };
+  }
   return {
     tipo: 'descubierta',
     grupo: ficha.grupo,
@@ -46,10 +58,7 @@ function aFichaVista(ficha: DatosFicha): FichaVista {
     estadoConservacion: ficha.estado_conservacion,
     habitat: ficha.lugar_observacion,
     estaciones: ficha.estaciones.map(({ orden, nombre }) => ({ orden, nombre })),
-    // Las imágenes del contenido aún no se empaquetan con la app (todas son null en el contenido de
-    // prueba y no existe el mapa archivo → recurso de `contenido/imagenes/`). Mientras tanto la ficha
-    // muestra el ícono del grupo; la vista ya admite imagen + licencia.
-    imagen: null,
+    imagen,
   };
 }
 

@@ -40,6 +40,10 @@ jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual('react-native');
   return { SafeAreaView: View };
 });
+jest.mock('expo-image', () => {
+  const { View } = jest.requireActual('react-native');
+  return { Image: (props: Record<string, unknown>) => <View {...props} /> };
+});
 jest.mock('react-native-svg', () => {
   const { View } = jest.requireActual('react-native');
   const componente = ({ children }: { children?: unknown }) => <View>{children as never}</View>;
@@ -309,5 +313,19 @@ describe('Ficha de especie (HU07)', () => {
       expect(estilo(t).height).toBeUndefined();
       expect(estilo(t).maxHeight).toBeUndefined();
     }
+  });
+
+  it('ESP-01 descubierta: muestra la imagen empaquetada con ImagenContenido, alt y pie sin Hexagono', async () => {
+    await visitar('EST-01');
+    await abrir(String(await idDe(1)));
+    expect(
+      screen.getByRole('image', { name: '[PRUEBA] Ilustración botánica de especie nativa' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Imagen: [PRUEBA] imagen sintética generada por el equipo · [PRUEBA] imagen sintética generada por el equipo',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('ficha-hex-icono', oculto)).toBeNull();
   });
 });

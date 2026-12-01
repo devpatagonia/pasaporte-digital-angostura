@@ -1,4 +1,4 @@
-import { StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colores, escalaMaximaDisplay, espaciado, grosorBorde, radio, tamanoIcono } from '@/tema';
 import { BotonHex } from './BotonHex';
@@ -6,6 +6,7 @@ import { Chip } from './Chip';
 import { EncabezadoIlustrado } from './EncabezadoIlustrado';
 import { FichaDato } from './FichaDato';
 import { Hexagono } from './Hexagono';
+import { ImagenContenido, type DatosImagenVista } from './ImagenContenido';
 import { Pantalla } from './Pantalla';
 import { iconoGrupo, NOMBRE_GRUPO, textoVisitaEstacion, type GrupoVista } from './TarjetaColeccion';
 import { Texto } from './Texto';
@@ -31,8 +32,8 @@ export type FichaVista =
       habitat: string | null;
       /** Estaciones de la versión donde aparece, por `orden` (una línea por estación). */
       estaciones: EstacionFichaVista[];
-      /** Imagen con su licencia (siempre visible junto a la imagen); null → ícono del grupo. */
-      imagen: { fuente: ImageSourcePropType; licencia: string } | null;
+      /** Imagen local con origen, licencia y texto alternativo; null → Hexagono con ícono del grupo. */
+      imagen: DatosImagenVista | null;
     }
   | {
       tipo: 'por_descubrir';
@@ -140,20 +141,9 @@ export function VistaFichaEspecie({ ficha, onAtras, onEscanear, testID }: PropsV
   }
 
   const icono = iconoGrupo(ficha.grupo);
-  const hexagonoEspecie =
-    ficha.imagen !== null ? (
-      <Hexagono
-        testID="ficha-hex-imagen"
-        tamano="grande"
-        relleno="superficie"
-        borde="fondo"
-        grosor="grueso"
-        elevado
-        imagen={ficha.imagen.fuente}
-        accessibilityLabel={`Imagen de ${ficha.nombre}`}
-      />
-    ) : (
-      // Sin imagen: hoja (flora) o huella (fauna) como en la Colección. Decorativo.
+  // Decisión 6.2: Hexagono queda solo para el ícono de respaldo cuando la especie no tiene imagen.
+  const hexagonoRespaldo =
+    ficha.imagen === null ? (
       <Hexagono
         testID="ficha-hex-icono"
         tamano="grande"
@@ -170,7 +160,7 @@ export function VistaFichaEspecie({ ficha, onAtras, onEscanear, testID }: PropsV
           accessible={false}
         />
       </Hexagono>
-    );
+    ) : undefined;
 
   return (
     <Pantalla testID={testID} contenidoStyle={estilos.raiz}>
@@ -179,16 +169,12 @@ export function VistaFichaEspecie({ ficha, onAtras, onEscanear, testID }: PropsV
         variante="especie"
         etiquetaIlustracion="pie"
         onAtras={onAtras}
-        flotante={hexagonoEspecie}
+        flotante={hexagonoRespaldo}
       />
 
       <View style={estilos.cuerpo}>
         {ficha.imagen !== null ? (
-          <View testID="ficha-licencia">
-            <Texto variante="pequeno" tono="suave">
-              {`Imagen: ${ficha.imagen.licencia}`}
-            </Texto>
-          </View>
+          <ImagenContenido testID="ficha-imagen" {...ficha.imagen} relacion="especie" />
         ) : null}
 
         <View style={estilos.cabecera}>

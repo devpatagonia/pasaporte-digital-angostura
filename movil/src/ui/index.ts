@@ -215,4 +215,17 @@ export type {
   ResultadoConfigCentroVista,
   CausaErrorConfigCentroVista,
 } from './VistaReinicioDispositivo';
+export {
+  ImagenContenido,
+  textoPieImagen,
+  TEXTO_CARGANDO_IMAGEN,
+  TEXTO_IMAGEN_NO_DISPONIBLE,
+  TRANSICION_IMAGEN_MS,
+} from './ImagenContenido';
+export type {
+  PropsImagenContenido,
+  DatosImagenVista,
+  FuenteImagenVista,
+  RelacionImagen,
+} from './ImagenContenido';
 export { useReducirMovimiento } from './useReducirMovimiento';

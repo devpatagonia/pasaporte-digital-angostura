@@ -8,6 +8,7 @@ import { ChipEstado } from './ChipEstado';
 import { EncabezadoIlustrado } from './EncabezadoIlustrado';
 import { FichaDato } from './FichaDato';
 import { Hexagono } from './Hexagono';
+import { ImagenContenido, type DatosImagenVista } from './ImagenContenido';
 import { Pantalla } from './Pantalla';
 import { iconoGrupo, PISTA_ABRE_FICHA, type GrupoVista } from './TarjetaColeccion';
 import { Tarjeta } from './Tarjeta';
@@ -36,6 +37,8 @@ export type PropsVistaEstacion = {
   estado: 'visitada' | 'completada'; // ChipEstado
   texto: string;
   fuente: string; // se muestra «Fuente: …» al pie
+  /** Imagen local de la estación con atribución y texto alternativo; null/undefined si no tiene. */
+  imagen?: DatosImagenVista | null;
   especies: EspecieEstacion[]; // tarjetas con Hexagono; tocarlas abre la ficha
   /** Abre la ficha de una especie de la estación (al visitar ya quedó descubierta, RN06). */
   onAbrirEspecie: (idEspecie: number) => void;
@@ -113,6 +116,7 @@ export function VistaEstacion({
   estado,
   texto,
   fuente,
+  imagen = null,
   especies,
   onAbrirEspecie,
   desafio,
@@ -170,6 +174,10 @@ export function VistaEstacion({
           ) : null}
           <FichaDato testID="estacion-ficha-sello" etiqueta="Sello" valor="Obtenido" />
         </View>
+
+        {imagen !== null ? (
+          <ImagenContenido testID="estacion-imagen" {...imagen} relacion="estacion" />
+        ) : null}
 
         <Texto>{texto}</Texto>
 

@@ -55,15 +55,13 @@ const claveObjeto = (sha256) => (/^[0-9]/.test(sha256) ? `'${sha256}'` : sha256)
 const lineasMapa = entradas
   .map(
     ({ sha256, nombre }) =>
-      `  ${claveObjeto(sha256)}:\n    require('../../assets/imagenes/${nombre}') as ImageSourcePropType,`,
+      `  ${claveObjeto(sha256)}:\n    require('../../assets/imagenes/${nombre}') as number,`,
   )
   .join('\n');
 
 const contenidoMapa = `// ARCHIVO GENERADO por scripts/copiar-contenido.mjs desde contenido/imagenes/.
 // No editar a mano: ejecuta \`npm run contenido:copiar\`.
-import type { ImageSourcePropType } from 'react-native';
-
-export const IMAGENES_EMPAQUETADAS: Readonly<Record<string, ImageSourcePropType>> = {
+export const IMAGENES_EMPAQUETADAS: Readonly<Record<string, number>> = {
 ${lineasMapa}
 };
 `;

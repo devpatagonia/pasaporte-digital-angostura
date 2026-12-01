@@ -4,9 +4,28 @@ import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-
 
 import { detalleEstacion, type DetalleEstacion } from '@/datos/consultas';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
+import { resolverImagenLocal } from '@/datos/resolverImagen';
 import { consumirAviso, consumirMsDesdeLectura, type AvisoEstacion } from '@/estado/avisosEstacion';
 import { espaciado } from '@/tema';
-import { Cargando, MensajeError, Pantalla, VistaEstacion, type DesafioEnEstacion } from '@/ui';
+import {
+  Cargando,
+  MensajeError,
+  Pantalla,
+  VistaEstacion,
+  type DatosImagenVista,
+  type DesafioEnEstacion,
+} from '@/ui';
+
+function imagenDeEstacion(detalle: DetalleEstacion): DatosImagenVista | null {
+  if (detalle.imagen_sha256 === null) return null;
+  const resuelta = resolverImagenLocal(detalle.imagen_sha256, detalle.tipo_mime);
+  return {
+    fuente: resuelta.tipo === 'respaldo' ? null : resuelta.source,
+    textoAlternativo: detalle.texto_alternativo ?? '',
+    origen: detalle.origen_imagen ?? '',
+    licencia: detalle.licencia_imagen ?? '',
+  };
+}
 
 type Carga =
   | { tipo: 'cargando' }
@@ -114,6 +133,7 @@ export default function Estacion() {
       estado={detalle.estado}
       texto={detalle.texto}
       fuente={detalle.fuente}
+      imagen={imagenDeEstacion(detalle)}
       especies={detalle.especies.map((e) => ({
         id: e.id_especie,
         nombre: e.nombre_comun,

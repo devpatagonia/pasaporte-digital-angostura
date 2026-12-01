@@ -30,6 +30,10 @@ const mockDatos: { db: unknown; dependencias: unknown; sesion: unknown } = {
 let mockCodigo = 'EST-01';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('expo-image', () => {
+  const { View } = jest.requireActual('react-native');
+  return { Image: (props: Record<string, unknown>) => <View {...props} /> };
+});
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual('react-native');
   return { SafeAreaView: View };
@@ -235,5 +239,52 @@ describe('Estación (HU05)', () => {
       expect(registro).toHaveBeenCalledWith(expect.stringMatching(/^\[RNF02\] EST-01: \d+ ms/)),
     );
     registro.mockRestore();
+  });
+
+  it('muestra la imagen local empaquetada de EST-01 con alt y pie separado de Fuente, sin consultar red', async () => {
+    const fetchOriginal = global.fetch;
+    const fetchEspia = jest.fn();
+    global.fetch = fetchEspia as unknown as typeof fetch;
+    try {
+      await visitar('EST-01');
+      mockCodigo = 'EST-01';
+      await render(<Estacion />);
+      expect(await screen.findByText(/ESTACIÓN 01/)).toBeTruthy();
+      expect(
+        screen.getByRole('image', {
+          name: '[PRUEBA] Ilustración del embalse Angostura y su entorno natural',
+        }),
+      ).toBeTruthy();
+      expect(
+        screen.getByText(
+          'Imagen: [PRUEBA] imagen sintética generada por el equipo · [PRUEBA] imagen sintética generada por el equipo',
+        ),
+      ).toBeTruthy();
+      expect(screen.getByText(/^Fuente:/)).toBeTruthy();
+      expect(fetchEspia).not.toHaveBeenCalled();
+    } finally {
+      global.fetch = fetchOriginal;
+    }
+  });
+
+  it('si falta el archivo de imagen la estación abre igual en <= 2 s con respaldo visual', async () => {
+    const shaFaltante = 'b'.repeat(64);
+    await base.db.ejecutar(
+      `UPDATE estacion
+          SET imagen = ?, imagen_sha256 = ?, tipo_mime = 'image/png',
+              licencia_imagen = '[PRUEBA] CC BY 4.0', origen_imagen = '[PRUEBA] Equipo',
+              texto_alternativo = '[PRUEBA] Vista faltante'
+        WHERE codigo = 'EST-02'`,
+      [shaFaltante, shaFaltante],
+    );
+    await visitar('EST-02');
+    mockCodigo = 'EST-02';
+    const inicio = Date.now();
+    await render(<Estacion />);
+    expect(await screen.findByText(/ESTACIÓN 02/)).toBeTruthy();
+    expect(Date.now() - inicio).toBeLessThanOrEqual(2000);
+    expect(screen.getByTestId('estacion-imagen-error')).toBeTruthy();
+    expect(screen.getByText('Imagen no disponible', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText(/^Fuente:/)).toBeTruthy();
   });
 });

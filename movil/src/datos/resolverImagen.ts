@@ -3,8 +3,6 @@
 //   2. recurso empaquetado en assets/imagenes/ (mapa estatico sha256 -> require(...));
 //   3. respaldo visual (sin imagen).
 // Nunca consulta la red; la apertura de la estacion o ficha es siempre local.
-import type { ImageSourcePropType } from 'react-native';
-
 import { uriImagenDescargada } from '@/actualizacion/expo/almacenImagenesExpo';
 import {
   esSha256Valido,
@@ -15,14 +13,16 @@ import {
 
 import { IMAGENES_EMPAQUETADAS } from './imagenesEmpaquetadas.generado';
 
+export type RecursoImagenEmpaquetado = number;
+
 export type FuenteImagenResuelta =
   | { tipo: 'descargada'; source: { uri: string } }
-  | { tipo: 'empaquetada'; source: ImageSourcePropType }
+  | { tipo: 'empaquetada'; source: RecursoImagenEmpaquetado }
   | { tipo: 'respaldo' };
 
 export interface EntornoResolvedorImagen {
   buscarDescargada: (nombreArchivo: string) => string | null;
-  empaquetadas: Readonly<Record<string, ImageSourcePropType>>;
+  empaquetadas: Readonly<Record<string, RecursoImagenEmpaquetado>>;
 }
 
 const entornoPorDefecto: EntornoResolvedorImagen = {

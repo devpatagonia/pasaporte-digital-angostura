@@ -25,6 +25,12 @@ jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual('react-native');
   return { SafeAreaView: View };
 });
+jest.mock('expo-image', () => {
+  const { View } = jest.requireActual('react-native');
+  return {
+    Image: (props: Record<string, unknown>) => <View {...props} />,
+  };
+});
 
 const oculto = { includeHiddenElements: true } as const;
 const estilo = (el: { props: Record<string, unknown> }) =>
@@ -63,33 +69,35 @@ describe('textos de la ficha', () => {
 });
 
 describe('VistaFichaEspecie', () => {
-  it('con imagen: hexágono con la imagen (etiqueta accesible) y su licencia visible en texto legible', async () => {
+  it('con imagen: usa ImagenContenido (1:1, alt, pie con origen y licencia) y omite Hexagono de respaldo', async () => {
     await montar({
       ...descubierta,
-      imagen: { fuente: { uri: 'prueba.webp' }, licencia: '[PRUEBA] CC BY 4.0' },
+      imagen: {
+        fuente: { uri: 'file:///imagenes/prueba.webp' },
+        textoAlternativo: '[PRUEBA] Cisne de cuello negro nadando',
+        origen: '[PRUEBA] Equipo Angostura',
+        licencia: '[PRUEBA] CC BY 4.0',
+      },
     }).vista;
-    const hex = screen.getByTestId('ficha-hex-imagen');
-    expect(hex.props.accessibilityLabel).toBe('Imagen de [PRUEBA] Cisne');
-    // react-native-svg entrega `href` al nativo como `src`.
-    expect(screen.getByTestId('hexagono-imagen', oculto).props.src).toEqual({
-      uri: 'prueba.webp',
-    });
+    const img = screen.getByRole('image', { name: '[PRUEBA] Cisne de cuello negro nadando' });
+    expect(img.props.source).toEqual({ uri: 'file:///imagenes/prueba.webp' });
+    expect(estilo(screen.getByTestId('ficha-imagen-marco')).aspectRatio).toBe(1);
     expect(screen.queryByTestId('ficha-hex-icono', oculto)).toBeNull();
-    const licencia = within(screen.getByTestId('ficha-licencia')).getByText(
-      'Imagen: [PRUEBA] CC BY 4.0',
+    const pie = within(screen.getByTestId('ficha-imagen-pie')).getByText(
+      'Imagen: [PRUEBA] Equipo Angostura · [PRUEBA] CC BY 4.0',
     );
     // Texto oscuro (gris de la paleta) sobre blanco, tamaño de metadato (≥ 14).
-    expect(estilo(licencia).color).toBe(colores.textoSuave);
-    expect(estilo(licencia).fontSize).toBeGreaterThanOrEqual(tipografia.pequeno.fontSize);
+    expect(estilo(pie).color).toBe(colores.textoSuave);
+    expect(estilo(pie).fontSize).toBeGreaterThanOrEqual(tipografia.pequeno.fontSize);
   });
 
-  it('sin imagen: hexágono decorativo con el ícono del grupo y sin licencia', async () => {
+  it('sin imagen: hexágono decorativo con el ícono del grupo y sin ImagenContenido', async () => {
     await montar(descubierta).vista;
     expect(screen.getByTestId('ficha-hex-icono', oculto).props.accessibilityLabel).toBeUndefined();
     expect(screen.getByTestId('ficha-icono-grupo', oculto).props.accessibilityHint).toBe(
       colores.primarioTexto, // blanco sobre azul (fauna)
     );
-    expect(screen.queryByTestId('ficha-licencia')).toBeNull();
+    expect(screen.queryByTestId('ficha-imagen')).toBeNull();
   });
 
   it('orden de lectura: Volver, grupo, «Descubierta», nombre, científico, datos, descripción y estado', async () => {
