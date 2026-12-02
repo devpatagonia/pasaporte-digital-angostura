@@ -274,3 +274,40 @@ New-Item -ItemType Directory -Path docs/pruebas/6h/cp17 -Force | Out-Null
 docker @compose6h cp herramientas:/tmp/cp17/. docs/pruebas/6h/cp17/
 docker @compose6h stop
 ```
+
+### Resultados de T3 (02-12-2026)
+
+- **Recursos de Docker y entorno:** Docker Desktop `29.8.1` (WSL2, kernel
+  `6.18.58.1-microsoft-standard-WSL2`), CPU `Intel(R) Core(TM) i5-10300H @ 2.50GHz`, `8` núcleos y
+  `12.454.625.280` bytes (`11,60 GiB`) de RAM asignados a Docker (sin límites individuales por
+  contenedor en `infra/docker-compose.pruebas.yml`). Generador: Locust `2.43.3` sobre Python
+  `3.13.18` en `pasaporte-6h-herramientas-1`, por HTTPS vía Caddy con CA local hacia
+  `pasaporte_pruebas` (semilla `20261202`).
+- **Humo previo ([humo.json](cp17/humo.json)):** `200` en `/api/v1/salud` (`estado=ok`,
+  `base_datos=ok`), `/api/v1/version-vigente` (versión `3`, `12.145` bytes),
+  `/api/v1/versiones/3/paquete` (`[PRUEBA]`, `2` imágenes en manifiesto) y ambas rutas
+  `/api/v1/imagenes/{sha256}` (`7.062` y `8.393` bytes, `image/png`, SHA-256 verificado, cero `404`).
+- **Corrida única válida:** `600,53 s` efectivos tras la rampa de `10 s` (`--reset-stats` aplicado
+  al completar los `50` usuarios). Solicitudes efectivas al cierre: `6.010` (`6.000` en el último
+  corte de `cp17_stats.csv` antes de drenar `10` peticiones en vuelo al cierre), todas `200`.
+  Cadencia real alcanzada: **`10,01 solicitudes/s`** (`10,02 req/s` reportados por Locust),
+  sosteniendo el objetivo de `10 solicitudes/s`.
+- **Latencias y mezcla (`p95` sin promediar percentiles):**
+
+| Ruta | Solicitudes | Proporción | Mediana | Promedio | p95 | p99 | Máx. |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `GET /api/v1/version-vigente` | 2.959 | 49,23 % | 48 ms | 49,06 ms | **73 ms** | 91 ms | 161,03 ms |
+| `GET /api/v1/versiones/{n}/paquete` | 1.522 | 25,32 % | 54 ms | 55,15 ms | **78 ms** | 99 ms | 151,04 ms |
+| `GET /api/v1/imagenes/{sha256}` | 1.529 | 25,44 % | 59 ms | 59,71 ms | **83 ms** | 110 ms | 163,47 ms |
+| **Global (Aggregated)** | **6.010** | **100 %** | **52 ms** | **53,31 ms** | **78 ms** | **96 ms** | **163,47 ms** |
+
+- Alternancia de imágenes del manifiesto tras el reinicio de estadísticas: `768` (`50,29 %`) y
+  `759` (`49,71 %`); dos solicitudes iniciaron justo antes del reinicio y terminaron después.
+- **Errores:** `0` respuestas `5xx`, `0` timeouts (`timeout=10 s`), `0` respuestas `404`, `0`
+  otros errores y `0` excepciones.
+- **Veredicto:** **KPI-08 = `0,00 %`** (`< 1 %`, **aprobado**); **KPI-09 = `78 ms`**
+  (`<= 2.000 ms`, **aprobado**); **CP-17 aprobado**. El stack `pasaporte-6h` se detuvo al concluir
+  con `docker compose ... stop` sin borrar volúmenes ni contenedores.
+- **Evidencia:** [resumen.json](cp17/resumen.json) · [cp17_stats.csv](cp17/cp17_stats.csv) ·
+  [cp17_stats_history.csv](cp17/cp17_stats_history.csv) · [cp17_failures.csv](cp17/cp17_failures.csv) ·
+  [cp17_exceptions.csv](cp17/cp17_exceptions.csv) · [cp17.html](cp17/cp17.html)

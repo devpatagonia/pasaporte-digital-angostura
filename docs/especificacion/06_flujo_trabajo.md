@@ -353,8 +353,17 @@ React ni de SQLite.
     por UUID en 1.000 aceptados, cero rechazados y cero pendientes (KPI-06 = 100 %). Se comprobaron
     cinco visitas, 995 respuestas y cero efectos extra tras repetir un lote confirmado.
     [Evidencia de CP-18](../pruebas/6h/cp18.json).
-  - CP-17 y la medición de RNF02 quedan para T3 y T4. La prueba de estrés se reserva para la
-    candidata, sobre la que se repetirán las pruebas de aceptación.
+  - **T3, CP-17 aprobado (02-12-2026, D3).** Corrida única de solo lecturas con Locust `2.43.3` en
+    `pasaporte-6h` por HTTPS con CA local (`50` usuarios, rampa `5/s`, `constant_pacing(5)`,
+    `--reset-stats`, `600,53 s` efectivos, semilla `20261202`; Docker Desktop con `8` núcleos y
+    `11,60 GiB` de RAM). Humo previo `200` en `/salud`, las tres rutas de la mezcla y ambas imágenes
+    del manifiesto. Se registraron `6.010` solicitudes efectivas (`6.000` en el corte de
+    `cp17_stats.csv`), cadencia de `10,01 solicitudes/s`, cero `5xx`, cero timeouts, cero `404` y
+    cero otros errores (`KPI-08 = 0,00 %`, `< 1 %`, aprobado). Latencia `p95` global de `78 ms`
+    (`73 ms` en `/version-vigente`, `78 ms` en `/paquete`, `83 ms` en `/imagenes/{sha256}`;
+    `KPI-09 <= 2.000 ms`, aprobado). [Evidencia de CP-17](../pruebas/6h/cp17/resumen.json).
+  - La medición de RNF02 queda para T4. La prueba de estrés se reserva para la candidata, sobre la
+    que se repetirán las pruebas de aceptación.
 - **Pendiente (piloto, migraciones explícitas):** hoy el contenedor `api` ejecuta `alembic upgrade head` al arrancar, así
   que reiniciarlo aplica migraciones sin respaldo previo (ya pasó con la 0006 y pasará con la 0007). Propuesta, sin
   aplicar: una variable `MIGRAR_AL_ARRANCAR` (por omisión `0` en el piloto y `1` en desarrollo) que el comando de
