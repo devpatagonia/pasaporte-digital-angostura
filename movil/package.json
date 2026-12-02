@@ -45,6 +45,10 @@
     "react-test-renderer": "^19.3.0",
     "typescript": "~6.0.3"
   },
+  "overrides": {
+    "ws@7.x": "7.5.14",
+    "ws@8.x": "8.23.0"
+  },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
