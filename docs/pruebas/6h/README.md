@@ -114,14 +114,13 @@ ausente de las 1.479 fuentes del bundle Android. El alcance `--omit=dev` lo dete
 las cadenas que parten de dependencias de Expo. Reevaluar cuando Expo publique una versión
 de la CLI compatible con la corrección. [GHSA-ghv9-86vm-4v8m](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
 
-**Aviso alto de `ws` (GHSA-37g9-w4hg-h9qr, CVE-2026-140009).** El aviso describe agotamiento
+**Aviso alto de `ws` corregido (GHSA-37g9-w4hg-h9qr, CVE-2026-140009).** El aviso describe agotamiento
 de memoria por acumulación de respuestas Pong automáticas. El JSON informa
 `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H` (7,5). Los rangos afectados en este
-proyecto son `>=7.0.0 <7.5.14` y `>=8.0.0 <8.23.0`. Hay correcciones en las mismas
-versiones mayores, **7.5.14** y **8.23.0**. Su aplicación queda pendiente de probar la
-apertura con `a` en la CLI de Expo antes de un commit. [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)
+proyecto eran `>=7.0.0 <7.5.14` y `>=8.0.0 <8.23.0`, con correcciones en las mismas
+versiones mayores (**7.5.14** y **8.23.0**). [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr)
 
-`npm ls ws --all` mostró estas cadenas:
+Antes del parche, `npm ls ws --all` mostró estas cadenas:
 
 - `ws@7.5.13` por `expo → @expo/cli → @react-native/dev-middleware` y
   `expo → @expo/metro → metro`.
@@ -138,6 +137,15 @@ La auditoría posterior a la reversión informó 27 moderadas, dos altas (`ws` y
 crítica (`cross-spawn`) en el árbol completo. Con `--omit=dev` informó 22 moderadas, una alta
 (`ws`) y una crítica (`cross-spawn`). Con `7.0.6` volvió a pasar `npm run lint` con el comando
 original `expo lint`. [Completo tras la reversión](npm-tras-reversion/npm-completo.json) · [Sin desarrollo](npm-tras-reversion/npm-runtime.json)
+
+El 2 de diciembre de 2026 se fijaron `ws@7.x` en **7.5.14** y `ws@8.x` en **8.23.0** mediante
+`overrides` en `movil/package.json` (`e3bad9c`). `npm ls ws --all` confirmó todas las cadenas
+resueltas a `7.5.14` y `8.23.0`. En el emulador Android, el lanzamiento con `a` y la recarga con
+`r` en la CLI de Expo funcionaron correctamente; también pasaron Prettier, TypeScript, `expo lint`
+y la suite completa de Jest (70/70 suites, 1.143 pruebas en 97,399 s). Al repetir las auditorías
+con npm 11.13.0, `ws` quedó eliminado de ambos alcances: el árbol completo registró 27 moderadas,
+una alta (`zod`) y una crítica (`cross-spawn`), y el árbol con `--omit=dev` registró 22 moderadas,
+cero altas y una crítica (`cross-spawn`). [Completo tras corregir ws](npm-tras-ws/npm-completo.json) · [Sin desarrollo](npm-tras-ws/npm-runtime.json)
 
 ### Suites completas
 

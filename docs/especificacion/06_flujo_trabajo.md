@@ -336,12 +336,14 @@ React ni de SQLite.
     abrir manualmente `exp://127.0.0.1:8081` funcionaba. El paquete pertenece a cadenas de herramientas
     de desarrollo y compilación, incluida `@expo/cli`, y no apareció en las 1.479 fuentes de Android
     inspeccionadas. Reevaluar cuando Expo publique una versión de la CLI compatible.
-  - **Aviso alto de `ws` (GHSA-37g9-w4hg-h9qr).** Hay versiones corregidas en ambas ramas instaladas
-    (`7.5.14` y `8.23.0`). El paquete estuvo ausente de las 1.479 fuentes del export Android.
-    Su aplicación queda pendiente de comprobar el lanzamiento con `a` antes de un commit.
-    Tras la reversión, `expo lint` volvió a pasar. La auditoría volvió a detectar `cross-spawn`
-    y mantuvo `ws` en los dos alcances y `zod` en el completo.
-    [Cadenas y resultados](../pruebas/6h/README.md).
+  - **Aviso alto de `ws` corregido (GHSA-37g9-w4hg-h9qr, 02-12-2026).** Se fijaron los overrides
+    `ws@7.x` en `7.5.14` y `ws@8.x` en `8.23.0` (`e3bad9c`), tras verificar en el emulador Android
+    que la apertura con `a` y la recarga con `r` en la CLI de Expo funcionan sin errores, junto con
+    Prettier, TypeScript, `expo lint` y Jest completo (70/70, 1.143 pruebas). El paquete ya estaba
+    ausente de las 1.479 fuentes del export Android. Al repetir las auditorías con npm 11.13.0,
+    `ws` desapareció de ambos alcances: quedaron 27 moderadas, 1 alta (`zod`) y 1 crítica
+    (`cross-spawn`) en el árbol completo, y 22 moderadas y 1 crítica (`cross-spawn`) con
+    `--omit=dev`. [Cadenas y resultados](../pruebas/6h/README.md).
   - Línea base de tipado: mypy 1.20.2 con Python 3.13 registró 27 errores en 7 archivos de los 43
     revisados. Para el hardening posterior a la etapa 6 quedan los diagnósticos, los stubs de
     WTForms y la configuración permanente de mypy.
