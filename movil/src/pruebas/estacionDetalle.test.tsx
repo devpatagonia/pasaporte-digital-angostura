@@ -236,9 +236,64 @@ describe('Estación (HU05)', () => {
     mockCodigo = 'EST-01';
     await render(<Estacion />);
     await waitFor(() =>
-      expect(registro).toHaveBeenCalledWith(expect.stringMatching(/^\[RNF02\] EST-01: \d+ ms/)),
+      expect(registro).toHaveBeenCalledWith(expect.stringMatching(/^\[RNF02\] EST-01: \d+ ms$/)),
     );
     registro.mockRestore();
+  });
+
+  it('RNF02: con __DEV__ falso y EXPO_PUBLIC_MEDIR_RNF02=1 emite código, ms y serie opcional', async () => {
+    const globalDev = globalThis as unknown as { __DEV__: boolean };
+    const devOriginal = globalDev.__DEV__;
+    const medirOriginal = process.env.EXPO_PUBLIC_MEDIR_RNF02;
+    const serieOriginal = process.env.EXPO_PUBLIC_SERIE_RNF02;
+    const registro = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      globalDev.__DEV__ = false;
+      process.env.EXPO_PUBLIC_MEDIR_RNF02 = '1';
+      process.env.EXPO_PUBLIC_SERIE_RNF02 = 'aceptacion';
+      await visitar('EST-02');
+      marcarLectura('EST-02', Date.now() - 35);
+      mockCodigo = 'EST-02';
+      await render(<Estacion />);
+      await waitFor(() =>
+        expect(registro).toHaveBeenCalledWith(
+          expect.stringMatching(/^\[RNF02\] EST-02: \d+ ms serie=aceptacion$/),
+        ),
+      );
+    } finally {
+      globalDev.__DEV__ = devOriginal;
+      if (medirOriginal === undefined) delete process.env.EXPO_PUBLIC_MEDIR_RNF02;
+      else process.env.EXPO_PUBLIC_MEDIR_RNF02 = medirOriginal;
+      if (serieOriginal === undefined) delete process.env.EXPO_PUBLIC_SERIE_RNF02;
+      else process.env.EXPO_PUBLIC_SERIE_RNF02 = serieOriginal;
+      registro.mockRestore();
+    }
+  });
+
+  it('RNF02: con __DEV__ falso y sin EXPO_PUBLIC_MEDIR_RNF02=1 no emite el marcador', async () => {
+    const globalDev = globalThis as unknown as { __DEV__: boolean };
+    const devOriginal = globalDev.__DEV__;
+    const medirOriginal = process.env.EXPO_PUBLIC_MEDIR_RNF02;
+    const serieOriginal = process.env.EXPO_PUBLIC_SERIE_RNF02;
+    const registro = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      globalDev.__DEV__ = false;
+      delete process.env.EXPO_PUBLIC_MEDIR_RNF02;
+      process.env.EXPO_PUBLIC_SERIE_RNF02 = 'aceptacion';
+      await visitar('EST-03');
+      marcarLectura('EST-03', Date.now() - 35);
+      mockCodigo = 'EST-03';
+      await render(<Estacion />);
+      expect(await screen.findByText(/ESTACIÓN 03/)).toBeTruthy();
+      expect(registro).not.toHaveBeenCalledWith(expect.stringMatching(/^\[RNF02\]/));
+    } finally {
+      globalDev.__DEV__ = devOriginal;
+      if (medirOriginal === undefined) delete process.env.EXPO_PUBLIC_MEDIR_RNF02;
+      else process.env.EXPO_PUBLIC_MEDIR_RNF02 = medirOriginal;
+      if (serieOriginal === undefined) delete process.env.EXPO_PUBLIC_SERIE_RNF02;
+      else process.env.EXPO_PUBLIC_SERIE_RNF02 = serieOriginal;
+      registro.mockRestore();
+    }
   });
 
   it('muestra la imagen local empaquetada de EST-01 con alt y pie separado de Fuente, sin consultar red', async () => {
