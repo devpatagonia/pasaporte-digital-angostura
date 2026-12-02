@@ -2,15 +2,11 @@
 
 ## Decisiones del guía (6h)
 
-- **D1, D2 y D4 a D8:** el texto literal numerado de estas decisiones quedó en sesiones previas y
-  aún no fue transcrito al repositorio (pendiente de pegar aquí si se requiere su redacción exacta).
-  Los criterios de la parte 6h ya aplicados en T1 y T2 están documentados en este archivo y en
-  [06 Flujo de trabajo](../../especificacion/06_flujo_trabajo.md): entorno aislado `pasaporte-6h`
-  con `pasaporte_pruebas` y HTTPS por Caddy con CA local; imagen separada de herramientas
-  (`locust`, `pip-audit`, `mypy`); auditoría de dependencias con riesgo aceptado de `zod` y
-  `cross-spawn` y corrección de `ws`; línea base de `mypy`; CP-18 con 1.000 eventos en lotes de
-  200 (KPI-06 = 100 %); medición de RNF02 en T4; y repetición de aceptación + prueba de estrés
-  reservadas para la versión candidata.
+- **D1:** Entorno aislado: Compose pasaporte-6h con PostgreSQL, volumen y puertos propios, sin el
+  .env de desarrollo; verificar `current_database()` con la conexión de la API antes de migrar o
+  sembrar; al terminar, stop; eliminar contenedores o volúmenes requiere autorización por nombre.
+- **D2:** Herramientas (locust, pip-audit, mypy) en contenedor, fijas en
+  `api/requirements-herramientas.txt`, fuera de `requirements.txt` y de la imagen de la API.
 - **D3 (CP-17, carga de la API):**
   - **Objetivo:** RNF03, KPI-08 (`(5xx + timeouts) / solicitudes totales < 1 %`, un `1,00 %` falla)
     y KPI-09 (`p95` de lecturas `<= 2000 ms`).
@@ -33,6 +29,24 @@
     `5xx`, `timeouts` y otros errores, KPI-08 y KPI-09 con veredicto, y CPU, RAM y núcleos de
     Docker.
   - **Prueba de estrés:** fuera de la parte 6h (reservada para la candidata).
+- **D4:** CP-18: 5 sesiones sintéticas, 5 lotes de 200 = 1000 eventos lógicos, fallas controladas
+  (envío cortado y respuesta exitosa descartada), reenvío de pendientes y repetición de un lote
+  confirmado; aprobación por igualdad exacta de conjuntos de UUID generados, confirmados y
+  persistidos, 1000 filas, cero rechazados, sin filas extra.
+- **D5:** Auditorías con `infra/pruebas/auditar_dependencias.ps1` (pip-audit runtime y dev, npm
+  completo y `--omit=dev`, umbral high); sin `npm audit fix`; los hallazgos se presentan al guía
+  antes de corregir. Criterio: parche dentro de la misma mayor con override, probado en el emulador
+  ("a" y "r"); si no existe, rompe la CLI o exige mayor, riesgo aceptado con evidencia de ausencia
+  en el bundle.
+- **D6:** mypy: medición sobre `api/app/` (`check_untyped_defs`, `warn_unused_ignores`); 27 errores
+  como línea base para el hardening posterior a la etapa 6.
+- **D7:** RNF02: `EXPO_PUBLIC_MEDIR_RNF02=1` habilita el marcador con `__DEV__` falso; medición con
+  `--no-dev --minify` en el emulador; serie de aceptación de 30 aperturas de estaciones no visitadas
+  con la app ya abierta; series de diagnóstico de 30 con proceso recién iniciado y 30 reaperturas;
+  p95 por rango más próximo (valor 29 de 30), mediana, máximo y cantidad sobre 2000 ms; nada se
+  descarta. Dispositivo físico e iPad, pendientes.
+- **D8:** Evidencia versionada en `docs/pruebas/6h/` sin tokens ni datos personales; resumen en 06;
+  se repite sobre la candidata.
 
 ## Entorno local
 
@@ -308,6 +322,9 @@ docker @compose6h stop
 - **Veredicto:** **KPI-08 = `0,00 %`** (`< 1 %`, **aprobado**); **KPI-09 = `78 ms`**
   (`<= 2.000 ms`, **aprobado**); **CP-17 aprobado**. El stack `pasaporte-6h` se detuvo al concluir
   con `docker compose ... stop` sin borrar volúmenes ni contenedores.
+- **Salvedad:** Locust y el servidor corrieron en el mismo equipo, sin red real; el resultado mide
+  la capacidad de API, Caddy y PostgreSQL en ese hardware, no la latencia percibida en el wifi del
+  centro. Se repite sobre la candidata.
 - **Evidencia:** [resumen.json](cp17/resumen.json) · [cp17_stats.csv](cp17/cp17_stats.csv) ·
   [cp17_stats_history.csv](cp17/cp17_stats_history.csv) · [cp17_failures.csv](cp17/cp17_failures.csv) ·
   [cp17_exceptions.csv](cp17/cp17_exceptions.csv) · [cp17.html](cp17/cp17.html)

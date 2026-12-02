@@ -361,7 +361,10 @@ React ni de SQLite.
     `cp17_stats.csv`), cadencia de `10,01 solicitudes/s`, cero `5xx`, cero timeouts, cero `404` y
     cero otros errores (`KPI-08 = 0,00 %`, `< 1 %`, aprobado). Latencia `p95` global de `78 ms`
     (`73 ms` en `/version-vigente`, `78 ms` en `/paquete`, `83 ms` en `/imagenes/{sha256}`;
-    `KPI-09 <= 2.000 ms`, aprobado). [Evidencia de CP-17](../pruebas/6h/cp17/resumen.json).
+    `KPI-09 <= 2.000 ms`, aprobado). Salvedad: Locust y el servidor corrieron en el mismo equipo,
+    sin red real; el resultado mide la capacidad de API, Caddy y PostgreSQL en ese hardware, no la
+    latencia percibida en el wifi del centro. Se repite sobre la candidata.
+    [Evidencia de CP-17](../pruebas/6h/cp17/resumen.json).
   - La medición de RNF02 queda para T4. La prueba de estrés se reserva para la candidata, sobre la
     que se repetirán las pruebas de aceptación.
 - **Pendiente (piloto, migraciones explícitas):** hoy el contenedor `api` ejecuta `alembic upgrade head` al arrancar, así
