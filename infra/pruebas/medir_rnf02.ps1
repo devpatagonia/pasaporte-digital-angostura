@@ -40,7 +40,7 @@ function Argumentos-Adb {
 
 function Ejecutar-Adb {
     param([string[]]$ArgsComando)
-    $argsCompletos = Argumentos-Adb $ArgsComando
+    [string[]]$argsCompletos = @(Argumentos-Adb $ArgsComando)
     $salida = & $Adb @argsCompletos 2>&1
     if ($LASTEXITCODE -ne 0) {
         throw "Error de adb ($($ArgsComando -join ' ')): $salida"
@@ -154,11 +154,11 @@ function Iniciar-ProcesoLogcat {
     Ejecutar-Adb @('logcat', '-c') | Out-Null
     $psi = [System.Diagnostics.ProcessStartInfo]::new()
     $psi.FileName = $Adb
-    $argsLogcat = Argumentos-Adb @('logcat', '-v', 'time', 'ReactNativeJS:I', '*:S')
+    [string[]]$argsLogcat = @(Argumentos-Adb @('logcat', '-v', 'time', 'ReactNativeJS:I', '*:S'))
     $psi.Arguments = ($argsLogcat -join ' ')
     $psi.UseShellExecute = $false
     $psi.RedirectStandardOutput = $true
-    $psi.RedirectStandardError = $true
+    $psi.RedirectStandardError = $false
     $psi.StandardOutputEncoding = [System.Text.Encoding]::UTF8
     $psi.CreateNoWindow = $true
     $proc = [System.Diagnostics.Process]::new()
@@ -260,7 +260,7 @@ if ($Modo -eq 'Auto' -and $Serie -ne 'reapertura') {
     Write-Warning (
         "En '$Serie' cada ciclo requiere reiniciar la visita o forzar cierre de Expo Go, donde " +
         "adb shell input no es fiable ante pantallas intermedias. Usa -Modo Captura para '$Serie', " +
-        "o -Modo Auto en 'reapertura' desde la pestaña Escanear."
+        "o -Modo Auto en 'reapertura' desde la pesta$([char]0x00F1)a Escanear."
     )
     exit 2
 }
@@ -296,7 +296,7 @@ try {
         Write-Host "Ejecutando automatizacion adb para '$Serie' ($actual/$Objetivo) desde Escanear..."
         while ($actual -lt $Objetivo) {
             $codigo = $estaciones[$actual % $estaciones.Count]
-            $btnIngresar = Buscar-CentroControl -ResourceIds @('escaner-ingresar') -Textos @('Ingresar código')
+            $btnIngresar = Buscar-CentroControl -ResourceIds @('escaner-ingresar') -Textos @("Ingresar c$([char]0x00F3)digo")
             if ($null -eq $btnIngresar) {
                 throw (
                     "No se encontro el boton 'Ingresar codigo' en Escanear (muestra $($actual + 1)). " +
@@ -306,7 +306,7 @@ try {
             Ejecutar-Adb @('shell', 'input', 'tap', "$($btnIngresar.X)", "$($btnIngresar.Y)") | Out-Null
             Start-Sleep -Milliseconds 600
 
-            $campo = Buscar-CentroControl -ResourceIds @('ingresar-campo') -Textos @('Código de la estación')
+            $campo = Buscar-CentroControl -ResourceIds @('ingresar-campo') -Textos @("C$([char]0x00F3)digo de la estaci$([char]0x00F3)n")
             if ($null -eq $campo) {
                 throw (
                     "No se encontro el campo de codigo (muestra $($actual + 1)). " +
