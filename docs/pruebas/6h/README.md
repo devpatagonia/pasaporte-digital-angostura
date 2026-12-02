@@ -1,5 +1,39 @@
 # Pruebas de la parte 6h
 
+## Decisiones del guía (6h)
+
+- **D1, D2 y D4 a D8:** el texto literal numerado de estas decisiones quedó en sesiones previas y
+  aún no fue transcrito al repositorio (pendiente de pegar aquí si se requiere su redacción exacta).
+  Los criterios de la parte 6h ya aplicados en T1 y T2 están documentados en este archivo y en
+  [06 Flujo de trabajo](../../especificacion/06_flujo_trabajo.md): entorno aislado `pasaporte-6h`
+  con `pasaporte_pruebas` y HTTPS por Caddy con CA local; imagen separada de herramientas
+  (`locust`, `pip-audit`, `mypy`); auditoría de dependencias con riesgo aceptado de `zod` y
+  `cross-spawn` y corrección de `ws`; línea base de `mypy`; CP-18 con 1.000 eventos en lotes de
+  200 (KPI-06 = 100 %); medición de RNF02 en T4; y repetición de aceptación + prueba de estrés
+  reservadas para la versión candidata.
+- **D3 (CP-17, carga de la API):**
+  - **Objetivo:** RNF03, KPI-08 (`(5xx + timeouts) / solicitudes totales < 1 %`, un `1,00 %` falla)
+    y KPI-09 (`p95` de lecturas `<= 2000 ms`).
+  - **Entorno:** stack `pasaporte-6h`, por HTTPS a través de Caddy con la CA local de confianza.
+    Nunca la base de desarrollo.
+  - **Mezcla fija (solo lecturas, sin `POST /eventos`):** 50 % `GET /api/v1/version-vigente`,
+    25 % `GET /api/v1/versiones/{n}/paquete` de la versión vigente (`n` se obtiene una vez al
+    iniciar cada usuario), y 25 % `GET /api/v1/imagenes/{sha256}`, alternando por igual entre las
+    imágenes del manifiesto de esa versión (50/50 cuando hay dos).
+  - **Respuestas:** todas deben responder `200`, sin `If-None-Match` ni otras cabeceras
+    condicionales. Cualquier `404` invalida la corrida.
+  - **Usuarios y ritmo:** 50 usuarios, `spawn-rate` de `5/s` (rampa de 10 s) y `constant_pacing(5)`
+    (una solicitud por usuario cada 5 s de inicio a inicio, unas `10 solicitudes/s` en total).
+  - **Duración:** `600 s` completos con los 50 usuarios activos, usando `--reset-stats` (las
+    estadísticas se reinician al terminar la rampa) y `--run-time 610s` (`10 s` de rampa + `600 s`
+    de medición).
+  - **Timeout de cliente:** `10 s` por petición; un timeout cuenta como timeout en KPI-08.
+  - **Reporte:** solicitudes efectivas y cadencia real alcanzada (si no se sostienen unas
+    `10 solicitudes/s`, la corrida no vale), `p95` global y por ruta (sin promediar percentiles),
+    `5xx`, `timeouts` y otros errores, KPI-08 y KPI-09 con veredicto, y CPU, RAM y núcleos de
+    Docker.
+  - **Prueba de estrés:** fuera de la parte 6h (reservada para la candidata).
+
 ## Entorno local
 
 Desde la raíz del repositorio, con Docker Desktop iniciado y `docker` en PATH:
@@ -211,4 +245,32 @@ Tests:       1143 passed, 1143 total
 Snapshots:   0 total
 Time:        155.029 s, estimated 200 s
 Ran all test suites.
+```
+
+## T3 · CP-17, carga de la API (RNF03)
+
+El escenario de solo lecturas está en `infra/pruebas/cp17_locust.py` y aplica D3 con semilla fija
+`CP17_SEMILLA=20261202`, `constant_pacing(5)`, `timeout=10 s`, `--reset-stats` al completar la
+rampa de `10 s` (`50` usuarios a `5/s`) y `--run-time 610s` (`600 s` efectivos con los `50`
+usuarios activos). Al iniciar cada usuario (`on_start`), consulta una vez la versión vigente y su
+manifiesto en una sesión aparte para fijar `n` y alternar equitativamente (50/50) entre las
+imágenes sin distorsionar las proporciones 50/25/25.
+
+Con el stack de 6h iniciado y `$ca6h` copiado como en la sección de entorno:
+
+```powershell
+docker @compose6h cp infra/pruebas/cp17_locust.py herramientas:/tmp/cp17_locust.py
+docker @compose6h cp $ca6h herramientas:/tmp/pasaporte-6h-ca.crt
+docker @compose6h exec -T -e PYTHONPATH=/srv/api herramientas python /tmp/cp17_locust.py --humo --ca /tmp/pasaporte-6h-ca.crt
+docker @compose6h exec -T herramientas mkdir -p /tmp/cp17
+docker @compose6h exec -T `
+    -e CP17_CA=/tmp/pasaporte-6h-ca.crt `
+    -e CP17_SEMILLA=20261202 `
+    -e CP17_RESUMEN=/tmp/cp17/resumen.json `
+    herramientas locust -f /tmp/cp17_locust.py --headless `
+    --host https://caddy -u 50 -r 5 --run-time 610s --reset-stats `
+    --csv /tmp/cp17/cp17 --csv-full-history --html /tmp/cp17/cp17.html
+New-Item -ItemType Directory -Path docs/pruebas/6h/cp17 -Force | Out-Null
+docker @compose6h cp herramientas:/tmp/cp17/. docs/pruebas/6h/cp17/
+docker @compose6h stop
 ```
