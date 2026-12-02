@@ -328,3 +328,61 @@ docker @compose6h stop
 - **Evidencia:** [resumen.json](cp17/resumen.json) · [cp17_stats.csv](cp17/cp17_stats.csv) ·
   [cp17_stats_history.csv](cp17/cp17_stats_history.csv) · [cp17_failures.csv](cp17/cp17_failures.csv) ·
   [cp17_exceptions.csv](cp17/cp17_exceptions.csv) · [cp17.html](cp17/cp17.html)
+
+## T4 · RNF02, apertura de estación desde lectura (D7)
+
+El marcador `[RNF02]` se habilita en modo producción (`__DEV__ === false`) únicamente cuando
+`EXPO_PUBLIC_MEDIR_RNF02=1` está presente al empaquetar Metro (`movil/src/estado/medicionRnf02.ts`).
+Emite solo el código de la estación, los milisegundos y una etiqueta de serie segura si se fija
+`EXPO_PUBLIC_SERIE_RNF02` (por ejemplo `[RNF02] EST-01: 84 ms serie=aceptacion`), sin datos
+personales ni identificadores de sesión (RNF09).
+
+### 1. Arrancar la app en modo producción en el emulador
+
+En una consola PowerShell, desde `C:\proyecto_titulo\movil`:
+
+```powershell
+adb reverse tcp:8081 tcp:8081
+adb shell am force-stop host.exp.exponent
+$env:EXPO_PUBLIC_MEDIR_RNF02 = "1"
+$env:EXPO_PUBLIC_SERIE_RNF02 = "aceptacion"   # opcional; cambiar por serie o borrar con Remove-Item Env:EXPO_PUBLIC_SERIE_RNF02
+npx expo start --go --localhost --no-dev --minify -c
+```
+
+Esperar a que Metro compile el paquete y abrir `exp://127.0.0.1:8081` en Expo Go del emulador.
+
+### 2. Capturar las tres series en `docs/pruebas/6h/rnf02/`
+
+En una segunda consola PowerShell, desde `C:\proyecto_titulo`, ejecutar `infra\pruebas\medir_rnf02.ps1`.
+El guion limpia `adb logcat`, captura cada línea `[RNF02]` sin descartar ninguna muestra, escribe
+`docs/pruebas/6h/rnf02/<serie>.csv` (`serie,estacion,ms,hora`) y calcula `resumen_<serie>.json` con
+`p95` por rango más próximo (valor 29 de 30), mediana, máximo y cantidad sobre `2.000 ms`:
+
+```powershell
+# Serie de aceptación (30 aperturas de estaciones no visitadas, app abierta):
+powershell -ExecutionPolicy Bypass -File infra\pruebas\medir_rnf02.ps1 -Serie aceptacion -Modo Captura
+
+# Serie de diagnóstico 1 (30 aperturas con proceso recién iniciado):
+powershell -ExecutionPolicy Bypass -File infra\pruebas\medir_rnf02.ps1 -Serie arranque_frio -Modo Captura
+
+# Serie de diagnóstico 2 (30 reaperturas; admite -Modo Auto desde Escanear o -Modo Captura):
+powershell -ExecutionPolicy Bypass -File infra\pruebas\medir_rnf02.ps1 -Serie reapertura -Modo Auto
+```
+
+### Procedimiento manual breve por serie (`-Modo Captura`)
+
+- **`aceptacion` (30 muestras, criterio RNF02):** con la app ya abierta y una visita nueva, ir a
+  Escanear → Ingresar código y abrir `EST-01` a `EST-08` (volviendo con Atrás tras ver cada
+  estación). Al completar las 8 estaciones, ir a Ajustes → Privacidad → Borrar mis datos, iniciar
+  una visita nueva y repetir 3 tandas completas de 8 más 6 estaciones en la cuarta tanda
+  (`8 + 8 + 8 + 6 = 30`). Si se detiene a mitad, retomar con `-Continuar`.
+- **`arranque_frio` (30 muestras, diagnóstico):** para cada muestra, forzar cierre con
+  `adb shell am force-stop host.exp.exponent`, abrir `exp://127.0.0.1:8081` en Expo Go, ir a
+  Escanear → Ingresar código y abrir la estación indicada hasta completar `30`.
+- **`reapertura` (30 muestras, diagnóstico):** con las 8 estaciones ya visitadas, desde la pestaña
+  Escanear ejecutar `-Modo Auto` (automatiza toques e ingreso de código con `uiautomator` +
+  `adb shell input`). Si el emulador bloquea el volcado UI, continuar con `-Modo Captura -Continuar`
+  ingresando códigos manualmente hasta `30`.
+
+Dispositivo físico e iPad quedan pendientes según D7. Al concluir las mediciones, limpiar las
+variables (`Remove-Item Env:EXPO_PUBLIC_MEDIR_RNF02, Env:EXPO_PUBLIC_SERIE_RNF02 -ErrorAction SilentlyContinue`).
