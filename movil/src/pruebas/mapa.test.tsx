@@ -148,7 +148,11 @@ describe('Mapa (HU03)', () => {
     );
     for (const e of contenido.estaciones) {
       expect(lista.getByText(e.nombre)).toBeTruthy();
-      expect(lista.getByText(`Estación ${e.orden}`)).toBeTruthy();
+      // Fila compacta: el número va en el hexágono (sin línea visible «Estación N»); la etiqueta lo dice.
+      expect(lista.queryByText(`Estación ${e.orden}`)).toBeNull();
+      expect(screen.getByTestId(`fila-${e.codigo}`).props.accessibilityLabel).toMatch(
+        new RegExp(`^Estación ${e.orden}, ${e.nombre}, `),
+      );
     }
   });
 

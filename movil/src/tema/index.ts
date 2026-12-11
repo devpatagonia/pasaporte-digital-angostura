@@ -25,6 +25,7 @@ export {
   proporcionMascota,
   escalaMaximaDisplay,
   escalaTextoUnaColumna,
+  anchoMinimoNombreFila,
   hexagono,
   proporcionHexagono,
   altoBotonHex,

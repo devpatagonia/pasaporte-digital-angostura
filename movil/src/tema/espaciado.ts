@@ -68,6 +68,12 @@ export const escalaMaximaDisplay = 1.5;
 // 1,25 queda entre los niveles 1,15 y 1,3 de Android.
 export const escalaTextoUnaColumna = 1.25;
 
+// Ancho base del nombre en una fila de lista con chip de estado a su derecha (FilaEstacion), por unidad de
+// escala de texto (se multiplica por `fontScale`). Equivale a la palabra más larga de un nombre de estación
+// en `cuerpo` 16 («hidroeléctrico» ≈ 96 dp): el nombre nunca queda más angosto que eso, así no se parte a
+// mitad de palabra. Si junto a ese ancho no cabe el chip, el chip baja bajo el nombre (flexWrap).
+export const anchoMinimoNombreFila = 96;
+
 // Alto mínimo de botones (≥ tactilMinimo).
 export const altoBoton = 48;
 

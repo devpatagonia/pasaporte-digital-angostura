@@ -2,6 +2,7 @@ import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import {
   altoBoton,
+  anchoMinimoNombreFila,
   colores,
   grosorBorde,
   hexagono,
@@ -30,6 +31,16 @@ jest.mock('@expo/vector-icons', () => ({
     return null;
   },
 }));
+
+// Escala de texto del sistema (Jest trae fontScale 2 por defecto): 1 = letra normal.
+let mockDimensiones = { width: 393, height: 829, scale: 2, fontScale: 1 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockDimensiones,
+}));
+beforeEach(() => {
+  mockDimensiones = { width: 393, height: 829, scale: 2, fontScale: 1 };
+});
 
 const estilo = (el: { props: Record<string, unknown> }) =>
   StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
@@ -149,7 +160,7 @@ describe('ChipEstado «Siguiente»', () => {
 });
 
 describe('FilaEstacion', () => {
-  it('es un botón con número, nombre y estado en texto, sin alto fijo', async () => {
+  it('es un botón con nombre y estado en texto (el número va en el hexágono), sin alto fijo', async () => {
     const tocar = jest.fn();
     await render(
       <FilaEstacion
@@ -162,13 +173,72 @@ describe('FilaEstacion', () => {
     );
     const fila = screen.getByRole('button', { name: 'Estación 2, Flora local, Siguiente' });
     expect(fila.props.accessibilityHint).toBe('Explica cómo obtener su sello');
-    expect(screen.getByText('Estación 2')).toBeTruthy();
+    // Sin la línea visible «Estación N»: el número lo muestra el hexágono y lo dice la etiqueta.
+    expect(screen.queryByText('Estación 2', oculto)).toBeNull();
+    expect(screen.getByText('2', oculto)).toBeTruthy();
     expect(screen.getByText('Flora local')).toBeTruthy();
     expect(screen.getByText('Siguiente')).toBeTruthy();
     expect(estilo(fila).height).toBeUndefined();
     expect(estilo(fila).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
+    // Ningún texto con número de líneas fijo (RNF06).
+    for (const t of screen.getAllByText(/./, oculto)) {
+      expect(t.props.numberOfLines).toBeUndefined();
+    }
     await fireEvent.press(fila);
     expect(tocar).toHaveBeenCalled();
+  });
+
+  it('letra normal: nombre y chip en la misma línea, a la derecha del nombre', async () => {
+    await render(
+      <FilaEstacion
+        testID="f"
+        numero={6}
+        nombre="Comuna de Santa Bárbara"
+        estado="pendiente"
+        onPress={jest.fn()}
+      />,
+    );
+    const textos = estilo(screen.getByTestId('f-textos'));
+    expect(textos.flexDirection).toBe('row');
+    expect(textos.flexWrap).toBe('wrap');
+    expect(textos.height).toBeUndefined();
+    // Nombre primero y chip después, en el mismo contenedor de fila.
+    const hijos = screen.getByTestId('f-textos').children as { props: { testID?: string } }[];
+    expect(hijos.map((h) => h.props.testID)).toEqual(['f-nombre', 'f-estado']);
+    // El nombre tiene un ancho base (palabra más larga) y crece: no ocupa toda la línea, deja sitio al chip.
+    const nombre = estilo(screen.getByTestId('f-nombre'));
+    expect(nombre.flexBasis).toBe(anchoMinimoNombreFila);
+    expect(nombre.flexGrow).toBe(1);
+    expect(within(screen.getByTestId('f-estado')).getByText('Pendiente')).toBeTruthy();
+  });
+
+  it('letra al 200 % (fontScale 2): el chip baja bajo el nombre en vez de apretarlo', async () => {
+    mockDimensiones = { ...mockDimensiones, fontScale: 2 };
+    await render(
+      <FilaEstacion
+        testID="f"
+        numero={4}
+        nombre="Proyecto hidroeléctrico"
+        estado="sellada"
+        completada
+        onPress={jest.fn()}
+      />,
+    );
+    // El nombre toma la línea entera, así que el chip (envuelto) pasa a la línea siguiente.
+    expect(estilo(screen.getByTestId('f-textos')).flexWrap).toBe('wrap');
+    expect(estilo(screen.getByTestId('f-nombre')).flexBasis).toBe('100%');
+    expect(within(screen.getByTestId('f-estado')).getByText('Completada')).toBeTruthy();
+    expect(estilo(screen.getByRole('button')).height).toBeUndefined();
+  });
+
+  it('escala intermedia (1,15): el ancho base del nombre crece con la letra', async () => {
+    mockDimensiones = { ...mockDimensiones, fontScale: 1.15 };
+    await render(
+      <FilaEstacion testID="f" numero={1} nombre="A" estado="pendiente" onPress={jest.fn()} />,
+    );
+    expect(estilo(screen.getByTestId('f-nombre')).flexBasis).toBeCloseTo(
+      anchoMinimoNombreFila * 1.15,
+    );
   });
 
   it('con sello: «Sello obtenido» y pista de que se abre', async () => {

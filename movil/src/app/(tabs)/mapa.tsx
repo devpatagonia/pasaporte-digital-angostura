@@ -221,5 +221,6 @@ const estilos = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
   tarjeta: { gap: espaciado.sm },
   flexible: { flexShrink: 1 },
-  lista: { gap: espaciado.sm },
+  // Filas compactas (FilaEstacion): poco espacio entre tarjetas para ver más estaciones a la vez.
+  lista: { gap: espaciado.xs },
 });

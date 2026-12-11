@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colores, espaciado, tamanoIcono } from '@/tema';
+import {
+  anchoMinimoNombreFila,
+  colores,
+  escalaTextoUnaColumna,
+  espaciado,
+  tamanoIcono,
+} from '@/tema';
 import { ChipEstado } from './ChipEstado';
 import { SelloMapa } from './SelloMapa';
 import { Tarjeta } from './Tarjeta';
@@ -12,7 +18,7 @@ export type PropsFilaEstacion = {
   numero: number;
   nombre: string;
   estado: EstadoMapa;
-  /** Estación con sello y desafío respondido (o sin desafío): agrega «★ Completada» junto al sello. */
+  /** Estación con sello y desafío respondido (o sin desafío): el chip dice «★ Completada». */
   completada?: boolean;
   /**
    * Hexágono decorativo de la fila (no tocable: la fila es el botón). Por defecto, el sello del mapa;
@@ -24,9 +30,13 @@ export type PropsFilaEstacion = {
 };
 
 /**
- * Fila de la lista accesible del mapa: número, nombre y estado en texto. Toda la fila es un botón con la
- * misma acción que el sello del plano. Crece en alto con el texto al 200 % (sin alturas fijas). Una
- * estación completada muestra solo el chip «★ Completada» (ícono + texto); su etiqueta dice «Sello obtenido y completada».
+ * Fila compacta de la lista de estaciones (Mapa y Pasaporte con letra grande): hexágono con el número,
+ * nombre y chip de estado (ícono + texto) a su derecha, y la flecha «›». Toda la fila es un botón con la
+ * misma acción que el sello del plano; su etiqueta dice «Estación N, nombre, estado».
+ *
+ * Sin alturas fijas ni `numberOfLines` (RNF06): el nombre y el chip van en una fila que se envuelve. El
+ * nombre nunca queda más angosto que `anchoMinimoNombreFila` × escala; si junto a él no cabe el chip, el
+ * chip baja bajo el nombre. Con letra ≥ `escalaTextoUnaColumna` el chip va siempre en su propia línea.
  */
 export function FilaEstacion({
   numero,
@@ -37,6 +47,9 @@ export function FilaEstacion({
   onPress,
   testID,
 }: PropsFilaEstacion) {
+  const { fontScale } = useWindowDimensions();
+  const escala = fontScale || 1;
+  const chipBajoNombre = escala >= escalaTextoUnaColumna;
   const mostrarCompletada = completada && estado === 'sellada';
   return (
     <Tarjeta
@@ -55,12 +68,20 @@ export function FilaEstacion({
             tamano="pequeno"
           />
         )}
-        <View style={estilos.textos}>
-          <Texto variante="pequeno" tono="suave">
-            {`Estación ${numero}`}
-          </Texto>
-          <Texto>{nombre}</Texto>
-          <View style={estilos.chips}>
+        <View testID={testID ? `${testID}-textos` : undefined} style={estilos.textos}>
+          <View
+            testID={testID ? `${testID}-nombre` : undefined}
+            style={[
+              estilos.nombre,
+              chipBajoNombre
+                ? estilos.nombreLineaPropia
+                : { flexBasis: anchoMinimoNombreFila * escala },
+            ]}
+          >
+            <Texto>{nombre}</Texto>
+          </View>
+          {/* Envoltorio sin flex: el chip se centra en alto junto a un nombre de dos líneas. */}
+          <View testID={testID ? `${testID}-estado` : undefined}>
             <ChipEstado estado={mostrarCompletada ? 'completada' : CHIP_ESTADO_MAPA[estado]} />
           </View>
         </View>
@@ -76,12 +97,22 @@ export function FilaEstacion({
 }
 
 const estilos = StyleSheet.create({
-  tarjeta: { paddingVertical: espaciado.sm },
+  // Relleno vertical mínimo: el alto lo da el hexágono (≈ 55 dp) o el texto si crece. El horizontal es `sm`
+  // para dejar ancho al nombre y al chip en la misma línea.
+  tarjeta: { paddingVertical: espaciado.xs, paddingHorizontal: espaciado.sm },
   fila: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: espaciado.md,
+    gap: espaciado.sm,
   },
-  textos: { flex: 1, gap: espaciado.xs },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espaciado.xs },
+  textos: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: espaciado.sm,
+    rowGap: espaciado.xs,
+  },
+  nombre: { flexGrow: 1, flexShrink: 1 },
+  nombreLineaPropia: { flexBasis: '100%' },
 });

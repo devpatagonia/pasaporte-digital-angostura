@@ -181,5 +181,6 @@ const estilos = StyleSheet.create({
   avanceFila: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
   avanceColumna: { gap: espaciado.xs },
   avanceTextos: { flexShrink: 1, gap: espaciado.xs },
-  lista: { gap: espaciado.sm },
+  // Mismo espacio entre filas que la lista del Mapa (FilaEstacion compacta).
+  lista: { gap: espaciado.xs },
 });
