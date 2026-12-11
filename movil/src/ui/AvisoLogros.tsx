@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colores, espaciado, grosorBorde, radio, tactilMinimo, tamanoIcono } from '@/tema';
 import { Hexagono } from './Hexagono';
@@ -45,9 +45,12 @@ export function AvisoLogros({ aviso, onCerrar, testID = 'aviso-logros' }: PropsA
   ];
   const anuncio = lineas.join('. ');
 
-  // iOS no tiene regiones vivas: se anuncia explícitamente.
+  // Android lo lee por la región viva; iOS no la tiene, así que solo ahí se anuncia explícitamente (si no,
+  // TalkBack lo leería dos veces).
   useEffect(() => {
-    if (anuncio !== '') AccessibilityInfo.announceForAccessibility(anuncio);
+    if (anuncio !== '' && Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(anuncio);
+    }
   }, [anuncio]);
 
   if (lineas.length === 0) return null;

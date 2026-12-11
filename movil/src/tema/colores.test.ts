@@ -29,6 +29,7 @@ describe('tema: contraste de colores (RNF06)', () => {
     ['texto sobre cielo', colores.texto, colores.cielo],
     ['texto sobre cieloClaro', colores.texto, colores.cieloClaro],
     ['textoSuave sobre cielo', colores.textoSuave, colores.cielo],
+    ['textoSuave sobre cieloClaro', colores.textoSuave, colores.cieloClaro],
     ['texto sobre verde (sello verde)', colores.texto, colores.verde],
     ['texto sobre verdeComp (sello verde comp.)', colores.texto, colores.verdeComp],
     ['texto sobre celeste (sello celeste)', colores.texto, colores.celeste],
@@ -63,7 +64,6 @@ describe('tema: contraste de colores (RNF06)', () => {
     expect(contraste(colores.pendiente, colores.fondo)).toBeGreaterThanOrEqual(3);
     expect(contraste(colores.borde, colores.fondo)).toBeLessThan(3);
   });
-
   it('los íconos de estado cumplen 3:1 sobre el fondo', () => {
     for (const color of [
       colores.primario,

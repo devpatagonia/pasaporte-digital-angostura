@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import {
+  AccessibilityInfo,
+  Platform,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Polygon } from 'react-native-svg';
 import {
@@ -165,9 +171,10 @@ function Retroalimentacion({
       : null;
   const anuncio = [titular, correcta, resultado.retroalimentacion].filter(Boolean).join(' ');
 
-  // iOS no tiene regiones vivas: se anuncia explícitamente.
+  // Android lo lee por la región viva; iOS no la tiene, así que solo ahí se anuncia explícitamente (si no,
+  // TalkBack lo leería dos veces).
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(anuncio);
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(anuncio);
   }, [anuncio]);
 
   return (

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { altoBoton, colores, espaciado, opacidad, radio, tamanoIcono } from '@/tema';
 import { BotonHex } from './BotonHex';
@@ -29,8 +29,11 @@ export function AvisoEstacionPendiente({
 }: PropsAvisoEstacionPendiente) {
   const detalle = `Estación ${numero} · ${nombre}. Al escanear su código obtienes el sello y se abre.`;
 
+  // Solo en iOS: en Android ya lo lee la región viva y TalkBack lo diría dos veces.
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(`${TITULO_AVISO_PENDIENTE}. ${detalle}`);
+    if (Platform.OS === 'ios') {
+      AccessibilityInfo.announceForAccessibility(`${TITULO_AVISO_PENDIENTE}. ${detalle}`);
+    }
   }, [detalle]);
 
   return (

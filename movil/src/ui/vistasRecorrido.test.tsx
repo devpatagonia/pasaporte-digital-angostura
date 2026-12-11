@@ -211,6 +211,32 @@ describe('VistaEscaner', () => {
     expect(anunciar).toHaveBeenCalledWith('Otro mensaje');
   });
 
+  it('letra grande: si los avisos no caben, se recorta primero la linterna y no «Código no reconocido»', async () => {
+    await render(
+      <VistaEscaner
+        {...propsEscaner({
+          estado: 'no_reconocido',
+          error: 'Ese código no corresponde a una estación del recorrido',
+          linterna: { activa: false, onAlternar: jest.fn() },
+        })}
+      />,
+    );
+    // La zona de cámara recorta los avisos por arriba (pegados abajo, sin desplazamiento).
+    const zona = estilo(screen.getByTestId('escaner-marco'));
+    expect(zona.justifyContent).toBe('flex-end');
+    expect(zona.overflow).toBe('hidden');
+    // Al partirse en dos filas, el estado (primero) queda abajo, junto al error, y la linterna arriba.
+    const fila = screen.getByTestId('escaner-fila-avisos');
+    expect(estilo(fila).flexWrap).toBe('wrap-reverse');
+    expect(within(fila).getByTestId('escaner-estado')).toBeTruthy();
+    expect(within(fila).getByTestId('escaner-linterna')).toBeTruthy();
+    // Orden de lectura sin cambios: estado, linterna y luego el error, que va al fondo (lo último que se
+    // recortaría).
+    const orden = ordenTestIDs();
+    expect(orden.indexOf('escaner-estado')).toBeLessThan(orden.indexOf('escaner-linterna'));
+    expect(orden.indexOf('escaner-error')).toBeGreaterThan(orden.indexOf('escaner-linterna'));
+  });
+
   it('sin error no hay alerta', async () => {
     await render(<VistaEscaner {...propsEscaner()} />);
     expect(screen.queryByRole('alert')).toBeNull();

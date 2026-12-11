@@ -288,7 +288,7 @@ function VisorCamara({
         pointerEvents="box-none"
         style={estilos.avisos}
       >
-        <View style={estilos.filaAvisos}>
+        <View testID="escaner-fila-avisos" style={estilos.filaAvisos}>
           <IndicadorEstado estado={estado} />
           {linterna ? <BotonLinterna {...linterna} /> : null}
         </View>
@@ -468,9 +468,12 @@ const estilos = StyleSheet.create({
     backgroundColor: colores.oscuroEscaner,
   },
   avisos: { padding: espaciado.sm, gap: espaciado.sm, alignItems: 'center' },
+  // Con letra grande el estado y la linterna se parten en dos filas. «wrap-reverse» deja el estado (el primero)
+  // en la fila de abajo, junto al error, y la linterna arriba: si los avisos no caben, lo que se recorta por
+  // arriba es la linterna, nunca «Código no reconocido». En una sola fila no cambia nada.
   filaAvisos: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'wrap-reverse',
     justifyContent: 'center',
     gap: espaciado.sm,
   },
