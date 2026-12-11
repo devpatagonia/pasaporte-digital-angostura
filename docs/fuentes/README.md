@@ -35,3 +35,8 @@ salvo la del ciprés). El Inventario Nacional de Especies (`especies.mma.gob.cl`
 | ESP-12 Coihue | https://es.wikipedia.org/wiki/Nothofagus_dombeyi |
 | ESP-13 Churrín del norte | https://www.avesdechile.cl/458.htm; endemismo según https://angosturadelbiobio.cl/?cat=10 |
 | ESP-14 Martín pescador | https://es.wikipedia.org/wiki/Megaceryle_torquata |
+
+**Confirmaciones del equipo (11/12/2026).** El Centro no entregará bases de datos oficiales, así que bastan fuentes
+web confiables. Huala, cormorán yeco, garza grande y martín pescador están registradas en el parque según los
+monitoreos de avifauna de Colbún. La cifra de 93 aves es la de los monitoreos 2017-2020 y la de más de 100 es la de
+la 1ª Guía de Aves del embalse Angostura. El churrín del norte se mantiene como endémico y el corcolén como *Azara* sp.

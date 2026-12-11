@@ -67,8 +67,8 @@
       "autoguiada": true,
       "pos_x": 14,
       "pos_y": 34,
-      "texto": "El embalse y sus alrededores son refugio para muchas aves. En la zona de avistamiento del parque se han registrado 93 especies, entre ellas tres que solo viven en Chile: la perdiz chilena, la turca y el churrín del norte. Cámaras instaladas en un sector protegido del embalse permiten observarlas sin molestarlas, y sus imágenes se ven desde este centro. Observa en silencio, a distancia y sin alimentarlas.",
-      "fuente": "Angostura del Biobío, Parque Angostura; Colbún, 10 años de Central Angostura (2024).",
+      "texto": "El embalse y sus alrededores son refugio para muchas aves. Los monitoreos de 2017 a 2020 registraron 93 especies en el parque, y la primera Guía de Aves del embalse Angostura ya suma más de 100. Entre ellas hay tres que solo viven en Chile: la perdiz chilena, la turca y el churrín del norte. Cámaras instaladas en un sector protegido del embalse permiten observarlas sin molestarlas, y sus imágenes se ven desde este centro. Observa en silencio, a distancia y sin alimentarlas.",
+      "fuente": "Angostura del Biobío, Parque Angostura; Colbún, 10 años de Central Angostura (2024); 1ª Guía de Aves del embalse Angostura.",
       "imagen": null,
       "licencia_imagen": null,
       "especies": ["ESP-05", "ESP-06"],
@@ -224,8 +224,8 @@
       "nombre_cientifico": "Podiceps major",
       "grupo": "fauna",
       "estado_conservacion": null,
-      "descripcion": "Ave buceadora de pico largo y puntiagudo, ojos rojos, cabeza gris con copete negro y cuello castaño rojizo. Vive en lagos, lagunas, embalses y esteros. Su nombre viene del mapudungun «wala». Su presencia en el parque está por confirmar.",
-      "lugar_observacion": "Embalse (presencia por confirmar)",
+      "descripcion": "Ave buceadora de pico largo y puntiagudo, ojos rojos, cabeza gris con copete negro y cuello castaño rojizo. Vive en lagos, lagunas, embalses y esteros. Su nombre viene del mapudungun «wala».",
+      "lugar_observacion": "Embalse",
       "imagen": null,
       "licencia_imagen": null
     },
@@ -279,8 +279,8 @@
       "nombre_cientifico": "Nannopterum brasilianum",
       "grupo": "fauna",
       "estado_conservacion": null,
-      "descripcion": "Ave acuática casi negra, de cola larga, con un parche amarillo castaño en la garganta; suele curvar el cuello en forma de S. Vive en costas y aguas continentales de América y come sobre todo peces pequeños. Su presencia en el parque está por confirmar.",
-      "lugar_observacion": "Embalse (presencia por confirmar)",
+      "descripcion": "Ave acuática casi negra, de cola larga, con un parche amarillo castaño en la garganta; suele curvar el cuello en forma de S. Vive en costas y aguas continentales de América y come sobre todo peces pequeños.",
+      "lugar_observacion": "Embalse",
       "imagen": null,
       "licencia_imagen": null
     },
@@ -290,8 +290,8 @@
       "nombre_cientifico": "Ardea alba",
       "grupo": "fauna",
       "estado_conservacion": null,
-      "descripcion": "Garza blanca, alta y esbelta, de 80 a 105 centímetros, con pico amarillo y patas negras. Vuela con el cuello recogido y lo estira al caminar. Vive en humedales de gran parte del mundo. Su presencia en el parque está por confirmar.",
-      "lugar_observacion": "Orillas del embalse (presencia por confirmar)",
+      "descripcion": "Garza blanca, alta y esbelta, de 80 a 105 centímetros, con pico amarillo y patas negras. Vuela con el cuello recogido y lo estira al caminar. Vive en humedales de gran parte del mundo.",
+      "lugar_observacion": "Orillas del embalse",
       "imagen": null,
       "licencia_imagen": null
     },
@@ -345,7 +345,7 @@
       "nombre_cientifico": "Scytalopus fuscus",
       "grupo": "fauna",
       "estado_conservacion": null,
-      "descripcion": "Ave pequeña, de unos 12 centímetros, de color negruzco, endémica de Chile según el parque. Se mueve entre la vegetación densa de cerros y quebradas. Hace su nido en un túnel horizontal de medio metro, cavado en la pared de un corte de terreno y difícil de encontrar.",
+      "descripcion": "Ave pequeña, de unos 12 centímetros, de color negruzco, endémica de Chile. Se mueve entre la vegetación densa de cerros y quebradas. Hace su nido en un túnel horizontal de medio metro, cavado en la pared de un corte de terreno y difícil de encontrar.",
       "lugar_observacion": "Zona de avistamiento de aves",
       "imagen": null,
       "licencia_imagen": null
@@ -356,8 +356,8 @@
       "nombre_cientifico": "Megaceryle torquata",
       "grupo": "fauna",
       "estado_conservacion": null,
-      "descripcion": "Ave de copete marcado, pico largo y robusto, dorso gris celeste, collar blanco y vientre rojizo. Vive a orillas de ríos, lagos y esteros, y se lanza desde una rama para pescar zambulléndose. Su presencia en el parque está por confirmar.",
-      "lugar_observacion": "Río y embalse (presencia por confirmar)",
+      "descripcion": "Ave de copete marcado, pico largo y robusto, dorso gris celeste, collar blanco y vientre rojizo. Vive a orillas de ríos, lagos y esteros, y se lanza desde una rama para pescar zambulléndose.",
+      "lugar_observacion": "Río y embalse",
       "imagen": null,
       "licencia_imagen": null
     }
