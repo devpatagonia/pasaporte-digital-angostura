@@ -144,7 +144,7 @@ Decisiones (marca una; recomendación en negrita):
 
 ## Fase 3 · Diseño imprescindible (10–12 dic)
 
-- [ ] **3.1 Bienvenida nueva** con el logo autorizado del Centro y los recursos de
+- [x] **3.1 Bienvenida nueva** con el logo autorizado del Centro y los recursos de
   `docs/capturas/recursos-bienvenida/` y la propuesta `docs/capturas/propuesta-bienvenida.png`. Prompt:
   ```
   Delega en disenador-ui el rediseño de la Bienvenida según docs/capturas/propuesta-bienvenida.png y los recursos de
@@ -153,7 +153,9 @@ Decisiones (marca una; recomendación en negrita):
   Respeta reducir movimiento y RNF06. Antes de codificar, muéstrame el plan de componentes y qué recursos usará
   (tamaño de cada imagen <= 300 KB). Detente tras el plan.
   ```
-- [ ] **3.2 Lista compacta del mapa (HU03)** según `docs/capturas/propuesta-mapa.png` y la observación O2.
+- [x] **3.2 Lista compacta del mapa (HU03)** según `docs/capturas/propuesta-mapa.png` y la observación O2
+  (O2 resultó ser de CP-12, el aviso de borrados de la Bienvenida: corregida en `HU14: aviso de borrados redactado
+  por cantidad`).
 - [ ] **3.3 Prueba manual** y capturas de ambas pantallas (incluida fuente al máximo).
 - [ ] **3.4** Las capturas de propuesta y recursos que se usaron: commit propio («Capturas de …») si deben quedar.
 
