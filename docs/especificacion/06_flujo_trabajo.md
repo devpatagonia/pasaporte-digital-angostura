@@ -367,6 +367,11 @@ React ni de SQLite.
     [Evidencia de CP-17](../pruebas/6h/cp17/resumen.json).
   - La medición de RNF02 queda para T4. La prueba de estrés se reserva para la candidata, sobre la
     que se repetirán las pruebas de aceptación.
+  - **T4, diagnóstico previo a la medición.** Expo Go en `--no-dev` guarda el bundle con la clave
+    fija `"bundle"` y lo reutiliza aunque se haga `force-stop` o `expo start -c`. Antes de medir se
+    borra el almacenamiento de Expo Go en el emulador y se comprueba `Android Bundled` en Metro.
+    La muestra tomada durante el diagnóstico (con un proxy temporal) no pertenece a ninguna serie.
+    [Procedimiento](../pruebas/6h/README.md).
 - **Pendiente (piloto, migraciones explícitas):** hoy el contenedor `api` ejecuta `alembic upgrade head` al arrancar, así
   que reiniciarlo aplica migraciones sin respaldo previo (ya pasó con la 0006 y pasará con la 0007). Propuesta, sin
   aplicar: una variable `MIGRAR_AL_ARRANCAR` (por omisión `0` en el piloto y `1` en desarrollo) que el comando de

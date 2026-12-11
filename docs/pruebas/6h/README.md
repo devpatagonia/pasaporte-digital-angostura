@@ -339,17 +339,31 @@ personales ni identificadores de sesión (RNF09).
 
 ### 1. Arrancar la app en modo producción en el emulador
 
-En una consola PowerShell, desde `C:\proyecto_titulo\movil`:
+**Caché de Expo Go.** Con `--no-dev`, Expo Go guarda el bundle con la clave fija `"bundle"` y lo
+reutiliza aunque se haga `force-stop` o `expo start -c`. Sin borrar su almacenamiento, el emulador
+puede ejecutar un bundle anterior, sin el marcador o con otras variables.
+
+Metro se inicia **una sola vez** para las tres series, con `EXPO_PUBLIC_MEDIR_RNF02=1` y sin
+`EXPO_PUBLIC_SERIE_RNF02` (el guion ya anota la serie en el CSV con `-Serie`). En una consola
+PowerShell, desde `C:\proyecto_titulo\movil`:
 
 ```powershell
-adb reverse tcp:8081 tcp:8081
-adb shell am force-stop host.exp.exponent
+Remove-Item Env:EXPO_PUBLIC_SERIE_RNF02 -ErrorAction SilentlyContinue
 $env:EXPO_PUBLIC_MEDIR_RNF02 = "1"
-$env:EXPO_PUBLIC_SERIE_RNF02 = "aceptacion"   # opcional; cambiar por serie o borrar con Remove-Item Env:EXPO_PUBLIC_SERIE_RNF02
 npx expo start --go --localhost --no-dev --minify -c
 ```
 
-Esperar a que Metro compile el paquete y abrir `exp://127.0.0.1:8081` en Expo Go del emulador.
+En otra consola:
+
+```powershell
+adb reverse tcp:8081 tcp:8081
+adb reverse --remove tcp:8000   # sin servidor; si no había redirección, ignorar el error
+```
+
+Antes de medir, en el emulador: Ajustes de Android → Apps → Expo Go → Almacenamiento → **Borrar
+almacenamiento**. Esto borra la visita guardada en Expo Go. Abrir `exp://127.0.0.1:8081` y
+comprobar que Metro muestra `Android Bundled`; si no aparece, el bundle salió de la caché y no se
+mide.
 
 ### 2. Capturar las tres series en `docs/pruebas/6h/rnf02/`
 
