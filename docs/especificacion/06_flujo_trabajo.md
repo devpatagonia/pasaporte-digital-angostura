@@ -319,8 +319,14 @@ React ni de SQLite.
   - **Verificación manual en Android (emulador, Expo Go, 2026-12-01, capturas `etapa-6/109-6f-*` a `118b-6f-*`):** demo v3 sin servidor con imagen de estación 16:9 y de especie 1:1 (`109`, `110`); estación y especie sin imagen (`111`, `112`); pie al 200 % (`113`); el panel rechaza 440 KB con motivo (`114`); revisión con vista previa, texto alternativo y peso (`115`); endpoint `GET /api/v1/imagenes/{sha256}` con `200`, `image/jpeg`, caché inmutable (`public, max-age=31536000, immutable`), `ETag = "<sha256>"`, `X-Content-Type-Options: nosniff`, `304` con `If-None-Match` y EXIF/GPS eliminado (`115b`); instalación de la v8 con verificación SHA-256 real de `expo-file-system` (`116`); RN01: la visita iniciada en v3 no muestra la imagen de la v8 (`117a`, `117b`) y la sesión nueva sí, desde archivo local (`118a`, `118b`). Procedimiento en `movil/README.md`.
   - **Limitación observada (prueba manual de la 6f):** en un emulador con una versión del servidor ya instalada (v7), la demo empaquetada v3 no se carga (comportamiento correcto: nunca se baja de versión); la prueba de la demo se hace con los datos de Expo Go borrados. D8 (v3 a v3 con imágenes) queda cubierto solo por Jest.
   - **Observación de rendimiento (parte 6f):** primera apertura de EST-01 en 2779 ms en modo desarrollo tras un bundle de 33 s (siguientes en 1900 y 1586 ms); no es representativo, la medición p95 queda para la 6h.
-  - **Observación menor (sin corregir ahora, parte 6f):** el mensaje genérico de campo (`api/app/contenido_campos.py:118`) produce `«Licencia de la imagen» es obligatorio.` (falta de concordancia); se revisará en HU19.
+  - **Observación menor (sin corregir ahora, parte 6f):** el mensaje genérico de campo (`api/app/contenido_campos.py:118`) produce `«Licencia de la imagen» es obligatorio.` (falta de concordancia); se revisará en HU19. **Resuelto en HU19 (11-12-2026).**
   - **Pendientes (parte 6f):** TalkBack y VoiceOver sobre `ImagenContenido`, prueba en iPad y medición p95 en dispositivo.
+- **HU19, accesibilidad mínima (11-12-2026).** Se corrigieron el contraste del borde de las opciones, los anuncios
+  dobles en Android, el botón hexagonal con dos líneas, el orden de recorte de los avisos del escáner y los mensajes y
+  etiquetas de error del panel. **Excepción a RNF06:** los títulos en Oswald crecen hasta 1,5× y las etiquetas de las
+  pestañas hasta 1,3×, para no cortar palabras; el texto de lectura no tiene tope. Falta verificar en el teléfono el
+  escáner al 200 % con un código no reconocido (podría recortar el estado) y TalkBack.
+  [Análisis](../revisiones/analisis-hu19-accesibilidad.md).
 - **Parte 6h (T1, 01-12-2026).** El stack `pasaporte-6h` verificó `pasaporte_pruebas` antes de
   migrar, publicó la v3 con contenido sintético y sirvió las dos imágenes del manifiesto por HTTPS
   con la CA local. La guardia rechazó un destino incorrecto y la segunda preparación conservó la misma
