@@ -29,6 +29,13 @@ export type PropsPantalla = {
   velo?: boolean;
   /** Fondo de sección (`superficie`) en lugar de blanco. */
   fondoSuave?: boolean;
+  /**
+   * Fondo decorativo a pantalla completa, también bajo las áreas seguras (p. ej. `FondoPaisaje`). Queda
+   * detrás del contenido, oculto al lector y sin toques. Ningún texto puede ir directo sobre él: el texto va
+   * en superficies de la paleta (tarjeta blanca, píldora). El pie es transparente mientras no haya contenido
+   * desplazándose detrás; si lo hay, toma fondo blanco y borde, como sin fondo.
+   */
+  fondo?: ReactNode;
   contenidoStyle?: StyleProp<ViewStyle>;
   testID?: string;
 };
@@ -40,20 +47,30 @@ export function Pantalla({
   pie,
   velo = false,
   fondoSuave = false,
+  fondo,
   contenidoStyle,
   testID,
 }: PropsPantalla) {
   const [altoVisor, setAltoVisor] = useState(0);
   const [altoContenido, setAltoContenido] = useState(0);
-  const fondo = fondoSuave ? colores.superficie : colores.fondo;
+  const conFondo = fondo !== undefined;
+  const colorSolido = fondoSuave ? colores.superficie : colores.fondo;
   const interior = <View style={[estilos.columna, contenidoStyle]}>{children}</View>;
 
   // Sin medir el visor se asume que desborda: es preferible poder desplazar a dejar contenido atrapado.
   const desborda = altoVisor === 0 || altoContenido > altoVisor + TOLERANCIA_MEDIDA;
   const desplazamientoActivo = !desplazarSoloSiDesborda || desborda;
+  // Con fondo, el pie solo se vuelve sólido cuando ya se midió que hay contenido detrás (sin destello
+  // blanco en el primer cuadro).
+  const desbordaMedido = altoVisor > 0 && altoContenido > altoVisor + TOLERANCIA_MEDIDA;
+  const colorPie =
+    conFondo && !(desplazable && desbordaMedido) ? colores.transparente : colorSolido;
 
-  return (
-    <SafeAreaView testID={testID} style={[estilos.raiz, { backgroundColor: fondo }]}>
+  const pantalla = (
+    <SafeAreaView
+      testID={conFondo ? undefined : testID}
+      style={[estilos.raiz, { backgroundColor: conFondo ? colores.transparente : colorSolido }]}
+    >
       <View style={estilos.visor}>
         {desplazable ? (
           <ScrollView
@@ -90,14 +107,36 @@ export function Pantalla({
           testID="pantalla-pie"
           style={[
             estilos.pie,
-            { backgroundColor: fondo },
-            { borderTopColor: desplazable && desborda ? colores.borde : colores.transparente },
+            { backgroundColor: colorPie },
+            {
+              borderTopColor:
+                desplazable && (conFondo ? desbordaMedido : desborda)
+                  ? colores.borde
+                  : colores.transparente,
+            },
           ]}
         >
           <View style={estilos.columnaPie}>{pie}</View>
         </View>
       ) : null}
     </SafeAreaView>
+  );
+
+  if (!conFondo) return pantalla;
+  return (
+    <View testID={testID} style={estilos.raiz}>
+      <View
+        testID="pantalla-fondo"
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        pointerEvents="none"
+        style={StyleSheet.absoluteFill}
+      >
+        {fondo}
+      </View>
+      {pantalla}
+    </View>
   );
 }
 

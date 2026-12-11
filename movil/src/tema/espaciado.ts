@@ -34,6 +34,26 @@ export const altoLogo = Math.round((anchoLogo * 448) / 1552);
 export const anchoLogoCompacto = 160;
 export const altoLogoCompacto = Math.round((anchoLogoCompacto * 448) / 1552);
 
+// Logo de Angostura del Biobío (assets/bienvenida/logo-angostura-biobio.webp, 667 × 233 px a @1x), sobre el
+// cielo de la Bienvenida: ancho en pt, alto derivado de su proporción y tope como fracción del ancho útil
+// (en teléfonos angostos se achica sin deformarse: `contentFit="contain"`).
+export const anchoLogoCentro = 240;
+export const altoLogoCentro = Math.round((anchoLogoCentro * 233) / 667);
+export const anchoMaximoLogoCentro = '80%';
+
+// Logo de Colbún dentro de la tarjeta blanca de Bienvenida: tope como fracción del ancho de la tarjeta.
+export const anchoMaximoLogoCompacto = '60%';
+
+// Ancho de ventana desde el que se usa el fondo de tableta (proporción 3:4) en lugar del de teléfono (9:16).
+export const anchoMinimoTableta = 600;
+
+// Mascota del Centro (assets/bienvenida/mascota.webp, 457 × 323 px a @1x) asomada sobre la tarjeta de
+// Bienvenida. Es decorativa y lo primero que cede: bajo `altoMinimoMascota` no se dibuja; nunca pasa de
+// `altoMaximoMascota` (el sobrante queda como cielo). `proporcionMascota` = ancho ÷ alto de la imagen.
+export const altoMinimoMascota = 96;
+export const altoMaximoMascota = 200;
+export const proporcionMascota = 457 / 323;
+
 // Alto mínimo de una banda de ilustración elástica: por debajo se oculta (es decorativa y lo primero
 // que cede espacio), para no mostrar un dibujo ilegible ni recortar su etiqueta.
 export const altoMinimoIlustracion = 64;
