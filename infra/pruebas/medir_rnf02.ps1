@@ -1,8 +1,9 @@
 ﻿# Mide y recopila muestras [RNF02] desde adb logcat hacia docs/pruebas/6h/rnf02/ (parte 6h, D7).
 # Modos:
 #   - Captura (recomendado y fiable): escucha adb logcat en tiempo real mientras se abren estaciones.
-#   - Auto: intenta automatizar el ingreso manual con adb shell uiautomator + input (en reapertura o
-#     tramos de hasta 8 estaciones nuevas; si falla un control UI, se detiene sin perder lo medido).
+#   - Auto: automatiza las tres series con adb shell uiautomator + input: ingresa el codigo, reinicia la
+#     visita cada 8 estaciones (aceptacion y arranque_frio) y fuerza el cierre de Expo Go antes de cada
+#     muestra de arranque_frio. Si falla un control UI, se detiene sin perder lo medido (-Continuar).
 #   - Resumen: recalcula el resumen estadistico (p95 rango mas proximo = valor 29 de 30) desde un CSV.
 param(
     [Parameter(Mandatory = $true)]
@@ -22,11 +23,16 @@ param(
 
     [int]$TiempoEsperaMuestraSegundos = 25,
 
-    [switch]$Continuar
+    [switch]$Continuar,
+
+    # URL de Metro que se reabre en arranque_frio (modo Auto).
+    [string]$Url = 'exp://127.0.0.1:8081'
 )
 
 $ErrorActionPreference = 'Stop'
 $utf8 = [System.Text.UTF8Encoding]::new($false)
+# Sin esto, PowerShell 5.1 lee mal los acentos que entrega adb y no encuentra los botones.
+[Console]::OutputEncoding = $utf8
 $patronRnf02 = '\[RNF02\]\s+(EST-\d{2}):\s+(\d+)\s+ms(?:\s+serie=([A-Za-z0-9_-]{1,32}))?'
 $estaciones = @('EST-01', 'EST-02', 'EST-03', 'EST-04', 'EST-05', 'EST-06', 'EST-07', 'EST-08')
 
@@ -210,6 +216,66 @@ function Buscar-CentroControl {
     return $null
 }
 
+function Esperar-Control {
+    param(
+        [string[]]$ResourceIds = @(),
+        [string[]]$Textos = @(),
+        [int]$TimeoutSegundos = 60,
+        [string]$Descripcion = 'control'
+    )
+    $limite = (Get-Date).AddSeconds($TimeoutSegundos)
+    do {
+        try {
+            $centro = Buscar-CentroControl -ResourceIds $ResourceIds -Textos $Textos
+        }
+        catch {
+            $centro = $null
+            $ultimoError = $_.Exception.Message
+        }
+        if ($null -ne $centro) {
+            return $centro
+        }
+        Start-Sleep -Milliseconds 500
+    } while ((Get-Date) -lt $limite)
+    throw "No se encontro: $Descripcion. $ultimoError Retoma con -Continuar."
+}
+
+function Tocar-Control {
+    param(
+        [string[]]$ResourceIds = @(),
+        [string[]]$Textos = @(),
+        [string]$Descripcion = 'control'
+    )
+    $centro = Esperar-Control -ResourceIds $ResourceIds -Textos $Textos -Descripcion $Descripcion
+    Ejecutar-Adb @('shell', 'input', 'tap', "$($centro.X)", "$($centro.Y)") | Out-Null
+    Start-Sleep -Milliseconds 700
+}
+
+# Borra la visita desde Ajustes, como el visitante, y comienza otra sin enviar datos.
+function Reiniciar-Visita {
+    if ($null -eq (Buscar-CentroControl -ResourceIds @('pantalla-bienvenida'))) {
+        Tocar-Control -Textos @('Ajustes') -Descripcion 'pestana Ajustes'
+        Tocar-Control -Textos @("Borrar mis datos de este tel$([char]0x00E9)fono") -Descripcion 'Borrar mis datos'
+        Tocar-Control -ResourceIds @('android:id/button1') -Descripcion 'confirmacion de borrado'
+    }
+    Tocar-Control -Textos @('Comenzar recorrido') -Descripcion 'Comenzar recorrido'
+    Esperar-Control -ResourceIds @('pantalla-aviso-datos') -Descripcion 'aviso de datos' | Out-Null
+    Ejecutar-Adb @('shell', 'input', 'swipe', '540', '1900', '540', '200', '250') | Out-Null
+    Ejecutar-Adb @('shell', 'input', 'swipe', '540', '1900', '540', '200', '250') | Out-Null
+    Start-Sleep -Milliseconds 800
+    Tocar-Control -Textos @('Prefiero no enviar') -Descripcion 'Prefiero no enviar'
+    Esperar-Control -Textos @('Escanear') -Descripcion 'barra de pestanas' | Out-Null
+}
+
+function Reabrir-App {
+    Ejecutar-Adb @('shell', 'am', 'force-stop', 'host.exp.exponent') | Out-Null
+    # Si se relanza de inmediato, Android a veces descarta el arranque y queda en el inicio.
+    Start-Sleep -Seconds 3
+    Ejecutar-Adb @('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', $Url) | Out-Null
+    Esperar-Control -Textos @('Escanear') -TimeoutSegundos 90 -Descripcion 'app reabierta' | Out-Null
+    Start-Sleep -Seconds 2
+}
+
 function Esperar-SiguienteMuestra {
     param(
         [System.Diagnostics.Process]$ProcesoLogcat,
@@ -256,15 +322,6 @@ if ($actual -ge $Objetivo) {
     exit 0
 }
 
-if ($Modo -eq 'Auto' -and $Serie -ne 'reapertura') {
-    Write-Warning (
-        "En '$Serie' cada ciclo requiere reiniciar la visita o forzar cierre de Expo Go, donde " +
-        "adb shell input no es fiable ante pantallas intermedias. Usa -Modo Captura para '$Serie', " +
-        "o -Modo Auto en 'reapertura' desde la pesta$([char]0x00F1)a Escanear."
-    )
-    exit 2
-}
-
 $proc = Iniciar-ProcesoLogcat
 try {
     if ($Modo -eq 'Captura') {
@@ -292,40 +349,33 @@ try {
         }
     }
     else {
-        # Modo Auto para 'reapertura' (desde la pestana Escanear con las 8 estaciones ya visitadas).
-        Write-Host "Ejecutando automatizacion adb para '$Serie' ($actual/$Objetivo) desde Escanear..."
+        Write-Host "Ejecutando automatizacion adb para '$Serie' ($actual/$Objetivo)..."
         while ($actual -lt $Objetivo) {
             $codigo = $estaciones[$actual % $estaciones.Count]
-            $btnIngresar = Buscar-CentroControl -ResourceIds @('escaner-ingresar') -Textos @("Ingresar c$([char]0x00F3)digo")
-            if ($null -eq $btnIngresar) {
-                throw (
-                    "No se encontro el boton 'Ingresar codigo' en Escanear (muestra $($actual + 1)). " +
-                    "Retoma con -Modo Captura -Continuar."
-                )
+            if ($Serie -eq 'arranque_frio') {
+                Reabrir-App
             }
-            Ejecutar-Adb @('shell', 'input', 'tap', "$($btnIngresar.X)", "$($btnIngresar.Y)") | Out-Null
-            Start-Sleep -Milliseconds 600
-
-            $campo = Buscar-CentroControl -ResourceIds @('ingresar-campo') -Textos @("C$([char]0x00F3)digo de la estaci$([char]0x00F3)n")
-            if ($null -eq $campo) {
-                throw (
-                    "No se encontro el campo de codigo (muestra $($actual + 1)). " +
-                    "Retoma con -Modo Captura -Continuar."
-                )
+            # Visita nueva al comenzar cada tanda de 8 estaciones no visitadas.
+            if ($Serie -ne 'reapertura' -and ($actual % $estaciones.Count) -eq 0) {
+                Reiniciar-Visita
+                if ($Serie -eq 'arranque_frio') {
+                    Reabrir-App
+                }
             }
-            Ejecutar-Adb @('shell', 'input', 'tap', "$($campo.X)", "$($campo.Y)") | Out-Null
-            Start-Sleep -Milliseconds 250
+            if ($null -eq (Buscar-CentroControl -ResourceIds @('escaner-ingresar'))) {
+                Tocar-Control -Textos @('Escanear') -Descripcion 'pestana Escanear'
+            }
+            Tocar-Control -ResourceIds @('escaner-ingresar') -Descripcion 'Ingresar codigo'
+            Tocar-Control -ResourceIds @('ingresar-campo') -Descripcion 'campo de codigo'
             Ejecutar-Adb @('shell', 'input', 'text', $codigo) | Out-Null
             Start-Sleep -Milliseconds 250
             # KEYCODE_ENTER (66) dispara onSubmitEditing en VistaIngresarCodigo.
             Ejecutar-Adb @('shell', 'input', 'keyevent', '66') | Out-Null
 
+            # No se lee la pantalla hasta tener la muestra, para no cargar el equipo mientras se mide.
             $muestra = Esperar-SiguienteMuestra -ProcesoLogcat $proc -TimeoutSegundos $TiempoEsperaMuestraSegundos
             if ($null -eq $muestra) {
-                throw (
-                    "Tiempo agotado esperando [RNF02] para $codigo (muestra $($actual + 1)). " +
-                    "Retoma con -Modo Captura -Continuar."
-                )
+                throw "Tiempo agotado esperando [RNF02] para $codigo (muestra $($actual + 1)). Retoma con -Continuar."
             }
             Agregar-FilaCsv `
                 -RutaCsv $rutaCsv `
@@ -335,11 +385,14 @@ try {
                 -HoraIso $muestra.HoraIso
             $actual += 1
             Write-Host "  [$actual/$Objetivo] $($muestra.Estacion) -> $($muestra.Ms) ms"
+            if ($muestra.Estacion -ne $codigo) {
+                throw "Se esperaba $codigo y se midio $($muestra.Estacion). Revisa la serie."
+            }
 
-            Start-Sleep -Milliseconds 400
+            Start-Sleep -Milliseconds 1500
             # KEYCODE_BACK (4) vuelve a Escanear porque IngresarCodigo uso router.replace.
             Ejecutar-Adb @('shell', 'input', 'keyevent', '4') | Out-Null
-            Start-Sleep -Milliseconds 600
+            Start-Sleep -Milliseconds 800
         }
     }
 }
