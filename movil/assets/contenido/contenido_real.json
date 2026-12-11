@@ -1,0 +1,396 @@
+{
+  "version": {
+    "numero": 100,
+    "estado": "REAL"
+  },
+  "aviso": "Contenido basado en fuentes públicas, pendiente de validación del Centro de Visitantes.",
+  "estaciones": [
+    {
+      "codigo": "EST-01",
+      "orden": 1,
+      "nombre": "Ciclo de la vida",
+      "tema": "El agua y el ciclo de la vida",
+      "autoguiada": true,
+      "pos_x": 24,
+      "pos_y": 86,
+      "texto": "El agua que ves en el embalse llegó hasta aquí como lluvia y nieve en la cordillera. Al derretirse, baja por esteros y ríos hasta el Biobío. Una parte se evapora con el sol, forma nubes y vuelve a caer: es el ciclo del agua. En su camino, el agua sostiene bosques, humedales, aves y peces, y también a las personas que viven junto al río. Cuidar el agua es cuidar todo lo que vive gracias a ella.",
+      "fuente": "Texto divulgativo del equipo, sin cifras.",
+      "imagen": null,
+      "licencia_imagen": null,
+      "especies": ["ESP-01", "ESP-02"],
+      "desafio": {
+        "enunciado": "¿Qué pasa con parte del agua que se evapora?",
+        "retroalimentacion": "El agua evaporada forma nubes y regresa como lluvia o nieve: así se cierra el ciclo del agua.",
+        "opciones": [
+          {
+            "orden": 1,
+            "texto": "Forma nubes y vuelve a caer como lluvia o nieve",
+            "es_correcta": true
+          },
+          {
+            "orden": 2,
+            "texto": "Desaparece para siempre",
+            "es_correcta": false
+          },
+          { "orden": 3, "texto": "Se convierte en roca", "es_correcta": false }
+        ]
+      }
+    },
+    {
+      "codigo": "EST-02",
+      "orden": 2,
+      "nombre": "Flora local",
+      "tema": "Árboles nativos del Arboretum",
+      "autoguiada": true,
+      "pos_x": 9,
+      "pos_y": 66,
+      "texto": "En la ribera sur del Biobío, en Quilaco, está el Arboretum del Parque Angostura: 4,2 hectáreas donde se plantaron cerca de 2.000 árboles nativos. Allí crecen roble, raulí, coihue, ciprés de la cordillera, guindo santo, pitra y corcolén. Un sendero interpretativo de 350 metros permite recorrerlo y aprender a reconocerlos. El Arboretum nació como un compromiso ambiental de la Central Angostura para conservar la flora local.",
+      "fuente": "Diario Concepción, 26/10/2017.",
+      "imagen": null,
+      "licencia_imagen": null,
+      "especies": ["ESP-03", "ESP-04"],
+      "desafio": {
+        "enunciado": "¿Cuántos árboles nativos se plantaron en el Arboretum?",
+        "retroalimentacion": "En las 4,2 hectáreas del Arboretum se plantaron cerca de 2.000 ejemplares de especies nativas.",
+        "opciones": [
+          { "orden": 1, "texto": "Cerca de 200", "es_correcta": false },
+          { "orden": 2, "texto": "Cerca de 2.000", "es_correcta": true },
+          { "orden": 3, "texto": "Cerca de 20.000", "es_correcta": false }
+        ]
+      }
+    },
+    {
+      "codigo": "EST-03",
+      "orden": 3,
+      "nombre": "Fauna local",
+      "tema": "Aves del embalse y sus alrededores",
+      "autoguiada": true,
+      "pos_x": 14,
+      "pos_y": 34,
+      "texto": "El embalse y sus alrededores son refugio para muchas aves. Los monitoreos de 2017 a 2020 registraron 93 especies en el parque, y la primera Guía de Aves del embalse Angostura ya suma más de 100. Entre ellas hay tres que solo viven en Chile: la perdiz chilena, la turca y el churrín del norte. Cámaras instaladas en un sector protegido del embalse permiten observarlas sin molestarlas, y sus imágenes se ven desde este centro. Observa en silencio, a distancia y sin alimentarlas.",
+      "fuente": "Angostura del Biobío, Parque Angostura; Colbún, 10 años de Central Angostura (2024); 1ª Guía de Aves del embalse Angostura.",
+      "imagen": null,
+      "licencia_imagen": null,
+      "especies": ["ESP-05", "ESP-06"],
+      "desafio": {
+        "enunciado": "¿Cuál de estas aves solo vive en Chile?",
+        "retroalimentacion": "La turca es una de las tres aves endémicas registradas en la zona de avistamiento, junto a la perdiz chilena y el churrín del norte.",
+        "opciones": [
+          { "orden": 1, "texto": "Garza grande", "es_correcta": false },
+          { "orden": 2, "texto": "Cormorán yeco", "es_correcta": false },
+          { "orden": 3, "texto": "Turca", "es_correcta": true }
+        ]
+      }
+    },
+    {
+      "codigo": "EST-04",
+      "orden": 4,
+      "nombre": "Proyecto hidroeléctrico",
+      "tema": "Cómo genera energía la Central Angostura",
+      "autoguiada": true,
+      "pos_x": 50,
+      "pos_y": 17,
+      "texto": "La Central Angostura comenzó a operar en 2014, entre las comunas de Santa Bárbara y Quilaco. Usa la fuerza del agua del Biobío para mover turbinas que generan electricidad: hoy tiene 323,8 MW de capacidad instalada. Su embalse es de mínima regulación, es decir, su nivel varía muy poco, lo que reduce los efectos sobre el río. En sus primeros diez años produjo más de 61 millones de MWh.",
+      "fuente": "Colbún, 10 años de Central Angostura (2024); MCH (2014).",
+      "imagen": null,
+      "licencia_imagen": null,
+      "especies": ["ESP-07", "ESP-08"],
+      "desafio": {
+        "enunciado": "¿Qué significa que el embalse sea de mínima regulación?",
+        "retroalimentacion": "Su nivel cambia muy poco (hasta un metro), lo que reduce los efectos sobre el río.",
+        "opciones": [
+          {
+            "orden": 1,
+            "texto": "Que se vacía cada invierno",
+            "es_correcta": false
+          },
+          {
+            "orden": 2,
+            "texto": "Que su nivel varía muy poco",
+            "es_correcta": true
+          },
+          { "orden": 3, "texto": "Que no tiene muro", "es_correcta": false }
+        ]
+      }
+    },
+    {
+      "codigo": "EST-05",
+      "orden": 5,
+      "nombre": "Comuna de Quilaco",
+      "tema": "Historia e identidad de Quilaco",
+      "autoguiada": true,
+      "pos_x": 86,
+      "pos_y": 30,
+      "texto": "Quilaco está en la ribera sur del Biobío. Su nombre tendría origen mapuche: una teoría lo asocia a la confluencia de ríos y otra a quila y ko, «agua de quila». El pueblo creció en torno a la misión Purísima Concepción de Quilaco, fundada en 1760 por el franciscano Juan Matud en tierras del lonco Mallacán. Hoy vive de la agricultura, la ganadería y un turismo creciente. En su territorio está el Arboretum del parque.",
+      "fuente": "Hispanopedia, Quilaco (fuente secundaria).",
+      "imagen": null,
+      "licencia_imagen": null,
+      "especies": ["ESP-09", "ESP-10"],
+      "desafio": {
+        "enunciado": "¿En torno a qué creció el pueblo de Quilaco?",
+        "retroalimentacion": "El pueblo creció alrededor de la misión Purísima Concepción de Quilaco, fundada en 1760.",
+        "opciones": [
+          { "orden": 1, "texto": "Un fuerte militar", "es_correcta": false },
+          { "orden": 2, "texto": "Una estación de tren", "es_correcta": false },
+          { "orden": 3, "texto": "Una misión franciscana", "es_correcta": true }
+        ]
+      }
+    },
+    {
+      "codigo": "EST-06",
+      "orden": 6,
+      "nombre": "Comuna de Santa Bárbara",
+      "tema": "Historia de Santa Bárbara",
+      "autoguiada": true,
+      "pos_x": 91,
+      "pos_y": 58,
+      "texto": "Santa Bárbara nació como un fuerte en 1756, en la ribera norte del Biobío, durante el gobierno de Manuel de Amat y Juniet; el pueblo se fundó en 1758. Fue un punto clave de la antigua frontera. La guerra de la Independencia la dejó despoblada en 1819 y quemada en 1821, y se repobló desde 1833. En 2004 parte de su territorio pasó a formar la comuna de Alto Biobío.",
+      "fuente": "Wikipedia, Santa Bárbara (Chile) (fuente secundaria).",
+      "imagen": null,
+      "licencia_imagen": null,
+      "especies": ["ESP-11", "ESP-12"],
+      "desafio": {
+        "enunciado": "¿Cómo nació Santa Bárbara?",
+        "retroalimentacion": "Santa Bárbara nació como fuerte en 1756 y el pueblo se fundó en 1758.",
+        "opciones": [
+          {
+            "orden": 1,
+            "texto": "Como un fuerte en la ribera del Biobío",
+            "es_correcta": true
+          },
+          { "orden": 2, "texto": "Como un puerto", "es_correcta": false },
+          {
+            "orden": 3,
+            "texto": "Como un campamento minero",
+            "es_correcta": false
+          }
+        ]
+      }
+    },
+    {
+      "codigo": "EST-07",
+      "orden": 7,
+      "nombre": "Destino turístico",
+      "tema": "Qué visitar en el Parque Angostura",
+      "autoguiada": true,
+      "pos_x": 72,
+      "pos_y": 76,
+      "texto": "El Parque Angostura recibe más de 130.000 visitas al año. Ofrece dos playas de libre acceso a orillas del embalse, una en Quilaco y otra en Santa Bárbara. También tiene el mirador Huequecura, con vista al embalse y al muro, el sendero Huequecura de 400 metros para observar flora y fauna, el Arboretum y la zona de avistamiento de aves. Antes de salir, revisa los horarios de cada lugar.",
+      "fuente": "Angostura del Biobío, Parque Angostura; Colbún, 10 años de Central Angostura (2024).",
+      "imagen": null,
+      "licencia_imagen": null,
+      "especies": ["ESP-13", "ESP-14"],
+      "desafio": {
+        "enunciado": "¿Cuántas playas de libre acceso tiene el parque?",
+        "retroalimentacion": "Hay dos playas públicas a orillas del embalse: una en Quilaco y otra en Santa Bárbara.",
+        "opciones": [
+          { "orden": 1, "texto": "Una", "es_correcta": false },
+          { "orden": 2, "texto": "Dos", "es_correcta": true },
+          { "orden": 3, "texto": "Cinco", "es_correcta": false }
+        ]
+      }
+    },
+    {
+      "codigo": "EST-08",
+      "orden": 8,
+      "nombre": "Tour de la Energía",
+      "tema": "Cierre guiado del recorrido",
+      "autoguiada": false,
+      "pos_x": 46,
+      "pos_y": 90,
+      "texto": "Aquí termina el recorrido autoguiado. Desde esta estación, un guía del parque acompaña al grupo a conocer las instalaciones de la central y responde sus preguntas. Revisa tu pasaporte: verás los sellos y las insignias que obtuviste.",
+      "fuente": "Chile es TUYO, Centro de Visitantes.",
+      "imagen": null,
+      "licencia_imagen": null,
+      "especies": [],
+      "desafio": null
+    }
+  ],
+  "especies": [
+    {
+      "clave": "ESP-01",
+      "nombre_comun": "Pitra",
+      "nombre_cientifico": "Myrceugenia exsucca",
+      "grupo": "flora",
+      "estado_conservacion": null,
+      "descripcion": "Árbol pequeño siempreverde, a veces con forma de arbusto. Le gusta el agua: crece en pantanos, humedales y terrenos anegados de Chile y Argentina. Su fruto es una baya pequeña, de color entre amarillo y anaranjado, comestible y de sabor dulce. También se le llama petra o pitrilla.",
+      "lugar_observacion": "Arboretum del Parque Angostura",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-02",
+      "nombre_comun": "Huala",
+      "nombre_cientifico": "Podiceps major",
+      "grupo": "fauna",
+      "estado_conservacion": null,
+      "descripcion": "Ave buceadora de pico largo y puntiagudo, ojos rojos, cabeza gris con copete negro y cuello castaño rojizo. Vive en lagos, lagunas, embalses y esteros. Su nombre viene del mapudungun «wala».",
+      "lugar_observacion": "Embalse",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-03",
+      "nombre_comun": "Roble",
+      "nombre_cientifico": "Nothofagus obliqua",
+      "grupo": "flora",
+      "estado_conservacion": null,
+      "descripcion": "Árbol que pierde sus hojas en otoño y puede alcanzar 50 metros. Sus hojas tienen ondulaciones y borde aserrado. De joven se le llama hualle y de adulto pellín, de madera rojiza. En sus ramas crece el digüeñe, un hongo comestible muy conocido.",
+      "lugar_observacion": "Arboretum del Parque Angostura",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-04",
+      "nombre_comun": "Raulí",
+      "nombre_cientifico": "Nothofagus alpina",
+      "grupo": "flora",
+      "estado_conservacion": null,
+      "descripcion": "Árbol caducifolio de tronco recto y corteza grisácea agrietada, que puede llegar a 45 metros. Sus hojas muestran venas muy marcadas y un borde ondulado. Su madera es de tono rosado. Crece en bosques de Chile y Argentina, y puede formar híbridos con el roble.",
+      "lugar_observacion": "Arboretum del Parque Angostura",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-05",
+      "nombre_comun": "Perdiz chilena",
+      "nombre_cientifico": "Nothoprocta perdicaria",
+      "grupo": "fauna",
+      "estado_conservacion": null,
+      "descripcion": "Ave endémica de Chile, de unos 30 centímetros y sin cola visible. Es marrón con manchas negras, garganta blanca y patas amarillas. Vive en pastizales, matorrales y campos de cultivo, donde su color la ayuda a pasar inadvertida. La hembra es algo más grande que el macho.",
+      "lugar_observacion": "Zona de avistamiento de aves",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-06",
+      "nombre_comun": "Turca",
+      "nombre_cientifico": "Pteroptochos megapodius",
+      "grupo": "fauna",
+      "estado_conservacion": null,
+      "descripcion": "Ave endémica de Chile, de unos 23 centímetros, con ceja y mejilla blanquecinas y patas negras de uñas largas. Corre con la cola levantada por laderas rocosas con matorral. Su canto, una serie de notas que bajan, suena como una botella de agua al vaciarse.",
+      "lugar_observacion": "Zona de avistamiento de aves",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-07",
+      "nombre_comun": "Cormorán yeco",
+      "nombre_cientifico": "Nannopterum brasilianum",
+      "grupo": "fauna",
+      "estado_conservacion": null,
+      "descripcion": "Ave acuática casi negra, de cola larga, con un parche amarillo castaño en la garganta; suele curvar el cuello en forma de S. Vive en costas y aguas continentales de América y come sobre todo peces pequeños.",
+      "lugar_observacion": "Embalse",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-08",
+      "nombre_comun": "Garza grande",
+      "nombre_cientifico": "Ardea alba",
+      "grupo": "fauna",
+      "estado_conservacion": null,
+      "descripcion": "Garza blanca, alta y esbelta, de 80 a 105 centímetros, con pico amarillo y patas negras. Vuela con el cuello recogido y lo estira al caminar. Vive en humedales de gran parte del mundo.",
+      "lugar_observacion": "Orillas del embalse",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-09",
+      "nombre_comun": "Guindo santo",
+      "nombre_cientifico": "Eucryphia glutinosa",
+      "grupo": "flora",
+      "estado_conservacion": null,
+      "descripcion": "Arbusto o árbol pequeño endémico de Chile, de hasta unos 10 metros. Sus hojas verde oscuro y brillantes se vuelven rojas en otoño. A fines del verano da flores blancas y perfumadas, de cuatro pétalos. Es la especie de su género que mejor resiste el frío.",
+      "lugar_observacion": "Arboretum del Parque Angostura",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-10",
+      "nombre_comun": "Corcolén",
+      "nombre_cientifico": "Azara sp.",
+      "grupo": "flora",
+      "estado_conservacion": null,
+      "descripcion": "Nombre de arbustos o árboles pequeños del género Azara, propio de Sudamérica. Estas plantas tienen hojas simples y flores pequeñas, amarillas o verdosas, muy perfumadas, y por eso varias se cultivan como ornamentales. La especie presente en el Arboretum está por confirmar.",
+      "lugar_observacion": "Arboretum del Parque Angostura",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-11",
+      "nombre_comun": "Ciprés de la cordillera",
+      "nombre_cientifico": "Austrocedrus chilensis",
+      "grupo": "flora",
+      "estado_conservacion": "Casi amenazada al sur del Maule",
+      "descripcion": "Conífera nativa de copa cónica que puede alcanzar 20 a 25 metros. Sus hojas son pequeñas escamas en ramitas aplanadas. Crece en la cordillera de los Andes. Su madera flota bien y se usó en canoas antes de la llegada de los europeos.",
+      "lugar_observacion": "Arboretum del Parque Angostura",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-12",
+      "nombre_comun": "Coihue",
+      "nombre_cientifico": "Nothofagus dombeyi",
+      "grupo": "flora",
+      "estado_conservacion": null,
+      "descripcion": "Árbol frondoso que conserva sus hojas todo el año. Suele medir hasta 35 metros y puede vivir cerca de 600 años. Sus ramas se extienden en pisos horizontales y sus hojas son duras, con borde aserrado. Crece en el centro y sur de Chile y en Argentina.",
+      "lugar_observacion": "Arboretum del Parque Angostura",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-13",
+      "nombre_comun": "Churrín del norte",
+      "nombre_cientifico": "Scytalopus fuscus",
+      "grupo": "fauna",
+      "estado_conservacion": null,
+      "descripcion": "Ave pequeña, de unos 12 centímetros, de color negruzco, endémica de Chile. Se mueve entre la vegetación densa de cerros y quebradas. Hace su nido en un túnel horizontal de medio metro, cavado en la pared de un corte de terreno y difícil de encontrar.",
+      "lugar_observacion": "Zona de avistamiento de aves",
+      "imagen": null,
+      "licencia_imagen": null
+    },
+    {
+      "clave": "ESP-14",
+      "nombre_comun": "Martín pescador",
+      "nombre_cientifico": "Megaceryle torquata",
+      "grupo": "fauna",
+      "estado_conservacion": null,
+      "descripcion": "Ave de copete marcado, pico largo y robusto, dorso gris celeste, collar blanco y vientre rojizo. Vive a orillas de ríos, lagos y esteros, y se lanza desde una rama para pescar zambulléndose.",
+      "lugar_observacion": "Río y embalse",
+      "imagen": null,
+      "licencia_imagen": null
+    }
+  ],
+  "imagenes": [],
+  "insignias": [
+    {
+      "codigo": "INS-01",
+      "nombre": "Primeros pasos",
+      "descripcion": "Visita 3 estaciones",
+      "tipo_regla": "estaciones_visitadas",
+      "umbral": 3
+    },
+    {
+      "codigo": "INS-02",
+      "nombre": "Naturalista",
+      "descripcion": "Descubre 6 especies",
+      "tipo_regla": "especies_descubiertas",
+      "umbral": 6
+    },
+    {
+      "codigo": "INS-03",
+      "nombre": "Mente curiosa",
+      "descripcion": "Responde 4 desafíos",
+      "tipo_regla": "desafios_respondidos",
+      "umbral": 4
+    },
+    {
+      "codigo": "INS-04",
+      "nombre": "Pasaporte completo",
+      "descripcion": "Visita las 8 estaciones",
+      "tipo_regla": "recorrido_completo",
+      "umbral": 8
+    }
+  ]
+}

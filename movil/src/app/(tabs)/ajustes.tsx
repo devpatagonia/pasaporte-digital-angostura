@@ -171,6 +171,14 @@ export default function Ajustes() {
         ) : null}
       </View>
 
+      {/* Aviso único del contenido (decisión de la Fase 1): fuentes públicas, sin validar aún. */}
+      <View testID="seccion-acerca" style={estilos.seccion}>
+        <Titulo style={tipografia.subtitulo}>Acerca del contenido</Titulo>
+        <Texto variante="pequeno" tono="suave">
+          Contenido basado en fuentes públicas, pendiente de validación del Centro de Visitantes.
+        </Texto>
+      </View>
+
       {modoEquipoCentro ? (
         <View testID="seccion-equipo-centro" style={estilos.seccion}>
           <Titulo style={tipografia.subtitulo}>Equipo del centro</Titulo>

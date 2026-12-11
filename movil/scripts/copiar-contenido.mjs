@@ -1,6 +1,9 @@
-// Copia el JSON y solo los binarios verificados de su manifiesto a movil/assets/.
-// Genera el mapa estatico sha256 -> require(...) en
+// Copia el contenido que empaqueta la app (contenido/contenido_real.json) y solo los binarios
+// verificados de SU manifiesto a movil/assets/. Genera el mapa estatico sha256 -> require(...) en
 // movil/src/datos/imagenesEmpaquetadas.generado.ts (Metro no importa archivos fuera de movil/).
+// Las imagenes de contenido/imagenes/ que no estan en el manifiesto (p. ej. las de
+// contenido_prueba.json, que usan Jest y pytest desde su ubicacion original) se ignoran, y las de
+// movil/assets/imagenes/ que no estan en el manifiesto se eliminan: nunca llegan a la app.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, extname, join, resolve } from 'node:path';
@@ -16,8 +19,9 @@ const TAMANO_MAXIMO_IMAGEN = 300 * 1024;
 const TAMANO_MAXIMO_PAQUETE = 80 * 1024 * 1024;
 
 const aqui = dirname(fileURLToPath(import.meta.url));
-const origenJson = resolve(aqui, '../../contenido/contenido_prueba.json');
-const destinoJson = resolve(aqui, '../assets/contenido/contenido_prueba.json');
+const ARCHIVO_CONTENIDO = 'contenido_real.json';
+const origenJson = resolve(aqui, '../../contenido', ARCHIVO_CONTENIDO);
+const destinoJson = resolve(aqui, '../assets/contenido', ARCHIVO_CONTENIDO);
 const crudo = readFileSync(origenJson);
 const paquete = JSON.parse(crudo.toString('utf8'));
 const manifiesto = new Map();
@@ -97,14 +101,15 @@ const lineasMapa = entradas
   )
   .join('\n');
 
+// Sin imagenes se escribe `{}` (lo que deja Prettier), para que format:check no falle.
+const cuerpoMapa = entradas.length === 0 ? '{}' : `{\n${lineasMapa}\n}`;
 const contenidoMapa = `// ARCHIVO GENERADO por scripts/copiar-contenido.mjs desde contenido/imagenes/.
 // No editar a mano: ejecuta \`npm run contenido:copiar\`.
-export const IMAGENES_EMPAQUETADAS: Readonly<Record<string, number>> = {
-${lineasMapa}
-};
+export const IMAGENES_EMPAQUETADAS: Readonly<Record<string, number>> = ${cuerpoMapa};
 `;
 
 writeFileSync(destinoMapa, contenidoMapa, 'utf8');
 console.log(
-  `Copiadas ${entradas.length} imagen(es) en ${destinoImagenes} y generado ${destinoMapa}`,
+  `Copiado ${ARCHIVO_CONTENIDO} (v${paquete.version?.numero}), ${entradas.length} imagen(es) en ` +
+    `${destinoImagenes} y generado ${destinoMapa}`,
 );

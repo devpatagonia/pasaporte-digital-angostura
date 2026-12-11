@@ -7,7 +7,7 @@ import { validarContenido } from './contenido';
 type Json = Record<string, any>;
 
 function contenidoBase(): Json {
-  const ruta = resolve(__dirname, '../../assets/contenido/contenido_prueba.json');
+  const ruta = resolve(__dirname, '../../../contenido/contenido_prueba.json');
   return JSON.parse(readFileSync(ruta, 'utf8')) as Json;
 }
 

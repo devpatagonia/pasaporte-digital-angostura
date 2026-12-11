@@ -80,7 +80,7 @@ const sha256Bytes = (bytes: Uint8Array): string => createHash('sha256').update(b
 const decodificarComoFetch = (bytes: Uint8Array): string =>
   new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes);
 
-/** El original del repositorio (la app empaqueta una copia identica, ver copiaContenido.test). */
+/** Contenido de prueba v3 del repositorio (la app ya no lo empaqueta: empaqueta contenido_real). */
 function leerContenidoOriginal(): Json {
   const ruta = resolve(__dirname, '../../../contenido/contenido_prueba.json');
   return JSON.parse(readFileSync(ruta, 'utf8')) as Json;

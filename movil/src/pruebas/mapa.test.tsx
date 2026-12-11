@@ -5,7 +5,7 @@ import Mapa from '@/app/(tabs)/mapa';
 import type { EstadoEstacion, EstadoRecorrido } from '@/datos/consultas';
 import { anchoMaximoPlano, espaciado, hexagono, proporcionHexagono } from '@/tema';
 import { proporcionIlustracion } from '@/ui/Ilustracion';
-import contenido from '../../assets/contenido/contenido_prueba.json';
+import contenido from '../../../contenido/contenido_prueba.json';
 
 const mockPush = jest.fn();
 const mockUseDatos = jest.fn();

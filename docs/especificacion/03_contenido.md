@@ -1,7 +1,9 @@
 # 03 · Contenido del recorrido
 
-Archivo de desarrollo: `contenido/contenido_prueba.json` (todo marcado `[PRUEBA]`); la app empaqueta la copia
-`movil/assets/contenido/contenido_prueba.json` (`npm run contenido:copiar`; una prueba exige que sean idénticas).
+La app empaqueta `contenido/contenido_real.json` (versión **100**; copia en `movil/assets/contenido/`, con
+`npm run contenido:copiar`; una prueba exige que sean idénticas). Va sin marcas `[PRUEBA]`; la app avisa en Ajustes que
+está pendiente de validación del Centro. `contenido/contenido_prueba.json` (todo marcado `[PRUEBA]`, versión 3) se
+conserva para Jest, pytest y los guiones e2e. Las versiones nuevas del panel deben ser mayores que 100.
 Al iniciar, la app lo carga en SQLite si no hay versión instalada (HU02) o si su `version.numero` es **mayor** que el
 instalado. Con el mismo número no recarga nada, aunque el JSON haya cambiado. Un número menor o un JSON inválido
 (con algo ya instalado) se descarta. El detalle y el trato de RN01 están en `02_datos_locales.md`, «Recarga del

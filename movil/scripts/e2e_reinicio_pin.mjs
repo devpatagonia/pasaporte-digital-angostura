@@ -177,7 +177,8 @@ const dependencias = {
 };
 const db = await prepararBaseDatos(abrirConexionNode(':memory:'));
 const contenido = JSON.parse(
-  readFileSync(join(raizMovil, 'assets/contenido/contenido_prueba.json'), 'utf8'),
+  // La v3 de prueba (no la que empaqueta la app): el servidor de desarrollo la tiene cargada.
+  readFileSync(join(raizRepo, 'contenido/contenido_prueba.json'), 'utf8'),
 );
 const carga = await cargarContenido(db, contenido, dependencias);
 comprobar(

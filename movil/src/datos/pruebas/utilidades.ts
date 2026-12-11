@@ -9,9 +9,18 @@ import type { Dependencias } from '../dependencias';
 import { prepararBaseDatos } from '../migraciones/aplicarMigraciones';
 import { abrirConexionNode } from './conexionNode';
 
-/** Contenido de prueba real (la copia que empaqueta la app). */
+/**
+ * Contenido de prueba v3 (contenido/contenido_prueba.json, todo [PRUEBA]). La app ya no lo
+ * empaqueta: es solo el insumo de Jest, pytest y los guiones e2e.
+ */
 export function leerContenidoPrueba(): Record<string, unknown> {
-  const ruta = resolve(__dirname, '../../../assets/contenido/contenido_prueba.json');
+  const ruta = resolve(__dirname, '../../../../contenido/contenido_prueba.json');
+  return JSON.parse(readFileSync(ruta, 'utf8')) as Record<string, unknown>;
+}
+
+/** Contenido real que empaqueta la app (copia de contenido/contenido_real.json en assets/). */
+export function leerContenidoReal(): Record<string, unknown> {
+  const ruta = resolve(__dirname, '../../../assets/contenido/contenido_real.json');
   return JSON.parse(readFileSync(ruta, 'utf8')) as Record<string, unknown>;
 }
 

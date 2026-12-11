@@ -16,7 +16,7 @@ npm run format:check      # Prettier
 npm test                  # Jest (SQLite real con node:sqlite; Node 22.13 o superior)
 npm run test:cobertura    # Jest con cobertura (umbral 60 % en src/dominio)
 npm run migraciones:generar   # tras agregar un src/datos/migraciones/NNN_*.sql
-npm run contenido:copiar      # copia contenido/contenido_prueba.json a assets/
+npm run contenido:copiar      # copia contenido/contenido_real.json y sus imágenes a assets/
 ```
 
 ## Sincronización con el servicio central (HU13)

@@ -73,6 +73,16 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/datos/expo/ProveedorDatos', () => ({ useDatos: () => mockDatos }));
+// La app empaqueta contenido_real.json y ya no lleva las imagenes de prueba. Esta prueba carga
+// contenido_prueba.json (v3), asi que el mapa generado se reemplaza por el que tendria la v3: sus
+// dos imagenes como recursos empaquetados (en React Native, require(...) de un asset es un numero).
+// El resolvedor real (resolverImagenLocal) sigue en uso.
+jest.mock('@/datos/imagenesEmpaquetadas.generado', () => ({
+  IMAGENES_EMPAQUETADAS: {
+    a45bba02080ff5483378470bc26b051dbe30a652e9090612ed3de2f773da7d76: 1,
+    e715a860703a4ec1ab28eac223f7bfe63d3354088c79b80a1e858835ccb49356: 2,
+  },
+}));
 
 const oculto = { includeHiddenElements: true } as const;
 const estilo = (el: { props: Record<string, unknown> }) =>

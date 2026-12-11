@@ -130,6 +130,18 @@ describe('Ajustes · Desarrollo', () => {
   });
 });
 
+describe('Ajustes · Acerca del contenido', () => {
+  it('avisa al visitante, también fuera de desarrollo, que el contenido no está validado', async () => {
+    globalDev.__DEV__ = false;
+    await render(<Ajustes />);
+    expect(
+      screen.getByText(
+        'Contenido basado en fuentes públicas, pendiente de validación del Centro de Visitantes.',
+      ),
+    ).toBeTruthy();
+  });
+});
+
 describe('Ajustes · Desarrollo · Contenido instalado (5c)', () => {
   const boton = () => screen.getByTestId('boton-buscar-contenido');
 
