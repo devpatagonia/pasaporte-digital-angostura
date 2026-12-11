@@ -286,6 +286,13 @@ def test_lista_todos_los_errores_no_solo_el_primero(v3: ContenidoVersion) -> Non
     assert any("Especie ESP-01" in e for e in errores)
 
 
+def test_campo_vacio_usa_forma_neutra(v3: ContenidoVersion) -> None:
+    """HU19: «falta completar» concuerda con campos femeninos y masculinos."""
+    errores = revisar(_especie(_estacion(v3, 0, nombre=""), 0, descripcion="")).errores
+    assert "Estación EST-01: falta completar «nombre»." in errores
+    assert "Especie ESP-01: falta completar «descripción»." in errores
+
+
 @pytest.mark.parametrize(
     ("regla", "umbral", "fragmento"),
     [

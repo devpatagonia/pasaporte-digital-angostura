@@ -79,7 +79,7 @@ def test_sin_desafio_y_sin_casilla_de_autoguiada() -> None:
 @pytest.mark.parametrize(
     ("cambios", "campo", "mensaje"),
     [
-        ({"nombre": "   "}, "nombre", "es obligatorio"),
+        ({"nombre": "   "}, "nombre", "Complete «Nombre»."),
         ({"nombre": "x" * 81}, "nombre", "hasta 80"),
         ({"nombre": "a\x00b"}, "nombre", "caracteres no válidos"),
         ({"nombre": "a\nb"}, "nombre", "no admite saltos de línea"),
@@ -108,7 +108,7 @@ def test_sin_desafio_y_sin_casilla_de_autoguiada() -> None:
         ({"orden": "100"}, "orden", "entre 1 y 99"),
         ({"orden": "²"}, "orden", "entre 1 y 99"),
         ({"especies": ["ESP-1"]}, "especies", "de la lista"),
-        ({"enunciado": ""}, "enunciado", "es obligatorio"),
+        ({"enunciado": ""}, "enunciado", "Complete «Enunciado»."),
         ({"opcion_orden_1": "3"}, "opciones", "1 a 3, sin repetir"),
         ({"opcion_orden_1": "9"}, "opcion_orden_1", "entre 1 y 4"),
         ({"correcta": "4"}, "correcta", "está vacía"),

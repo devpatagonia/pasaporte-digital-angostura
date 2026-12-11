@@ -249,8 +249,9 @@ def test_panel_rechaza_svg_gif_bomba_pesada_y_metadatos_faltantes(
         files={"archivo_imagen": ("ok.png", _png_color((10, 100, 200)), "image/png")},
     )
     assert r_inc.status_code == 422
-    assert "Origen de la imagen" in r_inc.text
-    assert "Texto alternativo" in r_inc.text
+    # El error nombra el campo con la misma etiqueta visible del formulario (HU19).
+    assert "Error: Complete «Origen o autor de la imagen»." in r_inc.text
+    assert "Error: Complete «Texto alternativo (accesibilidad)»." in r_inc.text
 
 
 def test_publicar_rechaza_total_json_mas_imagenes_mayor_a_80_mb(

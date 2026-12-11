@@ -199,10 +199,10 @@ def test_el_publicador_devuelve_y_el_editor_ve_las_observaciones(
 @pytest.mark.parametrize(
     ("texto", "error"),
     [
-        ("", "«Observación» es obligatorio."),
-        ("  \r\n ", "«Observación» es obligatorio."),
-        ("x" * 2001, "«Observación» admite hasta 2000 caracteres."),
-        ("a b", "«Observación» contiene caracteres no válidos."),
+        ("", "Complete «Observación para el equipo editor»."),
+        ("  \r\n ", "Complete «Observación para el equipo editor»."),
+        ("x" * 2001, "«Observación para el equipo editor» admite hasta 2000 caracteres."),
+        ("a b", "«Observación para el equipo editor» contiene caracteres no válidos."),
     ],
 )
 def test_observacion_invalida_da_422_sin_guardar_ni_auditar(

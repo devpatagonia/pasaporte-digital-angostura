@@ -17,7 +17,9 @@ esta en app/contenido_completitud.py y no impide guardar.
   son numeros validos aqui.
 - Orden de la estacion: entero de 1 a 99. Umbral de insignia: entero de 1 a 32767 (smallint).
 - grupo: flora o fauna; tipo_regla: los cuatro de RN07.
-Los mensajes van en espanol y nunca repiten el valor recibido.
+Los mensajes van en espanol y nunca repiten el valor recibido. La etiqueta de cada mensaje es la
+que se ve en el formulario (app/panel/plantillas/panel/contenido/), sin las pistas de rango entre
+parentesis («(1 a 99)», «(1 a 32767)») que el propio mensaje ya dice.
 """
 
 import re
@@ -115,7 +117,8 @@ class Validador:
             return None
         if not valor:
             if obligatorio:
-                self.error(campo, f"«{etiqueta}» es obligatorio.")
+                # Forma imperativa: concuerda con cualquier etiqueta (HU19).
+                self.error(campo, f"Complete «{etiqueta}».")
             return None
         if len(valor) > maximo:
             self.error(campo, f"«{etiqueta}» admite hasta {maximo} caracteres.")
@@ -245,8 +248,10 @@ def _leer_imagen(
     quitar = v.casilla("quitar_imagen") and not sube_imagen
     tendra_imagen = sube_imagen or (tiene_imagen_actual and not quitar)
     licencia = v.texto("licencia_imagen", "Licencia de la imagen", 200, obligatorio=tendra_imagen)
-    origen = v.texto("origen_imagen", "Origen de la imagen", 200, obligatorio=tendra_imagen)
-    alternativo = v.texto("texto_alternativo", "Texto alternativo", 200, obligatorio=tendra_imagen)
+    origen = v.texto("origen_imagen", "Origen o autor de la imagen", 200, obligatorio=tendra_imagen)
+    alternativo = v.texto(
+        "texto_alternativo", "Texto alternativo (accesibilidad)", 200, obligatorio=tendra_imagen
+    )
     if not tendra_imagen:
         # Si quita la imagen, se limpian los metadatos sin obligar a borrarlos a mano.
         if quitar:
@@ -275,9 +280,9 @@ def leer_estacion(
     v = Validador(datos)
     nombre = v.texto("nombre", "Nombre", 80)
     tema = v.texto("tema", "Tema", 80)
-    orden = v.entero("orden", "Orden en el recorrido", 1, ORDEN_MAXIMO)
-    pos_x = v.posicion("pos_x", "Posición horizontal (%)")
-    pos_y = v.posicion("pos_y", "Posición vertical (%)")
+    orden = v.entero("orden", "Posición en el recorrido", 1, ORDEN_MAXIMO)
+    pos_x = v.posicion("pos_x", "Posición horizontal en el mapa (%)")
+    pos_y = v.posicion("pos_y", "Posición vertical en el mapa (%)")
     autoguiada = v.casilla("autoguiada")
     texto = v.texto("texto", "Texto", LARGO_TEXTO_LARGO, multilinea=True)
     fuente = v.texto("fuente", "Fuente", 300)
@@ -309,7 +314,7 @@ def leer_estacion(
 
 
 def _leer_desafio(v: Validador) -> DatosDesafio | None:
-    enunciado = v.texto("enunciado", "Enunciado del desafío", 300)
+    enunciado = v.texto("enunciado", "Enunciado", 300)
     retroalimentacion = v.texto(
         "retroalimentacion", "Retroalimentación", LARGO_TEXTO_LARGO, multilinea=True
     )
@@ -367,7 +372,9 @@ def leer_observacion(datos: Mapping[str, object]) -> str:
     """Observacion del publicador al devolver el borrador (parte 6c): 1 a 2000 caracteres, con
     saltos de linea y las mismas reglas de caracteres que los textos largos del contenido."""
     v = Validador(datos)
-    texto = v.texto("observacion", "Observación", LARGO_OBSERVACION, multilinea=True)
+    texto = v.texto(
+        "observacion", "Observación para el equipo editor", LARGO_OBSERVACION, multilinea=True
+    )
     v.terminar()
     assert texto
     return texto

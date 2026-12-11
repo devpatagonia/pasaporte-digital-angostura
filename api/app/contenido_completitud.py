@@ -54,13 +54,12 @@ def _largo(
     maximo: int | None,
     obligatorio: bool = True,
 ) -> None:
-    if valor is None:
+    # «falta completar» concuerda con cualquier campo («descripción», «nombre») (HU19).
+    if valor is None or (obligatorio and len(valor) < 1):
         if obligatorio:
-            errores.append(f"{quien}: falta «{campo}».")
+            errores.append(f"{quien}: falta completar «{campo}».")
         return
-    if obligatorio and len(valor) < 1:
-        errores.append(f"{quien}: «{campo}» está vacío.")
-    elif maximo is not None and len(valor) > maximo:
+    if maximo is not None and len(valor) > maximo:
         errores.append(f"{quien}: «{campo}» supera los {maximo} caracteres.")
 
 
@@ -75,7 +74,7 @@ def _imagen(
     if imagen_sha256 is not None and not PATRON_SHA256.fullmatch(imagen_sha256):
         errores.append(f"{quien}: la huella de la imagen no es un SHA-256 válido.")
     _largo(errores, quien, "licencia de la imagen", licencia, 200, obligatorio=False)
-    _largo(errores, quien, "origen de la imagen", origen, 200, obligatorio=False)
+    _largo(errores, quien, "origen o autor de la imagen", origen, 200, obligatorio=False)
     _largo(errores, quien, "texto alternativo", alternativo, 200, obligatorio=False)
     if imagen_sha256 is not None:
         if not licencia or not licencia.strip():
