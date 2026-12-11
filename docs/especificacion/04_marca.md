@@ -8,6 +8,15 @@ La página informativa `/e` (`infra/sitio/e/logo-colbun.png`, 384 × 111 px, 19 
 `COLBUN_logo.png`, sin otro cambio que el tamaño (se generó con System.Drawing de Windows, a 2 veces el ancho de
 mostrado, para pesar poco); no es un logo distinto.
 
+**Logo de Angostura del Biobío y mascota del Centro:** autorizados por el encargado del centro (sección 4 de
+`autorizacion.md`). Se usan en la Bienvenida: el logo del Centro arriba, sobre el cielo del fondo, y el de Colbún en
+la tarjeta blanca de la misma pantalla.
+
+**Excepción de color (Bienvenida, 11/12/2026):** el fondo ilustrado y la mascota son imágenes con colores fuera de la
+paleta. Se aceptan como ilustraciones en imagen, solo decorativas y ocultas al lector de pantalla, con una regla:
+**ningún texto va directo sobre ellas**; todo texto va sobre superficies de la paleta (píldora verde con texto oscuro
+o tarjeta blanca). No llevan la etiqueta «ilustración provisional».
+
 ## Paleta oficial y contraste medido (WCAG, mínimo 4,5:1 para texto)
 
 | Color | HEX | Con texto blanco | Con texto oscuro #1A1A1A | Uso permitido |

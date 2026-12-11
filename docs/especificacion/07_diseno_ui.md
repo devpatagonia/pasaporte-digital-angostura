@@ -14,7 +14,9 @@ la etapa 1 se rehacen con este estilo en la etapa 2.
    de especies, marco del escáner y botón principal. Se usa con intención, no como adorno en todo.
 2. **Paisaje ilustrado.** Ilustraciones vectoriales simples (cielo, cerros, embalse) hechas con
    `react-native-svg`, en colores de la paleta. Toda ilustración de relleno lleva la etiqueta
-   «ilustración provisional» hasta tener imágenes reales con licencia.
+   «ilustración provisional» hasta tener imágenes reales con licencia. **Excepción:** la Bienvenida usa el fondo y
+   la mascota entregados y autorizados por el Centro (`04_marca.md`), sin la etiqueta y sin texto encima. Su saludo
+   «¡Te damos la bienvenida!» va centrado: segunda excepción de alineación, junto con «ESCANEAR».
 3. **Una acción principal por pantalla.** Un solo botón hexagonal destacado (`BotonHex`). Lo demás es
    secundario o de texto. Excepción obligatoria: el Aviso de datos (§5).
 4. **Legible al sol y para todas las edades.** Texto oscuro sobre fondo claro, tamaños generosos, objetivos
