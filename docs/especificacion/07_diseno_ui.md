@@ -72,6 +72,7 @@ Tokens nuevos de la versión 2:
 | `anchoLogoCentro` / `altoLogoCentro` / `anchoMaximoLogoCentro` | 240 / `round(240 × 233 ÷ 667)` ≈ 84 / `'80%'` | Logo Angostura del Biobío sobre el cielo de la Bienvenida; en teléfonos angostos se achica sin deformarse |
 | `anchoMinimoTableta` | 600 | Ancho de ventana desde el que `FondoPaisaje` usa el fondo de tableta (3:4) en vez del de teléfono (9:16) |
 | `altoMinimoMascota` / `altoMaximoMascota` / `proporcionMascota` | 96 / 200 / 457 ÷ 323 | Mascota de la Bienvenida: bajo 96 pt no se dibuja; nunca pasa de 200 pt (el sobrante queda como cielo) |
+| `anchoMinimoNombreFila` | 96 (× escala de letra) | Ancho base del nombre en `FilaEstacion` (la palabra más larga, «hidroeléctrico», en cuerpo 16): bajo él, el chip baja bajo el nombre en vez de partir palabras |
 | `duracion.asomo` | 400 ms | La mascota sube una vez desde detrás de la tarjeta (sin bucle; sin animación con reducir movimiento) |
 | `altoMinimoIlustracion` | 64 | Alto mínimo de una banda de ilustración elástica; por debajo se oculta (decorativa, se anuncia como oculta al lector) |
 | `escalaMaximaDisplay` | 1,5 | Tope de ampliación del texto del sistema en `Titulo` con `display` (Oswald), que aplica `maxFontSizeMultiplier` y escala la holgura hasta ese tope. El texto de lectura (`Texto`, `Titulo` sin `display`) **no** se limita (RNF06) |
@@ -190,6 +191,13 @@ Componentes nuevos de la versión 2:
     estación». El orden de visita es libre. La tarjeta desaparece al obtener todos los sellos.
   - **Estaciones.** Lista accesible en el mismo orden, con el estado en texto y un único chip por fila.
     Si la estación está completada, el chip dice «Completada» y la etiqueta accesible indica que tiene sello.
+    **Fila compacta (11/12/2026, `docs/capturas/propuesta-mapa.png`):** hexágono pequeño con el número, nombre
+    y chip **a la derecha del nombre en la misma línea**, y chevron; sin la línea visible «Estación N» (la
+    etiqueta accesible sigue empezando por «Estación N, nombre, …»). Los nombres largos van en dos líneas junto
+    al chip. El nombre tiene un ancho base de `anchoMinimoNombreFila` × escala de letra; si el chip no cabe, baja
+    bajo el nombre, y con letra ≥ `escalaTextoUnaColumna` siempre va debajo. Sin íconos de categoría por
+    estación: el contenido no trae ese dato (§1, principio 6). La lista de una columna del Pasaporte usa la misma
+    fila.
 
   **Excepciones a la regla de `Hexagono`** (borde fino `borde` o ninguno): (a) el **sello obtenido** lleva un
   **borde blanco grueso** (token `fondo`), porque el naranja `acento` y el verde del plano tienen luminancia
