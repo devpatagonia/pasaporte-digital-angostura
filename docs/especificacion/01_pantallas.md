@@ -214,8 +214,9 @@ src/app/
   - «Cancelar» cierra el cuadro. «Borrar esta visita» elimina los datos locales y reemplaza la pila por
     Bienvenida. Desde allí se puede comenzar un nuevo recorrido.
   - Bienvenida muestra un resumen (`AvisoBorrado`) que distingue simultáneamente solicitudes fallidas,
-    pendientes y confirmadas en singular o plural, con ícono y texto («No se pudo confirmar el borrado en
-    el servidor.», «Borrado en el servidor pendiente.», «El servidor confirmó el borrado.»). El aviso no
+    pendientes y confirmadas, cada una con ícono y texto que empieza por la cantidad, también en singular
+    («1 borrado no se pudo confirmar en el servidor.», «2 borrados pendientes en el servidor.», «1 borrado
+    confirmado por el servidor.»). El aviso no
     muestra UUID, tokens, identificadores internos ni códigos HTTP, y anuncia los cambios con accesibilidad.
   - Tanto las confirmaciones como los fallos permanecen visibles —incluso ante confirmaciones posteriores,
     otros borrados locales, nuevas visitas o cierres de la app— hasta que el visitante pulsa el botón

@@ -138,9 +138,9 @@ describe('Bienvenida + ProveedorSincronizacion · transición en vivo y ausencia
     // Esperar a que DELETE de B quede en vuelo: A ya falló y B figura pendiente (C aún tiene
     // evidencia_envio = 0 hasta que el bucle avance a C tras resolverse B).
     await deleteBIniciado;
-    expect(await screen.findByText('No se pudo confirmar el borrado en el servidor.')).toBeTruthy();
-    expect(await screen.findByText('Borrado en el servidor pendiente.')).toBeTruthy();
-    expect(screen.queryByText('El servidor confirmó el borrado.')).toBeNull();
+    expect(await screen.findByText('1 borrado no se pudo confirmar en el servidor.')).toBeTruthy();
+    expect(await screen.findByText('1 borrado pendiente en el servidor.')).toBeTruthy();
+    expect(screen.queryByText('1 borrado confirmado por el servidor.')).toBeNull();
 
     // Resolver DELETE de B sin desmontar, cerrar ni remontar Bienvenida.
     await act(async () => {
@@ -148,11 +148,11 @@ describe('Bienvenida + ProveedorSincronizacion · transición en vivo y ausencia
     });
 
     // Bienvenida se actualiza en vivo mostrando las tres categorías simultáneamente.
-    expect(await screen.findByText('El servidor confirmó el borrado.')).toBeTruthy();
-    expect(screen.getByText('No se pudo confirmar el borrado en el servidor.')).toBeTruthy();
-    expect(screen.getByText('Borrado en el servidor pendiente.')).toBeTruthy();
+    expect(await screen.findByText('1 borrado confirmado por el servidor.')).toBeTruthy();
+    expect(screen.getByText('1 borrado no se pudo confirmar en el servidor.')).toBeTruthy();
+    expect(screen.getByText('1 borrado pendiente en el servidor.')).toBeTruthy();
     expect(screen.getByRole('alert').props.accessibilityLabel).toBe(
-      'No se pudo confirmar el borrado en el servidor. Borrado en el servidor pendiente. El servidor confirmó el borrado.',
+      '1 borrado no se pudo confirmar en el servidor. 1 borrado pendiente en el servidor. 1 borrado confirmado por el servidor.',
     );
 
     // Ningún UUID, token, cota ni identificador técnico aparece en todo el árbol accesible.
@@ -175,11 +175,11 @@ describe('Bienvenida + ProveedorSincronizacion · transición en vivo y ausencia
     // y permanece visible el borrado pendiente de reconfirmación.
     await fireEvent.press(screen.getByRole('button', { name: 'Entendido' }));
     await waitFor(() => {
-      expect(screen.queryByText('No se pudo confirmar el borrado en el servidor.')).toBeNull();
-      expect(screen.queryByText('El servidor confirmó el borrado.')).toBeNull();
+      expect(screen.queryByText('1 borrado no se pudo confirmar en el servidor.')).toBeNull();
+      expect(screen.queryByText('1 borrado confirmado por el servidor.')).toBeNull();
       expect(screen.queryByRole('button', { name: 'Entendido' })).toBeNull();
     });
-    expect(screen.getByText('Borrado en el servidor pendiente.')).toBeTruthy();
+    expect(screen.getByText('1 borrado pendiente en el servidor.')).toBeTruthy();
     expect(await db.consultar('SELECT id_aviso, resultado FROM aviso_borrado')).toEqual([]);
     expect(
       await db.consultar('SELECT uuid_sesion, evidencia_envio, fase FROM borrado_pendiente'),

@@ -229,15 +229,15 @@ describe('Bienvenida', () => {
     );
 
   it.each([
-    [construirAviso({ pendientes: 1 }), 'Borrado en el servidor pendiente.', false],
+    [construirAviso({ pendientes: 1 }), '1 borrado pendiente en el servidor.', false],
     [
       construirAviso({ confirmados: 1, hastaIdConfirmado: 4 }),
-      'El servidor confirmó el borrado.',
+      '1 borrado confirmado por el servidor.',
       true,
     ],
     [
       construirAviso({ fallidos: 1, hastaIdFallido: 7 }),
-      'No se pudo confirmar el borrado en el servidor.',
+      '1 borrado no se pudo confirmar en el servidor.',
       true,
     ],
   ] as const)(
@@ -278,9 +278,9 @@ describe('Bienvenida', () => {
       }),
       mockDescartar,
     );
-    expect(screen.getByText('No se pudo confirmar el borrado en el servidor.')).toBeTruthy();
-    expect(screen.getByText('Borrado en el servidor pendiente.')).toBeTruthy();
-    expect(screen.getByText('El servidor confirmó 2 borrados.')).toBeTruthy();
+    expect(screen.getByText('1 borrado no se pudo confirmar en el servidor.')).toBeTruthy();
+    expect(screen.getByText('1 borrado pendiente en el servidor.')).toBeTruthy();
+    expect(screen.getByText('2 borrados confirmados por el servidor.')).toBeTruthy();
     const alerta = screen.getByRole('alert');
     expect(alerta.props.accessibilityLabel).not.toMatch(/\b9\b|\b11\b/);
 
@@ -317,7 +317,7 @@ describe('Bienvenida', () => {
       rechazar(new Error('SQLite ocupado'));
     });
 
-    expect(screen.getByText('No se pudo confirmar el borrado en el servidor.')).toBeTruthy();
+    expect(screen.getByText('1 borrado no se pudo confirmar en el servidor.')).toBeTruthy();
     const botonReintento = screen.getByRole('button', { name: 'Entendido' });
     expect(botonReintento.props.accessibilityState).toEqual({ disabled: false, busy: false });
 
@@ -348,7 +348,7 @@ describe('Bienvenida', () => {
       const aviso1 = construirAviso({ fallidos: 1, hastaIdFallido: 1 });
       const vista = await renderConAviso(aviso1);
       await waitFor(() => expect(anunciar).toHaveBeenCalledTimes(1));
-      expect(anunciar).toHaveBeenCalledWith('No se pudo confirmar el borrado en el servidor.');
+      expect(anunciar).toHaveBeenCalledWith('1 borrado no se pudo confirmar en el servidor.');
 
       // Re-render con el mismo aviso y misma cota: no duplica el anuncio.
       await vista.rerender(
@@ -372,7 +372,7 @@ describe('Bienvenida', () => {
         </ContextoSincronizacion.Provider>,
       );
       await waitFor(() => expect(anunciar).toHaveBeenCalledTimes(2));
-      expect(anunciar).toHaveBeenLastCalledWith('No se pudo confirmar el borrado en el servidor.');
+      expect(anunciar).toHaveBeenLastCalledWith('1 borrado no se pudo confirmar en el servidor.');
     } finally {
       Object.defineProperty(Platform, 'OS', { value: osOriginal, configurable: true });
     }
@@ -412,7 +412,7 @@ describe('Bienvenida', () => {
         </ContextoSincronizacion.Provider>,
       );
       await waitFor(() => expect(anunciar).toHaveBeenCalledTimes(1));
-      expect(anunciar).toHaveBeenLastCalledWith('No se pudo confirmar el borrado en el servidor.');
+      expect(anunciar).toHaveBeenLastCalledWith('1 borrado no se pudo confirmar en el servidor.');
 
       // Cambio de texto visible (fallidos 1 -> 2): queda a cargo de accessibilityLiveRegion.
       await vista.rerender(
@@ -451,7 +451,7 @@ describe('Bienvenida', () => {
         </ContextoSincronizacion.Provider>,
       );
       await waitFor(() => expect(anunciar).toHaveBeenCalledTimes(2));
-      expect(anunciar).toHaveBeenLastCalledWith('El servidor confirmó el borrado.');
+      expect(anunciar).toHaveBeenLastCalledWith('1 borrado confirmado por el servidor.');
       expect(anunciar.mock.calls.flat().join(' ')).not.toMatch(/\b2\b|\b5\b|uuid|token|id_aviso/i);
 
       // Resumen vacío y pantalla inactiva (con sesión activa) no anuncian.
@@ -508,7 +508,7 @@ describe('Bienvenida', () => {
     });
     await fireEvent(visor, 'contentSizeChange', TELEFONO.ancho, altos.contenido + 220);
     expect(visor.props.scrollEnabled).toBe(true);
-    expect(screen.getByText('No se pudo confirmar el borrado en el servidor.')).toBeTruthy();
+    expect(screen.getByText('1 borrado no se pudo confirmar en el servidor.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Entendido' })).toBeTruthy();
     const pie = screen.getByTestId('pantalla-pie');
     expect(within(pie).getByRole('button', { name: 'Comenzar recorrido' })).toBeTruthy();

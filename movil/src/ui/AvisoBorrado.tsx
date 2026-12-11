@@ -30,22 +30,24 @@ export interface LineaAvisoBorrado {
 export const TEXTO_BOTON_ENTENDIDO = 'Entendido';
 export const PISTA_BOTON_ENTENDIDO = 'Oculta los resultados de borrado ya informados';
 
+// Cada línea empieza por la cantidad (también en singular): si conviven estados distintos, el visitante
+// ve cuántos borrados hay en cada uno sin que se identifique la visita (O2 de CP-12, RNF09).
 export function textoFallidosBorrado(cantidad: number): string {
   return cantidad === 1
-    ? 'No se pudo confirmar el borrado en el servidor.'
-    : `No se pudo confirmar el borrado en el servidor de ${cantidad} solicitudes.`;
+    ? '1 borrado no se pudo confirmar en el servidor.'
+    : `${cantidad} borrados no se pudieron confirmar en el servidor.`;
 }
 
 export function textoPendientesBorrado(cantidad: number): string {
   return cantidad === 1
-    ? 'Borrado en el servidor pendiente.'
-    : `${cantidad} borrados en el servidor pendientes.`;
+    ? '1 borrado pendiente en el servidor.'
+    : `${cantidad} borrados pendientes en el servidor.`;
 }
 
 export function textoConfirmadosBorrado(cantidad: number): string {
   return cantidad === 1
-    ? 'El servidor confirmó el borrado.'
-    : `El servidor confirmó ${cantidad} borrados.`;
+    ? '1 borrado confirmado por el servidor.'
+    : `${cantidad} borrados confirmados por el servidor.`;
 }
 
 export function lineasResumenBorrado(resumen: ResumenAvisoBorradoVista): LineaAvisoBorrado[] {

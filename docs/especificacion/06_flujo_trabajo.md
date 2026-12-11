@@ -140,10 +140,11 @@ React ni de SQLite.
   tapaba «Comenzar recorrido» (capturas `etapa-6/94a` a `94d`). Se eliminó en `b0364f0` dejando la
   navegación solo en `<Redirect>`; la repetición posterior fue verificada por Gerald sin el aviso (sin
   captura).
-- **Pendiente (O2 de CP-12, rediseño de Bienvenida):** con un borrado confirmado no descartado y otro
-  pendiente, el resumen muestra ambos estados a la vez (captura `etapa-6/101-cp12-texto-maximo.png`), lo
-  que puede confundir al visitante; por RNF09 no se identifica la visita. Resolver con redacción por
-  cantidad (por ejemplo «1 borrado confirmado», «1 borrado pendiente») en el bloque de diseño.
+- **Corregido (O2 de CP-12, 11/12/2026):** con un borrado confirmado no descartado y otro pendiente, el
+  resumen mostraba ambos estados a la vez (captura `etapa-6/101-cp12-texto-maximo.png`) y podía confundir
+  al visitante; por RNF09 no se identifica la visita. `AvisoBorrado` ahora redacta cada línea por cantidad,
+  también en singular («1 borrado confirmado por el servidor.», «1 borrado pendiente en el servidor.»,
+  «1 borrado no se pudo confirmar en el servidor.»).
 - **Aclaración aprobada por el guía (RNF09):** los siete días se cuentan desde la recepción de la
   solicitud por el servidor. El servicio ejecuta el borrado en esa misma petición. El teléfono
   elimina el avance al confirmar, aunque todavía no consiga comunicarse con el servidor.

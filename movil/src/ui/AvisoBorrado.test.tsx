@@ -42,7 +42,7 @@ describe('AvisoBorrado', () => {
         onEntendido={onEntendido}
       />,
     );
-    expect(screen.getByText('Borrado en el servidor pendiente.')).toBeTruthy();
+    expect(screen.getByText('1 borrado pendiente en el servidor.')).toBeTruthy();
     expect(screen.getByTestId('icono-time-outline').props.accessible).toBe(false);
     const alerta = screen.getByRole('alert');
     expect(alerta.props.accessibilityLiveRegion).toBe('polite');
@@ -57,11 +57,9 @@ describe('AvisoBorrado', () => {
         onEntendido={onEntendido}
       />,
     );
-    expect(
-      screen.getByText('No se pudo confirmar el borrado en el servidor de 2 solicitudes.'),
-    ).toBeTruthy();
-    expect(screen.getByText('2 borrados en el servidor pendientes.')).toBeTruthy();
-    expect(screen.getByText('El servidor confirmó 3 borrados.')).toBeTruthy();
+    expect(screen.getByText('2 borrados no se pudieron confirmar en el servidor.')).toBeTruthy();
+    expect(screen.getByText('2 borrados pendientes en el servidor.')).toBeTruthy();
+    expect(screen.getByText('3 borrados confirmados por el servidor.')).toBeTruthy();
 
     // Íconos decorativos acompañan cada estado (estado nunca solo por color).
     expect(screen.getByTestId('icono-alert-circle').props.accessible).toBe(false);
@@ -93,7 +91,7 @@ describe('AvisoBorrado', () => {
         descartando
       />,
     );
-    expect(screen.getByText('El servidor confirmó el borrado.')).toBeTruthy();
+    expect(screen.getByText('1 borrado confirmado por el servidor.')).toBeTruthy();
     const boton = screen.getByRole('button', { name: TEXTO_BOTON_ENTENDIDO });
     expect(boton.props.accessibilityState).toEqual({ disabled: true, busy: true });
 
@@ -117,9 +115,9 @@ describe('AvisoBorrado', () => {
       />,
     );
     for (const texto of [
-      'No se pudo confirmar el borrado en el servidor.',
-      'Borrado en el servidor pendiente.',
-      'El servidor confirmó el borrado.',
+      '1 borrado no se pudo confirmar en el servidor.',
+      '1 borrado pendiente en el servidor.',
+      '1 borrado confirmado por el servidor.',
     ]) {
       const nodo = screen.getByText(texto);
       expect(nodo.props.numberOfLines).toBeUndefined();

@@ -114,11 +114,11 @@ Logcat de Android, 204 frente a 401 y comprobación indirecta de pantalla activa
    verifica en Ajustes que quedó sincronizada («Al día»). En Privacidad, toca «Borrar mis datos de
    este teléfono» y comprueba que «Cancelar» conserva el avance; repite y confirma «Borrar esta
    visita». Verifica vuelta a Bienvenida, que el botón Atrás no regresa al recorrido borrado, el
-   aviso «El servidor confirmó el borrado.» sin identificadores técnicos, su descarte con «Entendido»,
+   aviso «1 borrado confirmado por el servidor.» sin identificadores técnicos, su descarte con «Entendido»,
    que el contenido vigente sigue disponible para un nuevo recorrido y que la sesión y sus eventos
    desaparecieron de PostgreSQL sin filas en `registro_auditoria`.
 2. **Sin conexión y recuperación:** sincroniza otra visita, activa el modo avión y confirma el
-   borrado. Comprueba eliminación local inmediata y el aviso «Borrado en el servidor pendiente.».
+   borrado. Comprueba eliminación local inmediata y el aviso «1 borrado pendiente en el servidor.».
    Cierra a la fuerza y reabre la app en modo avión para verificar persistencia del aviso. Con
    Bienvenida abierta, recupera la conexión y comprueba la transición en vivo a «El servidor confirmó
    el borrado.» sin cerrar ni remontar la pantalla; verifica también que «Comenzar recorrido» funciona
