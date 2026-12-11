@@ -68,6 +68,11 @@ Tokens nuevos de la versión 2:
 | `sombraForma` | desplazamiento 3, opacidad 0,16 (`src/tema/elevacion.ts`) | Profundidad de `Hexagono` y `BotonHex`: copia translúcida de la forma desplazada hacia abajo (la sombra de `elevacion` no se ve en formas SVG en Android). Los hexágonos no llevan contorno negro: sin borde o `grosorBorde.fino` del token `borde` (excepciones documentadas en §5, punto 03: borde blanco grueso del sello obtenido y borde naranja de «Siguiente») |
 | `interlineadoDisplay` | 1,15 × tamaño (`src/tema/tipografia.ts`) | Interlineado de `tipografia.display` (Oswald): 28→32, 34→39, 40→46 |
 | `anchoLogoCompacto` / `altoLogoCompacto` | 160 / `round(160 × 448 ÷ 1552)` ≈ 46 (`src/tema/espaciado.ts`) | Logo de Colbún de Bienvenida, para que la pantalla quepa sin desplazar |
+| `anchoMaximoLogoCompacto` | `'60%'` | Tope del logo de Colbún como fracción del ancho de la tarjeta de Bienvenida |
+| `anchoLogoCentro` / `altoLogoCentro` / `anchoMaximoLogoCentro` | 240 / `round(240 × 233 ÷ 667)` ≈ 84 / `'80%'` | Logo Angostura del Biobío sobre el cielo de la Bienvenida; en teléfonos angostos se achica sin deformarse |
+| `anchoMinimoTableta` | 600 | Ancho de ventana desde el que `FondoPaisaje` usa el fondo de tableta (3:4) en vez del de teléfono (9:16) |
+| `altoMinimoMascota` / `altoMaximoMascota` / `proporcionMascota` | 96 / 200 / 457 ÷ 323 | Mascota de la Bienvenida: bajo 96 pt no se dibuja; nunca pasa de 200 pt (el sobrante queda como cielo) |
+| `duracion.asomo` | 400 ms | La mascota sube una vez desde detrás de la tarjeta (sin bucle; sin animación con reducir movimiento) |
 | `altoMinimoIlustracion` | 64 | Alto mínimo de una banda de ilustración elástica; por debajo se oculta (decorativa, se anuncia como oculta al lector) |
 | `escalaMaximaDisplay` | 1,5 | Tope de ampliación del texto del sistema en `Titulo` con `display` (Oswald), que aplica `maxFontSizeMultiplier` y escala la holgura hasta ese tope. El texto de lectura (`Texto`, `Titulo` sin `display`) **no** se limita (RNF06) |
 | `altoBarraProgreso` | 12 | Alto de los segmentos de `BarraProgreso` (sin texto dentro) |
@@ -118,7 +123,7 @@ correctos, prueba con React Native Testing Library. Se exportan desde `src/ui/in
 
 | Componente | Descripción | Reglas clave |
 |---|---|---|
-| `Pantalla` | Contenedor con `SafeAreaView`, fondo y `ScrollView` opcional | Margen lateral `espaciado.md`; respeta áreas seguras |
+| `Pantalla` | Contenedor con `SafeAreaView`, fondo y `ScrollView` opcional. La prop `fondo` recibe un fondo decorativo a pantalla completa (p. ej. `FondoPaisaje`), también bajo las áreas seguras | Margen lateral `espaciado.md`; respeta áreas seguras. Con `fondo`, el pie es transparente mientras no haya contenido desplazándose detrás; si lo hay, toma fondo blanco y borde. Ningún texto va directo sobre el fondo |
 | `Boton` | Variantes `primario` (azul, texto blanco), `secundario` (borde azul, texto azul), `texto` y `acento` (naranja `acento`, **texto oscuro**, nunca blanco; para la acción principal de un formulario o pantalla sin cámara, p. ej. «Abrir» en Ingresar código, «Ingresar código» sin permiso de cámara; en el resto de la app la acción principal es `BotonHex`) | Alto ≥ 48 (≥ `tactilMinimo`), `radio.md`, estado deshabilitado y cargando, retroalimentación al presionar (opacidad o escala 0.97) |
 | `Titulo` / `Texto` | Envuelven `Text` con las variantes de `tipografia` | `Titulo` usa `accessibilityRole="header"` |
 | `Tarjeta` | Superficie blanca, `radio.lg`, `elevacion.tarjeta`, padding `espaciado.md` | Si es tocable: `Pressable` con rol `button` |
@@ -141,6 +146,9 @@ Componentes nuevos de la versión 2:
 | `BarraPestanas` | 5 pestañas (Mapa, Colección, **Escanear** central destacado en hexágono, Pasaporte, Ajustes) | Ícono + texto en todas; la activa con color **y** peso de texto distinto. **Excepción a RNF06 (texto al 200 %):** la etiqueta visible de cada pestaña crece hasta **1,3×** (`escalaMaxima`, antes se encoge al ancho) y va en una sola línea, para que las 5 quepan en teléfono; compensa que cada pestaña lleva `accessibilityLabel` completo (el título entero, p. ej. «Colección»), que el lector de pantalla lee sin recortes. Se oculta con el teclado abierto (`tabBarHideOnKeyboard`) |
 | `Ilustracion` | Paisaje SVG (cielo, cerros, embalse, sol, nubes) con variantes por pantalla | Decorativa: `accessible={false}`; etiqueta «ilustración provisional» visible |
 | `EncabezadoIlustrado` | Ilustración arriba + botón atrás circular blanco + (opcional) acción a la derecha | Botones de 48 × 48 con etiqueta accesible. `etiquetaIlustracion="pie"` pone «Ilustración provisional» debajo del dibujo (sobre blanco) para que un `flotante` grande no la tape con letra al 200 % (Ficha de especie) |
+| `BandaElastica` | Banda decorativa sin alto propio: toma el alto libre de una columna (hasta `altoMaximo` o `proporcionMaxima`) y pasa su medida al contenido, que va en una capa absoluta | Lo primero que cede: bajo `altoMinimo` no dibuja nada. La capa absoluta no aporta alto, así que la banda vuelve a medirse si otro elemento crece. La usan `EncabezadoIlustrado` y `MascotaAsomada` |
+| `FondoPaisaje` | Paisaje entregado por el Centro a pantalla completa (Bienvenida), versión de teléfono o de tableta según `anchoMinimoTableta`, recortado para cubrir | Decorativo: oculto al lector, sin toques, sin texto encima; mientras carga se ve `cieloClaro` |
+| `MascotaAsomada` | Mascota del Centro asomada sobre la tarjeta de Bienvenida, del mayor tamaño que cabe en su `BandaElastica` | Decorativa (oculta al lector). Entre `altoMinimoMascota` y `altoMaximoMascota`; sube una vez (`duracion.asomo`), sin animación con reducir movimiento |
 | `FichaDato` | Par «etiqueta / valor» (Especies · 3, Sello · Obtenido); el valor puede ser una lista (una línea por elemento) | Valor en Oswald; con `largo` (nombres de estación, hábitat) va en fuente del sistema sin tope de escala (§3: Oswald solo para valores cortos); solo datos que existen en el contenido |
 | `OpcionDesafio` | Opción con letra en hexágono (A, B, C…) | Estados: normal, elegida, correcta (✓ + «Correcta»), incorrecta (✕ + «Tu respuesta») |
 | `SelloPasaporte` / `PanalSellos` | Sello hexagonal del Pasaporte (número, marca y estado en texto) y su disposición en panal (filas de 3 y 2) | Estado por forma y texto; tocable con etiqueta «Estación N, nombre, estado»; `Hexagono` admite un `ancho` calculado |
@@ -152,18 +160,19 @@ Componentes nuevos de la versión 2:
 
 ## 5. Dirección visual por pantalla (referencia: `docs/referencias/propuesta-gerald/`)
 
-- **01 Bienvenida:** ilustración de embalse y cordillera; **logo de Colbún arriba sobre una banda o tarjeta
-  blanca** (obligatorio, `04_marca.md`); título Oswald «EXPLORA ANGOSTURA, SELLO A SELLO» en texto oscuro (el naranja
-  sobre fondo claro da ~2:1 y no se permite como color de texto; «SELLO A SELLO» se destaca con un subrayado o
-  hexágono naranja detrás, no con texto naranja); subtítulo con datos del
-  contenido («Recorre N estaciones…»); las 3 garantías con ícono (sin internet · gratis y voluntaria ·
-  «No te pide cuenta ni datos personales»; ya no hay una línea aparte «Sin cuenta…»).
-  **Sin desplazamiento en teléfonos comunes** (incluido 640 dp de alto con letra normal): el logo es compacto
-  (`anchoLogoCompacto`), el título Oswald es `mediano` (34) y la **banda de ilustración es elástica**: ocupa el
-  espacio libre entre el título y las garantías, nunca crece más que su proporción y se encoge hasta ocultarse
-  (bajo `altoMinimoIlustracion`); es decorativa, así que es lo primero que cede. **`BotonHex` «Comenzar
-  recorrido» va fijo al pie**, fuera del área desplazable (el mensaje de error también). El desplazamiento solo
-  se activa si el contenido no cabe (letra al máximo o pantalla pequeña); nunca se corta texto.
+- **01 Bienvenida (versión del 11/12/2026):** fondo ilustrado del Centro a pantalla completa (`FondoPaisaje`,
+  `Pantalla fondo`), sin texto directo encima. De arriba abajo: **logo Angostura del Biobío** sobre el cielo
+  (`anchoLogoCentro`, imagen con etiqueta «Angostura del Biobío, Quilaco y Santa Bárbara»); **píldora verde** con el
+  saludo Oswald `mediano` «¡Te damos la bienvenida!» centrado y en **texto oscuro** (nunca blanco sobre verde);
+  **mascota asomada** (`MascotaAsomada`) sobre una **tarjeta blanca** con el subtítulo del contenido («Recorre N
+  estaciones…»), las 3 garantías con ícono (sin internet · gratis y voluntaria · «No te pide cuenta ni datos
+  personales») y, al final, el **logo de Colbún** (`anchoLogoCompacto`, tope `anchoMaximoLogoCompacto`; obligatorio y
+  sobre blanco, `04_marca.md`). Fondo y mascota son la excepción de color de `04_marca.md`.
+  **Sin desplazamiento en teléfonos comunes con letra normal:** la mascota ocupa el alto libre entre la píldora y
+  la tarjeta (`BandaElastica`), nunca pasa de `altoMaximoMascota` y bajo `altoMinimoMascota` se oculta; es
+  decorativa, así que es lo primero que cede (en 640 dp de alto queda oculta, decisión del equipo). **`BotonHex`
+  «Comenzar recorrido» va fijo al pie**, fuera del área desplazable (el mensaje de error también). El
+  desplazamiento solo se activa si el contenido no cabe (letra al máximo o pantalla pequeña); nunca se corta texto.
 - **02 Aviso de datos:** ilustración con hexágono e ícono; título «¿Nos ayudas a mejorar el centro?»; listas
   **exactas** «Qué se envía» / «Qué no se envía» de la etapa 1 (no decir «cuánto tiempo»: no se envía); nota
   de que es opcional y revocable. **Dos botones de igual tamaño y peso visual** (RN09), p. ej. dos botones de
@@ -303,7 +312,7 @@ Componentes nuevos de la versión 2:
 | Naranja intenso con texto blanco (botones, «MI PASAPORTE») | No es de Colbún; ~3:1, incumple RNF06 | Naranja `#E09B2D` con texto oscuro; texto blanco solo sobre azul/gris |
 | Aviso: «SÍ» grande vs «No, gracias» gris | Induce la decisión (RN09) | Dos botones iguales |
 | Aviso: «cuánto tiempo» | No se envía | Listas exactas de la etapa 1 |
-| Bienvenida sin logo | `04_marca.md` exige el logo | Logo sobre banda blanca |
+| Bienvenida sin logo | `04_marca.md` exige el logo | Logo de Colbún dentro de la tarjeta blanca; logo del Centro arriba (§5, 01) |
 | Sellos en índigo, cerros fuera de paleta | Colores inventados | Solo paleta Colbún y derivados decorativos |
 | Categorías «Energía, Biodiversidad…», «Duración 5 min», «2 de 5», «5/12» | Datos inventados | Todo desde el contenido |
 | Ejemplo de código «ANG-04» | Formato real `EST-04` o `4` | Corregir el ejemplo |
