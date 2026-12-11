@@ -398,5 +398,32 @@ powershell -ExecutionPolicy Bypass -File infra\pruebas\medir_rnf02.ps1 -Serie re
   `adb shell input`). Si el emulador bloquea el volcado UI, continuar con `-Modo Captura -Continuar`
   ingresando códigos manualmente hasta `30`.
 
+### Modo automático (las tres series)
+
+`-Modo Auto` sirve para las tres series: ingresa los códigos, borra la visita y comienza otra (sin enviar datos) cada
+8 estaciones en `aceptacion` y `arranque_frio`, y cierra y reabre Expo Go antes de cada muestra de `arranque_frio`.
+Requiere el permiso de cámara ya resuelto y la app abierta. Si Metro usa otro puerto, indicarlo con
+`-Url exp://127.0.0.1:8082`. Antes de `reapertura` las 8 estaciones deben estar visitadas.
+
+### Resultados de T4 (11-12-2026)
+
+Emulador Android (`sdk_gphone64_x86_64`, Android 17), Expo Go 58.0.5 con `--no-dev --minify`, contenido real
+(versión 100), aplicación del corte `3ddc530`, sin servidor y con la cámara permitida. Series ejecutadas con
+`-Modo Auto` por `adb`: el tiempo lo mide la app desde que recibe el código, y el guion no lee la pantalla hasta
+tener cada muestra. Los ensayos previos quedaron fuera de la carpeta de resultados.
+
+| Serie | Muestras | Mediana | p95 (29 de 30) | Máximo | Sobre 2.000 ms |
+|---|---:|---:|---:|---:|---:|
+| `aceptacion` (criterio) | 30 | 221,5 ms | **280 ms** | 457 ms | 0 |
+| `arranque_frio` (diagnóstico) | 30 | 301 ms | 555 ms | 558 ms | 0 |
+| `reapertura` (diagnóstico) | 30 | 144 ms | 191 ms | 202 ms | 0 |
+
+**Veredicto:** RNF02 y KPI-07 **cumplen en el emulador** (p95 de 280 ms, umbral 2.000 ms). Los 2.779 ms observados en
+la 6f fueron en modo desarrollo tras compilar el bundle durante 33 s; en modo producción ni la primera apertura de un
+proceso recién iniciado se acerca (máximo 558 ms). Falta medir en un teléfono real (Fase 5) y en iPad.
+
+Evidencia: [aceptacion.csv](rnf02/aceptacion.csv) · [arranque_frio.csv](rnf02/arranque_frio.csv) ·
+[reapertura.csv](rnf02/reapertura.csv) y sus `resumen_*.json`.
+
 Dispositivo físico e iPad quedan pendientes según D7. Al concluir las mediciones, limpiar las
 variables (`Remove-Item Env:EXPO_PUBLIC_MEDIR_RNF02, Env:EXPO_PUBLIC_SERIE_RNF02 -ErrorAction SilentlyContinue`).

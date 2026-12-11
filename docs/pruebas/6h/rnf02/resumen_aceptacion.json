@@ -1,0 +1,16 @@
+{
+    "caso":  "RNF02",
+    "decision":  "D7",
+    "serie":  "aceptacion",
+    "fecha_calculo_utc":  "2026-12-11T14:35:50.7778804Z",
+    "cantidad":  30,
+    "rango_p95_uno_based":  29,
+    "minimo_ms":  110,
+    "mediana_ms":  221.5,
+    "p95_ms":  280,
+    "maximo_ms":  457,
+    "sobre_2000_ms":  0,
+    "umbral_rnf02_ms":  2000,
+    "cumple_rnf02":  true,
+    "muestras_descartadas":  0
+}

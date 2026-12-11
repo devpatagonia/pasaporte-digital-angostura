@@ -378,6 +378,11 @@ React ni de SQLite.
     borra el almacenamiento de Expo Go en el emulador y se comprueba `Android Bundled` en Metro.
     La muestra tomada durante el diagnóstico (con un proxy temporal) no pertenece a ninguna serie.
     [Procedimiento](../pruebas/6h/README.md).
+  - **T4, RNF02 cumplido en el emulador (11-12-2026, D7).** Tres series de 30 con `--no-dev --minify`, automatizadas
+    por `adb`. Aceptación: mediana 221,5 ms, p95 280 ms, máximo 457 ms. Arranque en frío: p95 555 ms, máximo 558 ms.
+    Reapertura: p95 191 ms, máximo 202 ms. Ninguna muestra sobre 2.000 ms ni descartada (KPI-07 aprobado). Los
+    2.779 ms de la 6f eran propios del modo desarrollo. Pendiente: teléfono real e iPad.
+    [Resultados](../pruebas/6h/README.md).
 - **Pendiente (piloto, migraciones explícitas):** hoy el contenedor `api` ejecuta `alembic upgrade head` al arrancar, así
   que reiniciarlo aplica migraciones sin respaldo previo (ya pasó con la 0006 y pasará con la 0007). Propuesta, sin
   aplicar: una variable `MIGRAR_AL_ARRANCAR` (por omisión `0` en el piloto y `1` en desarrollo) que el comando de
