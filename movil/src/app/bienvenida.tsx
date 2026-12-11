@@ -1,7 +1,10 @@
 // Bienvenida (HU01, CU-01): crea la sesión anónima y, al cambiar la sesión, la redirección declarativa sigue al aviso de datos.
-// Diseño sin desplazamiento: con letra normal cabe completa en un teléfono de 640 dp de alto. La banda de
-// ilustración es elástica (toma el alto libre y es lo primero que cede) y el botón va fijo al pie. Solo si
-// el contenido no cabe (letra grande o pantalla pequeña) se activa el desplazamiento; nada se recorta.
+// Diseño: paisaje del Centro a pantalla completa; arriba, el logo de Angostura del Biobío sobre el cielo y el
+// saludo en una píldora verde; abajo, la mascota asomada sobre una tarjeta blanca (subtítulo, garantías y logo
+// de Colbún). Ningún texto va directo sobre el fondo ni la mascota (excepción de color, 04_marca.md). Con letra
+// normal cabe sin desplazar en un teléfono de 640 dp de alto; la mascota es elástica y lo primero que cede (en
+// pantallas bajas no se dibuja). El botón va fijo al pie. Solo si el contenido no cabe (letra grande o pantalla
+// pequeña) se activa el desplazamiento; nada se recorta.
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -12,13 +15,26 @@ import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { totalEstacionesInstaladas } from '@/datos/consultas';
 import { iniciarSesion } from '@/datos/repoSesion';
 import { useAvisoBorrado } from '@/sincronizacion/useSincronizacion';
-import { altoLogoCompacto, anchoLogoCompacto, colores, espaciado, tamanoIcono } from '@/tema';
+import {
+  altoLogoCentro,
+  altoLogoCompacto,
+  anchoLogoCentro,
+  anchoLogoCompacto,
+  anchoMaximoLogoCentro,
+  anchoMaximoLogoCompacto,
+  colores,
+  espaciado,
+  radio,
+  tamanoIcono,
+} from '@/tema';
 import {
   AvisoBorrado,
   BotonHex,
-  EncabezadoIlustrado,
+  FondoPaisaje,
+  MascotaAsomada,
   MensajeError,
   Pantalla,
+  Tarjeta,
   Texto,
   textoAnuncioBorrado,
   Titulo,
@@ -123,16 +139,20 @@ export default function Bienvenida() {
   return (
     <Pantalla
       testID="pantalla-bienvenida"
+      fondo={<FondoPaisaje />}
       contenidoStyle={estilos.pantalla}
       desplazarSoloSiDesborda
       pie={
         <>
-          {/* El error va junto al botón, para que se vea aunque el contenido esté desplazado. */}
+          {/* El error va junto al botón, para que se vea aunque el contenido esté desplazado. Va sobre una
+              superficie blanca: el pie es transparente sobre el paisaje. */}
           {hayError ? (
-            <MensajeError
-              mensaje="No pudimos crear tu pasaporte. Intenta de nuevo."
-              onReintentar={comenzar}
-            />
+            <View testID="bienvenida-error" style={estilos.superficieError}>
+              <MensajeError
+                mensaje="No pudimos crear tu pasaporte. Intenta de nuevo."
+                onReintentar={comenzar}
+              />
+            </View>
           ) : null}
           <BotonHex
             titulo="Comenzar recorrido"
@@ -143,92 +163,103 @@ export default function Bienvenida() {
         </>
       }
     >
-      {/* El logo de Colbún va siempre sobre fondo blanco (04_marca.md). */}
-      <View style={estilos.bandaLogo}>
+      <View style={estilos.superior}>
+        {/* Logo del Centro sobre el cielo: es una imagen con su propio texto (autorizada, 04_marca.md). */}
         <Image
-          source={require('../../assets/marca/logo.png')}
+          source={require('../../assets/bienvenida/logo-angostura-biobio.webp')}
           accessible
           accessibilityRole="image"
-          accessibilityLabel="Colbún"
+          accessibilityLabel="Angostura del Biobío, Quilaco y Santa Bárbara"
           contentFit="contain"
-          style={estilos.logo}
+          style={estilos.logoCentro}
         />
+
+        {/* Saludo centrado (excepción de alineación, 07 §1) en píldora verde con texto oscuro (7,43:1). */}
+        <View testID="bienvenida-saludo" style={estilos.saludo}>
+          <Titulo display="mediano" centrado>
+            ¡Te damos la bienvenida!
+          </Titulo>
+        </View>
+
+        {anuncioBorrado !== '' ? (
+          <View style={estilos.avisoBorrado}>
+            <AvisoBorrado
+              resumen={avisoBorrado}
+              descartando={descartandoAviso}
+              onEntendido={() => void confirmarLecturaAviso()}
+            />
+          </View>
+        ) : null}
       </View>
 
-      {/* Título y subtítulo sobre cielo liso; debajo, la banda de ilustración elástica, sin texto encima
-          (solo su etiqueta). Todo crece con el texto al 200 %: no hay alturas fijas. */}
-      <EncabezadoIlustrado variante="bienvenida" elastico testID="bienvenida-encabezado">
-        <View
-          accessible
-          accessibilityRole="header"
-          accessibilityLabel="Explora Angostura, sello a sello"
-          style={estilos.titulo}
-        >
-          <Titulo display="mediano" encabezado={false}>
-            EXPLORA ANGOSTURA,
-          </Titulo>
-          <View style={estilos.destacado}>
-            <Titulo display="mediano" encabezado={false}>
-              SELLO A SELLO
-            </Titulo>
-            <View style={estilos.subrayado} />
-          </View>
-        </View>
-        <Texto>
-          Recorre {totalEstaciones > 0 ? `${totalEstaciones} estaciones` : 'las estaciones'},
-          descubre especies del entorno y completa tu pasaporte.
-        </Texto>
-      </EncabezadoIlustrado>
+      {/* Abajo: la mascota (elástica, decorativa) se asoma sobre la tarjeta blanca con todo el texto. */}
+      <View style={estilos.inferior}>
+        <MascotaAsomada testID="bienvenida-mascota" />
+        <Tarjeta testID="bienvenida-tarjeta" style={estilos.tarjeta}>
+          <Texto>
+            Recorre {totalEstaciones > 0 ? `${totalEstaciones} estaciones` : 'las estaciones'},
+            descubre especies del entorno y completa tu pasaporte.
+          </Texto>
 
-      {anuncioBorrado !== '' ? (
-        <View style={estilos.avisoBorrado}>
-          <AvisoBorrado
-            resumen={avisoBorrado}
-            descartando={descartandoAviso}
-            onEntendido={() => void confirmarLecturaAviso()}
+          <View testID="bienvenida-garantias" style={estilos.garantias}>
+            {LINEAS.map((linea) => (
+              <View key={linea.texto} style={estilos.linea}>
+                <Ionicons
+                  name={linea.icono}
+                  size={tamanoIcono.normal}
+                  color={colores.primario}
+                  accessible={false}
+                />
+                <View style={estilos.textoLinea}>
+                  <Texto>{linea.texto}</Texto>
+                </View>
+              </View>
+            ))}
+          </View>
+
+          {/* El logo de Colbún va siempre sobre fondo blanco (04_marca.md): dentro de la tarjeta. */}
+          <Image
+            source={require('../../assets/marca/logo.png')}
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel="Colbún"
+            contentFit="contain"
+            style={estilos.logo}
           />
-        </View>
-      ) : null}
-
-      <View testID="bienvenida-garantias" style={estilos.garantias}>
-        {LINEAS.map((linea) => (
-          <View key={linea.texto} style={estilos.linea}>
-            <Ionicons
-              name={linea.icono}
-              size={tamanoIcono.normal}
-              color={colores.primario}
-              accessible={false}
-            />
-            <View style={estilos.textoLinea}>
-              <Texto>{linea.texto}</Texto>
-            </View>
-          </View>
-        ))}
+        </Tarjeta>
       </View>
     </Pantalla>
   );
 }
 
 const estilos = StyleSheet.create({
-  pantalla: { paddingHorizontal: 0, paddingVertical: 0 },
-  bandaLogo: {
-    alignItems: 'center',
-    paddingHorizontal: espaciado.md,
-    paddingVertical: espaciado.sm,
-    backgroundColor: colores.fondo,
+  // Arriba poco margen: el logo del Centro queda cerca del borde, como en la propuesta.
+  pantalla: { paddingTop: espaciado.sm },
+  superior: { alignItems: 'center', gap: espaciado.md },
+  logoCentro: {
+    width: anchoLogoCentro,
+    height: altoLogoCentro,
+    maxWidth: anchoMaximoLogoCentro,
   },
-  logo: { width: anchoLogoCompacto, height: altoLogoCompacto, maxWidth: '60%' },
-  titulo: { alignItems: 'flex-start' },
-  destacado: { alignSelf: 'flex-start' },
-  // Subrayado naranja bajo «SELLO A SELLO»; el texto queda oscuro (el naranja no sirve como color de texto).
-  subrayado: { height: espaciado.sm, backgroundColor: colores.acento },
-  garantias: {
-    gap: espaciado.sm,
+  saludo: {
+    maxWidth: '100%',
     paddingHorizontal: espaciado.md,
-    paddingTop: espaciado.md,
-    paddingBottom: espaciado.sm,
+    paddingVertical: espaciado.xs,
+    borderRadius: radio.completo,
+    backgroundColor: colores.verde,
   },
+  avisoBorrado: { alignSelf: 'stretch' },
+  // Toma el alto libre: la mascota crece en él y el sobrante queda como cielo sobre ella.
+  inferior: { flexGrow: 1, justifyContent: 'flex-end', paddingTop: espaciado.md },
+  tarjeta: { gap: espaciado.sm },
+  garantias: { gap: espaciado.sm },
   linea: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
   textoLinea: { flex: 1 },
-  avisoBorrado: { paddingHorizontal: espaciado.md, paddingTop: espaciado.md },
+  logo: {
+    alignSelf: 'center',
+    width: anchoLogoCompacto,
+    height: altoLogoCompacto,
+    maxWidth: anchoMaximoLogoCompacto,
+  },
+  superficieError: { backgroundColor: colores.fondo, borderRadius: radio.lg },
 });
