@@ -27,7 +27,9 @@ de la visita son **anónimos** y se sincronizan con un servicio central solo si 
   transversales de reglas o documentación que no pertenecen a una historia usan el prefijo `Documentación:`.
 - Nunca usar `git add -A` ni `git add .`; agregar archivos por nombre y revisar `git status` antes de cada commit.
 - Antes de cada commit ejecutar `npm run format:check`; los subagentes también.
-- No inventes contenido real del centro. Todo texto provisional va marcado `[PRUEBA]`.
+- No inventes contenido real del centro. Todo texto provisional va marcado `[PRUEBA]`. Excepción:
+  `contenido/contenido_real.json` va sin marca, porque cada dato sale de fuentes web citadas (`docs/fuentes/README.md`)
+  o de confirmaciones del equipo, y la app muestra un aviso único de que está pendiente de validación del Centro.
 - Las capturas que el usuario deje en `docs/capturas/` van siempre en un commit propio («Capturas de …»), sin que
   te lo pida y separado de los cambios de código.
 - Los commits van **sin** línea `Co-Authored-By` ni atribución de IA, sea cual sea el agente o modelo que escribió el
@@ -107,7 +109,8 @@ validarse con el centro (Informe 2, Anexo D):
 EST-01 Ciclo de la vida · EST-02 Flora local · EST-03 Fauna local · EST-04 Proyecto hidroeléctrico ·
 EST-05 Comuna de Quilaco · EST-06 Comuna de Santa Bárbara · EST-07 Destino turístico ·
 EST-08 Tour de la Energía (guiada).
-Contenido provisional: `contenido/contenido_prueba.json` (7 desafíos, 14 especies, 4 insignias).
+Contenido que empaqueta la app: `contenido/contenido_real.json`. Para pruebas: `contenido/contenido_prueba.json`
+(ambos con 7 desafíos, 14 especies y 4 insignias).
 
 ## Identidad visual
 Logo y colores de Colbún autorizados (`docs/fuentes/marca/`). Paleta oficial y reglas de contraste en
