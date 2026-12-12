@@ -7,7 +7,7 @@ import { Oswald_600SemiBold, Oswald_700Bold } from '@expo-google-fonts/oswald';
 
 import { ProveedorDatos } from '@/datos/expo/ProveedorDatos';
 import { colores, familiaOswald } from '@/tema';
-import { ProveedorNotificaciones } from '@/ui';
+import { ProveedorNotificaciones, useReducirMovimiento } from '@/ui';
 
 // El splash sigue visible hasta que Oswald termine de cargar (o falle).
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -18,6 +18,10 @@ export default function LayoutRaiz() {
     [familiaOswald.bold]: Oswald_700Bold,
   });
   const listas = cargadas || errorFuentes !== null;
+  // Transiciones entre pantallas (Fase 4b, M3): deslizamiento lateral; con «reducir movimiento» (o mientras
+  // se consulta) solo un fundido, sin desplazamiento.
+  const reducirMovimiento = useReducirMovimiento();
+  const conMovimiento = reducirMovimiento === false;
 
   useEffect(() => {
     // Si Oswald falla, la app sigue con la fuente del sistema.
@@ -36,6 +40,7 @@ export default function LayoutRaiz() {
           screenOptions={{
             headerShown: false,
             contentStyle: { backgroundColor: colores.fondo },
+            animation: conMovimiento ? 'ios_from_right' : 'fade',
           }}
         />
       </ProveedorNotificaciones>

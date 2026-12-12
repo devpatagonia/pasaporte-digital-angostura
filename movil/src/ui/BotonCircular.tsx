@@ -1,6 +1,15 @@
 import { Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colores, elevacion, espaciado, opacidad, radio, tamanoIcono, tactilMinimo } from '@/tema';
+import {
+  colores,
+  elevacion,
+  escalaPresionado,
+  espaciado,
+  opacidad,
+  radio,
+  tamanoIcono,
+  tactilMinimo,
+} from '@/tema';
 
 // Botón circular de 48 × 48 (≥ tactilMinimo).
 const LADO_BOTON = tactilMinimo + espaciado.xs;
@@ -21,7 +30,7 @@ export function BotonCircular({ icono, etiqueta, onPress, testID }: PropsBotonCi
       accessibilityRole="button"
       accessibilityLabel={etiqueta}
       onPress={onPress}
-      style={({ pressed }) => [estilos.boton, pressed && { opacity: opacidad.presionado }]}
+      style={({ pressed }) => [estilos.boton, pressed && estilos.presionado]}
     >
       <Ionicons name={icono} size={tamanoIcono.normal} color={colores.texto} accessible={false} />
     </Pressable>
@@ -38,4 +47,5 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     ...elevacion.tarjeta,
   },
+  presionado: { opacity: opacidad.presionado, transform: [{ scale: escalaPresionado }] },
 });

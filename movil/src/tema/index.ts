@@ -39,4 +39,14 @@ export {
   altoMaximoHoja,
 } from './espaciado';
 export { elevacion, sombraForma } from './elevacion';
-export { duracion, duracionMinimaNotificacion, escalaEstampado } from './duracion';
+export {
+  duracion,
+  duracionMinimaNotificacion,
+  escalaEstampado,
+  reboteEstampado,
+  rotacionEstampado,
+  escalaPresionado,
+  confeti,
+  escalaBrillo,
+  pausaVibracion,
+} from './duracion';

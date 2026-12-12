@@ -16,6 +16,7 @@ import {
   Cargando,
   MensajeError,
   Pantalla,
+  useReducirMovimiento,
   VistaEstacion,
   type DatosImagenVista,
   type DesafioEnEstacion,
@@ -45,6 +46,8 @@ export default function Estacion() {
   const { db, sesion } = useDatos();
   const router = useRouter();
   const [carga, setCarga] = useState<Carga>({ tipo: 'cargando' });
+  // Se consulta mientras se lee la estación, para que el aviso sepa al montarse si puede animar.
+  const reducirMovimiento = useReducirMovimiento();
   // El aviso se consume una sola vez por apertura; el ref lo conserva entre renders y reejecuciones del efecto.
   const aviso = useRef<{ codigo: string; valor: AvisoEstacion | null } | null>(null);
 
@@ -160,6 +163,7 @@ export default function Estacion() {
       onAbrirDesafio={() => router.push(`/desafio/${detalle.codigo}`)}
       aviso={carga.aviso}
       onCerrarAviso={descartarAviso}
+      reducirMovimiento={reducirMovimiento}
       onAtras={volver}
     />
   );

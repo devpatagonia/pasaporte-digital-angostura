@@ -291,3 +291,7 @@ export type {
   RelacionImagen,
 } from './ImagenContenido';
 export { useReducirMovimiento } from './useReducirMovimiento';
+export { vibrar } from './hapticos';
+export type { Vibracion } from './hapticos';
+export { Confeti, trayectoriaPieza } from './Confeti';
+export type { PropsConfeti } from './Confeti';

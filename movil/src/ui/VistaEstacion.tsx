@@ -51,6 +51,11 @@ export type PropsVistaEstacion = {
   aviso: AvisoEstacion | null;
   /** Descarta el aviso (botón ✕). */
   onCerrarAviso?: () => void;
+  /**
+   * «Reducir movimiento» ya consultado por la pantalla: el aviso celebra el sello nuevo (estampado,
+   * confeti de insignias) solo si es false. La vibración no depende de él.
+   */
+  reducirMovimiento?: boolean | null;
   onAtras: () => void;
   testID?: string;
 };
@@ -130,6 +135,7 @@ export function VistaEstacion({
   onAbrirDesafio,
   aviso,
   onCerrarAviso,
+  reducirMovimiento,
   onAtras,
   testID,
 }: PropsVistaEstacion) {
@@ -185,7 +191,14 @@ export function VistaEstacion({
 
       <View style={estilos.cuerpo}>
         {aviso !== null ? (
-          <AvisoLogros testID="estacion-aviso" aviso={aviso} onCerrar={onCerrarAviso} />
+          // Celebra al montarse (una vez por apertura: la pantalla consume el aviso al leerlo).
+          <AvisoLogros
+            testID="estacion-aviso"
+            aviso={aviso}
+            onCerrar={onCerrarAviso}
+            celebrar
+            reducirMovimiento={reducirMovimiento}
+          />
         ) : null}
 
         <View style={estilos.fichas}>

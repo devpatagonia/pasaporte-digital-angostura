@@ -104,6 +104,9 @@ export function VistaDesafio({
   // cerró (un reintento trae un objeto nuevo y la vuelve a abrir).
   const [cerradoEn, setCerradoEn] = useState<ResultadoVista | null>(null);
   const hojaAbierta = resultado !== null && cerradoEn !== resultado;
+  // Las insignias ganadas se celebran solo la primera vez que se abre la hoja de ese resultado: «Ver la
+  // explicación» la reabre sin repetir el confeti ni la vibración.
+  const [celebradoEn, setCelebradoEn] = useState<ResultadoVista | null>(null);
   const reducirMovimiento = useReducirMovimiento();
 
   const pie = confirmado ? (
@@ -219,7 +222,10 @@ export function VistaDesafio({
           indiceCorrecta={opciones.findIndex((o) => o.id === resultado.idCorrecta)}
           retroalimentacion={resultado.retroalimentacion}
           reducirMovimiento={reducirMovimiento}
-          onContinuar={() => setCerradoEn(resultado)}
+          onContinuar={() => {
+            setCerradoEn(resultado);
+            setCelebradoEn(resultado);
+          }}
           accionSecundaria={{
             testID: 'desafio-hoja-reintentar',
             titulo: TEXTO_INTENTAR_DE_NUEVO,
@@ -232,6 +238,8 @@ export function VistaDesafio({
             <AvisoLogros
               testID="desafio-insignias"
               aviso={{ sello: false, insignias: resultado.insignias }}
+              celebrar={celebradoEn !== resultado}
+              reducirMovimiento={reducirMovimiento}
             />
           ) : null}
         </HojaRetroalimentacion>

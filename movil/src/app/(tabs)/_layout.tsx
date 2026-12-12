@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react';
 import { Tabs } from 'expo-router';
 
-import { colores } from '@/tema';
+import { colores, duracion } from '@/tema';
 import { BarraPestanas, type PropsBarraPestanas } from '@/ui';
 
 type PropsTabBar = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -32,6 +32,10 @@ export default function LayoutPestanas() {
         // Con el teclado abierto la barra se oculta (la honra BarraPestanas) para no tapar el campo de Escanear.
         tabBarHideOnKeyboard: true,
         sceneStyle: { backgroundColor: colores.fondo },
+        // Fundido corto al cambiar de pestaña (Fase 4b, M3). Es un fundido, sin desplazamiento: vale también
+        // con «reducir movimiento».
+        animation: 'fade',
+        transitionSpec: { animation: 'timing', config: { duration: duracion.rapida } },
       }}
     >
       <Tabs.Screen name="mapa" options={{ title: 'Mapa' }} />

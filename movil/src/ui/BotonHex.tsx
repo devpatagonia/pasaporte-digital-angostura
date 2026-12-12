@@ -11,6 +11,7 @@ import Svg, { Polygon } from 'react-native-svg';
 import {
   altoBotonHex,
   colores,
+  escalaPresionado,
   espaciado,
   hexagono,
   opacidad,
@@ -98,7 +99,8 @@ export function BotonHex({
       style={({ pressed }) => [
         estilos.base,
         deshabilitado && { opacity: opacidad.deshabilitado },
-        pressed && !inactivo && { opacity: opacidad.presionado },
+        pressed &&
+          !inactivo && { opacity: opacidad.presionado, transform: [{ scale: escalaPresionado }] },
       ]}
     >
       {dibujable ? (

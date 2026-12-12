@@ -1,6 +1,15 @@
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { altoBoton, colores, espaciado, grosorBorde, opacidad, radio, tamanoIcono } from '@/tema';
+import {
+  altoBoton,
+  colores,
+  escalaPresionado,
+  espaciado,
+  grosorBorde,
+  opacidad,
+  radio,
+  tamanoIcono,
+} from '@/tema';
 import { Texto } from './Texto';
 
 /** `acento`: naranja con texto oscuro (nunca blanco sobre naranja); para la acción de un formulario. */
@@ -54,7 +63,8 @@ export function Boton({
         variante === 'secundario' && estilos.secundario,
         sobreAcento && estilos.acento,
         deshabilitado && { opacity: opacidad.deshabilitado },
-        pressed && !inactivo && { opacity: opacidad.presionado },
+        // Al presionar: un poco más tenue y más chico (cambio instantáneo, sin animación).
+        pressed && !inactivo && estilos.presionado,
       ]}
     >
       <View style={estilos.contenido}>
@@ -90,6 +100,7 @@ const estilos = StyleSheet.create({
   primario: { backgroundColor: colores.primario },
   secundario: { backgroundColor: colores.fondo, borderColor: colores.primario },
   acento: { backgroundColor: colores.acento },
+  presionado: { opacity: opacidad.presionado, transform: [{ scale: escalaPresionado }] },
   texto: { flexShrink: 1 },
   contenido: {
     flexDirection: 'row',

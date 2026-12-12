@@ -13,7 +13,15 @@ import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { normalizarCodigo } from '@/dominio/codigos';
 import { responderDesafio } from '@/datos/repoDesafios';
 import { espaciado } from '@/tema';
-import { Boton, Cargando, MensajeError, Pantalla, VistaDesafio, type ResultadoVista } from '@/ui';
+import {
+  Boton,
+  Cargando,
+  MensajeError,
+  Pantalla,
+  vibrar,
+  VistaDesafio,
+  type ResultadoVista,
+} from '@/ui';
 
 const MENSAJE_FALLO_GUARDAR = 'No pudimos guardar tu respuesta. Intenta de nuevo.';
 const MENSAJE_NO_REGISTRADA =
@@ -136,6 +144,8 @@ export default function Desafio() {
             setError(MENSAJE_NO_REGISTRADA);
             return;
           }
+          // Ya guardada: vibración distinta para acierto y error (no es la única señal: la hoja lo dice).
+          vibrar(respuesta.es_correcta ? 'acierto' : 'error');
           // La etiqueta «Práctica» sale del dato guardado (RN05), no del estado de la pantalla.
           setPractica(!respuesta.es_primer_intento);
           setResultado({

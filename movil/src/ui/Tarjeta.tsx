@@ -7,7 +7,16 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { colores, elevacion, espaciado, grosorBorde, opacidad, radio, tactilMinimo } from '@/tema';
+import {
+  colores,
+  elevacion,
+  escalaPresionado,
+  espaciado,
+  grosorBorde,
+  opacidad,
+  radio,
+  tactilMinimo,
+} from '@/tema';
 
 export type PropsTarjeta = {
   children: ReactNode;
@@ -40,11 +49,7 @@ export function Tarjeta({
         accessibilityLabel={accessibilityLabel}
         accessibilityHint={accessibilityHint}
         onPress={onPress}
-        style={({ pressed }) => [
-          estilos.tarjeta,
-          pressed && { opacity: opacidad.presionado },
-          style,
-        ]}
+        style={({ pressed }) => [estilos.tarjeta, pressed && estilos.presionada, style]}
       >
         {children}
       </Pressable>
@@ -67,4 +72,6 @@ const estilos = StyleSheet.create({
     minHeight: tactilMinimo,
     ...elevacion.tarjeta,
   },
+  // Al presionar: más tenue y un poco más chica (cambio instantáneo, sin animación).
+  presionada: { opacity: opacidad.presionado, transform: [{ scale: escalaPresionado }] },
 });
