@@ -1,0 +1,45 @@
+# Orden de elementos con texto o etiqueta segun uiautomator (no reemplaza escuchar TalkBack).
+1. [View] Pasaporte Digital Angostura
+2. [TextView] Funciona sin internet
+3. [TextView] 3 de 8 sellos
+4. [View] Avance del recorrido, 3 de 8 sellos
+5. [View] Mapa
+6. [TextView] Mapa
+7. [View] Estaciones
+8. [TextView] Estaciones
+9. [Button] Estación 1, Ciclo de la vida, Sello obtenido
+10. [TextView] 1
+11. [TextView] Ciclo de la vida
+12. [ViewGroup] Sello obtenido
+13. [TextView] Sello obtenido
+14. [Button] Estación 2, Flora local, Siguiente
+15. [TextView] 2
+16. [TextView] Flora local
+17. [ViewGroup] Siguiente
+18. [TextView] Siguiente
+19. [Button] Estación 3, Fauna local, Pendiente
+20. [TextView] 3
+21. [TextView] Fauna local
+22. [ViewGroup] Pendiente
+23. [TextView] Pendiente
+24. [Button] Estación 4, Proyecto hidroeléctrico, Sello obtenido
+25. [TextView] 4
+26. [TextView] Proyecto hidroeléctrico
+27. [ViewGroup] Sello obtenido
+28. [TextView] Sello obtenido
+29. [Button] Estación 5, Comuna de Quilaco, Pendiente
+30. [TextView] 5
+31. [TextView] Comuna de Quilaco
+32. [ViewGroup] Pendiente
+33. [TextView] Pendiente
+34. [Button] Estación 6, Comuna de Santa Bárbara, Pendiente
+35. [View] Mapa
+36. [TextView] Mapa
+37. [View] Colección
+38. [TextView] Colección
+39. [View] Escanear
+40. [TextView] Escanear
+41. [View] Pasaporte
+42. [TextView] Pasaporte
+43. [View] Ajustes
+44. [TextView] Ajustes

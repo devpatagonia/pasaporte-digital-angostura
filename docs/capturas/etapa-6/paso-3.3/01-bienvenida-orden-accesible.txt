@@ -1,0 +1,11 @@
+# Orden de elementos con texto o etiqueta segun uiautomator (no reemplaza escuchar TalkBack).
+1. [ImageView] Angostura del Biobío, Quilaco y Santa Bárbara
+2. [View] ¡Te damos la bienvenida!
+3. [TextView] Recorre 8 estaciones, descubre especies del entorno y completa tu pasaporte.
+4. [TextView] Funciona sin internet.
+5. [TextView] Es gratis y voluntaria: la visita y tu guía siguen igual.
+6. [TextView] No te pide cuenta ni datos personales.
+7. [ImageView] Colbún
+8. [Button] Comenzar recorrido
+9. [TextView] Comenzar recorrido
+10. [TextView] ›››
