@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colores, espaciado, grosorBorde, radio, tamanoIcono } from '@/tema';
@@ -6,11 +7,12 @@ import { Boton } from './Boton';
 import { BotonCircular } from './BotonCircular';
 import { BotonHex } from './BotonHex';
 import { letraOpcion, OpcionDesafio, type EstadoOpcion } from './OpcionDesafio';
+import { HojaRetroalimentacion, TEXTO_VER_EXPLICACION } from './HojaRetroalimentacion';
 import { Pantalla } from './Pantalla';
-import { RetroalimentacionRespuesta } from './RetroalimentacionRespuesta';
 import { TarjetaPregunta } from './TarjetaPregunta';
 import { Texto } from './Texto';
 import { Titulo } from './Titulo';
+import { useReducirMovimiento } from './useReducirMovimiento';
 
 export { TEXTO_CORRECTO, TEXTO_INCORRECTO } from './RetroalimentacionRespuesta';
 
@@ -53,6 +55,8 @@ export type PropsVistaDesafio = {
 };
 
 export const TEXTO_PRACTICA = 'Práctica: solo cuenta tu primer intento';
+export const TEXTO_INTENTAR_DE_NUEVO = 'Intentar de nuevo';
+export const PISTA_INTENTAR_DE_NUEVO = 'Practica otra vez; solo cuenta tu primer intento';
 
 /** «DESAFÍO · ESTACIÓN 03». */
 export function tituloDesafio(numero: number): string {
@@ -73,8 +77,11 @@ function estadoDeOpcion(
 
 /**
  * Desafío (09): encabezado naranja con texto oscuro, pregunta en tarjeta hexagonal, opciones con letra en
- * hexágono y «Confirmar» al pie. Tras confirmar marca la correcta y la elegida, muestra «¡Correcto!» o «No
- * era esa» con la explicación y deja practicar otra vez; nunca bloquea el avance (RN03).
+ * hexágono y «Confirmar» al pie. Tras confirmar marca la correcta y la elegida y sube la hoja inferior
+ * (`HojaRetroalimentacion`) con «¡Correcto!» o «No es la correcta», la explicación y las insignias
+ * ganadas; se cierra solo con «Continuar» (o atrás en Android) o «Intentar de nuevo». Cerrada, las
+ * opciones siguen marcadas y «Ver la explicación» la vuelve a abrir. Nunca bloquea el avance (RN03): «Volver
+ * a la estación» queda al pie. La respuesta ya se guardó antes de mostrar la hoja (la guarda la pantalla).
  */
 export function VistaDesafio({
   numero,
@@ -93,6 +100,11 @@ export function VistaDesafio({
   testID,
 }: PropsVistaDesafio) {
   const confirmado = resultado !== null;
+  // La hoja se abre con cada resultado nuevo y se cierra con «Continuar»: se recuerda qué resultado se
+  // cerró (un reintento trae un objeto nuevo y la vuelve a abrir).
+  const [cerradoEn, setCerradoEn] = useState<ResultadoVista | null>(null);
+  const hojaAbierta = resultado !== null && cerradoEn !== resultado;
+  const reducirMovimiento = useReducirMovimiento();
 
   const pie = confirmado ? (
     <BotonHex
@@ -177,29 +189,53 @@ export function VistaDesafio({
           </View>
         ) : null}
 
-        {resultado !== null ? (
-          <>
-            <RetroalimentacionRespuesta
-              esCorrecta={resultado.esCorrecta}
-              opciones={opciones.map((o) => o.texto)}
-              indiceCorrecta={opciones.findIndex((o) => o.id === resultado.idCorrecta)}
-              retroalimentacion={resultado.retroalimentacion}
+        {resultado !== null && !hojaAbierta ? (
+          <View style={estilos.acciones}>
+            <Boton
+              testID="desafio-ver-explicacion"
+              titulo={TEXTO_VER_EXPLICACION}
+              variante="texto"
+              icono="document-text-outline"
+              accessibilityHint="Vuelve a mostrar si acertaste y la explicación"
+              onPress={() => setCerradoEn(null)}
             />
+            <Boton
+              testID="desafio-reintentar"
+              titulo={TEXTO_INTENTAR_DE_NUEVO}
+              variante="secundario"
+              icono="refresh"
+              accessibilityHint={PISTA_INTENTAR_DE_NUEVO}
+              onPress={onIntentarDeNuevo}
+            />
+          </View>
+        ) : null}
+      </View>
+
+      {resultado !== null ? (
+        <HojaRetroalimentacion
+          visible={hojaAbierta}
+          esCorrecta={resultado.esCorrecta}
+          opciones={opciones.map((o) => o.texto)}
+          indiceCorrecta={opciones.findIndex((o) => o.id === resultado.idCorrecta)}
+          retroalimentacion={resultado.retroalimentacion}
+          reducirMovimiento={reducirMovimiento}
+          onContinuar={() => setCerradoEn(resultado)}
+          accionSecundaria={{
+            testID: 'desafio-hoja-reintentar',
+            titulo: TEXTO_INTENTAR_DE_NUEVO,
+            icono: 'refresh',
+            accessibilityHint: PISTA_INTENTAR_DE_NUEVO,
+            onPress: onIntentarDeNuevo,
+          }}
+        >
+          {resultado.insignias.length > 0 ? (
             <AvisoLogros
               testID="desafio-insignias"
               aviso={{ sello: false, insignias: resultado.insignias }}
             />
-            <Boton
-              testID="desafio-reintentar"
-              titulo="Intentar de nuevo"
-              variante="secundario"
-              icono="refresh"
-              accessibilityHint="Practica otra vez; solo cuenta tu primer intento"
-              onPress={onIntentarDeNuevo}
-            />
-          </>
-        ) : null}
-      </View>
+          ) : null}
+        </HojaRetroalimentacion>
+      ) : null}
     </Pantalla>
   );
 }
@@ -229,6 +265,7 @@ const estilos = StyleSheet.create({
     backgroundColor: colores.superficie,
   },
   opciones: { gap: espaciado.sm },
+  acciones: { gap: espaciado.sm },
   error: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
   flexible: { flex: 1 },
 });

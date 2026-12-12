@@ -1,5 +1,5 @@
 import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { colores, grosorBorde, tactilMinimo } from '@/tema';
 import {
   AvisoEstacionPendiente,
@@ -262,22 +262,26 @@ describe('VistaDesafio', () => {
     }
   });
 
-  it('incorrecta: «No era esa», marca la elegida y la correcta, la explicación y «Volver a la estación»', async () => {
-    const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  it('incorrecta: hoja con «No es la correcta» en banda naranja, la correcta, la explicación y «Volver a la estación»', async () => {
     const p = props({ elegida: 12, resultado: resultadoIncorrecto });
     await render(<VistaDesafio {...p} />);
     const resultado = screen.getByRole('alert');
-    expect(within(resultado).getByText('No era esa')).toBeTruthy();
+    expect(resultado.props.testID).toBe('desafio-resultado');
+    expect(within(resultado).getByText('No es la correcta')).toBeTruthy();
     expect(
       within(resultado).getByText('La respuesta correcta es la A: [PRUEBA] Opción A (correcta).'),
     ).toBeTruthy();
     expect(
       within(resultado).getByText('[PRUEBA] Explicación de la respuesta correcta.'),
     ).toBeTruthy();
-    expect(estilo(resultado).borderColor).toBe(colores.error);
-    expect(anunciar).toHaveBeenCalledWith(
-      'No era esa La respuesta correcta es la A: [PRUEBA] Opción A (correcta). [PRUEBA] Explicación de la respuesta correcta.',
+    expect(resultado.props.accessibilityLabel).toBe(
+      'No es la correcta La respuesta correcta es la A: [PRUEBA] Opción A (correcta). [PRUEBA] Explicación de la respuesta correcta.',
     );
+    // Naranja de marca con texto OSCURO (7,37:1); nunca blanco sobre naranja.
+    expect(estilo(screen.getByTestId('desafio-resultado-banda')).backgroundColor).toBe(
+      colores.acento,
+    );
+    expect(estilo(within(resultado).getByText('No es la correcta')).color).toBe(colores.texto);
 
     expect(screen.getByRole('radio', { name: /Opción A.*Correcta$/ })).toBeTruthy();
     expect(screen.getByRole('radio', { name: /Opción B.*Tu respuesta$/ })).toBeTruthy();
@@ -289,11 +293,12 @@ describe('VistaDesafio', () => {
     expect(screen.queryByTestId('desafio-confirmar')).toBeNull();
     await fireEvent.press(screen.getByTestId('desafio-volver'));
     expect(p.onVolver).toHaveBeenCalledTimes(1);
+    // Con la hoja abierta, «Intentar de nuevo» está en la hoja (una sola vez en pantalla).
     await fireEvent.press(screen.getByRole('button', { name: 'Intentar de nuevo' }));
     expect(p.onIntentarDeNuevo).toHaveBeenCalledTimes(1);
   });
 
-  it('correcta: «¡Correcto!» con la explicación y sin repetir cuál era la correcta', async () => {
+  it('correcta: banda verde complementario con «¡Correcto!» oscuro, la explicación y sin repetir la correcta', async () => {
     await render(
       <VistaDesafio
         {...props({
@@ -308,9 +313,60 @@ describe('VistaDesafio', () => {
     expect(
       within(resultado).getByText('[PRUEBA] Explicación de la respuesta correcta.'),
     ).toBeTruthy();
-    expect(estilo(resultado).borderColor).toBe(colores.completada);
+    expect(estilo(screen.getByTestId('desafio-resultado-banda')).backgroundColor).toBe(
+      colores.completada,
+    );
+    expect(estilo(within(resultado).getByText('¡Correcto!')).color).toBe(colores.texto);
     expect(screen.getByRole('radio', { name: /Opción A.*Correcta$/ })).toBeTruthy();
     expect(screen.queryByText('Tu respuesta')).toBeNull();
+  });
+
+  it('la hoja solo se cierra con un botón: «Continuar» la cierra y lo respondido sigue marcado; «Ver la explicación» la reabre', async () => {
+    const p = props({ elegida: 12, resultado: resultadoIncorrecto });
+    await render(<VistaDesafio {...p} />);
+    // Tocar fuera no cierra: el velo no recibe toques ni tiene acción.
+    const velo = screen.getByTestId('desafio-resultado-velo', oculto);
+    expect(velo.props.pointerEvents).toBe('none');
+    expect(velo.props.onPress).toBeUndefined();
+    expect(screen.queryByTestId('desafio-ver-explicacion')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.queryByTestId('desafio-resultado')).toBeNull();
+    // Lo respondido se puede volver a ver: las opciones siguen marcadas con ícono + texto.
+    expect(screen.getByRole('radio', { name: /Opción B.*Tu respuesta$/ })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: /Opción A.*Correcta$/ })).toBeTruthy();
+    // Nunca bloquea: «Volver a la estación» al pie e «Intentar de nuevo» en la pantalla.
+    expect(screen.getByTestId('desafio-volver')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('desafio-reintentar'));
+    expect(p.onIntentarDeNuevo).toHaveBeenCalledTimes(1);
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver la explicación' }));
+    expect(
+      within(screen.getByTestId('desafio-resultado')).getByText('No es la correcta'),
+    ).toBeTruthy();
+  });
+
+  it('botón atrás de Android con la hoja abierta: hace lo mismo que «Continuar» (la cierra)', async () => {
+    await render(<VistaDesafio {...props({ elegida: 12, resultado: resultadoIncorrecto })} />);
+    await fireEvent(screen.getByTestId('desafio-resultado-hoja', oculto), 'requestClose');
+    expect(screen.queryByTestId('desafio-resultado')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Ver la explicación' })).toBeTruthy();
+  });
+
+  it('un resultado nuevo (reintento) vuelve a abrir la hoja aunque la anterior se haya cerrado', async () => {
+    const p = props({ elegida: 12, resultado: resultadoIncorrecto });
+    const { rerender } = await render(<VistaDesafio {...p} />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.queryByTestId('desafio-resultado')).toBeNull();
+    await rerender(<VistaDesafio {...p} resultado={null} elegida={null} />);
+    await rerender(
+      <VistaDesafio
+        {...p}
+        elegida={11}
+        resultado={{ ...resultadoIncorrecto, idElegida: 11, esCorrecta: true }}
+      />,
+    );
+    expect(within(screen.getByTestId('desafio-resultado')).getByText('¡Correcto!')).toBeTruthy();
   });
 
   it('práctica: aviso visible «Práctica: solo cuenta tu primer intento»', async () => {
@@ -353,17 +409,24 @@ describe('VistaDesafio', () => {
     expect(estilo(within(alerta).getByText('[PRUEBA] No se guardó.')).color).toBe(colores.error);
   });
 
-  it('Android: la retroalimentación se lee por la región viva, sin anuncio explícito (no se lee dos veces)', async () => {
-    await conPlataforma('android', async () => {
-      const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
-      await render(<VistaDesafio {...props({ elegida: 12, resultado: resultadoIncorrecto })} />);
-      const resultado = screen.getByTestId('desafio-resultado');
-      expect(resultado.props.accessibilityLiveRegion).toBe('polite');
-      expect(resultado.props.accessibilityLabel).toMatch(/^No era esa/);
-      expect(anunciar).not.toHaveBeenCalled();
-      anunciar.mockRestore();
-    });
-  });
+  it.each(['android', 'ios'] as const)(
+    '%s: al abrirse la hoja el foco del lector va al resultado, sin anuncio aparte (no se lee dos veces)',
+    async (os) => {
+      await conPlataforma(os, async () => {
+        const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+        const enfocar = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
+        await render(<VistaDesafio {...props({ elegida: 12, resultado: resultadoIncorrecto })} />);
+        const resultado = screen.getByTestId('desafio-resultado');
+        expect(resultado.props.accessible).toBe(true);
+        expect(resultado.props.accessibilityLabel).toMatch(/^No es la correcta/);
+        await waitFor(() => expect(enfocar).toHaveBeenCalledWith(expect.anything(), 'focus'));
+        expect(enfocar).toHaveBeenCalledTimes(1);
+        expect(anunciar).not.toHaveBeenCalled();
+        anunciar.mockRestore();
+        enfocar.mockRestore();
+      });
+    },
+  );
 
   it('textos sin alto fijo (crecen al 200 %)', async () => {
     await render(
@@ -425,11 +488,13 @@ describe('Anuncios al lector de pantalla según la plataforma', () => {
     },
   );
 
-  it('VistaDesafio en iOS: la retroalimentación se anuncia una sola vez', async () => {
+  it('VistaDesafio en iOS: la retroalimentación no se anuncia aparte (la lee el foco, una sola vez)', async () => {
     await conPlataforma('ios', async () => {
       const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
       await render(<VistaDesafio {...props({ elegida: 12, resultado: resultadoIncorrecto })} />);
-      expect(anunciar.mock.calls.filter(([t]) => t.startsWith('No era esa'))).toHaveLength(1);
+      expect(anunciar.mock.calls.filter(([t]) => t.startsWith('No es la correcta'))).toHaveLength(
+        0,
+      );
       anunciar.mockRestore();
     });
   });

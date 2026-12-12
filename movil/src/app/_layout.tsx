@@ -7,6 +7,7 @@ import { Oswald_600SemiBold, Oswald_700Bold } from '@expo-google-fonts/oswald';
 
 import { ProveedorDatos } from '@/datos/expo/ProveedorDatos';
 import { colores, familiaOswald } from '@/tema';
+import { ProveedorNotificaciones } from '@/ui';
 
 // El splash sigue visible hasta que Oswald termine de cargar (o falle).
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -27,13 +28,17 @@ export default function LayoutRaiz() {
 
   return (
     <ProveedorDatos>
-      <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colores.fondo },
-        }}
-      />
+      {/* Confirmaciones flotantes (toast) sobre todas las pantallas: fuera del Stack, para que sigan
+          visibles aunque la pantalla que las pidió navegue a otra (p. ej. tras borrar la visita). */}
+      <ProveedorNotificaciones>
+        <StatusBar style="dark" />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colores.fondo },
+          }}
+        />
+      </ProveedorNotificaciones>
     </ProveedorDatos>
   );
 }

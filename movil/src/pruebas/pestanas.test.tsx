@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import Ajustes from '@/app/(tabs)/ajustes';
 import LayoutPestanas from '@/app/(tabs)/_layout';
 import { VALOR_SIN_SINCRONIZADOR } from '@/sincronizacion/useSincronizacion';
+import { ProveedorNotificaciones } from '@/ui';
 
 const mockReplace = jest.fn();
 const mockReset = jest.fn();
@@ -215,7 +216,11 @@ describe('Ajustes', () => {
       screen.getByRole('button', { name: 'Simular visita a la siguiente estación' });
 
     it('registra la visita de la estación «siguiente» con registrarVisita (misma transacción real)', async () => {
-      await render(<Ajustes />);
+      await render(
+        <ProveedorNotificaciones>
+          <Ajustes />
+        </ProveedorNotificaciones>,
+      );
       await fireEvent.press(boton());
       await waitFor(() => expect(mockRegistrarVisita).toHaveBeenCalledTimes(1));
       expect(mockEstadoRecorrido).toHaveBeenCalledWith(db, sesion);
@@ -224,7 +229,10 @@ describe('Ajustes', () => {
         { entrada: 'EST-03', metodo: 'manual' },
         dependencias,
       );
-      expect(await screen.findByText('[PRUEBA] Visita registrada: EST-03.')).toBeTruthy();
+      // Confirmación → notificación flotante (toast) con el mismo texto; no queda en línea.
+      const toast = await screen.findByRole('alert');
+      expect(toast.props.accessibilityLabel).toBe('[PRUEBA] Visita registrada: EST-03.');
+      expect(screen.queryByTestId('mensaje-simulacion')).toBeNull();
     });
 
     it('sin estaciones pendientes no registra nada y lo avisa', async () => {

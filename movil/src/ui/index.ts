@@ -76,12 +76,27 @@ export {
   TEXTO_PRACTICA,
   TEXTO_CORRECTO,
   TEXTO_INCORRECTO,
+  TEXTO_INTENTAR_DE_NUEVO,
 } from './VistaDesafio';
 export type { PropsVistaDesafio, OpcionVista, ResultadoVista } from './VistaDesafio';
 export { TarjetaPregunta } from './TarjetaPregunta';
 export type { PropsTarjetaPregunta } from './TarjetaPregunta';
-export { RetroalimentacionRespuesta, textoFuente } from './RetroalimentacionRespuesta';
-export type { PropsRetroalimentacionRespuesta } from './RetroalimentacionRespuesta';
+export {
+  textoFuente,
+  textoRespuestaCorrecta,
+  anuncioRetroalimentacion,
+} from './RetroalimentacionRespuesta';
+export {
+  HojaRetroalimentacion,
+  TEXTO_CONTINUAR,
+  PISTA_CONTINUAR,
+  TEXTO_VER_EXPLICACION,
+} from './HojaRetroalimentacion';
+export type { PropsHojaRetroalimentacion, AccionHoja } from './HojaRetroalimentacion';
+export { Notificacion, PISTA_NOTIFICACION, tiempoVisibleNotificacion } from './Notificacion';
+export type { PropsNotificacion, DatosNotificacion, TipoNotificacion } from './Notificacion';
+export { ProveedorNotificaciones, useNotificacion } from './ProveedorNotificaciones';
+export type { PropsProveedorNotificaciones, ValorNotificaciones } from './ProveedorNotificaciones';
 export { SelectorOpciones, etiquetaOpcionSelector, TEXTO_NO_DISPONIBLE } from './SelectorOpciones';
 export type { PropsSelectorOpciones, OpcionSelector } from './SelectorOpciones';
 export { EncabezadoQuiz, TITULO_QUIZ, ETIQUETA_SALIR_QUIZ } from './EncabezadoQuiz';

@@ -1,10 +1,10 @@
 import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
-import { colores, tactilMinimo } from '@/tema';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { altoMaximoHoja, colores, tactilMinimo } from '@/tema';
 import {
   EncabezadoQuiz,
+  HojaRetroalimentacion,
   mensajePuntaje,
-  RetroalimentacionRespuesta,
   SelectorOpciones,
   TarjetaQuiz,
   textoDisponibles,
@@ -131,42 +131,116 @@ describe('EncabezadoQuiz', () => {
   });
 });
 
-describe('RetroalimentacionRespuesta', () => {
-  const montar = (esCorrecta: boolean) =>
-    render(
-      <RetroalimentacionRespuesta
+describe('HojaRetroalimentacion', () => {
+  const oculto = { includeHiddenElements: true } as const;
+  const montar = (
+    esCorrecta: boolean,
+    extra: Partial<Parameters<typeof HojaRetroalimentacion>[0]> = {},
+  ) => {
+    const onContinuar = jest.fn();
+    const vista = render(
+      <HojaRetroalimentacion
         testID="retro"
+        visible
         esCorrecta={esCorrecta}
         opciones={['Uno', 'Dos', 'Tres']}
         indiceCorrecta={1}
         retroalimentacion="[PRUEBA] Porque sí."
         fuente="Fuente X"
+        onContinuar={onContinuar}
+        {...extra}
       />,
     );
+    return { vista, onContinuar };
+  };
 
-  it('si falló: «No era esa», la correcta con su letra, la explicación y la fuente (texto y etiqueta)', async () => {
-    await montar(false);
+  it('si falló: «No es la correcta» en banda naranja con ✕ y texto oscuro, la correcta, la explicación y la fuente', async () => {
+    await montar(false).vista;
     const retro = screen.getByTestId('retro');
     expect(retro.props.accessibilityRole).toBe('alert');
     expect(retro.props.accessibilityLabel).toBe(
-      'No era esa La respuesta correcta es la B: Dos. [PRUEBA] Porque sí. Fuente: Fuente X',
+      'No es la correcta La respuesta correcta es la B: Dos. [PRUEBA] Porque sí. Fuente: Fuente X',
     );
-    expect(screen.getByText('Fuente: Fuente X')).toBeTruthy();
-    expect(estilo(retro).borderColor).toBe(colores.error);
+    expect(within(retro).getByText('Fuente: Fuente X')).toBeTruthy();
+    expect(within(retro).getByText('La respuesta correcta es la B: Dos.')).toBeTruthy();
+    expect(estilo(screen.getByTestId('retro-banda')).backgroundColor).toBe(colores.acento);
+    expect(estilo(within(retro).getByText('No es la correcta')).color).toBe(colores.texto);
   });
 
-  it('si acertó: «¡Correcto!» sin repetir la correcta; en iOS se anuncia', async () => {
+  it('si acertó: «¡Correcto!» en banda verde complementario, sin repetir la correcta y sin anuncio aparte en iOS', async () => {
     const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     const original = Platform.OS;
     Object.defineProperty(Platform, 'OS', { value: 'ios', configurable: true });
     try {
-      await montar(true);
+      await montar(true).vista;
     } finally {
       Object.defineProperty(Platform, 'OS', { value: original, configurable: true });
     }
     expect(screen.getByText('¡Correcto!')).toBeTruthy();
     expect(screen.queryByText(/La respuesta correcta/)).toBeNull();
-    expect(anunciar).toHaveBeenCalledWith('¡Correcto! [PRUEBA] Porque sí. Fuente: Fuente X');
+    expect(estilo(screen.getByTestId('retro-banda')).backgroundColor).toBe(colores.completada);
+    expect(estilo(screen.getByText('¡Correcto!')).color).toBe(colores.texto);
+    expect(anunciar).not.toHaveBeenCalled();
+    anunciar.mockRestore();
+  });
+
+  it('al abrirse lleva el foco del lector al resultado, una vez', async () => {
+    const enfocar = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
+    await montar(true).vista;
+    await waitFor(() => expect(enfocar).toHaveBeenCalledWith(expect.anything(), 'focus'));
+    expect(enfocar).toHaveBeenCalledTimes(1);
+    enfocar.mockRestore();
+  });
+
+  it('solo se cierra con un botón: «Continuar» (≥ 44 pt) y el atrás de Android hacen lo mismo; el velo no cierra', async () => {
+    const { vista, onContinuar } = montar(false);
+    await vista;
+    const continuar = screen.getByRole('button', { name: 'Continuar' });
+    expect(continuar.props.accessibilityHint).toBe(
+      'Cierra la explicación y deja ver tus respuestas marcadas',
+    );
+    expect(estiloPresionable(continuar).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
+    await fireEvent.press(continuar);
+    expect(onContinuar).toHaveBeenCalledTimes(1);
+    await fireEvent(screen.getByTestId('retro-hoja', oculto), 'requestClose');
+    expect(onContinuar).toHaveBeenCalledTimes(2);
+    const velo = screen.getByTestId('retro-velo', oculto);
+    expect(velo.props.pointerEvents).toBe('none');
+    expect(velo.props.importantForAccessibility).toBe('no-hide-descendants');
+  });
+
+  it('acción secundaria opcional (p. ej. «Intentar de nuevo») como botón de borde', async () => {
+    const onPress = jest.fn();
+    await montar(false, {
+      accionSecundaria: { titulo: 'Intentar de nuevo', icono: 'refresh', onPress },
+    }).vista;
+    await fireEvent.press(screen.getByRole('button', { name: 'Intentar de nuevo' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('cerrada no muestra nada', async () => {
+    await montar(false, { visible: false }).vista;
+    expect(screen.queryByTestId('retro')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Continuar' })).toBeNull();
+  });
+
+  it('crece con la letra: sin alto fijo, tope `altoMaximoHoja` y el cuerpo se desplaza', async () => {
+    await montar(false).vista;
+    const tarjeta = screen.getByTestId('retro-tarjeta');
+    expect(estilo(tarjeta).maxHeight).toBe(altoMaximoHoja);
+    expect(estilo(tarjeta).height).toBeUndefined();
+    expect(screen.getByTestId('retro-desplazable')).toBeTruthy();
+    for (const t of screen.getAllByText(/.+/, oculto)) {
+      expect(estilo(t).height).toBeUndefined();
+    }
+  });
+
+  it('con «reducir movimiento» aparece sin desplazamiento (ya en su lugar)', async () => {
+    await montar(true, { reducirMovimiento: true }).vista;
+    const transformacion = estilo(screen.getByTestId('retro-tarjeta')).transform as
+      { translateY?: unknown }[] | undefined;
+    const subida = transformacion?.find((t) => 'translateY' in t)?.translateY;
+    expect(subida === undefined || subida === 0).toBe(true);
   });
 });
 

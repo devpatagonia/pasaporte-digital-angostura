@@ -1,15 +1,17 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, StyleSheet, View, type HostInstance } from 'react-native';
 import { duracion, espaciado, tipografia } from '@/tema';
 import { BarraProgreso } from './BarraProgreso';
+import { Boton } from './Boton';
 import { BotonHex } from './BotonHex';
 import { EncabezadoQuiz } from './EncabezadoQuiz';
+import { HojaRetroalimentacion, TEXTO_VER_EXPLICACION } from './HojaRetroalimentacion';
 import { letraOpcion, OpcionDesafio, type EstadoOpcion } from './OpcionDesafio';
 import { Pantalla } from './Pantalla';
-import { RetroalimentacionRespuesta } from './RetroalimentacionRespuesta';
 import { TarjetaPregunta } from './TarjetaPregunta';
 import { Texto } from './Texto';
 import { Titulo } from './Titulo';
+import { useReducirMovimiento } from './useReducirMovimiento';
 
 export const TEXTO_INSTRUCCION_QUIZ = 'Toca la respuesta que creas correcta.';
 export const TEXTO_SIGUIENTE_PREGUNTA = 'Siguiente pregunta';
@@ -51,8 +53,10 @@ function estadoDeOpcion(indice: number, correcta: number, elegida: number | null
 /**
  * Quiz · Jugando: banda celeste con «Pregunta 3 de 10» y la barra segmentada; la pregunta en la tarjeta
  * hexagonal del Desafío y sus opciones (`OpcionDesafio`). Al tocar una opción se bloquean todas, se marca
- * la correcta (✓ «Correcta») y la elegida si falló (✕ «Tu respuesta»), y aparece la retroalimentación con su
- * fuente; al pie, «Siguiente pregunta» o, en la última, «Ver resultado». La vista sigue montada entre
+ * la correcta (✓ «Correcta») y la elegida si falló (✕ «Tu respuesta»), y sube la hoja inferior
+ * (`HojaRetroalimentacion`) con la explicación y su fuente. «Continuar» (o atrás en Android) la cierra y
+ * deja ver lo respondido; «Ver la explicación» la vuelve a abrir. Al pie, «Siguiente pregunta» o, en la
+ * última, «Ver resultado». La vista sigue montada entre
  * preguntas (volver a montarla dejaba unos cuadros sin área segura ni forma de la tarjeta): con cada
  * `numero` nuevo el desplazamiento vuelve arriba y el foco del lector va a «Pregunta N de M».
  */
@@ -74,6 +78,10 @@ export function VistaPreguntaQuiz({
   const respondida = elegida !== null;
   const ultima = numero >= total;
   const titulo = useRef<HostInstance>(null);
+  // Pregunta cuya hoja se cerró con «Continuar»; con cada pregunta nueva la hoja vuelve a abrirse al responder.
+  const [cerradaEn, setCerradaEn] = useState<number | null>(null);
+  const hojaAbierta = respondida && cerradaEn !== numero;
+  const reducirMovimiento = useReducirMovimiento();
 
   useEffect(() => {
     const espera = setTimeout(() => {
@@ -132,17 +140,31 @@ export function VistaPreguntaQuiz({
           ))}
         </View>
 
-        {respondida ? (
-          <RetroalimentacionRespuesta
-            testID="quiz-retroalimentacion"
-            esCorrecta={elegida === correcta}
-            opciones={opciones}
-            indiceCorrecta={correcta}
-            retroalimentacion={retroalimentacion}
-            fuente={fuente}
+        {respondida && !hojaAbierta ? (
+          <Boton
+            testID="quiz-ver-explicacion"
+            titulo={TEXTO_VER_EXPLICACION}
+            variante="texto"
+            icono="document-text-outline"
+            accessibilityHint="Vuelve a mostrar si acertaste y la explicación"
+            onPress={() => setCerradaEn(null)}
           />
         ) : null}
       </View>
+
+      {respondida ? (
+        <HojaRetroalimentacion
+          testID="quiz-retroalimentacion"
+          visible={hojaAbierta}
+          esCorrecta={elegida === correcta}
+          opciones={opciones}
+          indiceCorrecta={correcta}
+          retroalimentacion={retroalimentacion}
+          fuente={fuente}
+          reducirMovimiento={reducirMovimiento}
+          onContinuar={() => setCerradaEn(numero)}
+        />
+      ) : null}
     </Pantalla>
   );
 }

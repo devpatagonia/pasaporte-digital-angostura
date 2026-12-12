@@ -23,9 +23,14 @@ import {
   MensajeError,
   Pantalla,
   textoPinIncorrecto,
+  useNotificacion,
   VistaReinicioDispositivo,
   type PasoVistaReinicio,
 } from '@/ui';
+
+// Confirmaciones (toast, 07 §4). Los errores y avisos de esta pantalla se quedan junto a su botón.
+const TEXTO_CONFIG_ACTUALIZADA = 'Configuración del centro actualizada.';
+const TEXTO_REGISTROS_ENVIADOS = 'Registros pendientes enviados al servidor.';
 
 type PasoInterno = 'cargando' | 'error_carga' | 'sin_pin' | 'pin' | 'pendientes' | 'confirmacion';
 
@@ -56,6 +61,7 @@ export default function ReiniciarDispositivo() {
   const sincronizacion = useSincronizacion();
   const actualizacion = useActualizacionContenido();
   const router = useRouter();
+  const { notificar } = useNotificacion();
   const modoEquipoCentro = esModoEquipoCentro(process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO);
 
   const [paso, setPaso] = useState<PasoInterno>('cargando');
@@ -209,7 +215,13 @@ export default function ReiniciarDispositivo() {
         ignorarIntervalo: true,
       });
       if (!montado.current || generacionSeguridad.current !== gen) return;
-      setResultadoConfig(resultado);
+      // Éxito → toast; el resto (al día, sin PIN, errores) queda en su lugar, junto al botón.
+      if (resultado.estado === 'actualizado') {
+        setResultadoConfig(null);
+        notificar(TEXTO_CONFIG_ACTUALIZADA);
+      } else {
+        setResultadoConfig(resultado);
+      }
       await cargarEstadoPin();
     } catch {
       if (!montado.current || generacionSeguridad.current !== gen) return;
@@ -323,6 +335,7 @@ export default function ReiniciarDispositivo() {
         setAvisoSincronizacion(null);
         setHuboErrorSincronizacion(false);
         setPaso('confirmacion');
+        notificar(TEXTO_REGISTROS_ENVIADOS);
       } else if (resumen.pendientesConConsentimiento > 0) {
         setHuboErrorSincronizacion(true);
         setAvisoSincronizacion(

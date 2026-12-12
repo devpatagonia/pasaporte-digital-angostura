@@ -112,7 +112,7 @@ describe('Desafío (HU08, CU-07)', () => {
     // Primer intento: B (incorrecta).
     await elegirYConfirmar('B');
     let resultado = screen.getByTestId('desafio-resultado');
-    expect(within(resultado).getByText('No era esa')).toBeTruthy();
+    expect(within(resultado).getByText('No es la correcta')).toBeTruthy();
     expect(within(resultado).getByText(/La respuesta correcta es la A/)).toBeTruthy();
     expect(
       within(resultado).getByText('[PRUEBA] Explicación de la respuesta correcta.'),
@@ -122,6 +122,18 @@ describe('Desafío (HU08, CU-07)', () => {
     // Nunca bloquea el avance: «Volver a la estación» al pie (además del botón del encabezado).
     expect(screen.getAllByRole('button', { name: 'Volver a la estación' })).toHaveLength(2);
     expect(screen.queryByTestId('desafio-confirmar')).toBeNull();
+    // La respuesta ya quedó guardada al confirmar, antes de cerrar la hoja (la hoja es solo presentación).
+    expect(await respuestas()).toHaveLength(1);
+
+    // «Continuar» cierra la hoja: lo respondido sigue marcado y la explicación se puede volver a abrir.
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.queryByTestId('desafio-resultado')).toBeNull();
+    expect(screen.getByRole('radio', { name: /^Opción B:.*Tu respuesta$/ })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver la explicación' }));
+    expect(
+      within(screen.getByTestId('desafio-resultado')).getByText('No es la correcta'),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
 
     // Práctica: «Intentar de nuevo» limpia la elección y avisa que solo cuenta el primer intento.
     await fireEvent.press(screen.getByRole('button', { name: 'Intentar de nuevo' }));
@@ -158,7 +170,7 @@ describe('Desafío (HU08, CU-07)', () => {
     await render(<Desafio />);
     expect(await screen.findByText('Práctica: solo cuenta tu primer intento')).toBeTruthy();
     await elegirYConfirmar('C');
-    expect(screen.getByText('No era esa')).toBeTruthy();
+    expect(screen.getByText('No es la correcta')).toBeTruthy();
     const filas = await respuestas();
     expect(filas.map((f) => f.es_primer_intento)).toEqual([1, 0]);
   });
@@ -212,7 +224,7 @@ describe('Desafío (HU08, CU-07)', () => {
       }),
     );
     await fireEvent.press(screen.getByTestId('desafio-confirmar'));
-    expect(await screen.findByText('No era esa')).toBeTruthy();
+    expect(await screen.findByText('No es la correcta')).toBeTruthy();
     expect(await respuestas()).toHaveLength(1);
   });
 

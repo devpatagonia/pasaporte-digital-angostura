@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import Constants from 'expo-constants';
@@ -24,7 +24,13 @@ import {
   textoDecisionEnvio,
   Texto,
   Titulo,
+  useNotificacion,
 } from '@/ui';
+
+/** Confirmación (toast) tras borrar la visita: se ve ya en Bienvenida. */
+const TEXTO_VISITA_BORRADA = 'Borramos los datos de esta visita de este teléfono.';
+/** Confirmación (toast) cuando «Enviar ahora» termina sin pendientes. */
+const TEXTO_ENVIO_TERMINADO = 'Envío terminado: no quedan datos por enviar.';
 
 // Ajustes del visitante: envío de datos (estado, decisión y cambio, HU12), borrado de la visita (HU14) y
 // Acerca de. Herramientas solo en __DEV__.
@@ -35,6 +41,7 @@ export default function Ajustes() {
   // Versión de contenido instalada (Acerca de) y, solo en desarrollo, búsqueda manual de una nueva (5c).
   const actualizacion = useActualizacionContenido();
   const router = useRouter();
+  const { notificar } = useNotificacion();
   const [hayError, setHayError] = useState(false);
   const [errorBorrado, setErrorBorrado] = useState(false);
   const [borrando, setBorrando] = useState(false);
@@ -43,6 +50,23 @@ export default function Ajustes() {
   // SOLO DESARROLLO: escala de letra actual del sistema; se actualiza en vivo al cambiarla.
   const { fontScale } = useWindowDimensions();
   const modoEquipoCentro = esModoEquipoCentro(process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO);
+
+  // «Enviar ahora» (HU13): cuando termina el envío que pidió el visitante y el estado quedó al día, se
+  // confirma con un toast. Se decide en el render siguiente al fin del envío (con el estado ya final),
+  // así no depende de alcanzar a ver «enviando». Los envíos automáticos no notifican; si termina sin
+  // conexión o con error, el estado de la tarjeta lo dice en su lugar.
+  const [envioTerminado, setEnvioTerminado] = useState(0);
+  const estadoEnvio = sincronizacion.estado;
+  useEffect(() => {
+    if (envioTerminado > 0 && estadoEnvio === 'al_dia') notificar(TEXTO_ENVIO_TERMINADO);
+    // Solo al terminar un envío pedido, no en cada cambio del estado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [envioTerminado]);
+
+  const enviarAhora = async () => {
+    await sincronizacion.enviarAhora();
+    setEnvioTerminado((n) => n + 1);
+  };
 
   // Sin sesión (tras cerrarla o reiniciar la base) no hay nada que ajustar: vuelve al inicio.
   if (sesion === null) return <Redirect href="/bienvenida" />;
@@ -62,6 +86,8 @@ export default function Ajustes() {
       vaciarAvisos();
       reiniciarSellosVistos();
       await refrescarSesion();
+      // La confirmación vive en la capa de notificaciones del layout raíz: sigue visible en Bienvenida.
+      notificar(TEXTO_VISITA_BORRADA);
       // Tras borrar, la navegación a Bienvenida la hace el <Redirect> al quedar la sesión en null
       // (mismo patrón que bienvenida.tsx).
     } catch {
@@ -116,11 +142,12 @@ export default function Ajustes() {
         { entrada: siguiente.codigo, metodo: 'manual' },
         dependencias,
       );
-      setMensajeSimulacion(
-        resultado.estado === 'registrada'
-          ? `[PRUEBA] Visita registrada: ${siguiente.codigo}.`
-          : `[PRUEBA] No se registró la visita de ${siguiente.codigo}.`,
-      );
+      // Confirmación → toast; si no se registró, el aviso queda en su lugar, bajo el botón.
+      if (resultado.estado === 'registrada') {
+        notificar(`[PRUEBA] Visita registrada: ${siguiente.codigo}.`);
+      } else {
+        setMensajeSimulacion(`[PRUEBA] No se registró la visita de ${siguiente.codigo}.`);
+      }
     } catch {
       setMensajeSimulacion('[PRUEBA] No se pudo simular la visita.');
     } finally {
@@ -160,7 +187,7 @@ export default function Ajustes() {
         rechazados={sincronizacion.rechazados}
         ultimoEnvioCorrecto={sincronizacion.ultimoEnvioCorrecto}
         causaError={sincronizacion.causaError}
-        onEnviarAhora={() => void sincronizacion.enviarAhora()}
+        onEnviarAhora={() => void enviarAhora()}
       />
 
       <View testID="seccion-decision" style={estilos.seccion}>

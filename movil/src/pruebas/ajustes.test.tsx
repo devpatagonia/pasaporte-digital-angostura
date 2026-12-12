@@ -1,7 +1,7 @@
 // Ajustes: privacidad (borrado HU14) y Desarrollo (solo __DEV__: escala de letra y actualización 5c).
 import { useState } from 'react';
 import { AccessibilityInfo, Alert, Platform, StyleSheet, type AlertButton } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import Ajustes from '@/app/(tabs)/ajustes';
 import {
@@ -10,7 +10,11 @@ import {
   type ValorActualizacion,
 } from '@/actualizacion/useActualizacionContenido';
 import { tactilMinimo } from '@/tema';
-import { TEXTO_CAUSA_ACTUALIZACION, textoResultadoActualizacion } from '@/ui';
+import {
+  ProveedorNotificaciones,
+  TEXTO_CAUSA_ACTUALIZACION,
+  textoResultadoActualizacion,
+} from '@/ui';
 
 let mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1 };
 const mockDatos: {
@@ -39,6 +43,8 @@ const mockRouter = {
 };
 const mockReset = jest.fn();
 const mockBorrarVisita = jest.fn();
+// Campos del estado de sincronización que una prueba quiera fijar (p. ej. `estado` y `enviarAhora`).
+let mockSincronizacionExtra: Record<string, unknown> = {};
 let mockActualizacion: ValorActualizacion = VALOR_SIN_ACTUALIZADOR;
 
 // El ícono se dibuja como una vista con su nombre, para comprobar que el estado lleva ícono.
@@ -71,7 +77,11 @@ jest.mock('@/sincronizacion/useSincronizacion', () => {
   const real = jest.requireActual('@/sincronizacion/useSincronizacion');
   return {
     ...real,
-    useSincronizacion: () => ({ ...real.VALOR_SIN_SINCRONIZADOR, borrarVisita: mockBorrarVisita }),
+    useSincronizacion: () => ({
+      ...real.VALOR_SIN_SINCRONIZADOR,
+      borrarVisita: mockBorrarVisita,
+      ...mockSincronizacionExtra,
+    }),
   };
 });
 jest.mock('@/actualizacion/useActualizacionContenido', () => ({
@@ -94,6 +104,7 @@ beforeEach(() => {
   for (const fn of Object.values(mockRouter)) fn.mockReset();
   mockReset.mockReset();
   mockBorrarVisita.mockReset().mockResolvedValue(true);
+  mockSincronizacionExtra = {};
   mockBuscar.mockReset();
   mockBuscar.mockResolvedValue({ estado: 'sin_novedad', motivo: 'al_dia', numero_instalado: 1 });
   mockActualizacion = { ...VALOR_SIN_ACTUALIZADOR, buscarContenidoNuevo: mockBuscar };
@@ -381,7 +392,11 @@ describe('Ajustes · Privacidad (HU14)', () => {
         return <Ajustes />;
       }
 
-      await render(<AjustesConSesion />);
+      await render(
+        <ProveedorNotificaciones>
+          <AjustesConSesion />
+        </ProveedorNotificaciones>,
+      );
       await fireEvent.press(
         screen.getByRole('button', { name: 'Borrar mis datos de este teléfono' }),
       );
@@ -393,6 +408,10 @@ describe('Ajustes · Privacidad (HU14)', () => {
       expect(mockBorrarVisita).toHaveBeenCalledWith('sesion-1');
       expect(mockDatos.refrescarSesion).toHaveBeenCalledTimes(1);
       expect(await screen.findByTestId('redireccion')).toHaveTextContent('/bienvenida');
+      // Confirmación flotante (toast): vive en el layout raíz, así que sigue visible en Bienvenida.
+      expect(screen.getByRole('alert').props.accessibilityLabel).toBe(
+        'Borramos los datos de esta visita de este teléfono.',
+      );
       expect(mockReset).not.toHaveBeenCalled();
       for (const fn of Object.values(mockRouter)) {
         expect(fn).not.toHaveBeenCalled();
@@ -400,6 +419,74 @@ describe('Ajustes · Privacidad (HU14)', () => {
     } finally {
       alerta.mockRestore();
     }
+  });
+
+  it('si el borrado falla, el error queda junto al botón (no es un toast) y no hay confirmación', async () => {
+    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    try {
+      mockBorrarVisita.mockResolvedValue(false);
+      await render(
+        <ProveedorNotificaciones>
+          <Ajustes />
+        </ProveedorNotificaciones>,
+      );
+      await fireEvent.press(
+        screen.getByRole('button', { name: 'Borrar mis datos de este teléfono' }),
+      );
+      const botones = alerta.mock.calls.at(-1)?.[2] as AlertButton[];
+      await act(async () => {
+        botones.find((b) => b.text === 'Borrar esta visita')?.onPress?.();
+      });
+      expect(
+        await screen.findByText('No pudimos completar el borrado. Intenta de nuevo.'),
+      ).toBeTruthy();
+      expect(
+        screen.queryByLabelText('Borramos los datos de esta visita de este teléfono.'),
+      ).toBeNull();
+    } finally {
+      alerta.mockRestore();
+    }
+  });
+});
+
+describe('Ajustes · Enviar ahora (HU13)', () => {
+  function AjustesConEnvio({ final }: { final: 'al_dia' | 'sin_conexion' }) {
+    const [estado, setEstado] = useState<string>('al_dia');
+    mockSincronizacionExtra = {
+      estado,
+      enviarAhora: async () => {
+        setEstado('enviando');
+        await Promise.resolve();
+        setEstado(final);
+      },
+    };
+    return <Ajustes />;
+  }
+
+  it('si el envío pedido termina al día, lo confirma con un toast', async () => {
+    await render(
+      <ProveedorNotificaciones>
+        <AjustesConEnvio final="al_dia" />
+      </ProveedorNotificaciones>,
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    await fireEvent.press(screen.getByTestId('boton-enviar-ahora'));
+    await waitFor(() =>
+      expect(screen.getByRole('alert').props.accessibilityLabel).toBe(
+        'Envío terminado: no quedan datos por enviar.',
+      ),
+    );
+  });
+
+  it('si termina sin conexión no hay toast: el estado de la tarjeta lo dice en su lugar', async () => {
+    await render(
+      <ProveedorNotificaciones>
+        <AjustesConEnvio final="sin_conexion" />
+      </ProveedorNotificaciones>,
+    );
+    await fireEvent.press(screen.getByTestId('boton-enviar-ahora'));
+    expect(await screen.findByText('Sin conexión, se reintentará')).toBeTruthy();
+    expect(screen.queryByLabelText('Envío terminado: no quedan datos por enviar.')).toBeNull();
   });
 });
 

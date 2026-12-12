@@ -36,6 +36,7 @@ export {
   anchoPlanoSellosMedianos,
   sendero,
   fraccionAnchoMarcoEscaner,
+  altoMaximoHoja,
 } from './espaciado';
 export { elevacion, sombraForma } from './elevacion';
-export { duracion, escalaEstampado } from './duracion';
+export { duracion, duracionMinimaNotificacion, escalaEstampado } from './duracion';

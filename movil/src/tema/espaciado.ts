@@ -79,6 +79,10 @@ export const escalaTextoUnaColumna = 1.25;
 // mitad de palabra. Si junto a ese ancho no cabe el chip, el chip baja bajo el nombre (flexWrap).
 export const anchoMinimoNombreFila = 96;
 
+// Alto máximo de la hoja inferior de retroalimentación (fracción del alto de la ventana): deja ver arriba
+// parte de la pantalla de la que sale; si el texto no cabe (letra al 200 %), el cuerpo se desplaza.
+export const altoMaximoHoja = '85%';
+
 // Alto mínimo de botones (≥ tactilMinimo).
 export const altoBoton = 48;
 

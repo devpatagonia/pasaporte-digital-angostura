@@ -265,12 +265,23 @@ describe('Quiz de práctica', () => {
     const retro = screen.getByTestId('quiz-retroalimentacion');
     expect(retro.props.accessibilityRole).toBe('alert');
     expect(retro.props.accessibilityLabel).toMatch(
-      /^No era esa La respuesta correcta es la [A-C]: /,
+      /^No es la correcta La respuesta correcta es la [A-C]: /,
     );
     expect(retro.props.accessibilityLabel).toMatch(/Fuente: Fuente de prueba$/);
-    expect(within(retro).getByText('No era esa')).toBeTruthy();
+    expect(within(retro).getByText('No es la correcta')).toBeTruthy();
     expect(within(retro).getByText('Fuente: Fuente de prueba')).toBeTruthy();
     expect(within(retro).getByText(/^\[PRUEBA\] Explicación PRG-/)).toBeTruthy();
+
+    // «Continuar» cierra la hoja; lo respondido sigue marcado y «Ver la explicación» la reabre.
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    expect(screen.queryByTestId('quiz-retroalimentacion')).toBeNull();
+    expect(
+      opcionesQuiz()
+        .map((o) => String(o.props.accessibilityLabel))
+        .find((e) => e.includes('Distractor uno')),
+    ).toMatch(/\. Tu respuesta$/);
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver la explicación' }));
+    expect(screen.getByTestId('quiz-retroalimentacion')).toBeTruthy();
 
     // Un segundo toque no cambia la respuesta.
     const correcta = opcionesQuiz().find((o) =>
@@ -278,7 +289,7 @@ describe('Quiz de práctica', () => {
     );
     await fireEvent.press(correcta!);
     expect(
-      within(screen.getByTestId('quiz-retroalimentacion')).getByText('No era esa'),
+      within(screen.getByTestId('quiz-retroalimentacion')).getByText('No es la correcta'),
     ).toBeTruthy();
 
     expect(screen.getByTestId('quiz-siguiente').props.accessibilityLabel).toBe(
