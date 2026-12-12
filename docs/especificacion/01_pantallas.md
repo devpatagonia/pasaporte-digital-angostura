@@ -21,6 +21,7 @@ src/app/
 │   └── ajustes.tsx        HU12, HU14, HU19, HU20
 ├── ingresar-codigo.tsx    HU04 · CU-05 (código escrito a mano; en el stack, con botón atrás)
 ├── reiniciar-dispositivo.tsx HU20 · CU-12 (reinicio de equipo del centro con PIN; solo con EXPO_PUBLIC_MODO_EQUIPO_CENTRO=1)
+├── acceso-personal.tsx     Fase 4b · P4 (PIN del centro y luego abre el panel web en el navegador; solo en equipos del centro)
 ├── estacion/[codigo].tsx  HU05 · CU-06
 ├── desafio/[id].tsx       HU08 · CU-07
 └── especie/[id].tsx       HU07
@@ -281,6 +282,11 @@ src/app/
     (el contenido del recorrido). Al confirmar ejecuta el reinicio local, limpia avisos y sellos vistos en memoria,
     refresca la sesión y vuelve a Bienvenida únicamente mediante `<Redirect>` (sin `reset` ni `replace`, CP-20). Ante
     un error permanece en la pantalla mostrando el aviso. Nunca muestra hash, sal ni PIN en textos o etiquetas.
+- Equipo del centro → «Acceso del personal» (fase 4b, P4). Misma condición que el reinicio. Navega a
+  `/acceso-personal`: pide el PIN del centro con las mismas reglas (enmascarado, borrado al verificar, al salir y en
+  segundo plano; bloqueo de 5 minutos tras 5 fallos) y luego ofrece «Abrir el panel en el navegador», que abre
+  `<EXPO_PUBLIC_URL_API>/admin/` con `Linking.openURL`. El personal inicia sesión en el panel con su cuenta: la app no
+  guarda ni envía credenciales. Sin URL configurada lo explica con ícono y texto y no abre nada.
 - Acerca de (también fuera de desarrollo): tarjeta blanca con el logo de Colbún (`anchoLogo` × `altoLogo`),
   «Versión de la app: X» (`app.json`), «Contenido: versión N» (la más alta instalada), el aviso único del contenido
   («Contenido basado en fuentes públicas, pendiente de validación del Centro de Visitantes.») y el crédito del

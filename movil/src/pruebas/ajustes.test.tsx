@@ -501,6 +501,7 @@ describe('Ajustes · Equipo del centro (HU20)', () => {
       expect(screen.queryByTestId('seccion-equipo-centro')).toBeNull();
       expect(screen.queryByText('Equipo del centro')).toBeNull();
       expect(screen.queryByRole('button', { name: 'Reiniciar dispositivo' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Acceso del personal' })).toBeNull();
     },
   );
 
@@ -518,5 +519,16 @@ describe('Ajustes · Equipo del centro (HU20)', () => {
     await fireEvent.press(botonReinicio);
     expect(mockRouter.push).toHaveBeenCalledTimes(1);
     expect(mockRouter.push).toHaveBeenCalledWith('/reiniciar-dispositivo');
+  });
+
+  it('con EXPO_PUBLIC_MODO_EQUIPO_CENTRO="1" ofrece «Acceso del personal» y navega a /acceso-personal', async () => {
+    process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO = '1';
+    await render(<Ajustes />);
+    const boton = screen.getByRole('button', { name: 'Acceso del personal' });
+    expect(StyleSheet.flatten(boton.props.style).minHeight as number).toBeGreaterThanOrEqual(
+      tactilMinimo,
+    );
+    await fireEvent.press(boton);
+    expect(mockRouter.push).toHaveBeenCalledWith('/acceso-personal');
   });
 });

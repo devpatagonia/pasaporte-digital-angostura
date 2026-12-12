@@ -255,6 +255,14 @@ export default function Ajustes() {
             accessibilityHint="Abre la pantalla para reiniciar el equipo con el PIN del centro"
             onPress={() => router.push('/reiniciar-dispositivo')}
           />
+          <Boton
+            testID="boton-acceso-personal"
+            titulo="Acceso del personal"
+            icono="briefcase-outline"
+            variante="secundario"
+            accessibilityHint="Pide el PIN del centro y abre el panel de administración en el navegador"
+            onPress={() => router.push('/acceso-personal')}
+          />
         </View>
       ) : null}
 
