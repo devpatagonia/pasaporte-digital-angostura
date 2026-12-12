@@ -17,8 +17,12 @@
   por cambio de rol o 503). El formulario de exportación los conserva tras un 422 o un 503.
   Jinja escapa el mes, acotado a LARGO_CONSERVADO caracteres imprimibles, y la estación se
   conserva si tiene la forma EST-NN. Los rechazos auditados usan los datos ya validados.
+- Tablero (Fase 4b, P1): la pagina pide consultar(con_tablero=True), que agrega el embudo y las
+  insignias en la misma transaccion (y la misma unica auditoria «consultar»). Las tarjetas y los
+  graficos SVG salen del resultado ya suprimido (app/panel/tablero.py). El CSV no los usa.
 """
 
+from functools import partial
 from typing import Any
 
 from sqladmin import BaseView, expose
@@ -29,7 +33,7 @@ from starlette.requests import Request
 from starlette.responses import Response
 
 from app import reloj
-from app.panel import autorizacion
+from app.panel import autorizacion, tablero
 from app.panel.vistas import _RechazosAuditados, ejecutar, negar_post
 from app.servicio_indicadores import (
     ACCION_EXPORTAR,
@@ -117,6 +121,9 @@ class VistaIndicadores(_RechazosAuditados, BaseView):
                 "umbral": UMBRAL_GRUPO,
                 "aviso_provisional": AVISO_PROVISIONAL,
                 "porcentaje": formato_porcentaje,
+                # Tablero (Fase 4b, P1): solo presentacion del resultado ya suprimido.
+                "tarjetas": tablero.tarjetas(resultado) if resultado else (),
+                "graficos": tablero.graficos(resultado) if resultado else (),
             },
             status_code=codigo,
         )
@@ -130,7 +137,10 @@ class VistaIndicadores(_RechazosAuditados, BaseView):
         try:
             periodo, estacion = _leer(request.query_params)
             resultado = await ejecutar(
-                consultar, request.state.usuario_panel.id_usuario, periodo, estacion
+                partial(consultar, con_tablero=True),
+                request.state.usuario_panel.id_usuario,
+                periodo,
+                estacion,
             )
         except ErrorIndicadores as error:
             return await self._pagina(

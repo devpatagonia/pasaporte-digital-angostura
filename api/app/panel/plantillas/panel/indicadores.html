@@ -19,22 +19,82 @@
   </tbody>
 </table>
 {% endmacro %}
+{#- Grafico de barras horizontales en SVG, dibujado en el servidor (sin bibliotecas ni CDN). Una
+    serie por grafico, escala fija de 0 a 100 %, valor al final de cada barra y la meta del
+    Informe 2 como linea. Cada barra lleva <title> (ayuda al pasar el puntero) y el grafico entero
+    un texto alternativo con todos los valores; debajo, la tabla con los mismos datos. -#}
+{% macro grafico(g) %}
+<section class="tarjeta grafico" aria-labelledby="{{ g.ident }}-titulo">
+  <h2 id="{{ g.ident }}-titulo">{{ g.titulo }}</h2>
+  <p class="grafico-descripcion" id="{{ g.ident }}-descripcion">{{ g.descripcion }}</p>
+  {% if g.con_datos %}
+  <p class="solo-lector" id="{{ g.ident }}-resumen">{{ g.resumen }}</p>
+  <svg role="img" aria-labelledby="{{ g.ident }}-titulo {{ g.ident }}-resumen" width="100%" height="{{ g.alto }}" focusable="false">
+    {% for x, texto in g.marcas %}
+    <line class="rejilla" x1="{{ x }}%" x2="{{ x }}%" y1="16" y2="{{ g.alto }}"></line>
+    <text class="eje-etiqueta" x="{{ x }}%" y="12" text-anchor="{% if loop.first %}start{% elif loop.last %}end{% else %}middle{% endif %}">{{ texto }}</text>
+    {% endfor %}
+    {#- La meta va antes de las barras: las etiquetas quedan por encima de la linea. -#}
+    {% if g.x_meta %}
+    <line class="linea-meta" x1="{{ g.x_meta }}%" x2="{{ g.x_meta }}%" y1="18" y2="{{ g.alto }}"></line>
+    {% endif %}
+    {% for b in g.barras %}
+    {% set y = 22 + loop.index0 * 54 %}
+    <g class="fila">
+      <title>{{ b.descripcion }}</title>
+      <text class="eje-etiqueta etiqueta-larga" x="0" y="{{ y + 15 }}">{{ b.etiqueta }}</text>
+      <text class="eje-etiqueta etiqueta-corta" x="0" y="{{ y + 15 }}">{{ b.codigo }}</text>
+      <rect class="pista" x="0" y="{{ y + 22 }}" width="{{ g.ancho_pista }}%" height="22" rx="4"></rect>
+      {% if b.calculada %}
+      <rect class="barra" x="0" y="{{ y + 22 }}" width="{{ b.ancho }}%" height="22" rx="4"></rect>
+      <text class="valor" x="100%" text-anchor="end" y="{{ y + 38 }}">{{ b.valor }}</text>
+      {% else %}
+      <text class="valor-oculto" x="0" dx="8" y="{{ y + 38 }}">{{ b.valor }}</text>
+      {% endif %}
+    </g>
+    {% endfor %}
+  </svg>
+  {% if g.meta %}<p class="nota leyenda-meta"><span class="muestra-meta" aria-hidden="true"></span> Línea discontinua: meta del Informe 2 (≥ {{ g.meta }} %).</p>{% endif %}
+  {% else %}
+  <div class="vacio">
+    <strong>Sin datos para graficar</strong>
+    {% if g.barras and g.barras[0].fila.estado == "oculto" %}Los grupos de menos de {{ umbral }} sesiones se ocultan para proteger los datos.{% else %}Aún no hay sesiones con envío aceptado que cuenten para este gráfico en el mes elegido.{% endif %}
+  </div>
+  {% endif %}
+  <details>
+    <summary>Ver los datos en una tabla</summary>
+    <table class="tabla-grafico">
+      <caption>{{ g.titulo }}</caption>
+      <thead><tr><th scope="col">{{ g.columna }}</th><th scope="col" class="numero">Porcentaje</th><th scope="col" class="numero">Cantidad</th><th scope="col" class="numero">De un total de</th><th scope="col">Estado</th></tr></thead>
+      <tbody>
+        {% for b in g.barras %}
+        <tr>
+          <th scope="row">{{ b.etiqueta_completa }}</th>
+          <td class="numero">{% if b.calculada %}{{ b.valor }}{% else %}—{% endif %}</td>
+          <td class="numero">{% if b.fila.numerador is not none %}{{ b.fila.numerador }}{% else %}—{% endif %}</td>
+          <td class="numero">{% if b.fila.denominador is not none %}{{ b.fila.denominador }}{% else %}—{% endif %}</td>
+          <td>{{ b.fila.etiqueta }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+</section>
+{% endmacro %}
 {% block contenido %}
 {% set p = resultado.periodo if resultado else none %}
 {#- Tras un error se conserva lo escrito (escapado por Jinja); con resultado, lo consultado. -#}
 {% set mes_valor = p.texto() if p else escrito.mes %}
 {% set estacion_valor = resultado.estacion if resultado else escrito.estacion %}
-<h1>Indicadores de uso</h1>
-<p>Indicadores agregados del recorrido por mes calendario (hora de Chile): recorrido completo
-(KPI-01), uso por estación (KPI-04) y comprensión inmediata en el primer intento de cada desafío
-(KPI-05), de un mes a la vez. Un grupo de menos de {{ umbral }} sesiones no se muestra.</p>
-<form method="get" action="{{ url_for('admin:view-indicadores') }}">
-  <p><label for="mes">Mes</label>
+<h1>Tablero de indicadores</h1>
+<p class="introduccion">Indicadores agregados y anónimos del recorrido por mes calendario (hora de Chile):
+recorrido completo (KPI-01), uso por estación (KPI-04), comprensión inmediata en el primer intento de cada
+desafío (KPI-05), embudo del recorrido e insignias. Un grupo de menos de {{ umbral }} sesiones no se muestra.</p>
+<form class="tarjeta filtros" method="get" action="{{ url_for('admin:view-indicadores') }}">
+  <p class="campo"><label for="mes">Mes</label>
     <input id="mes" name="mes" type="text" maxlength="7" pattern="[0-9]{4}-[0-9]{2}" autocomplete="off"
       placeholder="AAAA-MM" value="{{ mes_valor or '' }}" aria-describedby="ayuda-periodo"></p>
-  <p id="ayuda-periodo" class="nota">Un mes completo con el formato AAAA-MM, nunca un mes futuro. Sin
-  mes, el mes en curso.</p>
-  <p><label for="estacion">Estación</label>
+  <p class="campo"><label for="estacion">Estación</label>
     <select id="estacion" name="estacion">
       <option value="">Todas</option>
       {% if resultado %}{% for c in resultado.codigos %}
@@ -43,31 +103,57 @@
       <option value="{{ estacion_valor }}" selected>{{ estacion_valor }}</option>
       {% endif %}
     </select></p>
-  <p><button type="submit" class="boton">Consultar</button></p>
+  <p class="campo-boton"><button type="submit" class="boton">Consultar</button></p>
+  <p id="ayuda-periodo" class="nota">Un mes completo con el formato AAAA-MM, nunca un mes futuro. Sin
+  mes, el mes en curso.</p>
 </form>
 {% if resultado %}
 <h2>Mes {{ p.texto() }}{% if resultado.estacion %}, estación {{ resultado.estacion }}{% endif %}</h2>
+{% if resultado.estacion %}
+<p class="nota">El filtro se aplica a las visitas y los aciertos por estación. Los totales, el embudo y las insignias corresponden al mes completo.</p>
+{% endif %}
 {% if p.provisional %}
 <p class="aviso" role="status"><strong>{{ aviso_provisional }}:</strong> es el mes en curso y puede
 cambiar cuando lleguen nuevas sesiones o envíos pendientes.</p>
 {% endif %}
+{% if resultado.sesiones == 0 %}
+<div class="vacio" role="status">
+  <strong>Aún no hay sesiones en este mes</strong>
+  Cuando los visitantes acepten el envío de datos y su teléfono se conecte, aquí aparecerán los indicadores.
+</div>
+{% endif %}
+<ul class="kpis" aria-label="Resumen del mes">
+  {% for t in tarjetas %}
+  <li class="kpi {{ t.clase }}">
+    <p class="kpi-nombre">{{ t.nombre }}</p>
+    <p class="kpi-valor">{{ t.valor }}</p>
+    <p class="kpi-detalle">{{ t.detalle }}</p>
+  </li>
+  {% endfor %}
+</ul>
 <p><strong>Sesiones incluidas en este cálculo:</strong>
   {% if resultado.sesiones is none %}menos de {{ umbral }}{% else %}{{ resultado.sesiones }}{% endif %}</p>
 <p class="nota">Solo incluye sesiones cuyo envío de datos fue aceptado y que llegaron al servidor. El
 servidor no sabe cuántas sesiones no aceptaron el envío ni cuántos eventos faltan por enviar. Un
 dispositivo compartido cuenta como una sesión (RN11).</p>
+<p class="nota">Por eso el tablero no muestra un porcentaje de aceptación del envío: el servidor solo conoce las
+sesiones que lo aceptaron (RN09).</p>
+<div class="graficos">
+  {% for g in graficos %}{{ grafico(g) }}{% endfor %}
+</div>
+<h2>Datos detallados</h2>
 <p class="nota">«Oculto (protección de datos)» corresponde a un denominador menor de {{ umbral }}
 o a un total que se oculta para proteger otra fila. «No calculable» indica que el contenido
 correspondiente no está disponible para ninguna sesión del mes.</p>
 {{ tabla(resultado.de(kpi01), "KPI-01 Recorrido completo: sesiones que visitaron todas las estaciones de su versión / sesiones del mes.", "Estaciones") }}
 {{ tabla(resultado.de(kpi04), "KPI-04 Uso por estación: sesiones que visitaron la estación / sesiones cuya versión la tiene.", "Estación") }}
 {{ tabla(resultado.de(kpi05), "KPI-05 Comprensión inmediata: respuestas correctas en el primer intento / desafíos respondidos en el primer intento.", "Estación") }}
-<form method="post" action="{{ url_for('admin:view-indicadores_csv') }}">
+<form class="tarjeta" method="post" action="{{ url_for('admin:view-indicadores_csv') }}">
   <input type="hidden" name="mes" value="{{ p.texto() }}">
   <input type="hidden" name="estacion" value="{{ resultado.estacion or '' }}">
-  <p><button type="submit" class="boton">Exportar CSV</button>
-  <span class="nota">El archivo trae estos mismos indicadores, recalculados al exportar, separados por punto y
-  coma para Excel.</span></p>
+  <p class="acciones"><button type="submit" class="boton">Exportar CSV</button>
+  <span class="nota">El archivo trae los indicadores KPI-01, KPI-04 y KPI-05, recalculados al exportar, separados
+  por punto y coma para Excel.</span></p>
 </form>
 {% endif %}
 {% endblock %}

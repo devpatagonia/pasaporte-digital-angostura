@@ -56,11 +56,15 @@ class Datos:
         return resultado
 
     def version(
-        self, estaciones: Sequence[tuple[str, bool]] = ESTACIONES_8, estado: str = "publicada"
+        self,
+        estaciones: Sequence[tuple[str, bool]] = ESTACIONES_8,
+        estado: str = "publicada",
+        insignias: Sequence[str] = (),
     ) -> int:
         """Una version con esas estaciones (codigo, con desafio). Retira la publicada anterior.
 
-        Cada desafio tiene dos opciones: la 1 correcta y la 2 incorrecta.
+        Cada desafio tiene dos opciones: la 1 correcta y la 2 incorrecta. `insignias`: codigos
+        INS-NN de la version (tablero, Fase 4b).
         """
         self._numero += 1
         self._ejecutar(
@@ -94,6 +98,15 @@ class Datos:
                         o=orden_opcion,
                         c=orden_opcion == 1,
                     )
+        for codigo in insignias:
+            self._ejecutar(
+                "INSERT INTO insignia (id_version, codigo, nombre, descripcion, tipo_regla, "
+                "umbral) "
+                "VALUES (:v, :c, :n, '[PRUEBA] d', 'estaciones_visitadas', 1)",
+                v=id_version,
+                c=codigo,
+                n=f"[PRUEBA] {codigo}",
+            )
         self._ejecutar(
             "UPDATE version_recorrido SET estado = 'publicada', paquete = 'x'::bytea, "
             "tamano_bytes = 1, huella_sha256 = encode(sha256('x'::bytea), 'hex') "
@@ -187,6 +200,19 @@ class Datos:
             o=orden,
             p=primer,
             v=id_version,
+        )
+        self.bd.commit()
+
+    def insignia(self, uuid_sesion: str, codigo: str) -> None:
+        """Insignia obtenida (aceptada) de la version de la sesion (tablero, Fase 4b)."""
+        evento = self._evento(uuid_sesion, "insignia_obtenida", {"codigo_insignia": codigo})
+        self._ejecutar(
+            "INSERT INTO insignia_obtenida (uuid_evento, uuid_sesion, id_insignia) "
+            "SELECT :e, :s, i.id_insignia FROM insignia i WHERE i.codigo = :c AND "
+            "i.id_version = (SELECT id_version FROM sesion_visita WHERE uuid_sesion = :s)",
+            e=evento,
+            s=uuid_sesion,
+            c=codigo,
         )
         self.bd.commit()
 

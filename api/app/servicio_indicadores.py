@@ -403,6 +403,7 @@ class Publicable:
     filas: tuple[Fila, ...]
     codigos: tuple[str, ...]  # todas las estaciones del periodo (opciones del filtro)
     estacion: str | None = None  # filtro aplicado
+    tablero: "Tablero | None" = None  # solo con consultar(con_tablero=True); nunca va al CSV
 
     def de(self, indicador: str) -> tuple[Fila, ...]:
         return tuple(f for f in self.filas if f.indicador == indicador)
@@ -476,6 +477,144 @@ def filtrar(publicable: Publicable, estacion: str | None) -> Publicable:
         raise ErrorIndicadores(422, MENSAJE_ESTACION)
     filas = tuple(f for f in publicable.filas if f.estacion in (estacion, TODAS, TOTAL))
     return replace(publicable, filas=filas, estacion=estacion)
+
+
+# ---------------------------------------------------------------------------
+# Tablero (Fase 4b, P1): embudo del recorrido e insignias obtenidas, solo para la pantalla
+# ---------------------------------------------------------------------------
+# No cambian el CSV ni los conteos de KPI-01/04/05: se calculan aparte, en la MISMA transaccion
+# de consultar(con_tablero=True), y se suprimen con reglas igual de estrictas:
+# - Embudo: sesiones que visitaron al menos k estaciones de su version (k = 1..maximo de
+#   estaciones de las versiones del mes) / sesiones del mes. Se muestra solo si KPI-01 se muestra
+#   (5 o mas sesiones y ninguna fila de KPI-04 oculta): un paso del embudo junto a un grupo pequeno
+#   de otra version podria revelarlo, igual que KPI-01.
+# - Insignias, por codigo INS-NN: sesiones que la obtuvieron / sesiones cuya version la tiene.
+#   Denominador de 1 a 4: oculta; y todas ocultas si KPI-01 esta oculto (misma razon).
+# - Los nombres de estaciones e insignias salen de la version publicada (solo pantalla; el CSV
+#   sigue sin textos del contenido).
+EMBUDO = "Embudo"
+INSIGNIAS = "Insignias"
+
+SQL_EMBUDO = f"""
+WITH {_SES},
+visitas AS (
+  SELECT ve.uuid_sesion, count(*) AS n
+  FROM visita_estacion ve
+  JOIN ses ON ses.uuid_sesion = ve.uuid_sesion
+  JOIN estacion e ON e.id_estacion = ve.id_estacion AND e.id_version = ses.id_version
+  GROUP BY ve.uuid_sesion
+),
+maximo AS (
+  SELECT coalesce(max(n), 0) AS m FROM (
+    SELECT count(*) AS n FROM estacion
+    WHERE id_version IN (SELECT id_version FROM ses) GROUP BY id_version
+  ) t
+)
+SELECT k.k AS pasos, (SELECT count(*) FROM visitas WHERE visitas.n >= k.k) AS sesiones
+FROM generate_series(1, (SELECT m FROM maximo)) AS k(k)
+ORDER BY k.k
+"""
+
+SQL_INSIGNIAS = f"""
+WITH {_SES}, {_VERSIONES},
+codigos AS (
+  SELECT DISTINCT i.codigo FROM insignia i WHERE i.id_version IN (SELECT id_version FROM versiones)
+),
+den AS (
+  SELECT i.codigo, count(*) AS n FROM ses JOIN insignia i ON i.id_version = ses.id_version
+  GROUP BY i.codigo
+),
+num AS (
+  SELECT i.codigo, count(*) AS n
+  FROM insignia_obtenida io
+  JOIN ses ON ses.uuid_sesion = io.uuid_sesion
+  JOIN insignia i ON i.id_insignia = io.id_insignia AND i.id_version = ses.id_version
+  GROUP BY i.codigo
+)
+SELECT c.codigo, coalesce(num.n, 0) AS numerador, coalesce(den.n, 0) AS denominador
+FROM codigos c
+LEFT JOIN den ON den.codigo = c.codigo
+LEFT JOIN num ON num.codigo = c.codigo
+ORDER BY c.codigo
+"""
+
+SQL_NOMBRES_ESTACION = """
+SELECT e.codigo, e.nombre FROM estacion e
+JOIN version_recorrido v ON v.id_version = e.id_version WHERE v.estado = 'publicada'
+"""
+SQL_NOMBRES_INSIGNIA = """
+SELECT i.codigo, i.nombre FROM insignia i
+JOIN version_recorrido v ON v.id_version = i.id_version WHERE v.estado = 'publicada'
+"""
+
+
+@dataclass(frozen=True)
+class CrudoTablero:
+    sesiones: int
+    embudo: tuple[tuple[int, int], ...]  # (k, sesiones con al menos k estaciones visitadas)
+    insignias: dict[str, Conteo]
+    nombres_estacion: dict[str, str]
+    nombres_insignia: dict[str, str]
+
+
+@dataclass(frozen=True)
+class Tablero:
+    """Lo que el tablero muestra ademas de KPI-01/04/05, ya suprimido."""
+
+    embudo: tuple[Fila, ...]
+    insignias: tuple[Fila, ...]
+    nombres_estacion: dict[str, str]
+    nombres_insignia: dict[str, str]
+
+
+def calcular_tablero(bd: Session, periodo: Periodo) -> CrudoTablero:
+    """Conteos crudos del tablero (dentro de la transaccion preparada de consultar)."""
+    limites = {"inicio": periodo.inicio, "fin": periodo.fin}
+    sesiones = bd.execute(text(f"WITH {_SES} SELECT count(*) FROM ses"), limites).scalar_one()
+    embudo = tuple((f.pasos, f.sesiones) for f in bd.execute(text(SQL_EMBUDO), limites))
+    insignias = {
+        f.codigo: Conteo(f.numerador, f.denominador, f.denominador)
+        for f in bd.execute(text(SQL_INSIGNIAS), limites)
+    }
+    return CrudoTablero(
+        sesiones=sesiones,
+        embudo=embudo,
+        insignias=insignias,
+        nombres_estacion={f.codigo: f.nombre for f in bd.execute(text(SQL_NOMBRES_ESTACION))},
+        nombres_insignia={f.codigo: f.nombre for f in bd.execute(text(SQL_NOMBRES_INSIGNIA))},
+    )
+
+
+def suprimir_tablero(crudo: CrudoTablero, publicable: Publicable) -> Tablero:
+    """Supresion del tablero (funcion pura). Usa el estado de KPI-01 ya suprimido."""
+    kpi01 = next((f for f in publicable.de(KPI_01)), None)
+    oculto_todo = kpi01 is not None and kpi01.estado == OCULTO
+    if crudo.sesiones == 0:
+        embudo = tuple(Fila(EMBUDO, str(k), NO_CALCULABLE) for k, _n in crudo.embudo)
+    elif oculto_todo or crudo.sesiones < UMBRAL_GRUPO:
+        embudo = tuple(Fila(EMBUDO, str(k), OCULTO) for k, _n in crudo.embudo)
+    else:
+        embudo = tuple(
+            Fila(EMBUDO, str(k), CALCULADO, n, crudo.sesiones, porcentaje(n, crudo.sesiones))
+            for k, n in crudo.embudo
+        )
+    insignias = []
+    for codigo in sorted(crudo.insignias):
+        fila = _fila(
+            INSIGNIAS,
+            codigo,
+            crudo.insignias[codigo],
+            disponible=crudo.insignias[codigo].denominador > 0,
+        )
+        if oculto_todo and fila.estado == CALCULADO:
+            fila = Fila(INSIGNIAS, codigo, OCULTO)
+        insignias.append(fila)
+    return Tablero(
+        embudo=embudo,
+        insignias=tuple(insignias),
+        nombres_estacion=dict(crudo.nombres_estacion),
+        nombres_insignia=dict(crudo.nombres_insignia),
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -558,8 +697,13 @@ def consultar(
     periodo: Periodo,
     estacion: str | None,
     accion: str = ACCION_CONSULTAR,
+    *,
+    con_tablero: bool = False,
 ) -> Publicable:
     """Calcula, suprime, filtra y audita («consultar» o «exportar») en UNA transaccion.
+
+    - con_tablero=True (la pantalla): agrega el embudo y las insignias (Tablero), calculados en la
+      misma transaccion y suprimidos antes de filtrar. El CSV no lo usa.
 
     - El rol encargado se relee dentro de la transaccion (403 sin auditar aqui: la vista audita el
       POST negado).
@@ -575,7 +719,11 @@ def consultar(
         preparar_transaccion(bd)
         if not tiene_rol(bd, id_actor, ROL_ENCARGADO):
             raise ErrorIndicadores(403, MENSAJE_SIN_PERMISO)
-        resultado = filtrar(suprimir(calcular(bd, periodo), periodo), estacion)
+        suprimido = suprimir(calcular(bd, periodo), periodo)
+        if con_tablero:
+            tablero = suprimir_tablero(calcular_tablero(bd, periodo), suprimido)
+            suprimido = replace(suprimido, tablero=tablero)
+        resultado = filtrar(suprimido, estacion)
         auditoria.registrar(
             bd,
             accion=accion,
