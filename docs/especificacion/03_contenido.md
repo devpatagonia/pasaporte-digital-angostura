@@ -1,9 +1,11 @@
 # 03 · Contenido del recorrido
 
-La app empaqueta `contenido/contenido_real.json` (versión **100**; copia en `movil/assets/contenido/`, con
+La app empaqueta `contenido/contenido_real.json` (versión **101**; copia en `movil/assets/contenido/`, con
 `npm run contenido:copiar`; una prueba exige que sean idénticas). Va sin marcas `[PRUEBA]`; la app avisa en Ajustes que
 está pendiente de validación del Centro. `contenido/contenido_prueba.json` (todo marcado `[PRUEBA]`, versión 3) se
-conserva para Jest, pytest y los guiones e2e. Las versiones nuevas del panel deben ser mayores que 100.
+conserva para Jest, pytest y los guiones e2e. Las versiones nuevas del panel deben ser mayores que 101.
+La 101 (12/12/2026) aplica la revisión de temas contra el museo: cada especie va en la estación de su tema,
+los textos de las estaciones 3 a 6 se completaron con fuentes citadas y la 8.ª nombra la represa.
 Al iniciar, la app lo carga en SQLite si no hay versión instalada (HU02) o si su `version.numero` es **mayor** que el
 instalado. Con el mismo número no recarga nada, aunque el JSON haya cambiado. Un número menor o un JSON inválido
 (con algo ya instalado) se descarta. El detalle y el trato de RN01 están en `02_datos_locales.md`, «Recarga del
@@ -15,8 +17,13 @@ los eventos identifiquen el contenido por claves estables; antes, versión 2 con
 El servidor carga este mismo archivo con el mismo número de versión (comando de carga; idempotente por número).
 
 ## Alcance acordado para la demostración
-- 8 estaciones. Las 7 autoguiadas tienen **1 desafío** (3–4 opciones, exactamente una correcta)
-  y **2 especies** cada una. La 8.ª (Tour de la Energía, guiada) no tiene desafío ni especies.
+- 8 estaciones. Las 7 autoguiadas tienen **1 desafío** (3–4 opciones, exactamente una correcta).
+  La 8.ª (Tour de la Energía, guiada) no tiene desafío ni especies, y la app la marca como «Estación
+  guiada» en la estación y en el mapa.
+- Cada especie va en la estación cuyo tema le corresponde; una estación puede tener **0 o más** especies.
+  En `contenido_real.json`: EST-01 Ciclo de la vida 2 (pitra, huala), EST-02 Flora local 6 (los árboles del
+  Arboretum), EST-03 Fauna local 5 (aves), EST-07 Destino turístico 1 (martín pescador) y EST-04 a EST-06
+  ninguna, porque su tema no es biológico. El contenido de prueba conserva 2 por estación (tabla de abajo).
 - 14 especies en total (algunas pueden repetirse entre estaciones; en la colección cuentan una vez).
 - 4 insignias (abajo).
 - Cada texto con su fuente. Cada imagen con su licencia y ≤ 300 KB (RNF12).

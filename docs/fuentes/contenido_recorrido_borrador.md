@@ -5,6 +5,11 @@
 > `contenido/contenido_real.json` con el formato de `docs/especificacion/03_contenido.md`. No copiar estos textos
 > al JSON de prueba sin la marca `[PRUEBA]`.
 
+> **Nota (12/12/2026).** Este borrador es el punto de partida. El texto vigente está en
+> `contenido/contenido_real.json` (versión 101): las especies se reubicaron por tema y los textos de las
+> estaciones 3 a 6 y 8 se completaron con fuentes nuevas, registradas en `docs/fuentes/README.md`
+> («Revisión de temas»).
+
 
 Oct 30, 2026 · @gerald martin
 
