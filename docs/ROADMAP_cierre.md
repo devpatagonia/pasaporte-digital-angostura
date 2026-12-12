@@ -162,10 +162,11 @@ Decisiones (marca una; recomendación en negrita):
 
 - [x] **3.5 Temas de las estaciones (contenido v101).** Especies reubicadas por tema, estación 8 marcada como
   guiada en la estación y el mapa, y textos de EST-03 a EST-06 completados con fuentes web citadas.
-- [ ] **3.6 Quiz de práctica (HU08, ampliación pedida por el equipo).** Modo aparte desde el Pasaporte: el visitante
+- [x] **3.6 Quiz de práctica (HU08, ampliación pedida por el equipo).** Modo aparte desde el Pasaporte: el visitante
   elige todo el recorrido o una estación, dificultad (Fácil, Medio, Difícil) y 5, 10, 15 o 20 preguntas al azar.
   Banco de 120 preguntas con fuente en `contenido/banco_preguntas.csv`, cargado con `npm run banco:cargar`. No da
-  sellos ni insignias, no se sincroniza y funciona sin conexión. Falta: prueba manual en el emulador y capturas.
+  sellos ni insignias, no se sincroniza y funciona sin conexión. Recorrido completo probado en el emulador (10
+  preguntas, Todo el recorrido, Fácil); capturas con letra normal en `docs/capturas/etapa-6/paso-3.6/`.
 
 ## Fase 4 · Cierre de la etapa 6 (12–13 dic)
 
