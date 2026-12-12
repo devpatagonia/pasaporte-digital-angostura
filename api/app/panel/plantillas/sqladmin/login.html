@@ -1,19 +1,30 @@
 {% extends "panel/base.html" %}
 {% block titulo %}Ingresar{% endblock %}
+{% block clase_cuerpo %}pagina-ingreso{% endblock %}
+{% block cabecera %}{% endblock %}
+{% block pie %}{% endblock %}
+{% block clase_principal %}ingreso{% endblock %}
+{#- La tarjeta envuelve el aviso de error de la plantilla base y el formulario. -#}
+{% block antes_del_error %}<div class="ingreso-tarjeta">
+  <img class="ingreso-logo" src="{{ url_for('admin:statics', path='logo-colbun.png') }}" alt="Colbún" width="192" height="55">
+  <p class="ingreso-titulo">Pasaporte Digital · Centro de Visitantes Angostura</p>
+  <p class="ingreso-subtitulo">Panel de administración</p>
+{% endblock %}
 {% block contenido %}
-<h1>Ingresar al panel</h1>
-<p>Solo para personas autorizadas del centro. Tras cinco intentos fallidos seguidos, la cuenta se
-bloquea durante 15 minutos.</p>
-<form class="formulario" method="post" action="{{ url_for('admin:login') }}">
-  <p class="campo">
-    <label for="correo">Correo institucional</label>
-    <input id="correo" name="correo" type="email" autocomplete="username" maxlength="120" required>
-  </p>
-  <p class="campo">
-    <label for="contrasena">Contraseña</label>
-    <input id="contrasena" name="contrasena" type="password" autocomplete="current-password" maxlength="128" required>
-  </p>
-  <p><button type="submit" class="boton">Ingresar</button></p>
-</form>
-<p class="nota">Si olvidó su contraseña, pídale a un administrador que la restablezca.</p>
+  <h1>Ingresar al panel</h1>
+  <form class="formulario" method="post" action="{{ url_for('admin:login') }}">
+    <p class="campo">
+      <label for="correo">Correo institucional</label>
+      <input id="correo" name="correo" type="email" autocomplete="username" inputmode="email" maxlength="120" required>
+    </p>
+    <p class="campo">
+      <label for="contrasena">Contraseña</label>
+      <input id="contrasena" name="contrasena" type="password" autocomplete="current-password" maxlength="128" required>
+    </p>
+    <p><button type="submit" class="boton ancho">Ingresar</button></p>
+  </form>
+  <p class="nota">Solo para personas autorizadas del centro. Tras cinco intentos fallidos seguidos, la cuenta
+  se bloquea durante 15 minutos.</p>
+  <p class="nota">¿Olvidó su contraseña? Pídale a un administrador del panel que la restablezca.</p>
+</div>
 {% endblock %}

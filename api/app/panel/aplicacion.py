@@ -27,7 +27,7 @@ from app.bd import fabrica_sesiones, obtener_motor
 from app.config import Configuracion
 from app.panel import acceso, formato, hilos
 from app.panel.autenticacion import AutenticacionPanel
-from app.panel.autorizacion import AutorizacionPanel
+from app.panel.autorizacion import ETIQUETAS_ROL, AutorizacionPanel
 from app.panel.middlewares import (
     CabecerasPanel,
     ErroresPanel,
@@ -52,7 +52,7 @@ registro = logging.getLogger("pasaporte.panel")
 
 RUTA_PLANTILLAS = Path(__file__).resolve().parent / "plantillas"
 RUTA_ESTATICOS = Path(__file__).resolve().parent / "estaticos"
-TITULO = "Panel del Pasaporte Digital"
+TITULO = "Panel del Pasaporte Digital · Centro de Visitantes Angostura"
 # Rutas de SQLAdmin que el panel no ofrece (ademas de reemplazar login y logout).
 RUTAS_QUITADAS = frozenset(
     {
@@ -178,7 +178,9 @@ def montar_panel(app: FastAPI, configuracion: Configuracion) -> ContextoPanel | 
         static_files_kwargs={"directory": str(RUTA_ESTATICOS)},
     )
     admin.templates.env.globals.update(
-        bloqueo_vigente=bloqueo_vigente, puede_desbloquearse=puede_desbloquearse
+        bloqueo_vigente=bloqueo_vigente,
+        puede_desbloquearse=puede_desbloquearse,
+        etiquetas_rol=ETIQUETAS_ROL,
     )
     formato.registrar_filtros(admin.templates.env.filters)
     for vista in (

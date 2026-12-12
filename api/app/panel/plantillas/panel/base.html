@@ -7,27 +7,45 @@
   <title>{% block titulo %}Inicio{% endblock %} · {{ admin.title }}</title>
   <link rel="stylesheet" href="{{ url_for('admin:statics', path='panel.css') }}">
 </head>
-<body>
+<body class="{% block clase_cuerpo %}{% endblock %}">
   <a class="saltar" href="#contenido">Saltar al contenido</a>
+  {% block cabecera %}
+  {% set usuario = request.state.usuario_panel %}
   <header class="cabecera">
-    <p class="marca">Pasaporte Digital Visitante Angostura · Panel de administración</p>
-    {% if request.state.usuario_panel %}
-    <nav aria-label="Secciones del panel">
-      <ul class="menu">
-        <li><a href="{{ url_for('admin:index') }}">Inicio</a></li>
-        {% for item in admin._menu.items %}
-          {% if item.is_visible(request) and item.is_accessible(request) %}
-          <li><a href="{{ item.url(request) }}"{% if item.is_active(request) %} aria-current="page"{% endif %}>{{ item.display_name }}</a></li>
-          {% endif %}
-        {% endfor %}
-      </ul>
-    </nav>
-    <form class="salir" method="post" action="{{ url_for('admin:logout') }}">
-      <button type="submit" class="boton secundario">Cerrar sesión</button>
-    </form>
-    {% endif %}
+    <div class="cabecera-fila">
+      <a class="marca" href="{{ url_for('admin:index') }}">
+        <img src="{{ url_for('admin:statics', path='logo-colbun.png') }}" alt="Colbún" width="132" height="38">
+        <span class="marca-texto">
+          <span class="marca-titulo">Pasaporte Digital</span>
+          <span class="marca-subtitulo">Centro de Visitantes Angostura · Panel de administración</span>
+        </span>
+      </a>
+      {% if usuario %}
+      <div class="sesion">
+        <span class="roles-actuales">Roles:
+          {% if usuario.roles %}{% for r in usuario.roles | sort %}{{ etiquetas_rol.get(r, r) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}ninguno{% endif %}</span>
+        <form method="post" action="{{ url_for('admin:logout') }}">
+          <button type="submit" class="boton secundario">Cerrar sesión</button>
+        </form>
+      </div>
+      {% endif %}
+    </div>
   </header>
-  <main id="contenido" class="contenido">
+  {% if usuario %}
+  <nav class="barra-menu" id="menu-principal" aria-label="Secciones del panel">
+    <ul class="menu">
+      <li><a href="{{ url_for('admin:index') }}"{% if request.url.path == url_for('admin:index').path %} aria-current="page"{% endif %}>Inicio</a></li>
+      {% for item in admin._menu.items %}
+        {% if item.is_visible(request) and item.is_accessible(request) %}
+        <li><a href="{{ item.url(request) }}"{% if item.is_active(request) %} aria-current="page"{% endif %}>{{ item.display_name }}</a></li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+  {% endblock %}
+  <main id="contenido" class="{% block clase_principal %}contenido{% endblock %}">
+    {% block antes_del_error %}{% endblock %}
     {#- Solo errores que arma el panel: un texto que venga de la URL (?error=...) nunca se muestra
         (ademas, el middleware SinErrorEnConsulta ya lo quita de la consulta). -#}
     {% if error and error != request.query_params.get('error') %}
@@ -35,5 +53,8 @@
     {% endif %}
     {% block contenido %}{% endblock %}
   </main>
+  {% block pie %}
+  <footer class="pie">Pasaporte Digital Visitante Angostura · Colbún S.A. e INACAP Los Ángeles. Datos de visita anónimos.</footer>
+  {% endblock %}
 </body>
 </html>
