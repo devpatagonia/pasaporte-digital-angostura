@@ -50,6 +50,13 @@ export const TEXTO_SIN_ENVIOS = 'Aún no se envió nada';
 export const MOTIVO_BOTON_DESACTIVADO = 'Disponible solo si aceptas el envío de datos.';
 export const MOTIVO_BOTON_ENVIANDO = 'Espera a que termine el envío en curso.';
 
+/** Decisión de envío vigente, en texto, bajo la sección en Ajustes (HU12, RN09). */
+export function textoDecisionEnvio(consentimiento: 'aceptado' | 'rechazado' | null): string {
+  if (consentimiento === 'aceptado') return 'Decidiste enviar datos anónimos de tu visita.';
+  if (consentimiento === 'rechazado') return 'Decidiste no enviar datos. La app funciona igual.';
+  return 'Aún no decides si enviar datos anónimos de tu visita.';
+}
+
 /** Título y detalle de cada estado, en lenguaje sencillo y sin datos técnicos. */
 export function aparienciaEnvio(
   estado: EstadoEnvioVista,

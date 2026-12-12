@@ -237,7 +237,11 @@ src/app/
   también se cierra con el botón atrás de Android. Al cerrar, el foco vuelve a la tarjeta.
 
 ### Ajustes
-- Decisión de envío de datos (ver/cambiar) — HU12.
+- Decisión de envío de datos (ver/cambiar) — HU12, RN09. Bajo el estado del envío, la decisión vigente en texto
+  («Decidiste enviar datos anónimos de tu visita.» / «Decidiste no enviar datos. La app funciona igual.» / «Aún no
+  decides si enviar datos anónimos de tu visita.») y el botón «Cambiar mi decisión», que abre el Aviso de datos con
+  `?desde=ajustes`: al elegir guarda la decisión y vuelve a Ajustes (sin historial, sigue al mapa). Revocar detiene
+  el envío: el sincronizador revisa el consentimiento antes de cada lote.
 - Estado de sincronización (etapa 5): «X registros pendientes de envío» y botón «Enviar ahora».
 - Privacidad → «Borrar mis datos de este teléfono» (HU14, CU-11). Se muestra con una visita activa.
   - El cuadro «¿Borrar los datos de esta visita?» advierte la pérdida del avance, las respuestas, las
@@ -274,7 +278,10 @@ src/app/
     (el contenido del recorrido). Al confirmar ejecuta el reinicio local, limpia avisos y sellos vistos en memoria,
     refresca la sesión y vuelve a Bienvenida únicamente mediante `<Redirect>` (sin `reset` ni `replace`, CP-20). Ante
     un error permanece en la pantalla mostrando el aviso. Nunca muestra hash, sal ni PIN en textos o etiquetas.
-- Acerca de: versión de la app, versión del contenido, créditos y fuentes.
+- Acerca de (también fuera de desarrollo): tarjeta blanca con el logo de Colbún (`anchoLogo` × `altoLogo`),
+  «Versión de la app: X» (`app.json`), «Contenido: versión N» (la más alta instalada), el aviso único del contenido
+  («Contenido basado en fuentes públicas, pendiente de validación del Centro de Visitantes.») y el crédito del
+  proyecto de título. Las fuentes de cada texto están en `docs/fuentes/README.md`.
 
 ## Reglas de interfaz (todas las pantallas)
 - Español de Chile, tuteo, frases cortas. Sin jerga técnica para el visitante.

@@ -203,6 +203,7 @@ export {
   TEXTO_SIN_ENVIOS,
   MOTIVO_BOTON_DESACTIVADO,
   MOTIVO_BOTON_ENVIANDO,
+  textoDecisionEnvio,
 } from './SeccionEnvioDatos';
 export type {
   PropsSeccionEnvioDatos,

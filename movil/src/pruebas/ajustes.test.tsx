@@ -16,7 +16,11 @@ let mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1 };
 const mockDatos: {
   db: null;
   dependencias: null;
-  sesion: { uuid_sesion: string; id_version: number } | null;
+  sesion: {
+    uuid_sesion: string;
+    id_version: number;
+    consentimiento?: 'aceptado' | 'rechazado' | null;
+  } | null;
   refrescarSesion: jest.Mock;
   reiniciar: jest.Mock;
 } = {
@@ -139,6 +143,53 @@ describe('Ajustes · Acerca del contenido', () => {
         'Contenido basado en fuentes públicas, pendiente de validación del Centro de Visitantes.',
       ),
     ).toBeTruthy();
+  });
+});
+
+describe('Ajustes · Decisión de envío (HU12, RN09)', () => {
+  afterEach(() => {
+    mockDatos.sesion = { uuid_sesion: 'sesion-1', id_version: 1 };
+  });
+
+  it('muestra la decisión vigente en texto', async () => {
+    mockDatos.sesion = { uuid_sesion: 'sesion-1', id_version: 1, consentimiento: 'aceptado' };
+    await render(<Ajustes />);
+    expect(screen.getByText('Decidiste enviar datos anónimos de tu visita.')).toBeTruthy();
+  });
+
+  it('sin decisión lo dice; rechazado aclara que la app funciona igual', async () => {
+    await render(<Ajustes />);
+    expect(screen.getByText('Aún no decides si enviar datos anónimos de tu visita.')).toBeTruthy();
+    mockDatos.sesion = { uuid_sesion: 'sesion-1', id_version: 1, consentimiento: 'rechazado' };
+    await render(<Ajustes />);
+    expect(screen.getByText('Decidiste no enviar datos. La app funciona igual.')).toBeTruthy();
+  });
+
+  it('«Cambiar mi decisión» abre el aviso de datos marcando que viene de Ajustes', async () => {
+    globalDev.__DEV__ = false;
+    await render(<Ajustes />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Cambiar mi decisión' }));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/aviso-datos',
+      params: { desde: 'ajustes' },
+    });
+  });
+});
+
+describe('Ajustes · Acerca de', () => {
+  it('muestra el logo de Colbún y las versiones de la app y del contenido, también fuera de desarrollo', async () => {
+    globalDev.__DEV__ = false;
+    mockActualizacion = { ...mockActualizacion, versionInstalada: 101 };
+    await render(<Ajustes />);
+    expect(screen.getByRole('image', { name: 'Colbún' })).toBeTruthy();
+    expect(screen.getByText(/^Versión de la app: /)).toBeTruthy();
+    expect(screen.getByText('Contenido: versión 101')).toBeTruthy();
+  });
+
+  it('sin versión de contenido leída lo dice en texto', async () => {
+    globalDev.__DEV__ = false;
+    await render(<Ajustes />);
+    expect(screen.getByText('Contenido: sin dato de versión')).toBeTruthy();
   });
 });
 
