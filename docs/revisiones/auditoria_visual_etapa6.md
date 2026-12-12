@@ -270,6 +270,6 @@ Hay **5 hallazgos importantes**:
 | I2 | Las capturas estaban desactualizadas; la versión vigente ya muestra «Estación guiada» | `paso-4.3/02-estaciones-final-guiada.png` |
 | I3 | Corregido: la vista de pregunta queda montada entre preguntas; verificado a 0,3 s | `HU08: el quiz mantiene montada la vista de pregunta` |
 | I4 | Corregido: tope de 1,2 en la cifra de los sellos pequeños y marca fuera del hexágono en la lista del Pasaporte | `HU19: tope de letra en la cifra de los sellos pequeños` |
-| I5 | Parcial: quiz al 200 % y «no disponible» capturados; corregida la descripción errada de `paso-3.3/02a` y `02b`. Faltan la Bienvenida al 200 % y el aviso de borrado (requieren borrar la visita del emulador). «Menos de 5 preguntas» no se alcanza con el banco real | `docs/capturas/etapa-6/paso-4.3/` |
+| I5 | Resuelto: quiz al 200 %, «no disponible», Bienvenida al 200 % y aviso de borrado (letra normal y 200 %) capturados; corregida la descripción errada de `paso-3.3/02a` y `02b`. «Menos de 5 preguntas» no se alcanza con el banco real | `docs/capturas/etapa-6/paso-4.3/` |
 
 Los hallazgos menores M1 a M7 quedan como trabajo futuro.

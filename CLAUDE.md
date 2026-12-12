@@ -28,8 +28,10 @@ de la visita son **anónimos** y se sincronizan con un servicio central solo si 
 - Nunca usar `git add -A` ni `git add .`; agregar archivos por nombre y revisar `git status` antes de cada commit.
 - Antes de cada commit ejecutar `npm run format:check`; los subagentes también.
 - No inventes contenido real del centro. Todo texto provisional va marcado `[PRUEBA]`. Excepción:
-  `contenido/contenido_real.json` va sin marca, porque cada dato sale de fuentes web citadas (`docs/fuentes/README.md`)
-  o de confirmaciones del equipo, y la app muestra un aviso único de que está pendiente de validación del Centro.
+  `contenido/contenido_real.json` y el banco del quiz (`contenido/banco_preguntas.csv`, con sus copias
+  `banco_preguntas.json` generadas por `npm run banco:cargar`) van sin marca, porque cada dato sale de fuentes web
+  citadas (`docs/fuentes/README.md`; en el banco, una fuente por pregunta) o de confirmaciones del equipo, y la app
+  muestra un aviso único de que está pendiente de validación del Centro.
 - Las capturas que el usuario deje en `docs/capturas/` van siempre en un commit propio («Capturas de …»), sin que
   te lo pida y separado de los cambios de código.
 - Los commits van **sin** línea `Co-Authored-By` ni atribución de IA, sea cual sea el agente o modelo que escribió el
