@@ -78,6 +78,46 @@ export {
   TEXTO_INCORRECTO,
 } from './VistaDesafio';
 export type { PropsVistaDesafio, OpcionVista, ResultadoVista } from './VistaDesafio';
+export { TarjetaPregunta } from './TarjetaPregunta';
+export type { PropsTarjetaPregunta } from './TarjetaPregunta';
+export { RetroalimentacionRespuesta, textoFuente } from './RetroalimentacionRespuesta';
+export type { PropsRetroalimentacionRespuesta } from './RetroalimentacionRespuesta';
+export { SelectorOpciones, etiquetaOpcionSelector, TEXTO_NO_DISPONIBLE } from './SelectorOpciones';
+export type { PropsSelectorOpciones, OpcionSelector } from './SelectorOpciones';
+export { EncabezadoQuiz, TITULO_QUIZ, ETIQUETA_SALIR_QUIZ } from './EncabezadoQuiz';
+export type { PropsEncabezadoQuiz } from './EncabezadoQuiz';
+export {
+  TarjetaQuiz,
+  TITULO_TARJETA_QUIZ,
+  TEXTO_TARJETA_QUIZ,
+  TEXTO_JUGAR_QUIZ,
+} from './TarjetaQuiz';
+export type { PropsTarjetaQuiz } from './TarjetaQuiz';
+export {
+  VistaConfigurarQuiz,
+  textoDisponibles,
+  textoFaltanPreguntas,
+  TEXTO_INTRO_QUIZ,
+  TEXTO_SOLO_PRACTICA,
+  TEXTO_COMENZAR_QUIZ,
+} from './VistaConfigurarQuiz';
+export type { PropsVistaConfigurarQuiz } from './VistaConfigurarQuiz';
+export {
+  VistaPreguntaQuiz,
+  textoNumeroPregunta,
+  TEXTO_INSTRUCCION_QUIZ,
+  TEXTO_SIGUIENTE_PREGUNTA,
+  TEXTO_VER_RESULTADO,
+} from './VistaPreguntaQuiz';
+export type { PropsVistaPreguntaQuiz } from './VistaPreguntaQuiz';
+export {
+  VistaResultadoQuiz,
+  mensajePuntaje,
+  TEXTO_JUGAR_OTRA_VEZ,
+  TEXTO_CAMBIAR_OPCIONES,
+  TEXTO_VOLVER_PASAPORTE,
+} from './VistaResultadoQuiz';
+export type { PropsVistaResultadoQuiz } from './VistaResultadoQuiz';
 export { Chip } from './Chip';
 export type { PropsChip } from './Chip';
 export { EstadoVacio } from './EstadoVacio';

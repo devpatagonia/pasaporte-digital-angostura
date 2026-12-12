@@ -155,6 +155,12 @@ Componentes nuevos de la versión 2:
 | `SelloPasaporte` / `PanalSellos` | Sello hexagonal del Pasaporte (número, marca y estado en texto) y su disposición en panal (filas de 3 y 2) | Estado por forma y texto; tocable con etiqueta «Estación N, nombre, estado»; `Hexagono` admite un `ancho` calculado |
 | `Chip` | Filtro o etiqueta (Todas · Flora · Fauna; «✓ Descubierta») | Seleccionado con color **y** borde/peso; alto ≥ 44 si es tocable; la etiqueta admite un ícono decorativo (`icono`, por defecto en `primario`) siempre junto al texto |
 | `SeccionEnvioDatos` | Sección «Envío de datos» de Ajustes (HU13), presentacional: la pantalla le pasa lo que entrega `useSincronizacion()`. Estado con ícono + título + detalle («Al día», «Enviando…», «Sin conexión, se reintentará», «Envío desactivado (no aceptaste el envío de datos)»; error permanente: «No pudimos enviar tus datos.» + «Se intentará de nuevo al abrir la app.», sin datos técnicos); contadores Pendientes / Enviados / Rechazados; «Último envío: hoy a las 14:05» (o la fecha larga, o «Aún no se envió nada»); aviso de rechazados en singular/plural; `Boton` «Enviar ahora» | Estado en región viva `polite` (en iOS se anuncia cada cambio, no al montar); íconos de estado solo gráficos (≥ 3:1) y el estado siempre en texto oscuro. «Enviar ahora» desactivado sin consentimiento y ocupado (`busy`) mientras envía, con el **motivo escrito debajo** y como `accessibilityHint`, no solo por la opacidad. Sin alturas fijas ni `numberOfLines` (prueba con `fontScale` 2) |
+| `TarjetaPregunta` | Pregunta en tarjeta hexagonal blanca (puntas arriba y abajo) que crece con el texto y sube sobre la banda del encabezado; etiqueta corta (estación) + enunciado | Extraída de `VistaDesafio` (12/12/2026) para reutilizarla en el Quiz; forma SVG a la medida del contenido, borde fino `borde` y `sombraForma`; sin alto fijo |
+| `RetroalimentacionRespuesta` | Resultado de una respuesta: hexágono con ✓ o ✕ + «¡Correcto!» / «No era esa», la correcta con su letra si falló, la explicación y, opcional, «Fuente: …» en `pequeno` `suave` | Extraída de `VistaDesafio`. Rol `alert`, región viva `polite` en Android y `announceForAccessibility` solo en iOS; la etiqueta incluye la fuente. Estado con ícono + texto; el borde (`completada` / `error`) es refuerzo, no la señal |
+| `SelectorOpciones` | Grupo de una sola elección con título visible (`Titulo` en `subtitulo`); disposición `chips` (fila que se envuelve: Fácil, 5, 10…) o `lista` (una opción por fila con segunda línea `detalle`, p. ej. «12 preguntas») | `radiogroup` con nombre = título; cada opción rol `radio` con `selected`, `checked` y `disabled`. Elegida: fondo `primario`, texto blanco, peso mayor e ícono ◉; normal: blanco, borde `pendiente` (≥ 3:1) e ícono ○; no disponible: candado, borde discontinuo y texto `suave`, **sin opacidad** (no baja el contraste) y etiqueta «…, no disponible». ≥ 44 × 44, sin alto fijo |
+| `EncabezadoQuiz` | Banda **celeste** (`agua`) con `BotonCircular` «Salir del quiz» y «QUIZ DE PRÁCTICA» (Oswald pequeño) en **texto oscuro** (6,72:1); admite contenido debajo (número de pregunta y barra) | Celeste a propósito: distingue el Quiz (práctica) del Desafío (naranja, cuenta para la estación). Nunca texto blanco sobre celeste |
+| `TarjetaQuiz` | Tarjeta del Pasaporte: hexágono `agua` con «?» oscuro, «Pon a prueba lo que aprendiste», una línea («Es solo práctica: no cambia tus sellos.») y `Boton` primario «Jugar quiz» | Solo el botón es tocable (un objetivo claro, con pista «Abre el quiz de práctica»); `VistaPasaporte` la muestra si recibe `onJugarQuiz` |
+| `VistaConfigurarQuiz` / `VistaPreguntaQuiz` / `VistaResultadoQuiz` | Las tres fases del Quiz (ver §5, 11) | Presentacionales: la pantalla `src/app/quiz.tsx` arma las opciones y el estado. La pregunta y el resultado llevan el foco del lector a «Pregunta N de M» / al puntaje al montarse (`sendAccessibilityEvent` tras `duracion.media`) |
 
 Íconos: `@expo/vector-icons` (familia **Ionicons**). Se permite un set propio de íconos SVG simples (ave,
 árbol, gota) dentro de `Hexagono`, siempre con etiqueta accesible.
@@ -273,6 +279,34 @@ Componentes nuevos de la versión 2:
   códigos HTTP ni la causa técnica del error. **Sin consentimiento** (`desactivado`) solo se ven el estado, el
   botón desactivado y su motivo: sin contadores, último envío ni aviso de rechazados («Nada sale de este teléfono»).
   El texto que sigue a la tarjeta se separa con `espaciado.lg` (estilo `seccion`, igual que «Desarrollo»).
+- **11 Quiz de práctica (`/quiz`, 12/12/2026):** pantalla de stack que se abre desde `TarjetaQuiz`, al final del
+  Pasaporte (después de las insignias), sin pestaña propia. Es un **modo aparte** del Desafío: no da sellos ni
+  insignias, no escribe en SQLite ni genera eventos; por eso su color es el **celeste** (`EncabezadoQuiz`) y no el
+  naranja del Desafío, y repite en Configurar y en Resultado «Es solo práctica: no cambia tus sellos ni tus
+  insignias.». Tres fases en la misma ruta (al salir y volver empieza en Configurar):
+  - **Configurar:** banda celeste; texto breve y la nota «solo práctica» (recuadro `superficie` con borde
+    `primario` e ícono de información, como «Práctica» del Desafío); tres `SelectorOpciones`: «Estaciones» en
+    `lista` («Todo el recorrido» + «Estación N · nombre» de la versión de la sesión, cada una con «N preguntas» de
+    la dificultad elegida o «Sin preguntas en esta dificultad»), «Dificultad» (Fácil · Medio · Difícil) y
+    «Cantidad de preguntas» (5 · 10 · 15 · 20) en `chips`; las cantidades que superan las disponibles van **no
+    disponibles** (candado, borde discontinuo, `disabled`) y la elegida baja sola a la mayor que alcanza. Debajo,
+    recuadro con ícono + «Hay N preguntas para esta elección.» (región viva `polite`); con menos de 5, ícono de
+    alerta, borde `error` grueso y el motivo escrito («Se necesitan al menos 5 para jugar. Elige otra estación u
+    otra dificultad.»). `BotonHex` «Comenzar» fijo al pie, deshabilitado con el mismo motivo como pista.
+  - **Jugando:** banda celeste con «Pregunta 3 de 10» (`Titulo` en `subtitulo`) y `BarraProgreso` de tantos
+    segmentos como preguntas; la pregunta en `TarjetaPregunta` (etiqueta «Estación N · nombre») y sus opciones con
+    `OpcionDesafio` (mismo lenguaje que el Desafío, letras A, B, C… según el orden ya mezclado). **Sin
+    «Confirmar»:** el primer toque es la respuesta; todas se bloquean, se marca la correcta (✓ «Correcta») y la
+    elegida si falló (✕ «Tu respuesta») y aparece `RetroalimentacionRespuesta` con la explicación y «Fuente: …».
+    Solo entonces aparece al pie `BotonHex` «Siguiente pregunta» (o «Ver resultado» en la última). Cada pregunta
+    monta una vista nueva: el desplazamiento vuelve arriba y el foco del lector va a «Pregunta N de M».
+  - **Resultado:** fondo `superficie`; `Tarjeta` centrada con hexágono mediano `agua` y ícono de cinta oscuro, el
+    puntaje en Oswald grande («7 de 10 correctas», `textoPuntaje`), un mensaje breve según la proporción de
+    aciertos (siempre positivo, sin comparar con nadie: RN07) y lo jugado («Todo el recorrido · Fácil»).
+    `BotonHex` «Jugar otra vez» al pie (misma configuración, sorteo nuevo que evita las preguntas recién vistas);
+    `Boton` secundario «Cambiar opciones» y `Boton` de texto «Volver al pasaporte».
+  Sin animaciones (nada que respetar con «reducir movimiento»). Sin alturas fijas ni `numberOfLines`: los chips se
+  envuelven y las filas crecen con la letra al 200 %.
 
 ## 6. Movimiento y celebración
 

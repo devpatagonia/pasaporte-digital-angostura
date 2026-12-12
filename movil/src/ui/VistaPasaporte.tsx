@@ -10,6 +10,7 @@ import { SeccionInsignias } from './SeccionInsignias';
 import { estadoMapaDeSello, SelloPasaporte, type SelloVista } from './SelloPasaporte';
 import type { InsigniaTarjetaVista } from './TarjetaInsignia';
 import { Tarjeta } from './Tarjeta';
+import { TarjetaQuiz } from './TarjetaQuiz';
 import { Texto } from './Texto';
 import { Titulo } from './Titulo';
 
@@ -32,6 +33,8 @@ export type PropsVistaPasaporte = {
   onTocarSello: (sello: SelloVista) => void;
   onEscanear: () => void;
   onCerrarAviso: () => void;
+  /** Abre el Quiz de práctica; si se omite, no se muestra su tarjeta. */
+  onJugarQuiz?: () => void;
   testID?: string;
 };
 
@@ -69,8 +72,8 @@ export function useAnchoPanal(): number | null {
 /**
  * Pasaporte (06): encabezado ilustrado «MI PASAPORTE»; tarjeta con el porcentaje en texto, «N de M
  * sellos» y la barra segmentada; panal de sellos (lista de una columna con letra grande), donde los
- * sellos nuevos hacen su «estampado»; y las insignias (carrusel o lista, con su detalle en un modal). El
- * ancho lo acota `Pantalla` (iPad). Todo se desplaza y crece con el texto.
+ * sellos nuevos hacen su «estampado»; las insignias (carrusel o lista, con su detalle en un modal); y la
+ * tarjeta del Quiz de práctica. El ancho lo acota `Pantalla` (iPad). Todo se desplaza y crece con el texto.
  */
 export function VistaPasaporte({
   sellos,
@@ -81,6 +84,7 @@ export function VistaPasaporte({
   onTocarSello,
   onEscanear,
   onCerrarAviso,
+  onJugarQuiz,
   testID,
 }: PropsVistaPasaporte) {
   const anchoPanal = useAnchoPanal();
@@ -169,6 +173,8 @@ export function VistaPasaporte({
         )}
 
         <SeccionInsignias testID="pasaporte-insignias" insignias={insignias} />
+
+        {onJugarQuiz ? <TarjetaQuiz testID="pasaporte-quiz" onJugar={onJugarQuiz} /> : null}
       </View>
     </Pantalla>
   );

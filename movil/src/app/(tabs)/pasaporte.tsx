@@ -140,6 +140,10 @@ export default function Pasaporte() {
         router.push('/escanear');
       }}
       onCerrarAviso={() => setPendiente(null)}
+      onJugarQuiz={() => {
+        setPendiente(null);
+        router.push('/quiz');
+      }}
     />
   );
 }
