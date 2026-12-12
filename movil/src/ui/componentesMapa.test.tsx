@@ -209,6 +209,9 @@ describe('FilaEstacion', () => {
     const nombre = estilo(screen.getByTestId('f-nombre'));
     expect(nombre.flexBasis).toBe(anchoMinimoNombreFila);
     expect(nombre.flexGrow).toBe(1);
+    // No encoge bajo la base: si el chip no cabe al lado, baja de línea (con flexShrink 1 el nombre quedaba
+    // aplastado a dos letras de ancho en el emulador).
+    expect(nombre.flexShrink).toBe(0);
     expect(within(screen.getByTestId('f-estado')).getByText('Pendiente')).toBeTruthy();
   });
 
@@ -224,9 +227,16 @@ describe('FilaEstacion', () => {
         onPress={jest.fn()}
       />,
     );
-    // El nombre toma la línea entera, así que el chip (envuelto) pasa a la línea siguiente.
-    expect(estilo(screen.getByTestId('f-textos')).flexWrap).toBe('wrap');
-    expect(estilo(screen.getByTestId('f-nombre')).flexBasis).toBe('100%');
+    // Nombre y chip en columna, sin porcentajes: en el emulador `flexBasis: '100%'` se resolvía casi a 0 y
+    // el nombre quedaba de dos letras de ancho junto al chip.
+    const textos = estilo(screen.getByTestId('f-textos'));
+    expect(textos.flexDirection ?? 'column').toBe('column');
+    expect(textos.flexWrap).toBeUndefined();
+    const nombre = estilo(screen.getByTestId('f-nombre'));
+    expect(nombre.alignSelf).toBe('stretch');
+    expect(nombre.flexBasis).toBeUndefined();
+    const hijos = screen.getByTestId('f-textos').children as { props: { testID?: string } }[];
+    expect(hijos.map((h) => h.props.testID)).toEqual(['f-nombre', 'f-estado']);
     expect(within(screen.getByTestId('f-estado')).getByText('Completada')).toBeTruthy();
     expect(estilo(screen.getByRole('button')).height).toBeUndefined();
   });

@@ -36,7 +36,7 @@ export type PropsFilaEstacion = {
  *
  * Sin alturas fijas ni `numberOfLines` (RNF06): el nombre y el chip van en una fila que se envuelve. El
  * nombre nunca queda más angosto que `anchoMinimoNombreFila` × escala; si junto a él no cabe el chip, el
- * chip baja bajo el nombre. Con letra ≥ `escalaTextoUnaColumna` el chip va siempre en su propia línea.
+ * chip baja bajo el nombre. Con letra ≥ `escalaTextoUnaColumna` nombre y chip van en columna.
  */
 export function FilaEstacion({
   numero,
@@ -68,15 +68,17 @@ export function FilaEstacion({
             tamano="pequeno"
           />
         )}
-        <View testID={testID ? `${testID}-textos` : undefined} style={estilos.textos}>
+        <View
+          testID={testID ? `${testID}-textos` : undefined}
+          style={chipBajoNombre ? estilos.textosColumna : estilos.textos}
+        >
           <View
             testID={testID ? `${testID}-nombre` : undefined}
-            style={[
-              estilos.nombre,
+            style={
               chipBajoNombre
-                ? estilos.nombreLineaPropia
-                : { flexBasis: anchoMinimoNombreFila * escala },
-            ]}
+                ? estilos.nombreColumna
+                : [estilos.nombre, { flexBasis: anchoMinimoNombreFila * escala }]
+            }
           >
             <Texto>{nombre}</Texto>
           </View>
@@ -113,6 +115,11 @@ const estilos = StyleSheet.create({
     columnGap: espaciado.sm,
     rowGap: espaciado.xs,
   },
-  nombre: { flexGrow: 1, flexShrink: 1 },
-  nombreLineaPropia: { flexBasis: '100%' },
+  // Sin encoger bajo la base: así Yoga baja el chip a otra línea en vez de aplastar el nombre (con
+  // `flexShrink: 1` el nombre quedaba de dos letras de ancho). Crece para llenar la línea.
+  nombre: { flexGrow: 1, flexShrink: 0 },
+  // Letra grande: columna, sin porcentajes (en el dispositivo `flexBasis: '100%'` se resolvía casi a 0 y el
+  // chip quedaba junto a un nombre de dos letras de ancho).
+  textosColumna: { flex: 1, alignItems: 'flex-start', gap: espaciado.xs },
+  nombreColumna: { alignSelf: 'stretch' },
 });
