@@ -83,6 +83,11 @@ Tokens nuevos de la versión 2:
 | `duracion.notificacion` / `duracionMinimaNotificacion` | 7000 / 6000 ms (`src/tema/duracion.ts`) | Tiempo visible de `Notificacion` y su piso: si se cierra sola, nunca antes de 6 s |
 | `altoMaximoHoja` | `'85%'` (`src/tema/espaciado.ts`) | Alto máximo de `HojaRetroalimentacion`; deja ver arriba la pantalla de origen y el cuerpo se desplaza si no cabe |
 | `holguraDisplay` | 0,1 × tamaño (`src/tema/tipografia.ts`) | Margen arriba y abajo de `Titulo display`, para que Oswald no recorte tildes ni letras que bajan; crece con el texto del sistema |
+| `reboteEstampado` / `rotacionEstampado` | 2 / 12° (`src/tema/duracion.ts`, Fase 4b) | Rebote (`Easing.back`) y giro inicial del «estampado»: el sello cae torcido, baja un poco de su tamaño y se endereza |
+| `escalaPresionado` | 0,97 (`src/tema/duracion.ts`) | Botones y tarjetas tocables mientras se presionan (cambio instantáneo, junto con `opacidad.presionado`) |
+| `confeti` (`piezas` / `tamanoPieza` / `alcance`) | 12 / 10 / 64 pt (`src/tema/duracion.ts`) | Ráfaga de confeti de una insignia nueva y del diploma |
+| `escalaBrillo` | 1,8 (`src/tema/duracion.ts`) | Halo amarillo (decorativo) que se expande y apaga detrás de la marca de una insignia nueva |
+| `pausaVibracion` | 150 ms (`src/tema/duracion.ts`) | Pausa entre los dos golpes de la vibración de una insignia |
 
 Reglas de color (resumen de `04_marca.md`, ajustadas a la versión 2):
 - **Naranja `acento` (`#E09B2D`) = sello, botón principal y elemento activo**, siempre con **texto e íconos
@@ -167,6 +172,12 @@ Componentes nuevos de la versión 2:
 | `EncabezadoQuiz` | Banda **celeste** (`agua`) con `BotonCircular` «Salir del quiz» y «QUIZ DE PRÁCTICA» (Oswald pequeño) en **texto oscuro** (6,72:1); admite contenido debajo (número de pregunta y barra) | Celeste a propósito: distingue el Quiz (práctica) del Desafío (naranja, cuenta para la estación). Nunca texto blanco sobre celeste |
 | `TarjetaQuiz` | Tarjeta del Pasaporte: hexágono `agua` con «?» oscuro, «Pon a prueba lo que aprendiste», una línea («Es solo práctica: no cambia tus sellos.») y `Boton` primario «Jugar quiz» | Solo el botón es tocable (un objetivo claro, con pista «Abre el quiz de práctica»); `VistaPasaporte` la muestra si recibe `onJugarQuiz` |
 | `VistaConfigurarQuiz` / `VistaPreguntaQuiz` / `VistaResultadoQuiz` | Las tres fases del Quiz (ver §5, 11) | Presentacionales: la pantalla `src/app/quiz.tsx` arma las opciones y el estado. La pregunta y el resultado llevan el foco del lector a «Pregunta N de M» / al puntaje al montarse (`sendAccessibilityEvent` tras `duracion.media`) |
+| `Confeti` (Fase 4b) | Ráfaga única de `confeti.piezas` hexágonos pequeños de la paleta (amarillo, celeste, lima, naranja, verde, azul) que salen del centro del padre, giran y se apagan en `duracion.celebracion`; luego se desmonta | Decorativo: `pointerEvents="none"`, oculto al lector (`no-hide-descendants`), capa absoluta sin tamaño (no mueve nada). Un solo `Animated.Value` con driver nativo. Quien lo usa lo deja inactivo con «reducir movimiento» |
+| `hapticos.ts` → `vibrar(tipo)` (Fase 4b) | Vibraciones suaves con `expo-haptics`: `sello` (golpe medio), `acierto` (notificación de éxito), `error` (notificación de advertencia, más suave que la de error: acertar no es requisito, RN03), `insignia` (golpe fuerte + suave tras `pausaVibracion`) | Nunca lanza ni espera (falla en silencio: web, sin motor, ahorro de batería) y nunca es la única señal. No depende de «reducir movimiento» (no es movimiento). En Jest se simula con un doble de `expo-haptics` |
+| `useEstampado` (Fase 4b, antes dentro de `SelloPasaporte`) | Escala `escalaEstampado` → 1 con rebote (`Easing.out(Easing.back(reboteEstampado))`), giro −`rotacionEstampado`° → 0 derivado de la misma escala y opacidad 0 → 1, en `duracion.estampado` | Dos `Animated.timing` con driver nativo; solo transform y opacidad. Lo usan `SelloPasaporte` y `AvisoLogros` |
+| `TarjetaDiploma` / `VistaDiploma` (Fase 4b, M2) | Diploma del recorrido completo (ver §5, 12) | Sin datos personales (RNF09): ni nombre ni campo para escribirlo, y lo dice («Tu diploma no lleva tu nombre ni datos personales.»). La tarjeta es una vista con `collapsable={false}` y fondo blanco macizo (se captura como imagen) |
+| `TarjetaVerDiploma` (Fase 4b, M2) | Tarjeta del Pasaporte con el recorrido completo: trofeo en `Hexagono` naranja con ícono oscuro, «¡Completaste el recorrido!», una línea y `Boton` primario «Ver mi diploma» | Borde naranja grueso solo como realce gráfico (el texto va sobre blanco); un solo objetivo tocable, con pista «Abre tu diploma del recorrido» |
+| `compartirImagen.ts` → `compartirVistaComoImagen(ref, { titulo })` (Fase 4b, M2) | Captura la tarjeta como PNG temporal (`react-native-view-shot`, `result: 'tmpfile'`) y abre la hoja de compartir del sistema (`expo-sharing`) | Local y sin red; no guarda en la galería ni en SQLite. Devuelve `compartido`, `no_disponible` (el teléfono no permite compartir) o `error`; nunca lanza |
 
 **Cuándo usar cada aviso (decisión del usuario, 12/12/2026):**
 
@@ -255,8 +266,9 @@ Componentes nuevos de la versión 2:
   la caja caía sobre la punta del sello de arriba: ver §9); en la lista, sin vecinos, sigue en la esquina. Con letra ≥
   `escalaTextoUnaColumna` (o si el hexágono no llega a mediano) el panal pasa a una **lista de una columna**
   (`FilaEstacion` con el `SelloPasaporte` pequeño y el chip de estado, que crece sin tope).
-  **Estampado:** un sello obtenido que el visitante aún no veía hace una vez escala `escalaEstampado` → 1 y
-  opacidad 0 → 1 en `duracion.estampado` (`useEstampado`, `Animated` con driver nativo). Al abrir la app no se anima
+  **Estampado:** un sello obtenido que el visitante aún no veía hace una vez escala `escalaEstampado` → 1 con
+  rebote, un giro leve que se endereza y opacidad 0 → 1 en `duracion.estampado` (`useEstampado`, `Animated` con
+  driver nativo; Fase 4b). Al abrir la app no se anima
   nada: la primera vista de la ejecución da por vistos los sellos que ya existían, salvo los obtenidos en esa
   ejecución antes de abrir el Pasaporte (los avisa `abrirEstacionPorCodigo`); la marca vive en memoria
   (`src/estado/sellosVistos.ts`). Con «reducir movimiento» (o mientras se consulta) no se anima.
@@ -266,6 +278,8 @@ Componentes nuevos de la versión 2:
   «✓ Obtenida»; por obtener: hexágono blanco con contorno discontinuo `pendiente`, candado + «Por obtener · 2 de 3»
   y la condición. Al tocarla, `ModalInsignia` (detalle con hexágono grande, fecha «Obtenida el …», condición y
   `BarraProgreso`). Sin rankings (RN07).
+  **Diploma (Fase 4b, M2):** con todas las estaciones **completadas** (RN03; visitadas no basta) aparece, bajo la
+  tarjeta de avance, `TarjetaVerDiploma` con «Ver mi diploma», que abre `/diploma` (§5, 12).
 - **07 Colección:** «MI COLECCIÓN» + «N de M especies descubiertas» (M = total del contenido de la versión); filtros `Chip` Todas ·
   Flora · Fauna; cuadrícula 2 columnas; no descubiertas con «?» y «Por descubrir · Visita la estación 0N».
   Descubiertas con foto: miniatura de la foto recortada en `Hexagono` grande (fase 4b, M1), decorativa porque
@@ -329,24 +343,70 @@ Componentes nuevos de la versión 2:
     `Boton` secundario «Cambiar opciones» y `Boton` de texto «Volver al pasaporte».
   La única animación es la subida de la hoja (sin ella con «reducir movimiento»). Sin alturas fijas ni `numberOfLines`: los chips se
   envuelven y las filas crecen con la letra al 200 %.
+- **12 Diploma (`/diploma`, Fase 4b, M2):** pantalla de stack que se abre desde el Pasaporte con el recorrido
+  completo; sube desde abajo (`fade_from_bottom`, fundido con «reducir movimiento»). Solo lee (pasaporte,
+  insignias, colección y avance de la sesión); no escribe en SQLite, no genera eventos y no usa la red. Fondo
+  `superficie`; encabezado con `BotonCircular` «Volver» y «MI DIPLOMA» (Oswald). La **tarjeta** (`TarjetaDiploma`):
+  marco naranja `acento` grueso (`grosorBorde.destacado`, gráfico sin texto encima); banda azul `primario` con
+  «PASAPORTE DIGITAL ANGOSTURA» en **texto blanco** (5,29:1); logo de Angostura del Biobío sobre blanco; trofeo en
+  `Hexagono` grande naranja con borde blanco e ícono **oscuro** (con confeti una vez si no hay «reducir
+  movimiento»); «¡RECORRIDO COMPLETO!» en Oswald oscuro; «Completaste las N estaciones del recorrido.» (N sale del
+  contenido); «Visita del 21 de diciembre de 2026» con ícono de calendario (**solo el día**: fecha de inicio de la
+  sesión, sin hora); los N `SelloPasaporte` pequeños con su ★ (un solo elemento para el lector: «Sellos: 8 de 8
+  estaciones completadas»); cifras en `FichaDato` sobre `superficie` (Sellos, Insignias, Especies y «Aciertos al
+  primer intento · N de M», o «Desafíos respondidos · N» mientras la capa de datos no entregue los aciertos); las
+  insignias obtenidas con hexágono mini naranja e ícono oscuro; y al pie, sobre blanco con línea `borde`, el **logo
+  de Colbún**. Bajo la tarjeta, ícono de candado + «Tu diploma no lleva tu nombre ni datos personales.». Al pie fijo,
+  `BotonHex` «Compartir» (ocupado mientras captura); si no se puede, el motivo queda escrito sobre el botón con
+  ícono + texto `error` y rol `alert` («Este teléfono no permite compartir imágenes desde la app. Puedes mostrar el
+  diploma en pantalla.» / «No pudimos compartir el diploma. Intenta de nuevo.»). Sin el recorrido completo (entrada
+  directa a la ruta) no hay diploma: `EstadoVacio` «Tu diploma te espera» con lo que falta y «Ver mi pasaporte».
+  Los logos en esta tarjeta son una excepción a «el logo aparece en Bienvenida y en Acerca de» (`04_marca.md`): el
+  diploma es una pieza de marca que sale de la app como imagen; ambos van sobre blanco y con su autorización
+  (`docs/fuentes/marca/autorizacion.md`, secciones 3 y 4). Sin alturas fijas ni `numberOfLines`: crece con la letra
+  al 200 % (la imagen compartida también).
 
 ## 6. Movimiento y celebración
 
-- Animaciones con `Animated` de React Native y `useNativeDriver: true`. Cortas (400 ms) y con propósito; nada de
-  animaciones en bucle. **No se usa `react-native-reanimated`**: no tiene configuración en Jest y cualquier import
-  suyo en `src/ui` rompe las pruebas.
-- Al obtener un sello: «estampado» del Pasaporte, escala 1,3 → 1 en 400 ms (`duracion.celebracion`), sin rotación
-  y sin vibración (no se instala `expo-haptics`).
-- Al obtener una insignia: **aviso en pantalla** (`AvisoLogros`), no un modal. En la Estación aparece sobre el
+- Animaciones con `Animated` de React Native y `useNativeDriver: true`. Cortas (400–600 ms) y con propósito; nada de
+  animaciones en bucle. **No se usa `react-native-reanimated`** (aunque está instalado, 4.7.1): no tiene
+  configuración en Jest (`react-native-worklets` falla al importarse) y cualquier import suyo en `src/ui` rompe las
+  pruebas; configurarla exigiría tocar la sección `jest` de `package.json`. `Animated` con driver nativo corre en el
+  hilo de interfaz igual de fluido para estas animaciones cortas (Fase 4b, 12/12/2026).
+- **Al registrar un sello (Fase 4b, M3):** en la Estación, el hexágono de «¡Sello obtenido!» de `AvisoLogros` se
+  «estampa» (`useEstampado`: escala 1,3 → 1 con rebote, giro de −12° que se endereza y opacidad 0 → 1 en
+  `duracion.estampado`) y el teléfono vibra (`vibrar('sello')`). El sello nuevo del Pasaporte se estampa igual la
+  primera vez que se ve.
+- **Al obtener una insignia:** **aviso en pantalla** (`AvisoLogros`), no un modal. En la Estación aparece sobre el
   contenido con ícono + texto («¡Sello obtenido!» y una línea «Nueva insignia: Primeros pasos» por cada
   insignia), con rol `alert`/región `polite`, y se descarta con la ✕ (`tactilMinimo`). Decisión del usuario
   (17/11/2026): sustituye a la tarjeta modal «¡Nueva insignia!» + «Continuar» que se había propuesto. El modal
   `ModalInsignia` solo muestra el **detalle** de una insignia que el visitante toca en el Pasaporte.
+  **Celebración (Fase 4b, M3):** con `celebrar`, tras `duracion.celebracion` (después del estampado o de la
+  vibración de la respuesta) la marca de cada insignia nueva brilla (halo amarillo que se expande hasta
+  `escalaBrillo` y se apaga) con una ráfaga de `Confeti`, y el teléfono vibra (`vibrar('insignia')`). Se celebra
+  una sola vez por logro: en la Estación el aviso se consume al abrirla; en el Desafío, «Ver la explicación»
+  reabre la hoja sin repetir confeti ni vibración. Cerrar el aviso antes cancela la vibración pendiente.
+- **Respuesta del Desafío (Fase 4b, M3):** al guardarse, `vibrar('acierto')` o `vibrar('error')` (patrones
+  distintos); el veredicto sigue escrito en la hoja con ícono y color de banda.
+- **Transiciones (Fase 4b, M3):** el Stack desliza lateralmente (`ios_from_right`; en iOS, el deslizamiento del
+  sistema) y el diploma sube con fundido (`fade_from_bottom`); con «reducir movimiento» (o mientras se consulta)
+  todo es un fundido (`fade`). Las pestañas cambian con un fundido corto (`animation: 'fade'`, `duracion.rapida`),
+  válido también con «reducir movimiento». No retrasa la Estación (RNF02): la medición corre cuando la pantalla
+  ya tiene sus datos, no al terminar la transición.
+- **Microinteracciones (Fase 4b, M3):** `Boton`, `BotonHex`, `BotonCircular` y `Tarjeta` tocable (también las de
+  la Colección y las insignias, que la usan) se ven más tenues (`opacidad.presionado`) y un poco más chicos
+  (`escalaPresionado`) mientras se presionan. Es un cambio instantáneo, sin animación: vale con «reducir
+  movimiento».
+- **Vibración (Fase 4b, M3):** solo por `vibrar()` de `src/ui/hapticos.ts` (`expo-haptics`); falla en silencio y
+  nunca es la única señal. No depende de «reducir movimiento».
 - **Respetar «reducir movimiento»** del sistema: sin animación, solo aparece el estado final. El hook
   `useReducirMovimiento` (`AccessibilityInfo.isReduceMotionEnabled` + evento `reduceMotionChanged`; null = aún
   no se sabe = no animar) lo aplica al estampado del Pasaporte, a la apertura del modal de detalle, a la subida de
   `HojaRetroalimentacion` y a la entrada y salida de `Notificacion` (la pantalla o el proveedor les pasan el valor ya
-  consultado: recién montado el hook aún da null y no se animaría).
+  consultado: recién montado el hook aún da null y no se animaría). En la Fase 4b también al estampado y confeti de
+  `AvisoLogros` (Estación y Desafío le pasan el valor), al confeti del diploma y a las transiciones del Stack (el
+  layout raíz lo consulta): sin movimiento, solo el estado final o un fundido.
 - Las animaciones nunca bloquean: el dato ya se guardó antes de animar (regla de oro de `02_datos_locales.md`).
 
 ## 7. Accesibilidad (RNF06), lista obligatoria por pantalla
