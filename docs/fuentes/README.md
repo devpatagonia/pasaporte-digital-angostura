@@ -53,7 +53,10 @@ especies) y estos textos se completaron con fuentes consultadas el 12/12/2026:
 | EST-08 Tour de la Energía | Nombra la represa en la visita guiada | Tema del museo entregado por el equipo (12/12/2026) |
 
 No se encontró en fuentes web ningún mamífero registrado en el parque mismo: la lista de EST-03 es la de la comuna
-de Santa Bárbara y el texto lo dice así («en la precordillera»). Queda para validar con el Centro.
+de Santa Bárbara y el texto lo dice así («en la precordillera»).
+
+**Decisión del equipo (12/12/2026):** el contenido se completa de forma autónoma con fuentes web confiables y
+citadas; no se espera información del Centro.
 
 **Confirmaciones del equipo (11/12/2026).** El Centro no entregará bases de datos oficiales, así que bastan fuentes
 web confiables. Huala, cormorán yeco, garza grande y martín pescador están registradas en el parque según los
