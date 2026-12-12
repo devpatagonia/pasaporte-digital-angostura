@@ -2579,22 +2579,22 @@
       "codigo": "PRG-118",
       "estacion": "EST-08",
       "dificultad": "dificil",
-      "enunciado": "¿Cuánta energía generó la central en sus primeros diez años?",
+      "enunciado": "¿A cuántas viviendas equivale el consumo que cubre la capacidad de la central?",
       "opciones": [
         {
-          "texto": "Más de 61 millones de MWh",
+          "texto": "Unas 278 mil viviendas",
           "es_correcta": true
         },
         {
-          "texto": "Unos 61 MWh",
+          "texto": "Unas 2.780 viviendas",
           "es_correcta": false
         },
         {
-          "texto": "Unos 6.100 MWh",
+          "texto": "Unos 27 millones de viviendas",
           "es_correcta": false
         }
       ],
-      "retroalimentacion": "Entre 2014 y 2024 generó 61.713.000 MWh de energía renovable.",
+      "retroalimentacion": "Sus 323,8 MW de capacidad equivalen al consumo de unas 806 mil personas o 278 mil viviendas.",
       "fuente": "Colbún, 10 años de Central Angostura (2024)"
     },
     {

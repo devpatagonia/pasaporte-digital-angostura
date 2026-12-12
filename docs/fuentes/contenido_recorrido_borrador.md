@@ -47,9 +47,9 @@ El embalse y sus alrededores son refugio para muchas aves. En la zona de avistam
 
 ### EST-04 · Proyecto hidroeléctrico
 
-La Central Angostura comenzó a operar en 2014, entre las comunas de Santa Bárbara y Quilaco. Usa la fuerza del agua del Biobío para mover turbinas que generan electricidad: hoy tiene 323,8 MW de capacidad instalada. Su embalse es de mínima regulación, es decir, su nivel varía muy poco, lo que reduce los efectos sobre el río. En sus primeros diez años produjo más de 61 millones de MWh.
+La Central Angostura comenzó a operar en 2014, entre las comunas de Santa Bárbara y Quilaco. Usa la fuerza del agua del Biobío para mover turbinas que generan electricidad: hoy tiene 323,8 MW de capacidad instalada. Su embalse es de mínima regulación, es decir, su nivel varía muy poco, lo que reduce los efectos sobre el río.
 
-*Fuentes:* [Colbún, 10 años de Central Angostura](https://colbun.cl/docs/default-source/noticias/2024/diciembre/05/cp-10-anos-central-angostura.pdf) (323,8 MW, 2014, 61.713.000 MWh); [MCH, 2014](https://www.mch.cl/colbun-pone-operar-angostura-la-mayor-hidroelectrica-de-embalse-en-10-anos/) (mínima regulación, variación de nivel de hasta 1 m). **Nota:** en 2014 se informaban 316 MW; se usa la cifra de Colbún de 2024.
+*Fuentes:* [Colbún, 10 años de Central Angostura](https://colbun.cl/docs/default-source/noticias/2024/diciembre/05/cp-10-anos-central-angostura.pdf) (323,8 MW, 2014, equivalente a 278 mil viviendas); [MCH, 2014](https://www.mch.cl/colbun-pone-operar-angostura-la-mayor-hidroelectrica-de-embalse-en-10-anos/) (mínima regulación, variación de nivel de hasta 1 m). **Nota:** en 2014 se informaban 316 MW; se usa la cifra de Colbún de 2024. El mismo comunicado dice 61.713.000 MWh en 10 años, cifra imposible con 323,8 MW (el máximo a plena carga es unos 28,4 millones de MWh): no se usa (revisión de la etapa 6, 12/12/2026).
 
 ### EST-05 · Comuna de Quilaco
 
