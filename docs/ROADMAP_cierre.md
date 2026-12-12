@@ -156,7 +156,8 @@ Decisiones (marca una; recomendación en negrita):
 - [x] **3.2 Lista compacta del mapa (HU03)** según `docs/capturas/propuesta-mapa.png` y la observación O2
   (O2 resultó ser de CP-12, el aviso de borrados de la Bienvenida: corregida en `HU14: aviso de borrados redactado
   por cantidad`).
-- [ ] **3.3 Prueba manual** y capturas de ambas pantallas (incluida fuente al máximo).
+- [x] **3.3 Prueba manual** y capturas de ambas pantallas (incluida fuente al máximo). Automatizada con
+  `infra/pruebas/capturar_pantallas.ps1`; capturas en `docs/capturas/etapa-6/paso-3.3/` (sin iPad ni horizontal).
 - [ ] **3.4** Las capturas de propuesta y recursos que se usaron: commit propio («Capturas de …») si deben quedar.
 
 ## Fase 4 · Cierre de la etapa 6 (12–13 dic)
