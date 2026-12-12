@@ -62,6 +62,11 @@ export const altoMinimoIlustracion = 64;
 // no se limita (RNF06); los títulos en mayúsculas condensadas ya son grandes y se parten a mitad de palabra.
 export const escalaMaximaDisplay = 1.5;
 
+// Tope para la cifra de un sello pequeño (lista del Mapa y del Pasaporte, 48 pt): a 1,5× desbordaba el
+// hexágono y la marca de estado (✓, huellas) la tapaba al 200 % (auditoría visual de la etapa 6, I4). La
+// cifra se repite en el texto accesible («Estación 3, …») y el nombre al lado crece sin tope.
+export const escalaMaximaCifraSelloPequeno = 1.2;
+
 // Escala de texto del sistema desde la que las cuadrículas de tarjetas (Colección) pasan a 1 columna,
 // para que nombres largos no se corten ni se partan a mitad de palabra con letra grande (RNF06).
 // 1,25 (y no 1,3): Android entrega la escala como float (1,3f llega como 1,2999999) y `>= 1.3` fallaría;

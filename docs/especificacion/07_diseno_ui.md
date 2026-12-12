@@ -76,6 +76,7 @@ Tokens nuevos de la versión 2:
 | `duracion.asomo` | 400 ms | La mascota sube una vez desde detrás de la tarjeta (sin bucle; sin animación con reducir movimiento) |
 | `altoMinimoIlustracion` | 64 | Alto mínimo de una banda de ilustración elástica; por debajo se oculta (decorativa, se anuncia como oculta al lector) |
 | `escalaMaximaDisplay` | 1,5 | Tope de ampliación del texto del sistema en `Titulo` con `display` (Oswald), que aplica `maxFontSizeMultiplier` y escala la holgura hasta ese tope. El texto de lectura (`Texto`, `Titulo` sin `display`) **no** se limita (RNF06) |
+| `escalaMaximaCifraSelloPequeno` | 1,2 | Tope de la cifra de un sello pequeño (48: lista del Mapa y del Pasaporte). A 1,5 desbordaba el hexágono y la marca de estado la tocaba al 200 % (auditoría visual de la etapa 6, I4). En la lista del Pasaporte la marca va fuera de la forma, en la esquina, como en la del Mapa. La cifra se repite en la etiqueta accesible y el nombre de la fila crece sin tope |
 | `altoBarraProgreso` | 12 | Alto de los segmentos de `BarraProgreso` (sin texto dentro) |
 | `anchoTarjetaInsignia` | 148 | Ancho de cada tarjeta del carrusel de insignias del Pasaporte (en 360 dp caben dos y asoma la tercera); el alto crece con el texto |
 | `duracion.estampado` / `escalaEstampado` | 400 ms / 1,3 (`src/tema/duracion.ts`) | «Estampado» de un sello nuevo del Pasaporte: escala 1,3 → 1 y opacidad 0 → 1 |

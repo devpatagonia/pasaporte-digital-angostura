@@ -4,6 +4,8 @@ import {
   altoBoton,
   anchoMinimoNombreFila,
   colores,
+  escalaMaximaCifraSelloPequeno,
+  escalaMaximaDisplay,
   grosorBorde,
   hexagono,
   proporcionHexagono,
@@ -83,6 +85,22 @@ describe('SelloMapa', () => {
     expect(e.height as number).toBeGreaterThanOrEqual(tactilMinimo);
     await fireEvent.press(boton);
     expect(tocar).toHaveBeenCalled();
+  });
+
+  it('la cifra del sello pequeño crece hasta 1,2× (cabe con la marca al 200 %); la del mediano hasta 1,5×', async () => {
+    await render(
+      <>
+        <SelloMapa estado="sellada" numero={1} />
+        <SelloMapa estado="siguiente" numero={2} tamano="mediano" />
+      </>,
+    );
+    expect(screen.getByText('1', { includeHiddenElements: true }).props.maxFontSizeMultiplier).toBe(
+      escalaMaximaCifraSelloPequeno,
+    );
+    expect(escalaMaximaCifraSelloPequeno).toBe(1.2);
+    expect(screen.getByText('2', { includeHiddenElements: true }).props.maxFontSizeMultiplier).toBe(
+      escalaMaximaDisplay,
+    );
   });
 
   it('cada estado se distingue por forma: relleno + ✓, borde destacado + huellas, punteado sin ícono', async () => {

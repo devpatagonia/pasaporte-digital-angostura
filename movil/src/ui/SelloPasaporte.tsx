@@ -5,6 +5,7 @@ import {
   colores,
   duracion,
   escalaEstampado,
+  escalaMaximaCifraSelloPequeno,
   escalaMaximaDisplay,
   espaciado,
   grosorBorde,
@@ -177,7 +178,9 @@ export function SelloPasaporte({
     <Text
       testID={testID ? `${testID}-numero` : undefined}
       accessible={false}
-      maxFontSizeMultiplier={escalaMaximaDisplay}
+      maxFontSizeMultiplier={
+        ancho >= hexagono.mediano ? escalaMaximaDisplay : escalaMaximaCifraSelloPequeno
+      }
       style={[cifra, estilos.numero, { color: colores[colorNumero] }]}
     >
       {/* «03» en el panal, como un pasaporte; en la lista, «3» como la lista del mapa (cabe en 48). */}
@@ -247,13 +250,13 @@ export function SelloPasaporte({
             </View>
           </>
         ) : (
-          // Lista: el sello va solo en su fila (sin vecinos), así que la marca puede ir en la esquina.
-          <>
-            {numeroVisible}
-            {marcaVisible}
-          </>
+          // Lista: solo la cifra; la marca se dibuja después, fuera de la forma.
+          numeroVisible
         )}
       </Hexagono>
+      {/* Lista: el sello va solo en su fila (sin vecinos), así que la marca va en la esquina, por fuera
+        del hexágono como la insignia de SelloMapa; dentro tapaba la cifra con letra al 200 %. */}
+      {conTexto ? null : marcaVisible}
     </Animated.View>
   );
 }
@@ -273,5 +276,5 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   // Lista: esquina superior derecha de la caja (fuera de la forma; la fila no tiene vecinos).
-  marcaEsquina: { position: 'absolute', top: 0, right: 0 },
+  marcaEsquina: { position: 'absolute', top: -espaciado.xs, right: -espaciado.xs },
 });

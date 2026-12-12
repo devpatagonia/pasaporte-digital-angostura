@@ -2,6 +2,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 import { Ionicons } from '@expo/vector-icons';
 import {
   colores,
+  escalaMaximaCifraSelloPequeno,
   escalaMaximaDisplay,
   espaciado,
   grosorBorde,
@@ -114,7 +115,11 @@ export function SelloMapa({
           // aún cabe en el hexágono. La lista accesible de abajo crece sin tope.
           <Text
             accessible={false}
-            maxFontSizeMultiplier={escalaMaximaDisplay}
+            maxFontSizeMultiplier={
+              tamano === 'mediano' || tamano === 'grande'
+                ? escalaMaximaDisplay
+                : escalaMaximaCifraSelloPequeno
+            }
             style={[
               tamano === 'mediano' || tamano === 'grande'
                 ? tipografia.display.mediano
