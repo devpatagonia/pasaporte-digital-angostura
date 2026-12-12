@@ -35,15 +35,16 @@ Marca cada casilla al terminar. Si algo de aquí contradice CLAUDE.md o los info
 | 9–10 dic | Fase 2 (HU19 accesibilidad mínima) |
 | 10–12 dic | Fase 3 (Bienvenida y lista compacta del mapa) |
 | 12–13 dic | Fase 4 (revisión de la etapa 6, versión 0.6.0, merge y tag) |
+| 13–20 dic | Fase 4b (mejoras para la presentación, en paralelo con las fases 5 y 6) |
 | 14–15 dic | Fase 5 (APK y pruebas en teléfono real) |
-| 16–18 dic | Fase 6 (demo, QR impresos, video de respaldo, diapositivas, informe) |
-| 19–20 dic | Fase 7 (ensayo y holgura) |
+| 16–19 dic | Fase 6 (demo, QR impresos, video de respaldo, diapositivas, informe) |
+| 20 dic | Congelamiento de código (decisión del equipo, 12/12): APK final v1.0.0 y ensayo |
 | 21 dic | Presentación |
 
 ## Fuera de alcance (trabajo futuro, documentado)
 
 Cuenta con código de recuperación, banco de varias preguntas por estación, imágenes animadas por estación, vista
-previa de estación sin contar visita, miniatura en Colección, pruebas en iPad, hardening de mypy (27 errores de
+previa de estación sin contar visita, pruebas en iPad, hardening de mypy (27 errores de
 línea base), stress test, SUS con 8 personas, CI en GitHub Actions.
 
 ---
@@ -184,11 +185,34 @@ Decisiones (marca una; recomendación en negrita):
 - [x] **4.5 (tú)** push; luego, cuando lo decidas: `git switch main`, `git merge --no-ff etapa-6-administracion`,
   `git tag v0.6`, `git push origin main --tags`.
 
+## Fase 4b · Mejoras para la presentación (13–20 dic)
+
+Decisión del equipo (12/12): dejar la app y el panel lo más profesionales posible. Cada mejora entra en commits
+propios, con pruebas en verde y verificada en el emulador; si no queda bien a tiempo, no entra. Nada contradice los
+informes (el panel sigue siendo web, HU15); en el informe final se presentan como mejoras.
+
+App del visitante (Expo Go, sin datos personales):
+- [ ] **M1 Fotos en todo.** Miniatura con foto en la Colección y foto con licencia libre en cada estación.
+- [ ] **M2 Diploma final.** Al completar el recorrido, diploma con sellos e insignias que se comparte como imagen.
+- [ ] **M3 Animaciones y vibración.** Celebración al ganar insignias, vibración suave, transiciones pulidas; respeta
+  reducir movimiento.
+
+Panel de administración (web):
+- [ ] **P1 Tablero con gráficos** (HU18): visitas por estación, embudo del recorrido, aciertos por desafío,
+  insignias. Sin CDN: todo se sirve desde el servidor (la demo va sin internet).
+- [ ] **P2 Imagen profesional:** tema con colores y logo de Colbún, login cuidado, textos claros.
+- [ ] **P3 QR imprimibles:** PDF con los QR de las 8 estaciones desde el panel.
+- [ ] **P4 Panel en el celular:** panel cómodo en el navegador del teléfono y botón «Acceso del personal» en la app,
+  tras el PIN existente (HU20), que lo abre en el navegador. Sin credenciales en la app.
+
 ## Fase 5 · APK y prueba en teléfono real (14–15 dic)
 
 Decisión de servidor en la demo (Android bloquea `http://` en builds de producción):
-**[ ] a) demo solo sin conexión** · [ ] b) servidor en el notebook por la misma red, habilitando `http` solo en el
-APK de la demo · [ ] c) API con HTTPS real en la nube (1–2 días más).
+[ ] a) demo solo sin conexión · **[x] b) servidor Docker en el notebook** · [ ] c) API con HTTPS real en la nube.
+Decisión del equipo (12/12): APK definitivo en el teléfono, conectado al servidor del notebook por la **zona con
+cobertura inalámbrica móvil de Windows** (IP fija `192.168.137.1`, sin depender del Wi-Fi del lugar ni de internet),
+por **HTTPS con Caddy**: el APK confía en la autoridad local de Caddy mediante su configuración de red de Android.
+Plan B: HTTP al puerto 8000 solo en el APK de la demo. Si la red falla, la app sigue entera sin conexión.
 
 - [ ] **5.1 Análisis y configuración.** Prompt:
   ```
@@ -206,7 +230,7 @@ APK de la demo · [ ] c) API con HTTPS real en la nube (1–2 días más).
   tiempo. Capturas.
 - [ ] **5.4 Registro** en `06_flujo_trabajo.md` y tag `v1.0.0` cuando tú lo indiques.
 
-## Fase 6 · Preparación de la entrega (16–18 dic)
+## Fase 6 · Preparación de la entrega (16–19 dic)
 
 - [ ] Imprimir los 8 QR de las estaciones (de `generar-qr.mjs`) para la demo en vivo.
 - [ ] Guion de demo de 5–7 minutos: Bienvenida y aviso de datos -> escanear EST-01 -> estación con imagen ->
@@ -219,8 +243,8 @@ APK de la demo · [ ] c) API con HTTPS real en la nube (1–2 días más).
   Tabla B1, Tabla A1, sección 3.4) y anexar la evidencia de `docs/pruebas/6h/`.
 - [ ] APK final en un lugar accesible (Drive o pendrive) y en el teléfono de la demo.
 
-## Fase 7 · Ensayo y holgura (19–20 dic)
+## Fase 7 · Ensayo y holgura (20 dic)
 
 - [ ] Ensayo completo con cronómetro, dos veces, en el teléfono de la demo y en modo avión.
 - [ ] Batería, brillo, notificaciones silenciadas, datos de la app limpios antes de presentar.
-- [ ] Holgura para lo que falle en los ensayos. No se agregan funciones nuevas después del 18/12.
+- [ ] Holgura para lo que falle en los ensayos. No se agregan funciones nuevas desde el 20/12 (congelamiento).
