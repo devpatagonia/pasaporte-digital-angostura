@@ -12,7 +12,13 @@ import { ChipEstado } from './ChipEstado';
 import { SelloMapa } from './SelloMapa';
 import { Tarjeta } from './Tarjeta';
 import { Texto } from './Texto';
-import { CHIP_ESTADO_MAPA, etiquetaEstacion, pistaEstacion, type EstadoMapa } from './estadoMapa';
+import {
+  CHIP_ESTADO_MAPA,
+  TEXTO_ESTACION_GUIADA,
+  etiquetaEstacion,
+  pistaEstacion,
+  type EstadoMapa,
+} from './estadoMapa';
 
 export type PropsFilaEstacion = {
   numero: number;
@@ -20,6 +26,8 @@ export type PropsFilaEstacion = {
   estado: EstadoMapa;
   /** Estación con sello y desafío respondido (o sin desafío): el chip dice «★ Completada». */
   completada?: boolean;
+  /** Estación guiada (no autoguiada): bajo el nombre dice «Estación guiada» con un ícono de personas. */
+  guiada?: boolean;
   /**
    * Hexágono decorativo de la fila (no tocable: la fila es el botón). Por defecto, el sello del mapa;
    * el Pasaporte entrega el suyo (color de la paleta).
@@ -32,7 +40,8 @@ export type PropsFilaEstacion = {
 /**
  * Fila compacta de la lista de estaciones (Mapa y Pasaporte con letra grande): hexágono con el número,
  * nombre y chip de estado (ícono + texto) a su derecha, y la flecha «›». Toda la fila es un botón con la
- * misma acción que el sello del plano; su etiqueta dice «Estación N, nombre, estado».
+ * misma acción que el sello del plano; su etiqueta dice «Estación N, nombre, estado». La estación guiada
+ * lleva bajo el nombre «Estación guiada» (ícono + texto) y su etiqueta lo incluye tras el nombre.
  *
  * Sin alturas fijas ni `numberOfLines` (RNF06): el nombre y el chip van en una fila que se envuelve. El
  * nombre nunca queda más angosto que `anchoMinimoNombreFila` × escala; si junto a él no cabe el chip, el
@@ -43,6 +52,7 @@ export function FilaEstacion({
   nombre,
   estado,
   completada = false,
+  guiada = false,
   sello,
   onPress,
   testID,
@@ -55,7 +65,7 @@ export function FilaEstacion({
     <Tarjeta
       testID={testID}
       onPress={onPress}
-      accessibilityLabel={etiquetaEstacion(numero, nombre, estado, mostrarCompletada)}
+      accessibilityLabel={etiquetaEstacion(numero, nombre, estado, mostrarCompletada, guiada)}
       accessibilityHint={pistaEstacion(estado)}
       style={estilos.tarjeta}
     >
@@ -81,6 +91,19 @@ export function FilaEstacion({
             }
           >
             <Texto>{nombre}</Texto>
+            {guiada ? (
+              <View testID={testID ? `${testID}-guiada` : undefined} style={estilos.guiada}>
+                <Ionicons
+                  name="people-outline"
+                  size={tamanoIcono.pequeno}
+                  color={colores.textoSuave}
+                  accessible={false}
+                />
+                <Texto variante="pequeno" tono="suave" style={estilos.textoGuiada}>
+                  {TEXTO_ESTACION_GUIADA}
+                </Texto>
+              </View>
+            ) : null}
           </View>
           {/* Envoltorio sin flex: el chip se centra en alto junto a un nombre de dos líneas. */}
           <View testID={testID ? `${testID}-estado` : undefined}>
@@ -122,4 +145,6 @@ const estilos = StyleSheet.create({
   // chip quedaba junto a un nombre de dos letras de ancho).
   textosColumna: { flex: 1, alignItems: 'flex-start', gap: espaciado.xs },
   nombreColumna: { alignSelf: 'stretch' },
+  guiada: { flexDirection: 'row', alignItems: 'center', gap: espaciado.xs },
+  textoGuiada: { flexShrink: 1 },
 });

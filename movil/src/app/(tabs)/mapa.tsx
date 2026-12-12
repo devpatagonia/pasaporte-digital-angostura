@@ -93,6 +93,7 @@ export default function Mapa() {
     pos_x: e.pos_x,
     pos_y: e.pos_y,
     estado: estadoEnMapa(e.estado, e.id_estacion === siguiente?.id_estacion),
+    guiada: !e.autoguiada,
   }));
 
   // «Completada» se cruza por código (no por posición en la lista).
@@ -205,6 +206,7 @@ export default function Mapa() {
               nombre={e.nombre}
               estado={e.estado}
               completada={completadas.has(e.codigo)}
+              guiada={e.guiada}
               onPress={() => alTocar(e.codigo)}
             />
           ))}

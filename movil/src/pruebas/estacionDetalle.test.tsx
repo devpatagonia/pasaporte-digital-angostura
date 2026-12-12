@@ -202,11 +202,13 @@ describe('Estación (HU05)', () => {
     const primera = await render(<Estacion />);
     await screen.findByText(/ESTACIÓN 08/);
     expect(screen.queryByText(/desafío/i)).toBeNull();
+    expect(screen.getByText('Estación guiada: te acompaña un guía del parque')).toBeTruthy();
     await primera.unmount();
 
     mockCodigo = 'EST-03';
     await render(<Estacion />);
     await screen.findByText(/ESTACIÓN 03/);
+    expect(screen.queryByTestId('estacion-guiada')).toBeNull();
     const boton = screen.getByRole('button', { name: 'Responder desafío' });
     expect(boton.props.accessibilityState).toMatchObject({ disabled: false });
     await fireEvent.press(boton);

@@ -277,6 +277,42 @@ describe('FilaEstacion', () => {
     );
     expect(marca()).toBe('star');
   });
+
+  it('guiada: «Estación guiada» bajo el nombre (ícono + texto) y en la etiqueta accesible', async () => {
+    mockIconos.length = 0;
+    await render(
+      <FilaEstacion
+        testID="f"
+        numero={8}
+        nombre="Tour de la Energía"
+        estado="pendiente"
+        guiada
+        onPress={jest.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'Estación 8, Tour de la Energía, Estación guiada, Pendiente',
+      }),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByTestId('f-nombre')).getByText('Estación guiada', oculto),
+    ).toBeTruthy();
+    expect(mockIconos).toContain('people-outline');
+  });
+
+  it('autoguiada: sin la línea «Estación guiada»', async () => {
+    await render(
+      <FilaEstacion
+        testID="f"
+        numero={3}
+        nombre="Fauna local"
+        estado="pendiente"
+        onPress={jest.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('f-guiada')).toBeNull();
+  });
 });
 
 describe('AvisoEstacionPendiente', () => {
@@ -337,6 +373,30 @@ describe('PlanoRecorrido', () => {
     ]);
     await fireEvent.press(screen.getByRole('button', { name: 'Estación 3, C, Pendiente' }));
     expect(tocar).toHaveBeenCalledWith('EST-03');
+  });
+
+  it('la estación guiada lo dice en su etiqueta accesible', async () => {
+    await render(
+      <PlanoRecorrido
+        estaciones={[
+          {
+            codigo: 'EST-08',
+            numero: 8,
+            nombre: 'Tour de la Energía',
+            pos_x: 50,
+            pos_y: 90,
+            estado: 'pendiente',
+            guiada: true,
+          },
+        ]}
+        onPressEstacion={jest.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'Estación 8, Tour de la Energía, Estación guiada, Pendiente',
+      }),
+    ).toBeTruthy();
   });
 
   it('en los bordes (0 % y 100 %) el sello no se sale del plano', async () => {

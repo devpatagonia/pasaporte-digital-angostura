@@ -145,6 +145,7 @@ export default function Estacion() {
       nombre={detalle.nombre}
       tema={detalle.tema}
       estado={detalle.estado}
+      guiada={!detalle.autoguiada}
       texto={detalle.texto}
       fuente={detalle.fuente}
       imagen={imagenDeEstacion(detalle)}

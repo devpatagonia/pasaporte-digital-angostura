@@ -61,6 +61,9 @@ src/app/
 - **Mapa** muestra la leyenda, el plano y, mientras queden pendientes, la tarjeta de la siguiente estación.
   «Ver estación» tiene la misma acción que su sello en el plano.
 - **Estaciones** muestra la lista accesible en el orden del recorrido, con nombre, número y estado.
+- La estación **guiada** (la 8, `autoguiada: false`) lleva bajo su nombre «Estación guiada» (ícono de personas +
+  texto) en la lista, y su etiqueta accesible lo dice tras el nombre, también en el plano: «Estación 8, Tour de la
+  Energía, Estación guiada, Pendiente».
 - Plano **esquemático en SVG** (react-native-svg) con las estaciones en el orden del recorrido,
   ubicadas con `pos_x` y `pos_y` (porcentajes) del contenido.
 - Las estaciones rodean el embalse y se unen con un sendero punteado en orden (`pos_x`/`pos_y` del contenido).
@@ -105,6 +108,9 @@ src/app/
   la estación se relee y se ve igual (los avisos ya cerrados no vuelven).
 - Si tiene desafío: botón «Responder desafío» o, si ya se respondió, «Desafío respondido · Ver de nuevo».
 - Estado de la estación arriba («Sello obtenido» / «★ Completada»; «Completada» se implementa en la etapa 4).
+- La estación **guiada** (la 8) muestra bajo su estado «Estación guiada: te acompaña un guía del parque» (ícono de
+  personas + texto). Una estación sin especies oculta la sección y la ficha «Especies» (en el contenido real, las
+  estaciones 4, 5 y 6).
 - Una estación **sin desafío** (la 8, guiada) queda completada al verla (RN03: contenido mostrado y, si tiene desafío, respondido), así que su estado ya es «★ Completada» desde la etapa 2; en el Mapa sigue contando como «Sello obtenido».
 - Tras visitar, si se cumple una insignia, aviso breve en pantalla (HU10). Los avisos («¡Sello obtenido!» e
   insignias) tienen un botón ✕ para cerrarlos y desaparecen al salir de la pantalla: al volver desde el Desafío

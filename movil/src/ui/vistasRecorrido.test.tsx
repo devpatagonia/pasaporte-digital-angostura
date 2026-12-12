@@ -599,11 +599,21 @@ describe('VistaEstacion', () => {
     expect(onAbrirDesafio).toHaveBeenCalledTimes(1);
   });
 
-  it('estación 8 (guiada): sin botón de desafío', async () => {
-    await montarEstacion({ numero: 8, desafio: 'sin_desafio' }).vista;
+  it('estación 8 (guiada): sin botón de desafío y con «Estación guiada» en ícono + texto', async () => {
+    await montarEstacion({ numero: 8, desafio: 'sin_desafio', guiada: true }).vista;
     expect(screen.getByText('ESTACIÓN 08')).toBeTruthy();
     expect(screen.queryByTestId('estacion-desafio')).toBeNull();
     expect(screen.queryByText(/desafío/i)).toBeNull();
+    expect(
+      within(screen.getByTestId('estacion-guiada')).getByText(
+        'Estación guiada: te acompaña un guía del parque',
+      ),
+    ).toBeTruthy();
+  });
+
+  it('estación autoguiada: sin la línea de estación guiada', async () => {
+    await montarEstacion().vista;
+    expect(screen.queryByTestId('estacion-guiada')).toBeNull();
   });
 
   it('aviso: «¡Sello obtenido!» y una línea por insignia, rol alert + región viva, anunciado', async () => {

@@ -181,6 +181,24 @@ describe('Mapa (HU03)', () => {
     ).toBeTruthy();
   });
 
+  it('la estación guiada (EST-08) lo dice en el plano y en la lista; las autoguiadas no', async () => {
+    await montar(recorrido({}));
+    expect(
+      within(screen.getByTestId('mapa-plano')).getByLabelText(
+        'Estación 8, Tour de la Energía, Estación guiada, Pendiente',
+      ),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Estaciones' }));
+    const fila8 = screen.getByTestId('fila-EST-08');
+    expect(fila8.props.accessibilityLabel).toBe(
+      'Estación 8, Tour de la Energía, Estación guiada, Pendiente',
+    );
+    expect(within(fila8).getByText('Estación guiada')).toBeTruthy();
+    expect(within(screen.getByTestId('mapa-lista')).getAllByText('Estación guiada')).toHaveLength(
+      1,
+    );
+  });
+
   it('la leyenda usa los mismos textos que los estados, con forma y texto', async () => {
     await montar(recorrido({}));
     const leyenda = screen.getByTestId('mapa-leyenda');
