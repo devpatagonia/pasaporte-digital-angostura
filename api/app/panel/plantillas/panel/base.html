@@ -6,6 +6,8 @@
   <meta name="robots" content="noindex, nofollow">
   <title>{% block titulo %}Inicio{% endblock %} · {{ admin.title }}</title>
   <link rel="stylesheet" href="{{ url_for('admin:statics', path='panel.css') }}">
+  {#- Script propio (menu colapsable en el celular). Sin el, el panel funciona igual. -#}
+  <script defer src="{{ url_for('admin:statics', path='panel.js') }}"></script>
 </head>
 <body class="{% block clase_cuerpo %}{% endblock %}">
   <a class="saltar" href="#contenido">Saltar al contenido</a>
@@ -24,6 +26,7 @@
       <div class="sesion">
         <span class="roles-actuales">Roles:
           {% if usuario.roles %}{% for r in usuario.roles | sort %}{{ etiquetas_rol.get(r, r) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}ninguno{% endif %}</span>
+        <button type="button" id="boton-menu" class="boton secundario boton-menu" aria-controls="menu-principal" aria-expanded="true">Menú</button>
         <form method="post" action="{{ url_for('admin:logout') }}">
           <button type="submit" class="boton secundario">Cerrar sesión</button>
         </form>
