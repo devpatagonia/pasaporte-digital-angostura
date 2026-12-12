@@ -459,7 +459,7 @@ def _asegurar_imagenes_en_bd(
     bd: Session, paquete: Paquete, directorio_imagenes: Path | None
 ) -> dict[str, str]:
     """Verifica o carga en imagen_contenido todas las imagenes declaradas en el manifiesto."""
-    mimes = {img.sha256: img.tipo_mime for img in paquete.imagenes}
+    mimes: dict[str, str] = {img.sha256: img.tipo_mime for img in paquete.imagenes}
     if not paquete.imagenes:
         return mimes
     existentes = {
@@ -594,25 +594,27 @@ def cargar_paquete(
         mimes = _asegurar_imagenes_en_bd(bd, paquete, directorio_imagenes)
 
         id_especie: dict[str, int] = {}
-        for e in paquete.especies:
+        for dato in paquete.especies:
             especie = Especie(
                 id_version=version.id_version,
-                codigo=e.clave,
-                nombre_comun=e.nombre_comun,
-                nombre_cientifico=e.nombre_cientifico,
-                grupo=e.grupo,
-                estado_conservacion=e.estado_conservacion,
-                descripcion=e.descripcion,
-                lugar_observacion=e.lugar_observacion,
-                imagen_ruta=ruta_de_imagen(e.imagen, mimes[e.imagen]) if e.imagen else None,
-                imagen_sha256=e.imagen,
-                licencia_imagen=e.licencia_imagen,
-                origen_imagen=e.origen_imagen,
-                texto_alternativo=e.texto_alternativo,
+                codigo=dato.clave,
+                nombre_comun=dato.nombre_comun,
+                nombre_cientifico=dato.nombre_cientifico,
+                grupo=dato.grupo,
+                estado_conservacion=dato.estado_conservacion,
+                descripcion=dato.descripcion,
+                lugar_observacion=dato.lugar_observacion,
+                imagen_ruta=(
+                    ruta_de_imagen(dato.imagen, mimes[dato.imagen]) if dato.imagen else None
+                ),
+                imagen_sha256=dato.imagen,
+                licencia_imagen=dato.licencia_imagen,
+                origen_imagen=dato.origen_imagen,
+                texto_alternativo=dato.texto_alternativo,
             )
             bd.add(especie)
             bd.flush()
-            id_especie[e.clave] = especie.id_especie
+            id_especie[dato.clave] = especie.id_especie
 
         for e in paquete.estaciones:
             estacion = Estacion(

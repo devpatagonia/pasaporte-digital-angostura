@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 
 import anyio
 import anyio.to_thread
-from sqlalchemy import delete
+from sqlalchemy import CursorResult, delete
 from sqlalchemy.orm import Session
 
 from app import reloj
@@ -64,6 +64,7 @@ def purgar(bd: Session) -> int:
     except BaseException:
         bd.rollback()
         raise
+    assert isinstance(resultado, CursorResult)
     return int(resultado.rowcount or 0)
 
 

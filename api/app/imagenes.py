@@ -25,7 +25,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 
 from PIL import Image, ImageOps, UnidentifiedImageError
-from sqlalchemy import delete, exists, select
+from sqlalchemy import CursorResult, delete, exists, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -239,5 +239,6 @@ def limpiar_imagenes_huerfanas(bd: Session, candidatas: Iterable[str | None]) ->
         en_especie = select(exists().where(Especie.imagen_sha256 == sha256))
         if not bd.scalar(en_estacion) and not bd.scalar(en_especie):
             resultado = bd.execute(delete(ImagenContenido).where(ImagenContenido.sha256 == sha256))
+            assert isinstance(resultado, CursorResult)
             eliminadas += int(resultado.rowcount or 0)
     return eliminadas

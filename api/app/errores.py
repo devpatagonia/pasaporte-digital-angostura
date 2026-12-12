@@ -5,7 +5,7 @@ Los mensajes nunca repiten el valor recibido: asi un token mal formado no aparec
 """
 
 import logging
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -71,7 +71,7 @@ def _ubicacion(loc: Sequence[Any]) -> str:
     return ".".join(partes) if partes else "cuerpo"
 
 
-def traducir_errores(errores: Iterable[dict[str, Any]]) -> list[dict[str, str]]:
+def traducir_errores(errores: Iterable[Mapping[str, Any]]) -> list[dict[str, str]]:
     """Convierte errores de Pydantic en [{campo, mensaje}] en espanol, sin el valor recibido."""
     salida: list[dict[str, str]] = []
     for error in errores:
@@ -86,7 +86,11 @@ def traducir_errores(errores: Iterable[dict[str, Any]]) -> list[dict[str, str]]:
 
 
 def respuesta_error(
-    codigo: int, detalle: str, errores: list[dict[str, str]] | None = None, **cabeceras: str
+    codigo: int,
+    detalle: str,
+    errores: list[dict[str, str]] | None = None,
+    *,
+    cabeceras: Mapping[str, str] | None = None,
 ) -> JSONResponse:
     return JSONResponse(
         status_code=codigo,
@@ -146,7 +150,9 @@ class ErroresInesperados:
             )
             if not iniciada:
                 respuesta = respuesta_error(
-                    500, MENSAJES_HTTP[500], **{"Content-Type": "application/json; charset=utf-8"}
+                    500,
+                    MENSAJES_HTTP[500],
+                    cabeceras={"Content-Type": "application/json; charset=utf-8"},
                 )
                 await respuesta(scope, receive, send)
 
@@ -154,7 +160,7 @@ class ErroresInesperados:
 def registrar_manejadores(app: FastAPI) -> None:
     @app.exception_handler(ErrorApi)
     async def _error_api(_: Request, exc: ErrorApi) -> JSONResponse:
-        return respuesta_error(exc.codigo, exc.detalle, **exc.cabeceras)
+        return respuesta_error(exc.codigo, exc.detalle, cabeceras=exc.cabeceras)
 
     @app.exception_handler(RequestValidationError)
     async def _validacion(_: Request, exc: RequestValidationError) -> JSONResponse:
@@ -163,6 +169,6 @@ def registrar_manejadores(app: FastAPI) -> None:
     @app.exception_handler(StarletteHTTPException)
     async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:
         detalle = MENSAJES_HTTP.get(exc.status_code, "Error en la solicitud.")
-        return respuesta_error(exc.status_code, detalle, **(exc.headers or {}))
+        return respuesta_error(exc.status_code, detalle, cabeceras=exc.headers)
 
     app.add_middleware(ErroresInesperados)

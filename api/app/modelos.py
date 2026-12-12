@@ -18,9 +18,10 @@ formato hexadecimal de configuracion_centro (parte 6g, HU20).
 """
 
 import uuid
+from collections.abc import Mapping
 from datetime import datetime
 from decimal import Decimal
-from typing import Any, ClassVar
+from typing import Any
 
 from sqlalchemy import (
     CHAR,
@@ -147,7 +148,7 @@ class RegistroAuditoria(Base):
     )
     # Sin RETURNING de «resultado» al insertar: la carga por archivo sigue funcionando con la base
     # en 0002 o 0003 (paso previo a la 0003, ver api/README.md), donde esa columna no existe.
-    __mapper_args__: ClassVar[dict[str, Any]] = {"eager_defaults": False}
+    __mapper_args__: Mapping[str, Any] = {"eager_defaults": False}
 
     id_registro: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     id_usuario: Mapped[int | None] = mapped_column(ForeignKey("usuario_admin.id_usuario"))

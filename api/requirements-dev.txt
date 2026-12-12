@@ -4,3 +4,6 @@
 pytest==9.1.1
 httpx2==2.16.0
 ruff==0.16.10
+# Misma versión que en el contenedor de herramientas de aceptación.
+mypy==1.20.2
+types-WTForms==3.3.0.20261201
