@@ -1,6 +1,6 @@
 {
   "version": {
-    "numero": 101,
+    "numero": 102,
     "estado": "REAL"
   },
   "aviso": "Contenido basado en fuentes públicas, pendiente de validación del Centro de Visitantes.",
@@ -275,8 +275,10 @@
       "estado_conservacion": null,
       "descripcion": "Árbol pequeño siempreverde, a veces con forma de arbusto. Le gusta el agua: crece en pantanos, humedales y terrenos anegados de Chile y Argentina. Su fruto es una baya pequeña, de color entre amarillo y anaranjado, comestible y de sabor dulce. También se le llama petra o pitrilla.",
       "lugar_observacion": "Arboretum del Parque Angostura",
-      "imagen": null,
-      "licencia_imagen": null
+      "imagen": "9687e3eacdccbf587b0999dba7488249df7160fb8bd76980afe442099bb54719",
+      "licencia_imagen": "CC BY-SA 4.0",
+      "origen_imagen": "Consultaplantas / Wikimedia Commons",
+      "texto_alternativo": "Ramas de pitra con hojas ovaladas y flores blancas"
     },
     {
       "clave": "ESP-02",
@@ -286,8 +288,10 @@
       "estado_conservacion": null,
       "descripcion": "Ave buceadora de pico largo y puntiagudo, ojos rojos, cabeza gris con copete negro y cuello castaño rojizo. Vive en lagos, lagunas, embalses y esteros. Su nombre viene del mapudungun «wala».",
       "lugar_observacion": "Embalse",
-      "imagen": null,
-      "licencia_imagen": null
+      "imagen": "87a96b35731e7bcf738952170e5400942ac7df0afd64c49992d6607fec6fd86f",
+      "licencia_imagen": "CC BY 4.0",
+      "origen_imagen": "delafuentedario / Wikimedia Commons",
+      "texto_alternativo": "Huala nadando, con el cuello rojizo y la cabeza gris oscura"
     },
     {
       "clave": "ESP-03",
@@ -297,8 +301,10 @@
       "estado_conservacion": null,
       "descripcion": "Árbol que pierde sus hojas en otoño y puede alcanzar 50 metros. Sus hojas tienen ondulaciones y borde aserrado. De joven se le llama hualle y de adulto pellín, de madera rojiza. En sus ramas crece el digüeñe, un hongo comestible muy conocido.",
       "lugar_observacion": "Arboretum del Parque Angostura",
-      "imagen": null,
-      "licencia_imagen": null
+      "imagen": "0ff6e08618481817c046f3be38ce414f7c6fafcb0c9e3fffa5b54d308cba5c33",
+      "licencia_imagen": "CC BY 4.0",
+      "origen_imagen": "Krzysztof Ziarnek, Kenraiz / Wikimedia Commons",
+      "texto_alternativo": "Ramas de roble con hojas aserradas de borde ondulado"
     },
     {
       "clave": "ESP-04",
@@ -308,8 +314,10 @@
       "estado_conservacion": null,
       "descripcion": "Árbol caducifolio de tronco recto y corteza grisácea agrietada, que puede llegar a 45 metros. Sus hojas muestran venas muy marcadas y un borde ondulado. Su madera es de tono rosado. Crece en bosques de Chile y Argentina, y puede formar híbridos con el roble.",
       "lugar_observacion": "Arboretum del Parque Angostura",
-      "imagen": null,
-      "licencia_imagen": null
+      "imagen": "0fee8521dc78c719ae8c2bfedb039fc0ce2087ad40ef22d795e5560dbd79183a",
+      "licencia_imagen": "CC0 (dominio público)",
+      "origen_imagen": "Warren Bohmwald / Wikimedia Commons",
+      "texto_alternativo": "Hojas alargadas de raulí junto al tronco del árbol"
     },
     {
       "clave": "ESP-05",
@@ -319,8 +327,10 @@
       "estado_conservacion": null,
       "descripcion": "Ave endémica de Chile, de unos 30 centímetros y sin cola visible. Es marrón con manchas negras, garganta blanca y patas amarillas. Vive en pastizales, matorrales y campos de cultivo, donde su color la ayuda a pasar inadvertida. La hembra es algo más grande que el macho.",
       "lugar_observacion": "Zona de avistamiento de aves",
-      "imagen": null,
-      "licencia_imagen": null
+      "imagen": "9168f294b9273a8901bb6abf1047ddb5aa0e47719f73cfb1bab0d007842b1f72",
+      "licencia_imagen": "CC BY-SA 4.0",
+      "origen_imagen": "Pablo Maass Zepeda / Wikimedia Commons",
+      "texto_alternativo": "Perdiz chilena de plumaje café moteado, agazapada entre pastos secos"
     },
     {
       "clave": "ESP-06",
@@ -330,8 +340,10 @@
       "estado_conservacion": null,
       "descripcion": "Ave endémica de Chile, de unos 23 centímetros, con ceja y mejilla blanquecinas y patas negras de uñas largas. Corre con la cola levantada por laderas rocosas con matorral. Su canto, una serie de notas que bajan, suena como una botella de agua al vaciarse.",
       "lugar_observacion": "Zona de avistamiento de aves",
-      "imagen": null,
-      "licencia_imagen": null
+      "imagen": "3a7312b5c7711224d0d66a868a01a3c26227a45ebda0e9ca5b554df24e94a701",
+      "licencia_imagen": "CC BY-SA 4.0",
+      "origen_imagen": "Craigthebirder / Wikimedia Commons",
+      "texto_alternativo": "Turca café con la garganta blanca junto a la entrada de su madriguera en un talud"
     },
     {
       "clave": "ESP-07",
@@ -341,8 +353,10 @@
       "estado_conservacion": null,
       "descripcion": "Ave acuática casi negra, de cola larga, con un parche amarillo castaño en la garganta; suele curvar el cuello en forma de S. Vive en costas y aguas continentales de América y come sobre todo peces pequeños.",
       "lugar_observacion": "Embalse",
-      "imagen": null,
-      "licencia_imagen": null
+      "imagen": "cc4f3ccce605c79960dd0f4d8df0ac270e3233c4e96225f34a4a4d11d9ab7b9a",
+      "licencia_imagen": "CC BY-SA 4.0",
+      "origen_imagen": "Charles J. Sharp / Wikimedia Commons",
+      "texto_alternativo": "Cormorán yeco de plumaje oscuro volando con las alas extendidas"
     },
     {
       "clave": "ESP-08",
@@ -352,8 +366,10 @@
       "estado_conservacion": null,
       "descripcion": "Garza blanca, alta y esbelta, de 80 a 105 centímetros, con pico amarillo y patas negras. Vuela con el cuello recogido y lo estira al caminar. Vive en humedales de gran parte del mundo.",
       "lugar_observacion": "Orillas del embalse",
-      "imagen": null,
-      "licencia_imagen": null
+      "imagen": "6a3500d703e561e52f99344ad62068177022a88e68b0ac0e8e8fb234a808437b",
+      "licencia_imagen": "CC0 (dominio público)",
+      "origen_imagen": "Hobbyfotowiki / Wikimedia Commons",
+      "texto_alternativo": "Garza grande blanca en vuelo, con el pico amarillo y las patas negras"
     },
     {
       "clave": "ESP-09",
@@ -363,8 +379,10 @@
       "estado_conservacion": null,
       "descripcion": "Arbusto o árbol pequeño endémico de Chile, de hasta unos 10 metros. Sus hojas verde oscuro y brillantes se vuelven rojas en otoño. A fines del verano da flores blancas y perfumadas, de cuatro pétalos. Es la especie de su género que mejor resiste el frío.",
       "lugar_observacion": "Arboretum del Parque Angostura",
-      "imagen": null,
-      "licencia_imagen": null
+      "imagen": "98b04d4943e53a8370fdbced86e99a60e980200b7a598bbf12b0e6c76a8b7d00",
+      "licencia_imagen": "CC0 (dominio público)",
+      "origen_imagen": "Daderot / Wikimedia Commons",
+      "texto_alternativo": "Arbusto de guindo santo cubierto de hojas verdes"
     },
     {
       "clave": "ESP-10",
@@ -374,8 +392,10 @@
       "estado_conservacion": null,
       "descripcion": "Nombre de arbustos o árboles pequeños del género Azara, propio de Sudamérica. Estas plantas tienen hojas simples y flores pequeñas, amarillas o verdosas, muy perfumadas, y por eso varias se cultivan como ornamentales. La especie presente en el Arboretum está por confirmar.",
       "lugar_observacion": "Arboretum del Parque Angostura",
-      "imagen": null,
-      "licencia_imagen": null
+      "imagen": "7759452273fa3b0d8b92296f5974d74dd64170972633d3c96fc7a7645bbc4427",
+      "licencia_imagen": "CC BY 2.0",
+      "origen_imagen": "Dick Culbert / Wikimedia Commons",
+      "texto_alternativo": "Rama de corcolén con hojas brillantes y un racimo de frutos blancos"
     },
     {
       "clave": "ESP-11",
@@ -385,8 +405,10 @@
       "estado_conservacion": "Casi amenazada al sur del Maule",
       "descripcion": "Conífera nativa de copa cónica que puede alcanzar 20 a 25 metros. Sus hojas son pequeñas escamas en ramitas aplanadas. Crece en la cordillera de los Andes. Su madera flota bien y se usó en canoas antes de la llegada de los europeos.",
       "lugar_observacion": "Arboretum del Parque Angostura",
-      "imagen": null,
-      "licencia_imagen": null
+      "imagen": "8f897442654e1100cc5a2d4312227fe9c91ba6dd7e39270c2d2fb12149ffa868",
+      "licencia_imagen": "CC BY 4.0",
+      "origen_imagen": "Krzysztof Ziarnek, Kenraiz / Wikimedia Commons",
+      "texto_alternativo": "Cipreses de la cordillera en una ladera, con montañas al fondo"
     },
     {
       "clave": "ESP-12",
@@ -396,8 +418,10 @@
       "estado_conservacion": null,
       "descripcion": "Árbol frondoso que conserva sus hojas todo el año. Suele medir hasta 35 metros y puede vivir cerca de 600 años. Sus ramas se extienden en pisos horizontales y sus hojas son duras, con borde aserrado. Crece en el centro y sur de Chile y en Argentina.",
       "lugar_observacion": "Arboretum del Parque Angostura",
-      "imagen": null,
-      "licencia_imagen": null
+      "imagen": "1f8eacd126aa63ea26727ff901139a5e8345677ab92be8a4852da4a34a56d47e",
+      "licencia_imagen": "CC0 (dominio público)",
+      "origen_imagen": "Warren Bohmwald / Wikimedia Commons",
+      "texto_alternativo": "Rama de coihue con hojas pequeñas y aserradas"
     },
     {
       "clave": "ESP-13",
@@ -407,8 +431,10 @@
       "estado_conservacion": null,
       "descripcion": "Ave pequeña, de unos 12 centímetros, de color negruzco, endémica de Chile. Se mueve entre la vegetación densa de cerros y quebradas. Hace su nido en un túnel horizontal de medio metro, cavado en la pared de un corte de terreno y difícil de encontrar.",
       "lugar_observacion": "Zona de avistamiento de aves",
-      "imagen": null,
-      "licencia_imagen": null
+      "imagen": "e33eecde50fe348f267e4fb311f9cc5b0ebb5d0821af871e59ffa669ed69431d",
+      "licencia_imagen": "CC BY-SA 4.0",
+      "origen_imagen": "Thibaud Aronson / Wikimedia Commons",
+      "texto_alternativo": "Churrín del norte, ave pequeña de plumaje negro, posado entre ramas"
     },
     {
       "clave": "ESP-14",
@@ -418,11 +444,84 @@
       "estado_conservacion": null,
       "descripcion": "Ave de copete marcado, pico largo y robusto, dorso gris celeste, collar blanco y vientre rojizo. Vive a orillas de ríos, lagos y esteros, y se lanza desde una rama para pescar zambulléndose.",
       "lugar_observacion": "Río y embalse",
-      "imagen": null,
-      "licencia_imagen": null
+      "imagen": "f621cd50942ae348deadc09eaf077519502c4093c6acbe3753908d8e14a71931",
+      "licencia_imagen": "CC BY-SA 4.0",
+      "origen_imagen": "Giles Laurent, gileslaurent.com / Wikimedia Commons",
+      "texto_alternativo": "Martín pescador en vuelo con un pez en el pico"
     }
   ],
-  "imagenes": [],
+  "imagenes": [
+    {
+      "sha256": "0fee8521dc78c719ae8c2bfedb039fc0ce2087ad40ef22d795e5560dbd79183a",
+      "tamano_bytes": 286018,
+      "tipo_mime": "image/jpeg"
+    },
+    {
+      "sha256": "0ff6e08618481817c046f3be38ce414f7c6fafcb0c9e3fffa5b54d308cba5c33",
+      "tamano_bytes": 260864,
+      "tipo_mime": "image/jpeg"
+    },
+    {
+      "sha256": "1f8eacd126aa63ea26727ff901139a5e8345677ab92be8a4852da4a34a56d47e",
+      "tamano_bytes": 296925,
+      "tipo_mime": "image/jpeg"
+    },
+    {
+      "sha256": "3a7312b5c7711224d0d66a868a01a3c26227a45ebda0e9ca5b554df24e94a701",
+      "tamano_bytes": 294555,
+      "tipo_mime": "image/jpeg"
+    },
+    {
+      "sha256": "6a3500d703e561e52f99344ad62068177022a88e68b0ac0e8e8fb234a808437b",
+      "tamano_bytes": 72924,
+      "tipo_mime": "image/jpeg"
+    },
+    {
+      "sha256": "7759452273fa3b0d8b92296f5974d74dd64170972633d3c96fc7a7645bbc4427",
+      "tamano_bytes": 226872,
+      "tipo_mime": "image/jpeg"
+    },
+    {
+      "sha256": "87a96b35731e7bcf738952170e5400942ac7df0afd64c49992d6607fec6fd86f",
+      "tamano_bytes": 293676,
+      "tipo_mime": "image/jpeg"
+    },
+    {
+      "sha256": "8f897442654e1100cc5a2d4312227fe9c91ba6dd7e39270c2d2fb12149ffa868",
+      "tamano_bytes": 301102,
+      "tipo_mime": "image/jpeg"
+    },
+    {
+      "sha256": "9168f294b9273a8901bb6abf1047ddb5aa0e47719f73cfb1bab0d007842b1f72",
+      "tamano_bytes": 290754,
+      "tipo_mime": "image/jpeg"
+    },
+    {
+      "sha256": "9687e3eacdccbf587b0999dba7488249df7160fb8bd76980afe442099bb54719",
+      "tamano_bytes": 290086,
+      "tipo_mime": "image/jpeg"
+    },
+    {
+      "sha256": "98b04d4943e53a8370fdbced86e99a60e980200b7a598bbf12b0e6c76a8b7d00",
+      "tamano_bytes": 290219,
+      "tipo_mime": "image/jpeg"
+    },
+    {
+      "sha256": "cc4f3ccce605c79960dd0f4d8df0ac270e3233c4e96225f34a4a4d11d9ab7b9a",
+      "tamano_bytes": 95016,
+      "tipo_mime": "image/jpeg"
+    },
+    {
+      "sha256": "e33eecde50fe348f267e4fb311f9cc5b0ebb5d0821af871e59ffa669ed69431d",
+      "tamano_bytes": 231562,
+      "tipo_mime": "image/jpeg"
+    },
+    {
+      "sha256": "f621cd50942ae348deadc09eaf077519502c4093c6acbe3753908d8e14a71931",
+      "tamano_bytes": 155543,
+      "tipo_mime": "image/jpeg"
+    }
+  ],
   "insignias": [
     {
       "codigo": "INS-01",

@@ -55,6 +55,34 @@ especies) y estos textos se completaron con fuentes consultadas el 12/12/2026:
 No se encontró en fuentes web ningún mamífero registrado en el parque mismo: la lista de EST-03 es la de la comuna
 de Santa Bárbara y el texto lo dice así («en la precordillera»).
 
+### Fotos de las especies (versión 102, 12/12/2026)
+
+Fotos de Wikimedia Commons elegidas por el equipo, con licencia CC0, CC BY o CC BY-SA. Cada una se recortó en
+cuadrado centrado en la especie (la ficha la muestra 1:1), se redujo a 1200 px o menos y 300 KB o menos (RNF12) y se
+guardó como JPEG sin metadatos. La app muestra bajo la foto «Imagen: <autor> / Wikimedia Commons · <licencia>»
+(`origen_imagen` y `licencia_imagen` de cada especie). Las versiones reducidas de las fotos CC BY-SA mantienen esa
+licencia. Varias se tomaron fuera del Biobío o en jardines botánicos; son la misma especie.
+
+| Archivo | Descripción | Origen | Fecha | Licencia |
+|---|---|---|---|---|
+| `contenido/imagenes/ESP-01.jpg` | Pitra (1200 × 1200 px, 290.086 bytes, SHA-256 `9687e3eacdccbf587b0999dba7488249df7160fb8bd76980afe442099bb54719`) | Consultaplantas, https://commons.wikimedia.org/wiki/File:Myrceugenia_exsucca_2c.JPG | 12/12/2026 | CC BY-SA 4.0 |
+| `contenido/imagenes/ESP-02.jpg` | Huala (1080 × 1080 px, 293.676 bytes, SHA-256 `87a96b35731e7bcf738952170e5400942ac7df0afd64c49992d6607fec6fd86f`) | delafuentedario, https://commons.wikimedia.org/wiki/File:Great_Grebe_Podiceps_major,_La_Laguna,_Valpara%C3%ADso,_Chile_1.jpg | 12/12/2026 | CC BY 4.0 |
+| `contenido/imagenes/ESP-03.jpg` | Roble (1200 × 1200 px, 260.864 bytes, SHA-256 `0ff6e08618481817c046f3be38ce414f7c6fafcb0c9e3fffa5b54d308cba5c33`) | Krzysztof Ziarnek, Kenraiz, https://commons.wikimedia.org/wiki/File:Nothofagus_obliqua_kz01.jpg | 12/12/2026 | CC BY 4.0 |
+| `contenido/imagenes/ESP-04.jpg` | Raulí (1200 × 1200 px, 286.018 bytes, SHA-256 `0fee8521dc78c719ae8c2bfedb039fc0ce2087ad40ef22d795e5560dbd79183a`) | Warren Bohmwald, https://commons.wikimedia.org/wiki/File:Nothofagus_alpina_-_Warren_Bohmwald_-_458879123.jpeg | 12/12/2026 | CC0 (dominio público) |
+| `contenido/imagenes/ESP-05.jpg` | Perdiz chilena (960 × 960 px, 290.754 bytes, SHA-256 `9168f294b9273a8901bb6abf1047ddb5aa0e47719f73cfb1bab0d007842b1f72`) | Pablo Maass Zepeda, https://commons.wikimedia.org/wiki/File:Nothoprocta_perdicaria_-_Pablo_Maass_Zepeda_-_581896197.jpeg | 12/12/2026 | CC BY-SA 4.0 |
+| `contenido/imagenes/ESP-06.jpg` | Turca (1200 × 1200 px, 294.555 bytes, SHA-256 `3a7312b5c7711224d0d66a868a01a3c26227a45ebda0e9ca5b554df24e94a701`) | Craigthebirder, https://commons.wikimedia.org/wiki/File:Moustached_turca.jpg | 12/12/2026 | CC BY-SA 4.0 |
+| `contenido/imagenes/ESP-07.jpg` | Cormorán yeco (1200 × 1200 px, 95.016 bytes, SHA-256 `cc4f3ccce605c79960dd0f4d8df0ac270e3233c4e96225f34a4a4d11d9ab7b9a`) | Charles J. Sharp, https://commons.wikimedia.org/wiki/File:Neotropic_cormorant_(Nannopterum_brasilianum_brasilianum)_in_flight_Maipo.jpg | 12/12/2026 | CC BY-SA 4.0 |
+| `contenido/imagenes/ESP-08.jpg` | Garza grande (1200 × 1200 px, 72.924 bytes, SHA-256 `6a3500d703e561e52f99344ad62068177022a88e68b0ac0e8e8fb234a808437b`) | Hobbyfotowiki, https://commons.wikimedia.org/wiki/File:Great_egret_(great_egret_(Ardea_alba)_at_Federsee,_Germany)_at_Federsee.jpg | 12/12/2026 | CC0 (dominio público) |
+| `contenido/imagenes/ESP-09.jpg` | Guindo santo (960 × 960 px, 290.219 bytes, SHA-256 `98b04d4943e53a8370fdbced86e99a60e980200b7a598bbf12b0e6c76a8b7d00`) | Daderot, https://commons.wikimedia.org/wiki/File:Eucryphia_glutinosa_-_Botanischer_Garten_Freiburg_-_DSC06438.jpg | 12/12/2026 | CC0 (dominio público) |
+| `contenido/imagenes/ESP-10.jpg` | Corcolén (921 × 921 px, 226.872 bytes, SHA-256 `7759452273fa3b0d8b92296f5974d74dd64170972633d3c96fc7a7645bbc4427`) | Dick Culbert from Gibsons, B.C., Canada, https://commons.wikimedia.org/wiki/File:Azara_integrifolia_(8643721777).jpg | 12/12/2026 | CC BY 2.0 |
+| `contenido/imagenes/ESP-11.jpg` | Ciprés de la cordillera (1080 × 1080 px, 301.102 bytes, SHA-256 `8f897442654e1100cc5a2d4312227fe9c91ba6dd7e39270c2d2fb12149ffa868`) | Krzysztof Ziarnek, Kenraiz, https://commons.wikimedia.org/wiki/File:Austrocedrus_chilensis_kz05.jpg | 12/12/2026 | CC BY 4.0 |
+| `contenido/imagenes/ESP-12.jpg` | Coihue (1200 × 1200 px, 296.925 bytes, SHA-256 `1f8eacd126aa63ea26727ff901139a5e8345677ab92be8a4852da4a34a56d47e`) | Warren Bohmwald, https://commons.wikimedia.org/wiki/File:Nothofagus_dombeyi_-_Warren_Bohmwald_-_458885887.jpeg | 12/12/2026 | CC0 (dominio público) |
+| `contenido/imagenes/ESP-13.jpg` | Churrín del norte (1100 × 1100 px, 231.562 bytes, SHA-256 `e33eecde50fe348f267e4fb311f9cc5b0ebb5d0821af871e59ffa669ed69431d`) | Thibaud Aronson, https://commons.wikimedia.org/wiki/File:Scytalopus_fuscus_355136174.jpg | 12/12/2026 | CC BY-SA 4.0 |
+| `contenido/imagenes/ESP-14.jpg` | Martín pescador (1200 × 1200 px, 155.543 bytes, SHA-256 `f621cd50942ae348deadc09eaf077519502c4093c6acbe3753908d8e14a71931`) | Giles Laurent, https://commons.wikimedia.org/wiki/File:003_Ringed_kingfisher_flying_with_a_fish_in_Encontro_das_%C3%81guas_State_Park_Photo_by_Giles_Laurent.jpg | 12/12/2026 | CC BY-SA 4.0 |
+
+ESP-14 lleva la atribución que pide su autor («Giles Laurent, gileslaurent.com»). ESP-10 muestra *Azara integrifolia*;
+el contenido mantiene el corcolén como *Azara* sp.
+
 ### Banco de preguntas del quiz (`contenido/banco_preguntas.csv`, 12/12/2026)
 
 Cada una de las 120 preguntas cita su fuente en la columna `fuente`. Además de las fuentes de arriba, se usaron:

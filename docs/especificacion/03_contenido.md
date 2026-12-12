@@ -1,11 +1,13 @@
 # 03 · Contenido del recorrido
 
-La app empaqueta `contenido/contenido_real.json` (versión **101**; copia en `movil/assets/contenido/`, con
+La app empaqueta `contenido/contenido_real.json` (versión **102**; copia en `movil/assets/contenido/`, con
 `npm run contenido:copiar`; una prueba exige que sean idénticas). Va sin marcas `[PRUEBA]`; la app avisa en Ajustes que
 está pendiente de validación del Centro. `contenido/contenido_prueba.json` (todo marcado `[PRUEBA]`, versión 3) se
-conserva para Jest, pytest y los guiones e2e. Las versiones nuevas del panel deben ser mayores que 101.
+conserva para Jest, pytest y los guiones e2e. Las versiones nuevas del panel deben ser mayores que 102.
 La 101 (12/12/2026) aplica la revisión de temas contra el museo: cada especie va en la estación de su tema,
 los textos de las estaciones 3 a 6 se completaron con fuentes citadas y la 8.ª nombra la represa.
+La 102 (12/12/2026) agrega una foto con licencia libre a cada una de las 14 especies (créditos en
+`docs/fuentes/README.md`).
 Al iniciar, la app lo carga en SQLite si no hay versión instalada (HU02) o si su `version.numero` es **mayor** que el
 instalado. Con el mismo número no recarga nada, aunque el JSON haya cambiado. Un número menor o un JSON inválido
 (con algo ya instalado) se descarta. El detalle y el trato de RN01 están en `02_datos_locales.md`, «Recarga del
