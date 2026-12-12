@@ -87,7 +87,7 @@ describe('Acceso del personal (fase 4b, P4)', () => {
       oyenteAppState = oyente as (estado: string) => void;
       return { remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>;
     });
-    abrirUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    abrirUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 
     base = await crearBaseDePrueba();
     db = base.db;
