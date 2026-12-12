@@ -295,3 +295,32 @@ export { vibrar } from './hapticos';
 export type { Vibracion } from './hapticos';
 export { Confeti, trayectoriaPieza } from './Confeti';
 export type { PropsConfeti } from './Confeti';
+export {
+  VistaDiploma,
+  TarjetaDiploma,
+  recorridoCompleto,
+  textoFechaVisita,
+  textoCompletaste,
+  textoFaltanDiploma,
+  TITULO_DIPLOMA,
+  TEXTO_VER_DIPLOMA,
+  TEXTO_COMPARTIR,
+  TEXTO_SIN_DATOS_PERSONALES,
+  TEXTO_COMPARTIR_NO_DISPONIBLE,
+  TEXTO_COMPARTIR_ERROR,
+  TITULO_HOJA_COMPARTIR,
+} from './VistaDiploma';
+export type {
+  DiplomaVista,
+  EstadoCompartirVista,
+  PropsVistaDiploma,
+  PropsTarjetaDiploma,
+} from './VistaDiploma';
+export {
+  TarjetaVerDiploma,
+  TITULO_TARJETA_DIPLOMA,
+  TEXTO_TARJETA_DIPLOMA,
+} from './TarjetaVerDiploma';
+export type { PropsTarjetaVerDiploma } from './TarjetaVerDiploma';
+export { compartirVistaComoImagen } from './compartirImagen';
+export type { ResultadoCompartir, OpcionesCompartir } from './compartirImagen';

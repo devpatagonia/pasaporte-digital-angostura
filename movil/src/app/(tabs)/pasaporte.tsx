@@ -10,6 +10,7 @@ import {
   Cargando,
   MensajeError,
   Pantalla,
+  recorridoCompleto,
   tieneSello,
   useReducirMovimiento,
   VistaPasaporte,
@@ -125,10 +126,11 @@ export default function Pasaporte() {
     router.push(`/estacion/${sello.codigo}`);
   };
 
+  const sellos = aSellosVista(carga.pasaporte);
   return (
     <VistaPasaporte
       testID="pantalla-pasaporte"
-      sellos={aSellosVista(carga.pasaporte)}
+      sellos={sellos}
       avance={carga.pasaporte.avance}
       insignias={carga.insignias}
       // Con «reducir movimiento» (o mientras se consulta) el sello aparece directo, sin animación.
@@ -144,6 +146,15 @@ export default function Pasaporte() {
         setPendiente(null);
         router.push('/quiz');
       }}
+      // Con todas las estaciones completadas (RN03) se ofrece el diploma (Fase 4b, M2).
+      onVerDiploma={
+        recorridoCompleto(sellos)
+          ? () => {
+              setPendiente(null);
+              router.push('/diploma');
+            }
+          : undefined
+      }
     />
   );
 }

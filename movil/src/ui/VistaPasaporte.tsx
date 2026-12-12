@@ -11,6 +11,7 @@ import { estadoMapaDeSello, SelloPasaporte, type SelloVista } from './SelloPasap
 import type { InsigniaTarjetaVista } from './TarjetaInsignia';
 import { Tarjeta } from './Tarjeta';
 import { TarjetaQuiz } from './TarjetaQuiz';
+import { TarjetaVerDiploma } from './TarjetaVerDiploma';
 import { Texto } from './Texto';
 import { Titulo } from './Titulo';
 
@@ -35,6 +36,11 @@ export type PropsVistaPasaporte = {
   onCerrarAviso: () => void;
   /** Abre el Quiz de práctica; si se omite, no se muestra su tarjeta. */
   onJugarQuiz?: () => void;
+  /**
+   * Abre el diploma. La pantalla lo entrega solo con el recorrido completo (todas las estaciones
+   * completadas); si se omite, no se muestra la tarjeta «Ver mi diploma».
+   */
+  onVerDiploma?: () => void;
   testID?: string;
 };
 
@@ -85,6 +91,7 @@ export function VistaPasaporte({
   onEscanear,
   onCerrarAviso,
   onJugarQuiz,
+  onVerDiploma,
   testID,
 }: PropsVistaPasaporte) {
   const anchoPanal = useAnchoPanal();
@@ -138,6 +145,10 @@ export function VistaPasaporte({
             textoValor={textoSellos(avance)}
           />
         </Tarjeta>
+
+        {onVerDiploma ? (
+          <TarjetaVerDiploma testID="pasaporte-diploma" onVerDiploma={onVerDiploma} />
+        ) : null}
 
         <Titulo>Sellos de estaciones</Titulo>
         {anchoPanal !== null ? (

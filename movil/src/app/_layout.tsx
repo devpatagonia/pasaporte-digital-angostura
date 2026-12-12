@@ -42,7 +42,13 @@ export default function LayoutRaiz() {
             contentStyle: { backgroundColor: colores.fondo },
             animation: conMovimiento ? 'ios_from_right' : 'fade',
           }}
-        />
+        >
+          {/* El diploma sube desde abajo, como una tarjeta que se entrega. */}
+          <Stack.Screen
+            name="diploma"
+            options={{ animation: conMovimiento ? 'fade_from_bottom' : 'fade' }}
+          />
+        </Stack>
       </ProveedorNotificaciones>
     </ProveedorDatos>
   );
