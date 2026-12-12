@@ -164,10 +164,11 @@ export function VistaFichaEspecie({ ficha, onAtras, onEscanear, testID }: PropsV
 
   return (
     <Pantalla testID={testID} contenidoStyle={estilos.raiz}>
-      {/* Etiqueta «Ilustración provisional» al pie: el hexágono grande no la tapa con letra al 200 %. */}
+      {/* Etiqueta «Ilustración provisional» al pie (el hexágono grande no la tapa con letra al 200 %);
+          con foto real de la especie se omite. */}
       <EncabezadoIlustrado
         variante="especie"
-        etiquetaIlustracion="pie"
+        etiquetaIlustracion={ficha.imagen !== null ? 'ninguna' : 'pie'}
         onAtras={onAtras}
         flotante={hexagonoRespaldo}
       />

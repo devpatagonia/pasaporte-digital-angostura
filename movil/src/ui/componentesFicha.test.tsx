@@ -94,6 +94,22 @@ describe('VistaFichaEspecie', () => {
     expect(estilo(pie).fontSize).toBeGreaterThanOrEqual(tipografia.pequeno.fontSize);
   });
 
+  it('con foto real no muestra «Ilustración provisional» (ni al pie ni sobre el dibujo)', async () => {
+    await montar({
+      ...descubierta,
+      imagen: {
+        fuente: { uri: 'file:///imagenes/prueba.webp' },
+        textoAlternativo: '[PRUEBA] Cisne de cuello negro nadando',
+        origen: '[PRUEBA] Equipo Angostura',
+        licencia: '[PRUEBA] CC BY 4.0',
+      },
+    }).vista;
+    expect(screen.queryByTestId('encabezado-etiqueta-pie', oculto)).toBeNull();
+    expect(screen.queryByText('Ilustración provisional', oculto)).toBeNull();
+    // El dibujo decorativo sigue arriba.
+    expect(screen.getByTestId('encabezado-ilustracion', oculto)).toBeTruthy();
+  });
+
   it('sin imagen: hexágono decorativo con el ícono del grupo y sin ImagenContenido', async () => {
     await montar(descubierta).vista;
     expect(screen.getByTestId('ficha-hex-icono', oculto).props.accessibilityLabel).toBeUndefined();

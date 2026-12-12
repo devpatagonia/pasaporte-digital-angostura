@@ -155,7 +155,11 @@ export function VistaEstacion({
 
   return (
     <Pantalla testID={testID} contenidoStyle={estilos.raiz} pie={pie}>
-      <EncabezadoIlustrado variante="estacion" onAtras={onAtras}>
+      <EncabezadoIlustrado
+        variante="estacion"
+        onAtras={onAtras}
+        etiquetaIlustracion={imagen !== null ? 'ninguna' : 'dentro'}
+      >
         <View style={estilos.cabecera}>
           <Texto variante="etiqueta" accessibilityLabel={`Estación ${numero}`}>
             {etiquetaNumeroEstacion(numero)}

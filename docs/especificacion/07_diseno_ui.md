@@ -147,7 +147,7 @@ Componentes nuevos de la versión 2:
 | `BotonHex` | Botón principal con forma de hexágono alargado, ícono en hexágono a la izquierda y «›››» | Fondo `acento` con **texto oscuro**; alto ≥ 56; estados deshabilitado y cargando; rol `button` |
 | `BarraPestanas` | 5 pestañas (Mapa, Colección, **Escanear** central destacado en hexágono, Pasaporte, Ajustes) | Ícono + texto en todas; la activa con color **y** peso de texto distinto. **Excepción a RNF06 (texto al 200 %):** la etiqueta visible de cada pestaña crece hasta **1,3×** (`escalaMaxima`, antes se encoge al ancho) y va en una sola línea, para que las 5 quepan en teléfono; compensa que cada pestaña lleva `accessibilityLabel` completo (el título entero, p. ej. «Colección»), que el lector de pantalla lee sin recortes. Se oculta con el teclado abierto (`tabBarHideOnKeyboard`) |
 | `Ilustracion` | Paisaje SVG (cielo, cerros, embalse, sol, nubes) con variantes por pantalla | Decorativa: `accessible={false}`; etiqueta «ilustración provisional» visible |
-| `EncabezadoIlustrado` | Ilustración arriba + botón atrás circular blanco + (opcional) acción a la derecha | Botones de 48 × 48 con etiqueta accesible. `etiquetaIlustracion="pie"` pone «Ilustración provisional» debajo del dibujo (sobre blanco) para que un `flotante` grande no la tape con letra al 200 % (Ficha de especie) |
+| `EncabezadoIlustrado` | Ilustración arriba + botón atrás circular blanco + (opcional) acción a la derecha | Botones de 48 × 48 con etiqueta accesible. `etiquetaIlustracion="pie"` pone «Ilustración provisional» debajo del dibujo (sobre blanco) para que un `flotante` grande no la tape con letra al 200 % (Ficha de especie); `"ninguna"` la omite cuando la pantalla muestra una foto real con su crédito (Ficha y Estación con imagen) |
 | `BandaElastica` | Banda decorativa sin alto propio: toma el alto libre de una columna (hasta `altoMaximo` o `proporcionMaxima`) y pasa su medida al contenido, que va en una capa absoluta | Lo primero que cede: bajo `altoMinimo` no dibuja nada. La capa absoluta no aporta alto, así que la banda vuelve a medirse si otro elemento crece. La usan `EncabezadoIlustrado` y `MascotaAsomada` |
 | `FondoPaisaje` | Paisaje entregado por el Centro a pantalla completa (Bienvenida), versión de teléfono o de tableta según `anchoMinimoTableta`, recortado para cubrir | Decorativo: oculto al lector, sin toques, sin texto encima; mientras carga se ve `cieloClaro` |
 | `MascotaAsomada` | Mascota del Centro asomada sobre la tarjeta de Bienvenida, del mayor tamaño que cabe en su `BandaElastica` | Decorativa (oculta al lector). Entre `altoMinimoMascota` y `altoMaximoMascota`; sube una vez (`duracion.asomo`), sin animación con reducir movimiento |
@@ -263,7 +263,8 @@ Componentes nuevos de la versión 2:
   pie con origen y licencia. Si la especie no tiene imagen, el encabezado muestra la hoja o huella del grupo en
   un `Hexagono` grande (ícono oscuro sobre verde, blanco sobre azul). El borde blanco grueso
   (`fondo`, `grosorBorde.grueso`) separa el verde de flora de los cerros del fondo.
-  «Ilustración provisional» va al pie del dibujo (`etiquetaIlustracion="pie"`).
+  «Ilustración provisional» va al pie del dibujo (`etiquetaIlustracion="pie"`); con foto real de la especie se omite
+  (`"ninguna"`): la foto ya lleva su crédito y la etiqueta confundiría.
   «Dónde verla» y «Hábitat» usan `FichaDato largo` (fuente del sistema), una línea
   por estación. El estado de conservación va en un recuadro con ícono (`information-circle-outline` o, si falta,
   `help-circle-outline`) + texto. Especie por descubrir: hexágono punteado con «?», sin ningún dato de la especie,

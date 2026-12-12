@@ -35,9 +35,10 @@ export type PropsEncabezadoIlustrado = {
   /**
    * Dónde va la etiqueta «Ilustración provisional»: `dentro` (arriba a la izquierda, sobre el cielo del
    * dibujo) o `pie` (debajo del dibujo, sobre blanco). Con un `flotante` grande, `pie` evita que el
-   * hexágono tape la etiqueta cuando el texto al 200 % la parte en dos líneas.
+   * hexágono tape la etiqueta cuando el texto al 200 % la parte en dos líneas. `ninguna` la omite: la
+   * pantalla ya muestra una foto real con su crédito y la etiqueta confundiría.
    */
-  etiquetaIlustracion?: 'dentro' | 'pie';
+  etiquetaIlustracion?: 'dentro' | 'pie' | 'ninguna';
   testID?: string;
 };
 
@@ -56,6 +57,7 @@ export function EncabezadoIlustrado({
   testID,
 }: PropsEncabezadoIlustrado) {
   const etiquetaAlPie = etiquetaIlustracion === 'pie';
+  const etiquetaDentro = etiquetaIlustracion === 'dentro';
   const hayBotones = Boolean(onAtras || accionDerecha);
   const hayContenido = hayBotones || children !== undefined;
   return (
@@ -83,7 +85,7 @@ export function EncabezadoIlustrado({
         <View>
           <Ilustracion
             variante={variante}
-            etiqueta={!etiquetaAlPie}
+            etiqueta={etiquetaDentro}
             testID="encabezado-ilustracion"
           />
           {flotante !== undefined ? (

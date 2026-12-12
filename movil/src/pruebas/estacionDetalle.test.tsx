@@ -333,6 +333,10 @@ describe('Estación (HU05)', () => {
           'Imagen: [PRUEBA] imagen sintética generada por el equipo · [PRUEBA] imagen sintética generada por el equipo',
         ),
       ).toBeTruthy();
+      // Con imagen real de la estación, el dibujo no lleva la etiqueta «Ilustración provisional».
+      expect(
+        screen.queryByText('Ilustración provisional', { includeHiddenElements: true }),
+      ).toBeNull();
       expect(screen.getByText(/^Fuente:/)).toBeTruthy();
       expect(fetchEspia).not.toHaveBeenCalled();
     } finally {
