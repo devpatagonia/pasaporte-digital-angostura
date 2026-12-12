@@ -26,7 +26,9 @@ usa las claves foráneas existentes.
 | SQLAlchemy · psycopg · Alembic · Pydantic | 2.0.58 · 3.3.8 · 1.19.2 · 2.13.5 |
 | SQLAdmin · WTForms · Jinja2 · MarkupSafe · python-multipart (panel) | 0.32.0 · 3.2.2 · 3.1.6 · 3.0.4 · 0.0.33 |
 | argon2-cffi · argon2-cffi-bindings · cffi · pycparser · itsdangerous (panel) | 25.1.0 · 26.1.0 · 2.1.1 · 3.12 · 2.2.0 |
+| segno · fpdf2 · fonttools (QR imprimibles del panel) | 1.6.6 · 2.9.0 · 4.69.1 |
 | pytest · httpx2 · ruff (solo desarrollo) | 9.1.1 · 2.16.0 · 0.16.10 |
+| mypy · types-WTForms (solo desarrollo) | 1.20.2 · 3.3.0.20261201 |
 
 Todo corre en Docker; no hace falta instalar Python en Windows. Los comandos son para **PowerShell**
 y se ejecutan desde la raíz del repositorio (`C:\proyecto_titulo`).
@@ -211,6 +213,27 @@ horarias vienen del paquete `tzdata` del sistema de la imagen `python:3.13.18-sl
 agrega el paquete `tzdata` de pip. Si una imagen futura no los trae, `pruebas/test_panel_hora_chile.py` falla y habría
 que fijar `tzdata` en `requirements.txt`.
 
+### Mejoras de la Fase 4b (P1 a P4)
+
+No cambian `/api/v1` ni `openapi.json`: son pantallas y una descarga del panel.
+
+- **Ruta para la app (P4):** `https://<DIRECCION_SITIO>/admin/` (en la demostración, `https://192.168.137.1/admin/`).
+  Sin sesión lleva a `/admin/login`; la app solo abre esa URL en el navegador, sin credenciales. Entrar por otra
+  dirección distinta de `DIRECCION_SITIO` da 403 al enviar el ingreso (verificación de Origin).
+- **Imagen (P2) y celular (P4):** tema con la paleta de Colbún y su logo autorizado (`app/panel/estaticos/`: `panel.css`,
+  `panel.js` y `logo-colbun.png`, la misma copia reducida de `docs/fuentes/marca/COLBUN_logo.png` que usa `/e`). Texto
+  blanco solo sobre azul o gris (contraste ≥ 4,5:1, comprobado en `pruebas/test_panel_imagen.py`). Bajo 768 px el menú
+  se pliega tras «Menú» (sin JavaScript queda visible) y las tablas se desplazan en horizontal.
+- **Tablero (P1, HU18):** «Indicadores» (solo encargado; se audita como antes) suma tarjetas y gráficos de barras SVG
+  dibujados en el servidor, sin bibliotecas ni CDN (`app/panel/tablero.py`): visitas por estación, embudo del
+  recorrido, aciertos en el primer intento por desafío e insignias obtenidas, cada uno con su tabla. El embudo y las
+  insignias (`calcular_tablero` y `suprimir_tablero` en `app/servicio_indicadores.py`) se ocultan con grupos de menos
+  de 5 sesiones y cuando KPI-01 está oculto. El CSV no cambia.
+- **QR imprimibles (P3):** `GET /admin/contenido/qr` (editor y publicador) descarga un PDF A4 con un QR de 125 mm por
+  estación de la versión publicada (`app/servicio_qr.py`). Los ocho QR codifican `https://pasaporte.ejemplo.cl/e/EST-0N`, igual que
+  `movil/scripts/generar-qr.mjs`, con independencia de la dirección del panel. Cada página lleva la marca
+  `[PRUEBA]` por el dominio de ejemplo. Usa `segno` y `fpdf2`.
+
 ## Probar a mano (PowerShell)
 
 ```powershell
@@ -284,11 +307,12 @@ Mediciones opcionales (se saltan en la suite normal; ver el encabezado de cada a
 docker compose -f infra/docker-compose.yml run --rm -e MEDIR_INDICADORES=1 api pytest -q -s pruebas/test_indicadores_rendimiento.py
 ```
 
-## Lint y formato (ruff)
+## Lint, formato y tipos
 
 ```powershell
 docker compose -f infra/docker-compose.yml run --rm --no-deps api ruff check .
 docker compose -f infra/docker-compose.yml run --rm --no-deps api ruff format --check .
+docker compose -f infra/docker-compose.yml run --rm --no-deps api mypy
 ```
 
 ## Regenerar `openapi.json`

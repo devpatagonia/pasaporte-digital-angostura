@@ -44,8 +44,7 @@ Marca cada casilla al terminar. Si algo de aquí contradice CLAUDE.md o los info
 ## Fuera de alcance (trabajo futuro, documentado)
 
 Cuenta con código de recuperación, banco de varias preguntas por estación, imágenes animadas por estación, vista
-previa de estación sin contar visita, pruebas en iPad, hardening de mypy (27 errores de
-línea base), stress test, SUS con 8 personas, CI en GitHub Actions.
+previa de estación sin contar visita, pruebas en iPad, stress test, SUS con 8 personas, CI en GitHub Actions.
 
 ---
 
@@ -198,6 +197,11 @@ App del visitante (Expo Go, sin datos personales):
   reducir movimiento.
 
 Panel de administración (web):
+
+Implementación de P1 a P4 en `etapa-7-entrega`. Se verificaron ingreso, inicio, indicadores y roles a 360 px
+en Chrome de escritorio y del emulador Android con datos simulados. Quedan pendientes la suite de integración
+y la prueba manual del acceso desde la app hasta el panel con sesión.
+
 - [ ] **P1 Tablero con gráficos** (HU18): visitas por estación, embudo del recorrido, aciertos por desafío,
   insignias. Sin CDN: todo se sirve desde el servidor (la demo va sin internet).
 - [ ] **P2 Imagen profesional:** tema con colores y logo de Colbún, login cuidado, textos claros.

@@ -345,7 +345,7 @@ Componentes nuevos de la versión 2:
   envuelven y las filas crecen con la letra al 200 %.
 - **12 Diploma (`/diploma`, Fase 4b, M2):** pantalla de stack que se abre desde el Pasaporte con el recorrido
   completo; sube desde abajo (`fade_from_bottom`, fundido con «reducir movimiento»). Solo lee (pasaporte,
-  insignias, colección y avance de la sesión); no escribe en SQLite, no genera eventos y no usa la red. Fondo
+  insignias, colección y primeros intentos de la sesión); no escribe en SQLite, no genera eventos y no usa la red. Fondo
   `superficie`; encabezado con `BotonCircular` «Volver» y «MI DIPLOMA» (Oswald). La **tarjeta** (`TarjetaDiploma`):
   marco naranja `acento` grueso (`grosorBorde.destacado`, gráfico sin texto encima); banda azul `primario` con
   «PASAPORTE DIGITAL ANGOSTURA» en **texto blanco** (5,29:1); logo de Angostura del Biobío sobre blanco; trofeo en
@@ -354,7 +354,7 @@ Componentes nuevos de la versión 2:
   contenido); «Visita del 21 de diciembre de 2026» con ícono de calendario (**solo el día**: fecha de inicio de la
   sesión, sin hora); los N `SelloPasaporte` pequeños con su ★ (un solo elemento para el lector: «Sellos: 8 de 8
   estaciones completadas»); cifras en `FichaDato` sobre `superficie` (Sellos, Insignias, Especies y «Aciertos al
-  primer intento · N de M», o «Desafíos respondidos · N» mientras la capa de datos no entregue los aciertos); las
+  primer intento · N de M», donde M cuenta una respuesta por desafío de la sesión y N cuenta los aciertos (RN05)); las
   insignias obtenidas con hexágono mini naranja e ícono oscuro; y al pie, sobre blanco con línea `borde`, el **logo
   de Colbún**. Bajo la tarjeta, ícono de candado + «Tu diploma no lleva tu nombre ni datos personales.». Al pie fijo,
   `BotonHex` «Compartir» (ocupado mientras captura); si no se puede, el motivo queda escrito sobre el botón con

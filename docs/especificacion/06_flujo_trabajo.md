@@ -71,6 +71,21 @@ React ni de SQLite.
   especialista-datos implementa la sincronización idempotente.»
 - Al final de cada una: «Usa el revisor para revisar la etapa N.»
 
+## Fase 4b · Panel y diploma (12-12-2026)
+
+- El tablero conserva el rol encargado, la consulta mensual auditada y la supresión de HU18.
+  El editor y el publicador descargan el PDF desde Inicio o Contenido. Se comprobaron las ocho
+  matrices del PDF A4 contra las URL de prueba de `movil/scripts/generar-qr.mjs`.
+- Se verificaron ingreso, inicio, indicadores y roles a 360 px en Chrome de escritorio y del
+  emulador Android con datos simulados.
+  Se comprobó el ancho de página, la apertura y cierre del menú y la altura de los cuatro gráficos.
+- El diploma cuenta solo primeros intentos de la sesión y versión en SQLite (RN05). La prueba
+  de recorrido completo con un error seguido de un acierto muestra 6 de 7. Jest aprobó 1.338
+  pruebas en 86 suites. También pasaron TypeScript, ESLint y Prettier.
+- Ruff aprobó los 131 archivos. Mypy 1.20.2 pasó en los 45 módulos de `app` con la configuración
+  de 6h. La suite de integración recrea `pasaporte_pruebas` al iniciar y requiere autorización
+  para esa operación cuando se prohíbe el borrado.
+
 ## Pendientes registrados
 - **HU03, decisión aprobada por Gerald el 27-11-2026.** La pantalla del recorrido abre en Mapa.
   Bajo el avance compartido, el selector local alterna entre el plano con su leyenda y sugerencia,

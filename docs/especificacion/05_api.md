@@ -476,6 +476,11 @@ de red real es el firewall de Windows (`infra/README.md`, sección 5).
 
 ## Contenido en borrador (etapa 6, parte 6b: HU16, CU-14)
 
+En la fase 4b el editor y el publicador pueden descargar `GET /admin/contenido/qr`. El PDF usa
+una página A4 por estación de la versión publicada, en orden. Los QR de prueba coinciden con
+`movil/scripts/generar-qr.mjs` incluso si el panel se abre por IP. Sin versión publicada o sin
+estaciones, el panel responde 409 y ofrece volver a la lista de versiones.
+
 Vista «Contenido» del panel (`api/app/panel/vistas_contenido.py`, servicio `api/app/servicio_contenido.py`). Tampoco
 forma parte del contrato `/api/v1`: la app sigue viendo solo versiones publicadas o retiradas (`version-vigente` y su
 ETag no cambian al crear o editar un borrador, y `POST /sesiones` con el número del borrador responde 422).
@@ -634,6 +639,13 @@ auditoría, sin columna nueva) y hace cuántos días; desde los 60 días avisan 
 impedirá publicarlo; sin esa fila, «Historial incompleto» y no se ofrece publicar.
 
 ## Indicadores, parte 6d (HU18, CU-16, KPI-01, KPI-04, KPI-05, CP-16)
+
+En la fase 4b, la pantalla agrega gráficos SVG y tablas accesibles. El embudo cuenta sesiones
+que visitaron al menos N estaciones de su versión sobre las sesiones del mes. Para cada insignia,
+el denominador incluye las sesiones cuya versión la ofrece. Ambos cálculos se hacen en la
+transacción de consulta, con una sola auditoría. Se ocultan los grupos de 1 a 4 sesiones y,
+si se oculta KPI-01, también se ocultan el embudo y las cifras de insignias. El filtro de
+estación afecta las filas de KPI-04 y KPI-05. El CSV conserva los tres KPI originales.
 
 Servicio `api/app/servicio_indicadores.py`; vista `api/app/panel/vistas_indicadores.py` (plantilla
 `panel/indicadores.html`). Tampoco forma parte del contrato `/api/v1`: `api/openapi.json` no cambia. Decisiones del
