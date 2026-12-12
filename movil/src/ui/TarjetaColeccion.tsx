@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colores, escalaMaximaDisplay, espaciado, grosorBorde, radio, tamanoIcono } from '@/tema';
 import { Chip } from './Chip';
 import { Hexagono } from './Hexagono';
+import type { FuenteImagenVista } from './ImagenContenido';
 import { Tarjeta } from './Tarjeta';
 import { Texto } from './Texto';
 
@@ -19,6 +20,11 @@ export type EspecieVista =
       descubierta: true;
       nombre: string;
       cientifico: string;
+      /**
+       * Foto local ya resuelta (descargada o empaquetada) para la miniatura; null u omitida = ícono del
+       * grupo. El crédito de la foto se muestra en la Ficha, junto a la imagen grande.
+       */
+      imagen?: FuenteImagenVista | null;
     }
   | {
       id: number;
@@ -82,8 +88,10 @@ export type PropsTarjetaColeccion = {
 };
 
 /**
- * Tarjeta de la cuadrícula de la Colección (07). Descubierta: hexágono con ícono de hoja (flora) o huella
- * (fauna) mientras no haya imágenes, nombre común y científico en cursiva, y es tocable (abre la Ficha).
+ * Tarjeta de la cuadrícula de la Colección (07). Descubierta: miniatura con la foto de la especie recortada
+ * en hexágono grande (o, sin foto, hexágono con hoja para flora o huella para fauna), nombre común y
+ * científico en cursiva, y es tocable (abre la Ficha). La foto es decorativa: la tarjeta ya se lee por su
+ * nombre.
  * Por descubrir: hexágono punteado con «?», «Por descubrir» y la estación que hay que visitar; no se toca.
  */
 export function TarjetaColeccion({ especie, onAbrir, testID }: PropsTarjetaColeccion) {
@@ -107,7 +115,16 @@ export function TarjetaColeccion({ especie, onAbrir, testID }: PropsTarjetaColec
         <View style={estilos.banda}>
           {especie.grupo ? <Chip texto={NOMBRE_GRUPO[especie.grupo]} /> : null}
           <View style={estilos.centro}>
-            {especie.descubierta ? (
+            {especie.descubierta && especie.imagen ? (
+              <Hexagono
+                testID="coleccion-hex-foto"
+                tamano="grande"
+                relleno="superficie"
+                borde="borde"
+                imagen={especie.imagen}
+                elevado
+              />
+            ) : especie.descubierta ? (
               <Hexagono
                 testID="coleccion-hex-descubierta"
                 tamano="mediano"

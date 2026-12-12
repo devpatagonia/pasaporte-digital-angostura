@@ -4,14 +4,22 @@ import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 
 import { coleccionSesion, type ColeccionSesion, type EspecieColeccion } from '@/datos/coleccion';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
+import { resolverImagenLocal } from '@/datos/resolverImagen';
 import { Cargando, MensajeError, Pantalla, VistaColeccion, type EspecieVista } from '@/ui';
 
 type Carga =
   { tipo: 'cargando' } | { tipo: 'error' } | { tipo: 'listo'; coleccion: ColeccionSesion };
 
+/** Fuente local de la miniatura; null si la especie no tiene foto o su archivo falta (queda el ícono). */
+function fuenteMiniatura(e: Extract<EspecieColeccion, { descubierta: true }>) {
+  if (e.imagen_sha256 === null) return null;
+  const resuelta = resolverImagenLocal(e.imagen_sha256, e.tipo_mime);
+  return resuelta.tipo === 'respaldo' ? null : resuelta.source;
+}
+
 /**
  * Pasa la colección de la capa de datos a lo que muestra la vista. Una especie por descubrir solo lleva
- * grupo y su primera estación.
+ * grupo y su primera estación (nunca su foto).
  */
 function aEspeciesVista(especies: EspecieColeccion[]): EspecieVista[] {
   return especies.map((e) =>
@@ -22,6 +30,7 @@ function aEspeciesVista(especies: EspecieColeccion[]): EspecieVista[] {
           descubierta: true,
           nombre: e.nombre_comun,
           cientifico: e.nombre_cientifico,
+          imagen: fuenteMiniatura(e),
         }
       : {
           id: e.id_especie,

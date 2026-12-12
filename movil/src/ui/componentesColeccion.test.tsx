@@ -210,6 +210,29 @@ describe('TarjetaColeccion', () => {
     expect(screen.queryByText(/Especie|Genus/, oculto)).toBeNull();
   });
 
+  it('con foto: miniatura en hexágono grande, sin ícono de grupo y con la misma etiqueta', async () => {
+    await render(
+      <TarjetaColeccion especie={{ ...flora, imagen: { uri: 'esp.jpg' } }} onAbrir={jest.fn()} />,
+    );
+    const oculto = { includeHiddenElements: true };
+    expect(screen.getByTestId('coleccion-hex-foto', oculto)).toBeTruthy();
+    expect(screen.getByTestId('hexagono-imagen', oculto).props.src).toEqual({ uri: 'esp.jpg' });
+    expect(screen.queryByTestId('icono-leaf', oculto)).toBeNull();
+    expect(screen.queryByTestId('coleccion-hex-descubierta', oculto)).toBeNull();
+    // La foto es decorativa: la tarjeta se sigue leyendo por su nombre.
+    expect(
+      screen.getByRole('button', {
+        name: '[PRUEBA] Especie 3, Genus species3, flora, descubierta',
+      }),
+    ).toBeTruthy();
+  });
+
+  it('con imagen null queda el ícono del grupo', async () => {
+    await render(<TarjetaColeccion especie={{ ...flora, imagen: null }} />);
+    expect(screen.getByTestId('icono-leaf', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('coleccion-hex-foto', { includeHiddenElements: true })).toBeNull();
+  });
+
   it('sin grupo no muestra la etiqueta de grupo', async () => {
     await render(<TarjetaColeccion especie={{ ...flora, grupo: null }} />);
     expect(screen.queryByText(/^(Flora|Fauna)$/, { includeHiddenElements: true })).toBeNull();

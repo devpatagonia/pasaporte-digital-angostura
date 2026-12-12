@@ -268,6 +268,9 @@ Componentes nuevos de la versión 2:
   `BarraProgreso`). Sin rankings (RN07).
 - **07 Colección:** «MI COLECCIÓN» + «N de M especies descubiertas» (M = total del contenido de la versión); filtros `Chip` Todas ·
   Flora · Fauna; cuadrícula 2 columnas; no descubiertas con «?» y «Por descubrir · Visita la estación 0N».
+  Descubiertas con foto: miniatura de la foto recortada en `Hexagono` grande (fase 4b, M1), decorativa porque
+  la tarjeta ya se lee por su nombre; el crédito de la foto va en la Ficha. Sin foto o con el archivo faltante:
+  hexágono mediano con hoja (flora) o huella (fauna). Una especie por descubrir nunca muestra su foto.
   **Requiere el campo `grupo` ('flora' | 'fauna') en cada especie** (contenido, esquema y validación; lo
   agrega el especialista-datos en la etapa 4).
 - **08 Ficha de especie:** encabezado ilustrado, chips «Fauna» (o «Flora») y «✓ Descubierta»,
