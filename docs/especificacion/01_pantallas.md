@@ -121,7 +121,9 @@ src/app/
 
 ### Desafío (HU08, CU-07)
 - Enunciado + 3–4 opciones como botones grandes (≥ 44×44 pt).
-- Al elegir: «¡Correcto!» o «No era esa», siempre con la explicación (`retroalimentacion`) y la opción correcta.
+- Al confirmar sube una hoja inferior con «¡Correcto!» o «No es la correcta», siempre con la explicación
+  (`retroalimentacion`) y la opción correcta. Se cierra solo con «Continuar» (o atrás en Android) o «Intentar de
+  nuevo»; cerrada, las opciones siguen marcadas y «Ver la explicación» la reabre (07 §4, `HojaRetroalimentacion`).
 - Nunca bloquea el avance (RN03). Botón «Intentar de nuevo» (práctica, RN05) y «Volver a la estación».
 - Solo el primer intento se marca `es_primer_intento` (CP-07).
 
@@ -213,7 +215,8 @@ src/app/
   «Comenzar».
 - **Jugando:** «Pregunta N de M» con barra segmentada; enunciado en la tarjeta hexagonal del Desafío y opciones en
   orden aleatorio (A, B, C…, ≥ 44×44 pt). El primer toque es la respuesta: se bloquean las opciones, se marca la
-  correcta y la elegida si falló, y aparece «¡Correcto!» o «No era esa» con la explicación y «Fuente: …». Luego
+  correcta y la elegida si falló, y sube la hoja inferior con «¡Correcto!» o «No es la correcta», la explicación y
+  «Fuente: …» («Continuar» la cierra y deja ver lo respondido). Luego
   «Siguiente pregunta» o «Ver resultado». El foco del lector va a «Pregunta N de M».
 - **Resultado:** «N de M correctas», un mensaje siempre positivo sin comparar con nadie (RN07) y lo jugado
   («Todo el recorrido · Fácil»); «Jugar otra vez» (misma configuración, sorteo nuevo), «Cambiar opciones» y

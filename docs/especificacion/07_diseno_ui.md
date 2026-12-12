@@ -80,6 +80,8 @@ Tokens nuevos de la versión 2:
 | `altoBarraProgreso` | 12 | Alto de los segmentos de `BarraProgreso` (sin texto dentro) |
 | `anchoTarjetaInsignia` | 148 | Ancho de cada tarjeta del carrusel de insignias del Pasaporte (en 360 dp caben dos y asoma la tercera); el alto crece con el texto |
 | `duracion.estampado` / `escalaEstampado` | 400 ms / 1,3 (`src/tema/duracion.ts`) | «Estampado» de un sello nuevo del Pasaporte: escala 1,3 → 1 y opacidad 0 → 1 |
+| `duracion.notificacion` / `duracionMinimaNotificacion` | 7000 / 6000 ms (`src/tema/duracion.ts`) | Tiempo visible de `Notificacion` y su piso: si se cierra sola, nunca antes de 6 s |
+| `altoMaximoHoja` | `'85%'` (`src/tema/espaciado.ts`) | Alto máximo de `HojaRetroalimentacion`; deja ver arriba la pantalla de origen y el cuerpo se desplaza si no cabe |
 | `holguraDisplay` | 0,1 × tamaño (`src/tema/tipografia.ts`) | Margen arriba y abajo de `Titulo display`, para que Oswald no recorte tildes ni letras que bajan; crece con el texto del sistema |
 
 Reglas de color (resumen de `04_marca.md`, ajustadas a la versión 2):
@@ -95,7 +97,9 @@ Reglas de color (resumen de `04_marca.md`, ajustadas a la versión 2):
   naranja): con **azul o gris → número blanco**; con verde, celeste o naranja → **número oscuro**. Nada de
   índigo ni colores fuera de la paleta.
 - Títulos sobre cielo o ilustración: **texto oscuro**. El texto blanco solo va sobre azul, gris u `oscuroEscaner`.
-- **Verde complementario** = «Completada/Correcta» (ícono + texto). `error` = «Incorrecta» (ícono + texto).
+- **Verde complementario** = «Completada/Correcta» (ícono + texto). `error` = «Incorrecta» (ícono + texto) en las
+  opciones. Excepción (12/12/2026): la banda de «No es la correcta» de `HojaRetroalimentacion` es **naranja** `acento`
+  con texto oscuro: acertar no es requisito (RN03) y el rojo `error` queda para errores reales.
 - Lima y amarillo: solo decorativos (sol, confeti).
 - Solo tema claro (`"userInterfaceStyle": "light"`), salvo el escáner, que es oscuro por la cámara.
 
@@ -157,11 +161,22 @@ Componentes nuevos de la versión 2:
 | `Chip` | Filtro o etiqueta (Todas · Flora · Fauna; «✓ Descubierta») | Seleccionado con color **y** borde/peso; alto ≥ 44 si es tocable; la etiqueta admite un ícono decorativo (`icono`, por defecto en `primario`) siempre junto al texto |
 | `SeccionEnvioDatos` | Sección «Envío de datos» de Ajustes (HU13), presentacional: la pantalla le pasa lo que entrega `useSincronizacion()`. Estado con ícono + título + detalle («Al día», «Enviando…», «Sin conexión, se reintentará», «Envío desactivado (no aceptaste el envío de datos)»; error permanente: «No pudimos enviar tus datos.» + «Se intentará de nuevo al abrir la app.», sin datos técnicos); contadores Pendientes / Enviados / Rechazados; «Último envío: hoy a las 14:05» (o la fecha larga, o «Aún no se envió nada»); aviso de rechazados en singular/plural; `Boton` «Enviar ahora» | Estado en región viva `polite` (en iOS se anuncia cada cambio, no al montar); íconos de estado solo gráficos (≥ 3:1) y el estado siempre en texto oscuro. «Enviar ahora» desactivado sin consentimiento y ocupado (`busy`) mientras envía, con el **motivo escrito debajo** y como `accessibilityHint`, no solo por la opacidad. Sin alturas fijas ni `numberOfLines` (prueba con `fontScale` 2) |
 | `TarjetaPregunta` | Pregunta en tarjeta hexagonal blanca (puntas arriba y abajo) que crece con el texto y sube sobre la banda del encabezado; etiqueta corta (estación) + enunciado | Extraída de `VistaDesafio` (12/12/2026) para reutilizarla en el Quiz; forma SVG a la medida del contenido, borde fino `borde` y `sombraForma`; sin alto fijo |
-| `RetroalimentacionRespuesta` | Resultado de una respuesta: hexágono con ✓ o ✕ + «¡Correcto!» / «No era esa», la correcta con su letra si falló, la explicación y, opcional, «Fuente: …» en `pequeno` `suave` | Extraída de `VistaDesafio`. Rol `alert`, región viva `polite` en Android y `announceForAccessibility` solo en iOS; la etiqueta incluye la fuente. Estado con ícono + texto; el borde (`completada` / `error`) es refuerzo, no la señal |
+| `HojaRetroalimentacion` (antes `RetroalimentacionRespuesta` en línea, 12/12/2026) | Hoja inferior (Modal transparente) que sube al responder un Desafío o una pregunta del Quiz. Arriba, **banda del veredicto**: `completada` (verde complementario) con hexágono blanco y ✓ oscuro + «¡Correcto!», o `acento` (naranja) con ✕ oscuro + «No es la correcta», en `Titulo display pequeno` **oscuro** (5,20:1 / 7,37:1; nunca blanco). Debajo, la correcta con su letra si falló, la explicación completa, «Fuente: …» (Quiz) y, en el Desafío, las insignias ganadas (`AvisoLogros`). Al pie, `Boton` primario «Continuar» y, opcional, una acción de borde («Intentar de nuevo» en el Desafío). `RetroalimentacionRespuesta.tsx` queda solo con los textos (`TEXTO_CORRECTO`, `TEXTO_INCORRECTO`, `textoFuente`, `anuncioRetroalimentacion`) | **Solo se cierra con un botón**: el velo no recibe toques y el atrás de Android equivale a «Continuar» (`onRequestClose`). Cerrada, las opciones siguen marcadas (✓ «Correcta» / ✕ «Tu respuesta») y la pantalla ofrece `Boton` de texto «Ver la explicación» para reabrirla. Banda + explicación son un solo elemento accesible (rol `alert`, etiqueta = todo el texto) que recibe el **foco del lector** al abrirse (`sendAccessibilityEvent` tras `duracion.media`); sin anuncio aparte ni región viva, para no leerlo dos veces. Ancho hasta `anchoMaximoContenido`, alto hasta `altoMaximoHoja` (85 %): si no cabe (letra al 200 %) se desplaza y los botones quedan fijos con el área segura inferior. Sube en `duracion.media` (`Animated`, driver nativo); con «reducir movimiento» aparece directa. La respuesta ya se guardó antes de abrirla (RN03, RN05 y CP-07 no cambian) |
+| `Notificacion` / `ProveedorNotificaciones` (12/12/2026) | Notificación flotante (toast) para **confirmaciones**. `ProveedorNotificaciones` se monta en `src/app/_layout.tsx` alrededor del Stack y da `useNotificacion().notificar(…)` (un texto o `{ texto, tipo, persistente }`) a cualquier pantalla; sin proveedor no hace nada. Una a la vez (la nueva reemplaza a la anterior). Va **arriba**, bajo la barra de estado (`SafeAreaView edges=['top']`), centrada hasta `anchoMaximoContenido`: nunca tapa la barra de pestañas ni los botones del pie y fuera de la tarjeta deja pasar los toques (`box-none`). Tarjeta blanca, borde fino `borde`, `elevacion.flotante`, `radio.lg`; `Hexagono mini` con ✓ oscuro sobre `completada` (`exito`) o «i» blanca sobre `primario` (`info`), texto `cuerpo` oscuro y ✕ `textoSuave` | Se cierra **al tocarla** (toda la tarjeta, alto mínimo `altoBoton`). Si se cierra sola: `duracion.notificacion` (7 s), nunca menos de `duracionMinimaNotificacion` (6 s); en Android usa el «Tiempo para actuar» del sistema si es mayor (`getRecommendedTimeoutMillis`); **con lector de pantalla activo no se cierra sola**. Rol `alert`, etiqueta = texto, pista «Toca para cerrar la notificación»; región viva `polite` siempre montada en el proveedor (Android) y `announceForAccessibility` solo en iOS. Baja `espaciado.xl` y aparece en `duracion.media`, se va en `duracion.rapida`; con «reducir movimiento» aparece y se va sin animación. Sin alto fijo |
 | `SelectorOpciones` | Grupo de una sola elección con título visible (`Titulo` en `subtitulo`); disposición `chips` (fila que se envuelve: Fácil, 5, 10…) o `lista` (una opción por fila con segunda línea `detalle`, p. ej. «12 preguntas») | `radiogroup` con nombre = título; cada opción rol `radio` con `selected`, `checked` y `disabled`. Elegida: fondo `primario`, texto blanco, peso mayor e ícono ◉; normal: blanco, borde `pendiente` (≥ 3:1) e ícono ○; no disponible: candado, borde discontinuo y texto `suave`, **sin opacidad** (no baja el contraste) y etiqueta «…, no disponible». ≥ 44 × 44, sin alto fijo |
 | `EncabezadoQuiz` | Banda **celeste** (`agua`) con `BotonCircular` «Salir del quiz» y «QUIZ DE PRÁCTICA» (Oswald pequeño) en **texto oscuro** (6,72:1); admite contenido debajo (número de pregunta y barra) | Celeste a propósito: distingue el Quiz (práctica) del Desafío (naranja, cuenta para la estación). Nunca texto blanco sobre celeste |
 | `TarjetaQuiz` | Tarjeta del Pasaporte: hexágono `agua` con «?» oscuro, «Pon a prueba lo que aprendiste», una línea («Es solo práctica: no cambia tus sellos.») y `Boton` primario «Jugar quiz» | Solo el botón es tocable (un objetivo claro, con pista «Abre el quiz de práctica»); `VistaPasaporte` la muestra si recibe `onJugarQuiz` |
 | `VistaConfigurarQuiz` / `VistaPreguntaQuiz` / `VistaResultadoQuiz` | Las tres fases del Quiz (ver §5, 11) | Presentacionales: la pantalla `src/app/quiz.tsx` arma las opciones y el estado. La pregunta y el resultado llevan el foco del lector a «Pregunta N de M» / al puntaje al montarse (`sendAccessibilityEvent` tras `duracion.media`) |
+
+**Cuándo usar cada aviso (decisión del usuario, 12/12/2026):**
+
+| Tipo de aviso | Patrón | Ejemplos |
+|---|---|---|
+| **Confirmación** de algo que el visitante pidió y salió bien | `Notificacion` (toast, arriba, se cierra al tocarla o sola tras ≥ 6 s) | «Borramos los datos de esta visita de este teléfono.» (Ajustes → borrar), «Envío terminado: no quedan datos por enviar.» («Enviar ahora» que termina al día), «Configuración del centro actualizada.», «Registros pendientes enviados al servidor.» (reinicio con PIN), «[PRUEBA] Visita registrada…» (Desarrollo) |
+| **Retroalimentación de una respuesta** | `HojaRetroalimentacion` (hoja inferior, solo se cierra con botón) | Desafío de estación y Quiz de práctica |
+| **Error** (qué falló y qué hacer) | **En su lugar**, junto al campo o botón (`MensajeError` o ícono + texto `error`); nunca toast | «Ese código no corresponde a una estación del recorrido» (CP-03), «No pudimos completar el borrado…», «No pudimos guardar tu respuesta…», PIN incorrecto o bloqueado |
+| **Estado** que sigue vigente (no un evento) | En su lugar, en la tarjeta o región que lo describe | «Al día» / «Sin conexión, se reintentará» de `SeccionEnvioDatos`, estado del escáner, «Hay N preguntas…», resultado de «Buscar contenido nuevo» (Desarrollo) |
+| **Logros y resúmenes con reglas propias** | Se mantienen | `AvisoLogros` (CP-08; en el Desafío va dentro de la hoja), `AvisoBorrado` en Bienvenida (debe seguir visible hasta «Entendido», incluso tras cerrar la app, y mezcla fallos y pendientes: HU14), `ModalInsignia` |
 
 Íconos: `@expo/vector-icons` (familia **Ionicons**). Se permite un set propio de íconos SVG simples (ave,
 árbol, gota) dentro de `Hexagono`, siempre con etiqueta accesible.
@@ -272,7 +287,8 @@ Componentes nuevos de la versión 2:
 - **09 Desafío:** encabezado naranja con «DESAFÍO · ESTACIÓN 0N» en **texto oscuro**; pregunta en tarjeta
   hexagonal; `OpcionDesafio` por cada opción del contenido (3 o 4); `BotonHex` «Confirmar». Tras confirmar:
   correcta con ✓ + «Correcta»; si falló, ✕ + «Tu respuesta» **y además** se marca la correcta y se muestra la
-  **explicación** (HU08); luego «Volver a la estación». Solo el primer intento cuenta (RN05).
+  **explicación** (HU08) en la hoja inferior (`HojaRetroalimentacion`, «Continuar» / «Intentar de nuevo»); al pie
+  queda «Volver a la estación». Solo el primer intento cuenta (RN05).
 - **10 Ajustes:** secciones Privacidad (interruptor «Enviar datos anónimos» con texto del estado; «Borrar mis
   datos» con confirmación, etapa 6) y Acerca de (logo de Colbún, versión de la app y del contenido, créditos y
   fuentes). **No mostrar el ID de sesión.** Sección «Desarrollo» solo con `__DEV__`.
@@ -299,15 +315,16 @@ Componentes nuevos de la versión 2:
     segmentos como preguntas; la pregunta en `TarjetaPregunta` (etiqueta «Estación N · nombre») y sus opciones con
     `OpcionDesafio` (mismo lenguaje que el Desafío, letras A, B, C… según el orden ya mezclado). **Sin
     «Confirmar»:** el primer toque es la respuesta; todas se bloquean, se marca la correcta (✓ «Correcta») y la
-    elegida si falló (✕ «Tu respuesta») y aparece `RetroalimentacionRespuesta` con la explicación y «Fuente: …».
-    Solo entonces aparece al pie `BotonHex` «Siguiente pregunta» (o «Ver resultado» en la última). Cada pregunta
+    elegida si falló (✕ «Tu respuesta») y sube `HojaRetroalimentacion` con la explicación y «Fuente: …».
+    «Continuar» cierra la hoja y deja ver lo respondido; solo entonces queda al alcance, al pie, `BotonHex`
+    «Siguiente pregunta» (o «Ver resultado» en la última), y «Ver la explicación» reabre la hoja. Cada pregunta
     monta una vista nueva: el desplazamiento vuelve arriba y el foco del lector va a «Pregunta N de M».
   - **Resultado:** fondo `superficie`; `Tarjeta` centrada con hexágono mediano `agua` y ícono de cinta oscuro, el
     puntaje en Oswald grande («7 de 10 correctas», `textoPuntaje`), un mensaje breve según la proporción de
     aciertos (siempre positivo, sin comparar con nadie: RN07) y lo jugado («Todo el recorrido · Fácil»).
     `BotonHex` «Jugar otra vez» al pie (misma configuración, sorteo nuevo que evita las preguntas recién vistas);
     `Boton` secundario «Cambiar opciones» y `Boton` de texto «Volver al pasaporte».
-  Sin animaciones (nada que respetar con «reducir movimiento»). Sin alturas fijas ni `numberOfLines`: los chips se
+  La única animación es la subida de la hoja (sin ella con «reducir movimiento»). Sin alturas fijas ni `numberOfLines`: los chips se
   envuelven y las filas crecen con la letra al 200 %.
 
 ## 6. Movimiento y celebración
@@ -324,7 +341,9 @@ Componentes nuevos de la versión 2:
   `ModalInsignia` solo muestra el **detalle** de una insignia que el visitante toca en el Pasaporte.
 - **Respetar «reducir movimiento»** del sistema: sin animación, solo aparece el estado final. El hook
   `useReducirMovimiento` (`AccessibilityInfo.isReduceMotionEnabled` + evento `reduceMotionChanged`; null = aún
-  no se sabe = no animar) lo aplica al estampado del Pasaporte y a la apertura del modal de detalle.
+  no se sabe = no animar) lo aplica al estampado del Pasaporte, a la apertura del modal de detalle, a la subida de
+  `HojaRetroalimentacion` y a la entrada y salida de `Notificacion` (la pantalla o el proveedor les pasan el valor ya
+  consultado: recién montado el hook aún da null y no se animaría).
 - Las animaciones nunca bloquean: el dato ya se guardó antes de animar (regla de oro de `02_datos_locales.md`).
 
 ## 7. Accesibilidad (RNF06), lista obligatoria por pantalla
