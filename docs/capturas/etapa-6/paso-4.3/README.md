@@ -12,6 +12,11 @@ Capturas tomadas en el emulador Android (Expo Go) después de corregir los halla
 | `09-pasaporte-letra-2.0-lista.png` | Lista del Pasaporte con letra al 200 %: la cifra cabe en el hexágono y la marca queda en la esquina | I4 |
 | `10-quiz-estacion-no-disponible.png` | Quiz con una estación aún no visitada: aviso «no disponible» | I5 |
 | `11` a `14-quiz-*-letra-2.0.png` | Configuración, pregunta y respuesta del quiz con letra al 200 % | I5 |
+| `15-ajustes-confirmar-borrado.png` | Confirmación de «Borrar mis datos de este teléfono» | I5 |
+| `16-bienvenida-aviso-borrado.png` | Bienvenida tras borrar una visita enviada: «1 borrado confirmado por el servidor» | I5 |
+| `17`, `18-bienvenida-letra-2.0*.png` | Bienvenida con letra al 200 %: la mascota se oculta, el contenido se desplaza y el botón queda fijo al pie | I5 |
+| `19`, `20-bienvenida-aviso-letra-2.0*.png` | El mismo aviso de borrado con letra al 200 % | I5 |
 
-Pendientes: la Bienvenida al 200 % y el aviso de borrado requieren borrar la visita del emulador. El estado
-«menos de 5 preguntas» no se alcanza con el banco real (mínimo 5 por estación y dificultad).
+Para 15 a 20 se hicieron dos visitas de prueba con envío aceptado (estación 1), enviadas a la API local y borradas
+desde Ajustes; antes se respaldó la base de desarrollo con `infra/respaldar_bd.ps1`. El estado «menos de 5
+preguntas» del quiz no se alcanza con el banco real (mínimo 5 por estación y dificultad).
