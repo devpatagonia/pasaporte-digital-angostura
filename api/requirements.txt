@@ -3,7 +3,28 @@ fastapi==0.162.7
 # Base de FastAPI; se fija para que no cambie entre construcciones.
 starlette==1.10.0
 uvicorn==0.53.0
+# Hilos de trabajo y limitadores de capacidad (anyio.to_thread, CapacityLimiter). Starlette ya lo
+# instala; se fija porque el panel lo usa directamente (Argon2id en su propio grupo de hilos).
+anyio==4.16.0
 sqlalchemy==2.0.58
 psycopg[binary]==3.3.8
 alembic==1.19.2
 pydantic==2.13.5
+
+# Panel de administracion /admin (etapa 6, HU15). SQLAdmin y sus dependencias directas, fijadas
+# (WTForms para los formularios, Jinja2 y MarkupSafe para las plantillas, python-multipart para
+# leer los formularios enviados).
+sqladmin==0.32.0
+WTForms==3.2.2
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+python-multipart==0.0.33
+# Contrasenas del panel con Argon2id (Informe 2, Tabla 25: autenticacion y autorizacion).
+argon2-cffi==25.1.0
+argon2-cffi-bindings==26.1.0
+cffi==2.1.1
+pycparser==3.12
+# Firma de la cookie de sesion del panel con SECRETO_PANEL.
+itsdangerous==2.2.0
+# Validacion por decodificacion real y saneado sin EXIF/XMP/ICC de imagenes de contenido (parte 6f, RNF09, RNF12).
+pillow==13.0.0

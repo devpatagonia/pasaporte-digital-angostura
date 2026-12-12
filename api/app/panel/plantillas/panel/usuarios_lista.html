@@ -1,0 +1,26 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Usuarios{% endblock %}
+{% block contenido %}
+<h1>Usuarios del panel</h1>
+<p><a class="boton" href="{{ url_for('admin:create', identity=model_view.identity) }}">Crear usuario</a></p>
+{% if can_list and pagination %}
+<table>
+  <caption>{{ pagination.count }} usuario(s). Una cuenta nunca se borra: se desactiva.</caption>
+  <thead>
+    <tr><th scope="col">Id</th><th scope="col">Correo</th><th scope="col">Estado</th><th scope="col">Roles</th><th scope="col">Bloqueo</th></tr>
+  </thead>
+  <tbody>
+    {% for fila in pagination.rows %}
+    <tr>
+      <td>{{ fila.id_usuario }}</td>
+      <td><a href="{{ url_for('admin:details', identity=model_view.identity, pk=fila.id_usuario) }}">{{ fila.correo }}</a></td>
+      <td>{% if fila.activo %}Activo{% else %}Desactivado{% endif %}{% if fila.debe_cambiar_contrasena %} (contraseña temporal){% endif %}</td>
+      <td>{% for r in fila.roles %}{{ r.rol }}{% if not loop.last %}, {% endif %}{% else %}sin rol{% endfor %}</td>
+      <td>{% if bloqueo_vigente(fila) %}Bloqueado hasta {{ fila.bloqueado_hasta|hora_chile("%Y-%m-%d %H:%M") }} (hora de Chile){% else %}No{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "panel/_paginas.html" %}
+{% endif %}
+{% endblock %}

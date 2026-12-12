@@ -4,6 +4,13 @@
 # Guia de HTTPS, certificado raiz y firewall: infra/README.md.
 name: pasaporte
 
+# Registro de contenedores con rotacion por tamano en los tres servicios (ver infra/README.md, seccion 3).
+x-registro: &registro
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "3"
+
 services:
   bd:
     image: postgres:18.7-trixie
@@ -22,6 +29,8 @@ services:
       retries: 20
       start_period: 10s
     restart: unless-stopped
+    # Rotacion del registro de Docker (json-file): equivale aprox. a los 7 dias del Informe 2 (infra/README.md).
+    logging: *registro
 
   api:
     build:
@@ -32,6 +41,13 @@ services:
       POSTGRES_HOST: bd
       POSTGRES_PORT: "5432"
       RUTA_CONTENIDO: /contenido/contenido_prueba.json
+      # Panel /admin: ORIGEN_PANEL = https://<DIRECCION_SITIO> (verificacion de Origin) y SECRETO_PANEL
+      # (firma de la cookie; sin el, /admin responde 404). Ambos salen de infra/.env; la consola puede
+      # reemplazarlos para una prueba ($env:SECRETO_PANEL).
+      DIRECCION_SITIO: ${DIRECCION_SITIO:-localhost}
+      SECRETO_PANEL: ${SECRETO_PANEL:-}
+      # Servicio de Caddy: solo desde su IP en esta red se acepta X-Forwarded-Proto en /admin.
+      PROXY_CONFIABLE: caddy
     depends_on:
       bd:
         condition: service_healthy
@@ -54,6 +70,8 @@ services:
       retries: 6
       start_period: 15s
     restart: unless-stopped
+    # Rotacion del registro de Docker (json-file): equivale aprox. a los 7 dias del Informe 2 (infra/README.md).
+    logging: *registro
 
   caddy:
     # Version fija (no "latest" ni "2"): cambiarla solo a proposito.
@@ -65,7 +83,7 @@ services:
       api:
         condition: service_healthy
     ports:
-      # Todas las interfaces: el 80 solo redirige a https; el 443 sirve /api y /e. Solo TCP (sin HTTP/3).
+      # Todas las interfaces: el 80 solo redirige a https; el 443 sirve /api, /e y /admin. Solo TCP (sin HTTP/3).
       - "80:80"
       - "443:443"
     volumes:
@@ -84,6 +102,8 @@ services:
       retries: 6
       start_period: 5s
     restart: unless-stopped
+    # Rotacion del registro de Docker (json-file): equivale aprox. a los 7 dias del Informe 2 (infra/README.md).
+    logging: *registro
 
 volumes:
   datos_pg:

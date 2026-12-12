@@ -8,7 +8,16 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Polygon } from 'react-native-svg';
-import { altoBotonHex, colores, espaciado, opacidad, sombraForma, tamanoIcono } from '@/tema';
+import {
+  altoBotonHex,
+  colores,
+  espaciado,
+  hexagono,
+  opacidad,
+  proporcionHexagono,
+  sombraForma,
+  tamanoIcono,
+} from '@/tema';
 import { Hexagono } from './Hexagono';
 import { Texto } from './Texto';
 
@@ -25,9 +34,18 @@ export type PropsBotonHex = {
   testID?: string;
 };
 
+/**
+ * Ancho máximo de cada punta: el que tiene el botón de una línea (hexágono del ícono + relleno vertical).
+ * Con el texto al 200 % el botón crece en alto; si la punta siguiera creciendo (mitad del alto) se comería
+ * el ancho y el ícono y «›››» quedarían fuera de la forma. Así, más alto = lados más empinados.
+ */
+export const PUNTA_MAXIMA_BOTON_HEX =
+  (hexagono.pequeno * proporcionHexagono + 2 * espaciado.xs) / 2;
+
 /** Hexágono alargado (puntas a izquierda y derecha) que ocupa `ancho` × `alto`, bajado `desplazamientoY`. */
-function puntosHexAlargado(ancho: number, alto: number, desplazamientoY = 0) {
-  const punta = alto / 2; // inclinación igual a la mitad del alto
+export function puntosHexAlargado(ancho: number, alto: number, desplazamientoY = 0) {
+  // Inclinación igual a la mitad del alto, pero nunca más ancha que la de una línea.
+  const punta = Math.min(alto / 2, PUNTA_MAXIMA_BOTON_HEX);
   return [
     [0, alto / 2],
     [punta, 0],

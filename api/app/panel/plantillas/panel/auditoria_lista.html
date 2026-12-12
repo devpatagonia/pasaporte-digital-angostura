@@ -1,0 +1,29 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Auditoría{% endblock %}
+{% block contenido %}
+<h1>Auditoría</h1>
+<p>Registro de acciones (RN10), de solo lectura. Se conserva 90 días. No guarda correos tecleados,
+contraseñas, IP ni navegador.</p>
+{% if can_list and pagination %}
+<table>
+  <caption>{{ pagination.count }} registro(s), del más reciente al más antiguo. Hora de Chile.</caption>
+  <thead>
+    <tr><th scope="col">Id</th><th scope="col">Fecha y hora (hora de Chile)</th><th scope="col">Usuario</th><th scope="col">Acción</th><th scope="col">Entidad</th><th scope="col">Id de la entidad</th><th scope="col">Resultado</th></tr>
+  </thead>
+  <tbody>
+    {% for fila in pagination.rows %}
+    <tr>
+      <td><a href="{{ url_for('admin:details', identity=model_view.identity, pk=fila.id_registro) }}">{{ fila.id_registro }}</a></td>
+      <td>{{ fila.ocurrido_en|hora_chile }}</td>
+      <td>{% if fila.usuario %}{{ fila.usuario.correo }} ({{ fila.id_usuario }}){% else %}herramienta o sin cuenta{% endif %}</td>
+      <td>{{ fila.accion }}</td>
+      <td>{{ fila.entidad }}</td>
+      <td>{{ fila.id_entidad }}</td>
+      <td>{{ fila.resultado }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% include "panel/_paginas.html" %}
+{% endif %}
+{% endblock %}

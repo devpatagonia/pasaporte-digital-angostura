@@ -31,7 +31,7 @@ y que todo se pueda levantar en el PC del equipo con un solo comando.
 
 ## Cómo trabajas
 - Antes de escribir código, explica en pocas líneas el diseño (tablas, rutas, transacción, casos borde).
-- Python 3.12, FastAPI, SQLAlchemy 2 (estilo tipado), Alembic, Pydantic v2, pytest. Fija versiones en
+- Python 3.13, FastAPI, SQLAlchemy 2 (estilo tipado), Alembic, Pydantic v2, pytest. Fija versiones en
   `api/requirements.txt` (o `pyproject.toml`); no agregues dependencias sin decir para qué.
 - Las pruebas corren contra **PostgreSQL real** dentro de Docker (`docker compose ... run --rm api pytest`),
   no contra SQLite. Prueba: lote duplicado, reintento del mismo lote, evento inválido dentro de un lote válido,

@@ -5,6 +5,9 @@ import AvisoDatos from '@/app/aviso-datos';
 import { colores, grosorBorde } from '@/tema';
 
 const mockReplace = jest.fn();
+const mockBack = jest.fn();
+let mockPuedeVolver = true;
+let mockParametros: { desde?: string } = {};
 const mockUseDatos = jest.fn();
 const mockGuardar = jest.fn();
 
@@ -12,7 +15,8 @@ jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
   return {
-    useRouter: () => ({ replace: mockReplace }),
+    useRouter: () => ({ replace: mockReplace, back: mockBack, canGoBack: () => mockPuedeVolver }),
+    useLocalSearchParams: () => mockParametros,
     Redirect: ({ href }: { href: string }) => <Text testID="redireccion">{href}</Text>,
   };
 });
@@ -27,6 +31,8 @@ const sesion = { uuid_sesion: 'uuid-1', consentimiento: null };
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParametros = {};
+  mockPuedeVolver = true;
   refrescarSesion.mockResolvedValue(null);
   mockGuardar.mockResolvedValue(undefined);
   mockUseDatos.mockReturnValue({ db, dependencias: {}, sesion, refrescarSesion });
@@ -103,6 +109,24 @@ describe('AvisoDatos', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Prefiero no enviar' }));
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/mapa'));
     expect(mockGuardar).toHaveBeenCalledWith(db, 'uuid-1', 'rechazado');
+  });
+
+  it('abierto desde Ajustes, guarda la nueva decisión y vuelve a Ajustes (no al mapa)', async () => {
+    mockParametros = { desde: 'ajustes' };
+    await render(<AvisoDatos />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Prefiero no enviar' }));
+    await waitFor(() => expect(mockBack).toHaveBeenCalledTimes(1));
+    expect(mockGuardar).toHaveBeenCalledWith(db, 'uuid-1', 'rechazado');
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('desde Ajustes pero sin pantalla a la que volver, sigue al mapa', async () => {
+    mockParametros = { desde: 'ajustes' };
+    mockPuedeVolver = false;
+    await render(<AvisoDatos />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Acepto enviar datos anónimos' }));
+    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/mapa'));
+    expect(mockBack).not.toHaveBeenCalled();
   });
 
   it('un doble toque guarda una sola vez', async () => {

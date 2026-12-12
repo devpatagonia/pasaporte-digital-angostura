@@ -2,7 +2,10 @@ import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import {
   altoBoton,
+  anchoMinimoNombreFila,
   colores,
+  escalaMaximaCifraSelloPequeno,
+  escalaMaximaDisplay,
   grosorBorde,
   hexagono,
   proporcionHexagono,
@@ -30,6 +33,16 @@ jest.mock('@expo/vector-icons', () => ({
     return null;
   },
 }));
+
+// Escala de texto del sistema (Jest trae fontScale 2 por defecto): 1 = letra normal.
+let mockDimensiones = { width: 393, height: 829, scale: 2, fontScale: 1 };
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => mockDimensiones,
+}));
+beforeEach(() => {
+  mockDimensiones = { width: 393, height: 829, scale: 2, fontScale: 1 };
+});
 
 const estilo = (el: { props: Record<string, unknown> }) =>
   StyleSheet.flatten(el.props.style as never) as Record<string, unknown>;
@@ -72,6 +85,22 @@ describe('SelloMapa', () => {
     expect(e.height as number).toBeGreaterThanOrEqual(tactilMinimo);
     await fireEvent.press(boton);
     expect(tocar).toHaveBeenCalled();
+  });
+
+  it('la cifra del sello pequeño crece hasta 1,2× (cabe con la marca al 200 %); la del mediano hasta 1,5×', async () => {
+    await render(
+      <>
+        <SelloMapa estado="sellada" numero={1} />
+        <SelloMapa estado="siguiente" numero={2} tamano="mediano" />
+      </>,
+    );
+    expect(screen.getByText('1', { includeHiddenElements: true }).props.maxFontSizeMultiplier).toBe(
+      escalaMaximaCifraSelloPequeno,
+    );
+    expect(escalaMaximaCifraSelloPequeno).toBe(1.2);
+    expect(screen.getByText('2', { includeHiddenElements: true }).props.maxFontSizeMultiplier).toBe(
+      escalaMaximaDisplay,
+    );
   });
 
   it('cada estado se distingue por forma: relleno + ✓, borde destacado + huellas, punteado sin ícono', async () => {
@@ -149,7 +178,7 @@ describe('ChipEstado «Siguiente»', () => {
 });
 
 describe('FilaEstacion', () => {
-  it('es un botón con número, nombre y estado en texto, sin alto fijo', async () => {
+  it('es un botón con nombre y estado en texto (el número va en el hexágono), sin alto fijo', async () => {
     const tocar = jest.fn();
     await render(
       <FilaEstacion
@@ -162,13 +191,82 @@ describe('FilaEstacion', () => {
     );
     const fila = screen.getByRole('button', { name: 'Estación 2, Flora local, Siguiente' });
     expect(fila.props.accessibilityHint).toBe('Explica cómo obtener su sello');
-    expect(screen.getByText('Estación 2')).toBeTruthy();
+    // Sin la línea visible «Estación N»: el número lo muestra el hexágono y lo dice la etiqueta.
+    expect(screen.queryByText('Estación 2', oculto)).toBeNull();
+    expect(screen.getByText('2', oculto)).toBeTruthy();
     expect(screen.getByText('Flora local')).toBeTruthy();
     expect(screen.getByText('Siguiente')).toBeTruthy();
     expect(estilo(fila).height).toBeUndefined();
     expect(estilo(fila).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
+    // Ningún texto con número de líneas fijo (RNF06).
+    for (const t of screen.getAllByText(/./, oculto)) {
+      expect(t.props.numberOfLines).toBeUndefined();
+    }
     await fireEvent.press(fila);
     expect(tocar).toHaveBeenCalled();
+  });
+
+  it('letra normal: nombre y chip en la misma línea, a la derecha del nombre', async () => {
+    await render(
+      <FilaEstacion
+        testID="f"
+        numero={6}
+        nombre="Comuna de Santa Bárbara"
+        estado="pendiente"
+        onPress={jest.fn()}
+      />,
+    );
+    const textos = estilo(screen.getByTestId('f-textos'));
+    expect(textos.flexDirection).toBe('row');
+    expect(textos.flexWrap).toBe('wrap');
+    expect(textos.height).toBeUndefined();
+    // Nombre primero y chip después, en el mismo contenedor de fila.
+    const hijos = screen.getByTestId('f-textos').children as { props: { testID?: string } }[];
+    expect(hijos.map((h) => h.props.testID)).toEqual(['f-nombre', 'f-estado']);
+    // El nombre tiene un ancho base (palabra más larga) y crece: no ocupa toda la línea, deja sitio al chip.
+    const nombre = estilo(screen.getByTestId('f-nombre'));
+    expect(nombre.flexBasis).toBe(anchoMinimoNombreFila);
+    expect(nombre.flexGrow).toBe(1);
+    // No encoge bajo la base: si el chip no cabe al lado, baja de línea (con flexShrink 1 el nombre quedaba
+    // aplastado a dos letras de ancho en el emulador).
+    expect(nombre.flexShrink).toBe(0);
+    expect(within(screen.getByTestId('f-estado')).getByText('Pendiente')).toBeTruthy();
+  });
+
+  it('letra al 200 % (fontScale 2): el chip baja bajo el nombre en vez de apretarlo', async () => {
+    mockDimensiones = { ...mockDimensiones, fontScale: 2 };
+    await render(
+      <FilaEstacion
+        testID="f"
+        numero={4}
+        nombre="Proyecto hidroeléctrico"
+        estado="sellada"
+        completada
+        onPress={jest.fn()}
+      />,
+    );
+    // Nombre y chip en columna, sin porcentajes: en el emulador `flexBasis: '100%'` se resolvía casi a 0 y
+    // el nombre quedaba de dos letras de ancho junto al chip.
+    const textos = estilo(screen.getByTestId('f-textos'));
+    expect(textos.flexDirection ?? 'column').toBe('column');
+    expect(textos.flexWrap).toBeUndefined();
+    const nombre = estilo(screen.getByTestId('f-nombre'));
+    expect(nombre.alignSelf).toBe('stretch');
+    expect(nombre.flexBasis).toBeUndefined();
+    const hijos = screen.getByTestId('f-textos').children as { props: { testID?: string } }[];
+    expect(hijos.map((h) => h.props.testID)).toEqual(['f-nombre', 'f-estado']);
+    expect(within(screen.getByTestId('f-estado')).getByText('Completada')).toBeTruthy();
+    expect(estilo(screen.getByRole('button')).height).toBeUndefined();
+  });
+
+  it('escala intermedia (1,15): el ancho base del nombre crece con la letra', async () => {
+    mockDimensiones = { ...mockDimensiones, fontScale: 1.15 };
+    await render(
+      <FilaEstacion testID="f" numero={1} nombre="A" estado="pendiente" onPress={jest.fn()} />,
+    );
+    expect(estilo(screen.getByTestId('f-nombre')).flexBasis).toBeCloseTo(
+      anchoMinimoNombreFila * 1.15,
+    );
   });
 
   it('con sello: «Sello obtenido» y pista de que se abre', async () => {
@@ -196,6 +294,42 @@ describe('FilaEstacion', () => {
       <FilaEstacion numero={2} nombre="B" estado="sellada" completada onPress={jest.fn()} />,
     );
     expect(marca()).toBe('star');
+  });
+
+  it('guiada: «Estación guiada» bajo el nombre (ícono + texto) y en la etiqueta accesible', async () => {
+    mockIconos.length = 0;
+    await render(
+      <FilaEstacion
+        testID="f"
+        numero={8}
+        nombre="Tour de la Energía"
+        estado="pendiente"
+        guiada
+        onPress={jest.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'Estación 8, Tour de la Energía, Estación guiada, Pendiente',
+      }),
+    ).toBeTruthy();
+    expect(
+      within(screen.getByTestId('f-nombre')).getByText('Estación guiada', oculto),
+    ).toBeTruthy();
+    expect(mockIconos).toContain('people-outline');
+  });
+
+  it('autoguiada: sin la línea «Estación guiada»', async () => {
+    await render(
+      <FilaEstacion
+        testID="f"
+        numero={3}
+        nombre="Fauna local"
+        estado="pendiente"
+        onPress={jest.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('f-guiada')).toBeNull();
   });
 });
 
@@ -257,6 +391,30 @@ describe('PlanoRecorrido', () => {
     ]);
     await fireEvent.press(screen.getByRole('button', { name: 'Estación 3, C, Pendiente' }));
     expect(tocar).toHaveBeenCalledWith('EST-03');
+  });
+
+  it('la estación guiada lo dice en su etiqueta accesible', async () => {
+    await render(
+      <PlanoRecorrido
+        estaciones={[
+          {
+            codigo: 'EST-08',
+            numero: 8,
+            nombre: 'Tour de la Energía',
+            pos_x: 50,
+            pos_y: 90,
+            estado: 'pendiente',
+            guiada: true,
+          },
+        ]}
+        onPressEstacion={jest.fn()}
+      />,
+    );
+    expect(
+      screen.getByRole('button', {
+        name: 'Estación 8, Tour de la Energía, Estación guiada, Pendiente',
+      }),
+    ).toBeTruthy();
   });
 
   it('en los bordes (0 % y 100 %) el sello no se sale del plano', async () => {

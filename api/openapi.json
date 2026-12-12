@@ -108,7 +108,7 @@
           "contenido"
         ],
         "summary": "Paquete de contenido de una versión publicada o retirada",
-        "description": "Mismo formato que `contenido/contenido_prueba.json` (03_contenido.md). El cuerpo son los bytes exactos guardados al cargar la versión: su SHA-256 y su tamaño coinciden con `/version-vigente`. No requiere token ni consentimiento y no registra nada. ETag = `\"<sha256>\"`; con `If-None-Match` igual responde 304 sin cuerpo. 404 si el número no existe o es un borrador.",
+        "description": "Mismo formato que `contenido/contenido_prueba.json` (03_contenido.md), sin `aviso` ni `version.estado`. El cuerpo son los bytes exactos guardados al publicar la versión, servidos tal cual: el paquete canónico (JSON UTF-8 sin BOM, claves ordenadas, sin espacios ni saltos de línea), el mismo para la carga por archivo y el panel. Las versiones publicadas antes de la parte 6c conservan los bytes de su archivo. Su SHA-256 y su tamaño coinciden con `/version-vigente`. El JSON y sus imágenes únicas suman como máximo 80 MiB. No requiere token ni consentimiento y no registra nada. ETag = `\"<sha256>\"`; con `If-None-Match` igual responde 304 sin cuerpo. 404 si el número no existe o es un borrador.",
         "operationId": "obtener_paquete_api_v1_versiones__numero__paquete_get",
         "parameters": [
           {
@@ -176,6 +176,143 @@
         }
       }
     },
+    "/api/v1/imagenes/{sha256}": {
+      "get": {
+        "tags": [
+          "contenido"
+        ],
+        "summary": "Imagen de contenido inmutable identificada por SHA-256 (parte 6f, RNF12)",
+        "description": "Entrega los bytes saneados (<= 300 KiB, lado mayor <= 1600 px, sin EXIF, XMP, ICC, IPTC ni comentarios) de una imagen referenciada por al menos una versión publicada o retirada (RN01). No requiere token ni consentimiento y no escribe en la base ni en los registros. ETag = `\"<sha256>\"` con `Cache-Control: public, max-age=31536000, immutable` y `X-Content-Type-Options: nosniff`; con `If-None-Match` igual responde 304 sin cuerpo. 404 si la imagen no existe o solo pertenece a un borrador.",
+        "operationId": "obtener_imagen_api_v1_imagenes__sha256__get",
+        "parameters": [
+          {
+            "name": "sha256",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sha256"
+            }
+          },
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag recibido antes (`\"<sha256>\"`). Si coincide, la respuesta es 304 sin cuerpo.",
+              "title": "If-None-Match"
+            },
+            "description": "ETag recibido antes (`\"<sha256>\"`). Si coincide, la respuesta es 304 sin cuerpo."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bytes de la imagen (image/jpeg, image/webp o image/png)",
+            "content": {
+              "image/jpeg": {},
+              "image/webp": {},
+              "image/png": {}
+            }
+          },
+          "304": {
+            "description": "Sin cambios: If-None-Match coincide con el ETag"
+          },
+          "404": {
+            "description": "Recurso no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/configuracion-centro": {
+      "get": {
+        "tags": [
+          "configuracion"
+        ],
+        "summary": "Hash con sal del PIN de reinicio para equipos del centro (HU20, CU-12)",
+        "description": "No requiere token ni consentimiento: no recibe datos del visitante y no escribe en la base ni en los registros. `ETag` = `\"<sha256(pin_reinicio_hash + ':' + pin_sal)>\"`; con `If-None-Match` igual responde 304 sin cuerpo. 404 si aún no hay un PIN de reinicio configurado.",
+        "operationId": "obtener_configuracion_centro_api_v1_configuracion_centro_get",
+        "parameters": [
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ETag recibido antes (`\"<sha256>\"`). Si coincide, la respuesta es 304 sin cuerpo.",
+              "title": "If-None-Match"
+            },
+            "description": "ETag recibido antes (`\"<sha256>\"`). Si coincide, la respuesta es 304 sin cuerpo."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracionCentroPublica"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Sin cambios: If-None-Match coincide con el ETag"
+          },
+          "404": {
+            "description": "Recurso no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sesiones": {
       "post": {
         "tags": [
@@ -236,6 +373,93 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/sesiones/{uuid}": {
+      "delete": {
+        "tags": [
+          "sesiones"
+        ],
+        "summary": "Borra los datos de una sesión anónima (HU14)",
+        "description": "Requiere una credencial Bearer con formato válido. Elimina la sesión y sus registros en cascada. Si el UUID ya está ausente, responde también 204. Una sesión existente solo se borra con su propia credencial. No deja una fila de auditoría.",
+        "operationId": "eliminar_sesion_api_v1_sesiones__uuid__delete",
+        "parameters": [
+          {
+            "name": "uuid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Sesión borrada o ya ausente, sin cuerpo"
+          },
+          "401": {
+            "description": "Credencial de sesión inválida o ausente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos de entrada inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes. Intenta más tarde.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno del servidor.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "tokenSesion": []
+          }
+        ]
       }
     },
     "/api/v1/eventos": {
@@ -308,6 +532,29 @@
   },
   "components": {
     "schemas": {
+      "ConfiguracionCentroPublica": {
+        "properties": {
+          "pin_reinicio_hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Pin Reinicio Hash",
+            "description": "SHA-256(UTF-8(\"<pin_sal>:<pin>\")) en hexadecimal minúsculas (64 caracteres)"
+          },
+          "pin_sal": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Pin Sal",
+            "description": "Sal aleatoria de 16 bytes en hexadecimal minúsculas (32 caracteres)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pin_reinicio_hash",
+          "pin_sal"
+        ],
+        "title": "ConfiguracionCentroPublica",
+        "description": "Hash con sal del PIN de reinicio para verificación local sin conexión."
+      },
       "ErrorCampo": {
         "properties": {
           "campo": {
@@ -360,6 +607,13 @@
             "type": "array",
             "title": "Especies"
           },
+          "imagenes": {
+            "items": {
+              "$ref": "#/components/schemas/PaqueteImagen"
+            },
+            "type": "array",
+            "title": "Imagenes"
+          },
           "insignias": {
             "items": {
               "$ref": "#/components/schemas/PaqueteInsignia"
@@ -410,7 +664,8 @@
         "properties": {
           "clave": {
             "type": "string",
-            "minLength": 1,
+            "maxLength": 12,
+            "pattern": "^ESP-[0-9]{2}$",
             "title": "Clave"
           },
           "nombre_comun": {
@@ -466,7 +721,9 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 200
+                "maxLength": 64,
+                "minLength": 64,
+                "pattern": "^[0-9a-f]{64}$"
               },
               {
                 "type": "null"
@@ -485,6 +742,30 @@
               }
             ],
             "title": "Licencia Imagen"
+          },
+          "origen_imagen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origen Imagen"
+          },
+          "texto_alternativo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texto Alternativo"
           }
         },
         "type": "object",
@@ -502,7 +783,7 @@
           "codigo": {
             "type": "string",
             "maxLength": 12,
-            "pattern": "^EST-\\d{2}$",
+            "pattern": "^EST-[0-9]{2}$",
             "title": "Codigo"
           },
           "orden": {
@@ -553,7 +834,9 @@
             "anyOf": [
               {
                 "type": "string",
-                "maxLength": 200
+                "maxLength": 64,
+                "minLength": 64,
+                "pattern": "^[0-9a-f]{64}$"
               },
               {
                 "type": "null"
@@ -572,6 +855,30 @@
               }
             ],
             "title": "Licencia Imagen"
+          },
+          "origen_imagen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origen Imagen"
+          },
+          "texto_alternativo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Texto Alternativo"
           },
           "especies": {
             "items": {
@@ -606,12 +913,45 @@
         ],
         "title": "PaqueteEstacion"
       },
+      "PaqueteImagen": {
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 64,
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256"
+          },
+          "tamano_bytes": {
+            "type": "integer",
+            "maximum": 307200.0,
+            "minimum": 1.0,
+            "title": "Tamano Bytes"
+          },
+          "tipo_mime": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/webp",
+              "image/png"
+            ],
+            "title": "Tipo Mime"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sha256",
+          "tamano_bytes",
+          "tipo_mime"
+        ],
+        "title": "PaqueteImagen"
+      },
       "PaqueteInsignia": {
         "properties": {
           "codigo": {
             "type": "string",
             "maxLength": 12,
-            "pattern": "^INS-\\d{2}$",
+            "pattern": "^INS-[0-9]{2}$",
             "title": "Codigo"
           },
           "nombre": {

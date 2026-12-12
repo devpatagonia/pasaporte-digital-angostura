@@ -1,6 +1,6 @@
 {
   "name": "pasaporte-digital-angostura",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/oswald": "^0.4.2",
@@ -9,6 +9,7 @@
     "expo-camera": "~58.0.14",
     "expo-constants": "~58.0.14",
     "expo-crypto": "~58.0.7",
+    "expo-file-system": "~58.0.15",
     "expo-font": "~58.0.11",
     "expo-image": "~58.0.18",
     "expo-linking": "~58.0.15",
@@ -44,6 +45,10 @@
     "react-test-renderer": "^19.3.0",
     "typescript": "~6.0.3"
   },
+  "overrides": {
+    "ws@7.x": "7.5.14",
+    "ws@8.x": "8.23.0"
+  },
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
@@ -53,9 +58,11 @@
     "test": "jest",
     "test:cobertura": "jest --coverage",
     "contenido:copiar": "node scripts/copiar-contenido.mjs",
+    "banco:cargar": "node scripts/cargar-banco-preguntas.mjs",
     "qr:generar": "node scripts/generar-qr.mjs",
     "migraciones:generar": "node scripts/generar-migraciones.mjs",
     "e2e:sincronizacion": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/e2e_sincronizacion.mjs",
+    "e2e:reinicio-pin": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/e2e_reinicio_pin.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

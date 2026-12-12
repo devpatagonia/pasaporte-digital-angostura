@@ -1,0 +1,28 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Editar usuario{% endblock %}
+{% block contenido %}
+<h1>Editar usuario {{ obj.id_usuario }}</h1>
+<p>Cada cambio de correo o de roles queda en la auditoría. Siempre debe quedar al menos un
+administrador activo.</p>
+{% if obj.id_usuario == request.state.usuario_panel.id_usuario %}
+<p class="nota">Es su propia cuenta: no puede quitarse el rol de administrador; eso lo hace otro administrador.</p>
+{% endif %}
+{#- Rechazado (validacion o regla): no se guardo nada, asi que se muestran los roles que la cuenta
+    tiene en la base, no los marcados en el intento. El correo tambien es el real, salvo que el
+    error sea de formato del correo: ahi se deja el escrito (normalizado y escapado) para corregirlo. -#}
+{% set rechazado = error or form.errors %}
+{% if rechazado %}
+{% set roles_mostrados = obj.roles | map(attribute="rol") | list %}
+{% set correo_mostrado = form.correo.data if form.correo.errors else obj.correo %}
+<p class="nota">No se guardó ningún cambio.
+{%- if form.correo.errors %} Los roles marcados son los que la cuenta tiene ahora; corrija el correo y vuelva a elegir
+los cambios.
+{%- else %} El formulario muestra el correo y los roles que la cuenta tiene ahora.
+{%- endif %}</p>
+{% endif %}
+<form class="formulario" method="post" action="{{ url_for('admin:edit', identity=model_view.identity, pk=obj.id_usuario) }}">
+  {% include "panel/_formulario_usuario.html" %}
+  <p><button type="submit" class="boton" name="save" value="Save">Guardar cambios</button>
+     <a href="{{ url_for('admin:details', identity=model_view.identity, pk=obj.id_usuario) }}">Cancelar</a></p>
+</form>
+{% endblock %}

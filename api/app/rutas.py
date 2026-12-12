@@ -1,6 +1,7 @@
 """Rutas /api/v1."""
 
 from typing import Annotated, Any
+from uuid import UUID
 
 from fastapi import APIRouter, Body, Depends, Header, Response
 from fastapi.responses import JSONResponse
@@ -10,9 +11,10 @@ from sqlalchemy.orm import Session
 
 from app.bd import obtener_sesion_bd
 from app.cargar_contenido import Paquete
-from app.errores import MENSAJES_HTTP
+from app.errores import MENSAJES_HTTP, ErrorApi, registro
 from app.esquemas import (
     MAXIMO_LOTE,
+    ConfiguracionCentroPublica,
     RespuestaError,
     RespuestaSalud,
     ResultadoLote,
@@ -20,11 +22,20 @@ from app.esquemas import (
     SesionRegistrada,
     VersionVigente,
 )
+from app.limite_borrado import limitar_borrado
 from app.modelos import SesionVisita
-from app.seguridad import sesion_autenticada
+from app.seguridad import CabeceraSesion, huella_bearer, no_autorizado, sesion_autenticada
+from app.servicio_configuracion import configuracion_publica
 from app.servicio_eventos import procesar_lote
-from app.servicio_sesiones import registrar_sesion
-from app.servicio_versiones import bytes_paquete, coincide_etag, datos_paquete, version_vigente
+from app.servicio_sesiones import borrar_sesion, registrar_sesion
+from app.servicio_versiones import (
+    bytes_imagen_publica,
+    bytes_paquete,
+    coincide_etag,
+    datos_imagen_publica,
+    datos_paquete,
+    version_vigente,
+)
 
 router = APIRouter(prefix="/api/v1")
 
@@ -59,6 +70,7 @@ def salud(bd: BaseDatos) -> JSONResponse:
 # registra nada de quien pide (ni IP, ni cabeceras, ni en la base ni en los logs).
 # ---------------------------------------------------------------------------
 CACHE_REVALIDAR = "no-cache"
+CACHE_INMUTABLE = "public, max-age=31536000, immutable"
 SinCambios = Annotated[
     str | None,
     Header(
@@ -105,10 +117,14 @@ def obtener_version_vigente(bd: BaseDatos, if_none_match: SinCambios = None) -> 
     response_model=None,
     summary="Paquete de contenido de una versión publicada o retirada",
     description=(
-        "Mismo formato que `contenido/contenido_prueba.json` (03_contenido.md). El cuerpo son los "
-        "bytes exactos guardados al cargar la versión: su SHA-256 y su tamaño coinciden con "
-        "`/version-vigente`. No requiere token ni consentimiento y no registra nada. "
-        'ETag = `"<sha256>"`; con `If-None-Match` igual responde 304 sin cuerpo. '
+        "Mismo formato que `contenido/contenido_prueba.json` (03_contenido.md), sin `aviso` ni "
+        "`version.estado`. El cuerpo son los bytes exactos guardados al publicar la versión, "
+        "servidos tal cual: el paquete canónico (JSON UTF-8 sin BOM, claves ordenadas, sin "
+        "espacios ni saltos de línea), el mismo para la carga por archivo y el panel. Las "
+        "versiones publicadas antes de la parte 6c conservan los bytes de su archivo. Su SHA-256 "
+        "y su tamaño coinciden con `/version-vigente`. El JSON y sus imágenes únicas suman como "
+        "máximo 80 MiB. No requiere token ni consentimiento y no "
+        'registra nada. ETag = `"<sha256>"`; con `If-None-Match` igual responde 304 sin cuerpo. '
         "404 si el número no existe o es un borrador."
     ),
     responses={
@@ -126,6 +142,72 @@ def obtener_paquete(numero: int, bd: BaseDatos, if_none_match: SinCambios = None
         content=bytes_paquete(bd, numero),
         media_type=TIPO_PAQUETE,
         headers={"ETag": datos.etag, "Cache-Control": CACHE_REVALIDAR},
+    )
+
+
+@router.get(
+    "/imagenes/{sha256}",
+    response_model=None,
+    response_class=Response,
+    summary="Imagen de contenido inmutable identificada por SHA-256 (parte 6f, RNF12)",
+    description=(
+        "Entrega los bytes saneados (<= 300 KiB, lado mayor <= 1600 px, sin EXIF, XMP, ICC, "
+        "IPTC ni comentarios) de una imagen referenciada "
+        "por al menos una versión publicada o retirada (RN01). No requiere token ni "
+        "consentimiento y no escribe en la base ni en los registros. "
+        'ETag = `"<sha256>"` con `Cache-Control: public, max-age=31536000, immutable` y '
+        "`X-Content-Type-Options: nosniff`; con `If-None-Match` igual responde 304 sin cuerpo. "
+        "404 si la imagen no existe o solo pertenece a un borrador."
+    ),
+    responses={
+        200: {
+            "description": "Bytes de la imagen (image/jpeg, image/webp o image/png)",
+            "content": {"image/jpeg": {}, "image/webp": {}, "image/png": {}},
+        },
+        **RESPUESTA_304,
+        **_errores(404),
+    },
+    tags=["contenido"],
+)
+def obtener_imagen(sha256: str, bd: BaseDatos, if_none_match: SinCambios = None) -> Response:
+    datos = datos_imagen_publica(bd, sha256)
+    cabeceras = {
+        "ETag": datos.etag,
+        "Cache-Control": CACHE_INMUTABLE,
+        "X-Content-Type-Options": "nosniff",
+    }
+    if coincide_etag(if_none_match, datos.etag):
+        return Response(status_code=304, headers=cabeceras)
+    return Response(
+        content=bytes_imagen_publica(bd, sha256),
+        media_type=datos.tipo_mime,
+        headers=cabeceras,
+    )
+
+
+@router.get(
+    "/configuracion-centro",
+    response_model=ConfiguracionCentroPublica,
+    summary="Hash con sal del PIN de reinicio para equipos del centro (HU20, CU-12)",
+    description=(
+        "No requiere token ni consentimiento: no recibe datos del visitante y no escribe en la "
+        "base ni en los registros. "
+        "`ETag` = `\"<sha256(pin_reinicio_hash + ':' + pin_sal)>\"`; con `If-None-Match` igual "
+        "responde 304 sin cuerpo. 404 si aún no hay un PIN de reinicio configurado."
+    ),
+    responses={**RESPUESTA_304, **_errores(404)},
+    tags=["configuracion"],
+)
+def obtener_configuracion_centro(bd: BaseDatos, if_none_match: SinCambios = None) -> Response:
+    config = configuracion_publica(bd)
+    if coincide_etag(if_none_match, config.etag):
+        return _sin_cambios(config.etag)
+    return JSONResponse(
+        content=ConfiguracionCentroPublica(
+            pin_reinicio_hash=config.pin_reinicio_hash,
+            pin_sal=config.pin_sal,
+        ).model_dump(),
+        headers={"ETag": config.etag, "Cache-Control": CACHE_REVALIDAR},
     )
 
 
@@ -152,6 +234,44 @@ def crear_sesion(entrada: SesionEntrada, bd: BaseDatos) -> JSONResponse:
         status_code=201 if registrada.nueva else 200,
         content=registrada.model_dump(mode="json"),
     )
+
+
+@router.delete(
+    "/sesiones/{uuid}",
+    status_code=204,
+    summary="Borra los datos de una sesión anónima (HU14)",
+    description=(
+        "Requiere una credencial Bearer con formato válido. Elimina la sesión y sus registros "
+        "en cascada. Si el UUID ya está ausente, responde también 204. Una sesión existente "
+        "solo se borra con su propia credencial. No deja una fila de auditoría."
+    ),
+    responses={
+        **_errores(401, 422, 429, 500),
+        204: {"description": "Sesión borrada o ya ausente, sin cuerpo"},
+    },
+    openapi_extra={
+        "security": [{"tokenSesion": []}],
+        "responses": {
+            "401": {"headers": {"WWW-Authenticate": {"schema": {"type": "string"}}}},
+            "429": {"headers": {"Retry-After": {"schema": {"type": "integer", "minimum": 1}}}},
+        },
+    },
+    tags=["sesiones"],
+)
+def eliminar_sesion(uuid: UUID, bd: BaseDatos, authorization: CabeceraSesion = None) -> Response:
+    huella = huella_bearer(authorization)
+    if huella is None:
+        raise no_autorizado()
+    limitar_borrado(huella)
+    try:
+        borrar_sesion(bd, uuid, huella)
+    except ErrorApi:
+        raise
+    except Exception as error:
+        # Uvicorn registraria la traza de una excepcion sin manejar, con datos de la consulta.
+        registro.error("Error de borrado de sesión: %s", type(error).__name__)
+        raise ErrorApi(500, MENSAJES_HTTP[500]) from None
+    return Response(status_code=204)
 
 
 @router.post(

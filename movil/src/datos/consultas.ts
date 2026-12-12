@@ -1,6 +1,7 @@
 // Consultas derivadas (no se guardan, se calculan): estaciones de la version, visitas y avance.
 import { normalizarCodigo } from '@/dominio/codigos';
 import type { GrupoEspecie } from '@/dominio/contenido';
+import type { TipoMimeImagen } from '@/dominio/imagenes';
 import {
   estacionCompletada,
   estadoSello,
@@ -99,7 +100,11 @@ export interface DetalleEstacion {
   texto: string;
   fuente: string;
   imagen: string | null;
+  imagen_sha256: string | null;
+  tipo_mime: TipoMimeImagen | null;
   licencia_imagen: string | null;
+  origen_imagen: string | null;
+  texto_alternativo: string | null;
   tiene_desafio: boolean;
   /** Nunca 'pendiente': una estacion sin visita no se abre. */
   estado: Exclude<EstadoVisita, 'pendiente'>;
@@ -319,7 +324,8 @@ export function detalleEstacion(
   return db.transaccion(async (tx) => {
     const fila = await tx.primero<FilaDetalle>(
       `SELECT e.id_estacion, e.codigo, e.nombre, e.tema, e.orden, e.autoguiada, e.texto, e.fuente,
-              e.imagen, e.licencia_imagen,
+              e.imagen, e.imagen_sha256, e.tipo_mime, e.licencia_imagen, e.origen_imagen,
+              e.texto_alternativo,
               EXISTS (SELECT 1 FROM desafio d WHERE d.id_estacion = e.id_estacion) AS tiene_desafio,
               EXISTS (SELECT 1 FROM visita_estacion v
                        WHERE v.id_estacion = e.id_estacion AND v.uuid_sesion = ?) AS visitada,

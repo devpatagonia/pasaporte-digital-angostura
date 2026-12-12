@@ -138,8 +138,34 @@ CREATE INDEX ix_evento_pendiente ON evento (estado, ocurrido_en);
 
 -- AJUSTES LOCALES
 CREATE TABLE ajuste (
-  clave TEXT PRIMARY KEY,              -- 'pin_hash', 'pin_sal', 'contenido.ultima_consulta', ...
+  clave TEXT PRIMARY KEY,              -- 'contenido.ultima_consulta', 'contenido.paquete_descartado', 'sincronizacion.ultimo_envio_correcto', 'centro.ultima_consulta'
   valor TEXT NOT NULL
+);
+
+-- CONFIGURACIÓN LOCAL DEL EQUIPO DEL CENTRO (migración 009; Tabla B1 del Informe 2)
+CREATE TABLE configuracion_local (
+  id                INTEGER PRIMARY KEY CHECK (id = 1),
+  pin_reinicio_hash TEXT CHECK (
+                      pin_reinicio_hash IS NULL
+                      OR (
+                        typeof(pin_reinicio_hash) = 'text'
+                        AND length(pin_reinicio_hash) = 64
+                        AND pin_reinicio_hash NOT GLOB '*[^0-9a-f]*'
+                      )
+                    ),
+  pin_sal           TEXT CHECK (
+                      pin_sal IS NULL
+                      OR (
+                        typeof(pin_sal) = 'text'
+                        AND length(pin_sal) = 32
+                        AND pin_sal NOT GLOB '*[^0-9a-f]*'
+                      )
+                    ),
+  intentos_fallidos INTEGER NOT NULL DEFAULT 0 CHECK (intentos_fallidos >= 0),
+  bloqueado_hasta   TEXT,              -- ISO 8601 UTC; NULL si no hay bloqueo
+  bloqueado_desde   TEXT,              -- ISO 8601 UTC; NULL si no hay bloqueo (mitiga retroceso del reloj)
+  CHECK ((pin_reinicio_hash IS NULL) = (pin_sal IS NULL)),
+  CHECK ((bloqueado_hasta IS NULL) = (bloqueado_desde IS NULL))
 );
 ```
 
@@ -173,8 +199,7 @@ Decisión aprobada por el usuario (17/11/2026): `especie.grupo` se agrega al mod
   insignias) hasta cerrarse. Lo que la versión nueva ya no tenga sigue visible y registrable para esa sesión, porque
   existe en su versión. Una sesión cerrada conserva su versión porque sus eventos pueden estar pendientes de envío.
 - `purgarVersionesSinUso(tx, idVigente)` elimina, de hijos a padres, el contenido de las versiones que nadie usa.
-  Corre en la misma transacción de la instalación. Queda exportada para llamarla tras borrar sesiones (HU14, etapa 6).
-  Al borrar una sesión, su versión se elimina en la siguiente instalación o purga.
+  Corre en la misma transacción de la instalación y en la transacción de borrado de la visita activa (HU14).
 - Nunca se tocan `sesion`, `visita_estacion`, `respuesta_desafio`, `insignia_obtenida` ni `evento`.
 - Un fallo a mitad (insertar o purgar) revierte todo: queda la versión anterior completa.
 - Para recargar el contenido de prueba hay que **subir `version.numero`** en el JSON.
@@ -212,16 +237,19 @@ recientes publicadas en el servicio central (`src/actualizacion/actualizadorCont
   - *Defecto aparte encontrado al investigar:* el candado era por instancia, así que el doble montaje de desarrollo
     (StrictMode) o dos proveedores sobre la misma base **sí** descargaban dos veces (la segunda terminaba en
     `ya_instalada`, sin instalar de nuevo). Lo corrige el candado de módulo.
-  - *Límite:* una recarga completa de Metro reinicia el proceso JS (no queda búsqueda vieja viva). Fast Refresh de
-    `actualizadorContenido.ts` crea otro mapa; ese caso solo de desarrollo lo cubren la comprobación doble y
-    `ya_instalada` (nunca se instala dos veces).
+  - **Instalación y purga (6f).** El candado del entorno JavaScript se conserva incluso con Fast Refresh.
+    Abarca la verificación y confirmación de archivos, la escritura en SQLite y la purga. Tras enumerar el
+    directorio, la purga lee las referencias de todas las versiones conservadas, incluida la de la sesión en
+    curso (RN01). Las consultas de red del JSON pueden avanzar mientras otra instalación mantiene el candado.
 - **Contrato:** `GET {URL_BASE}/api/v1/version-vigente` → `{numero, tamano_bytes, sha256}` (404 = sin publicación) y
   `GET {URL_BASE}/api/v1/versiones/{numero}/paquete` → el JSON con el mismo esquema que `contenido_prueba.json`. La
   URL base es la de la sincronización (`EXPO_PUBLIC_URL_API`); sin ella no se llama a la red (`sin_configurar`).
-- **Pasos:** si `numero` > versión más alta instalada → tamaño declarado ≤ 80 MB (RNF12) → descarga → bytes UTF-8 del
+- **Pasos:** si `numero` > versión más alta instalada → tamaño declarado ≤ 80 MiB (RNF12) → descarga → bytes UTF-8 del
   texto recibido = `tamano_bytes` → SHA-256 (expo-crypto `digestStringAsync`) del **texto exacto, sin re-serializar**
-  = `sha256` → JSON → `version.numero` del paquete = el anunciado → `cargarContenido` (mismo validador y misma recarga
-  por versión, en una transacción; se guarda la huella). Nunca se descarga una versión igual o menor.
+  = `sha256` → JSON → `version.numero` del paquete = el anunciado → tope de 80 MiB entre JSON e imágenes únicas →
+  verificación de tamaño y SHA-256 de los archivos reutilizados o descargados → `cargarContenido` en una transacción
+  que guarda la huella → purga. El arranque también aplica el tope conjunto al JSON compacto UTF-8 y completa las
+  imágenes de la v3 empaquetada existente sin cambiar el identificador de la versión ni los datos de la sesión.
 - **Fallos:** red caída, tiempo agotado (15 s la consulta, 300 s la descarga), 5xx, respuesta sin la forma del
   contrato, tamaño, huella, versión distinta, contenido inválido o error de SQLite → **no se instala nada**, la base
   queda como estaba y se devuelve `{ estado: 'error', causa }`. Nada se lanza hacia la interfaz.
@@ -308,7 +336,9 @@ Reglas adicionales (decididas en la etapa 1):
 - Todo acceso a la base pasa por una sola conexión con cola de exclusividad y `BEGIN IMMEDIATE`; no usar
   `withExclusiveTransactionAsync` (abre otra conexión sin `foreign_keys`).
 - El esquema vive solo en `src/datos/migraciones/NNN_*.sql` (`001_inicial.sql`, `002_grupo_especie.sql`,
-  `003_claves_estables.sql`, `004_traducir_cola.sql`, `005_registro_sesion.sql`). Un cambio
+  `003_claves_estables.sql`, `004_traducir_cola.sql`, `005_registro_sesion.sql`,
+  `006_borrado_pendiente.sql`, `007_registro_despachado.sql`, `008_avisos_borrado.sql`,
+  `009_configuracion_local.sql`). Un cambio
   de esquema es una migración nueva (nunca se edita una ya publicada); tras agregarla, `npm run migraciones:generar`.
 
 ## Carga del evento (`carga`, JSON)
@@ -340,7 +370,7 @@ respuesta. El servidor resuelve los códigos dentro de la versión de la sesión
   (`id_desafio`/`id_opcion`, `id_insignia`) usando el contenido de la **versión de su sesión** (RN01). El desafío,
   la opción y la insignia deben pertenecer a esa versión. Si no se puede traducir (id de otra versión, opción de otro
   desafío, carga ilegible o sin `es_primer_intento`), el evento queda `rechazado` con el motivo «No se pudo traducir a
-  claves estables…» y conserva su carga original. Nunca se borra. Los `confirmado` y `rechazado` no se tocan.
+  claves estables…» y conserva su carga original. La traducción conserva los `confirmado` y `rechazado`.
   Prueba: `migraciones/traduccionCola.test.ts`, con dos versiones que conviven.
 
 ## Sincronización (parte 5b, HU13)
@@ -354,13 +384,109 @@ respuesta. El servidor resuelve los códigos dentro de la versión de la sesión
 - **Cola (`src/datos/repoSincronizacion.ts`):** solo sesiones con consentimiento `aceptado`. Lotes de hasta 200
   eventos `pendiente` por sesión, ordenados por `ocurrido_en`. La respuesta se aplica en **una transacción**:
   aceptado → `confirmado`, rechazado → `rechazado` con su motivo (≤ 200 caracteres) y lo no mencionado sigue
-  `pendiente`. Cada evento del lote suma un `intentos`. Nunca se borra un evento. La hora del último envío correcto
+  `pendiente`. Cada evento del lote suma un intento. El procesamiento del lote conserva los eventos. La hora del último envío correcto
   se guarda en `ajuste` (`sincronizacion.ultimo_envio_correcto`).
 - **Aviso tras el COMMIT:** `Dependencias.alRegistrarEvento` se llama **después** de confirmar la transacción de una
   visita, respuesta o cierre (`src/datos/avisosCola.ts`). Nunca se llama dentro de la transacción y, si falla, no
   afecta la acción. El sincronizador lo usa para enviar unos 2 s después.
 - Cliente, estados, errores y disparadores: `src/sincronizacion/sincronizador.ts`. Hook para la interfaz:
   `useSincronizacion()`. Uso y prueba extremo a extremo: `movil/README.md`.
+
+## Borrado de la visita activa (HU14, parte 6e)
+
+La migración 006 agrega `borrado_pendiente` y la migración 007 agrega `registro_sesion_despachado` y
+amplía `borrado_pendiente` con `registro_posiblemente_despachado`, `registrada_en`, la fase
+`'reconfirmar'` y `reconfirmar_en` (junto con `'pendiente'` y `'limpiar'`). Antes de entregar
+`POST /api/v1/sesiones` al transporte, el cliente persiste la marca en `registro_sesion_despachado`
+(si falla la escritura, no envía el `POST`). Al borrar la visita activa, la fila de `borrado_pendiente`
+sobrevive al borrado en cascada de `sesion` (eventos, visitas, respuestas e insignias). En la misma
+transacción se limpia `sincronizacion.ultimo_envio_correcto` y se llama a `purgarVersionesSinUso` para
+conservar la versión vigente y cualquier versión referenciada por las visitas restantes.
+
+El sincronizador suspende nuevos envíos de la visita y deja terminar los transportes ya en curso antes
+de enviar `DELETE`. Si el `AbortSignal` del timeout vence antes de que `fetch` resuelva (incluso si la
+señal ya estaba abortada al registrarse el seguimiento), la espera del transporte abortado se acota a
+20 segundos (`ESPERA_TRAS_ABORTO_MS`) para no bloquear el borrado; al detener el sincronizador se
+cancelan esos temporizadores y oyentes y se resuelven las esperas pendientes sin nuevas peticiones ni
+escrituras. Luego lee la credencial original en SecureStore por UUID, incluso cuando `registrada_en`
+está vacío. Una visita exclusivamente local se elimina sin llamar al servidor.
+
+Si hubo posible despacho del registro sin confirmación (`registro_posiblemente_despachado = 1` y
+`registrada_en` nulo), el primer `204` no cierra la gestión: guarda `fase = 'reconfirmar'` con
+`reconfirmar_en` a 5 minutos (`PLAZO_RECONFIRMACION_MS`) en SQLite y conserva la credencial y el aviso
+pendiente hasta ejecutar un segundo `DELETE` cumplido el plazo (incluidos los casos heredados de la
+migración 006 donde la credencial aparece en SecureStore sin marca previa). Si un retroceso del reloj
+del dispositivo produce una demora superior a `PLAZO_RECONFIRMACION_MS` o `reconfirmar_en` resulta
+inválida, el cliente reprograma y persiste un nuevo plazo completo desde la hora actual (sin adelantar
+el segundo `DELETE` ni quedar en espera indefinida; si la hora actual también es inválida, conserva el
+registro y difiere el plazo completo). La reconfirmación usa un temporizador propio en el sincronizador
+para no retrasar ni bloquear el envío de eventos de una nueva visita activa. Con un resultado central definitivo se pasa la fila a fase `'limpiar'` y, en la misma transacción
+(solo si la fila aún no estaba en `'limpiar'`), se registra el resultado (`'confirmado'` o `'fallido'`)
+en `aviso_borrado` (migración `008_avisos_borrado.sql`, con `id_aviso INTEGER PRIMARY KEY AUTOINCREMENT`
+y sin identificadores de sesión ni credenciales); luego se elimina la clave de SecureStore y se retira
+el pendiente. La migración 008 traslada cualquier valor válido previo de `privacidad.resultado_borrado`
+y elimina esa clave de `ajuste`. Iniciar otro borrado local ya no elimina avisos previos.
+
+Al abrir la app, el sincronizador publica el resumen persistido (pendientes, confirmados y fallidos)
+sin esperar a que terminen peticiones de red, protegido por `secuenciaRefresco`, y refresca cuando una
+solicitud heredada con token válido actualiza `evidencia_envio = 1`. Tanto las confirmaciones como los
+fallos se conservan hasta que el visitante pulsa «Entendido» en Bienvenida; el descarte elimina solo
+las filas con `id_aviso` menor o igual a las cotas exactas del resumen mostrado, de modo que nunca
+descarta solicitudes pendientes ni resultados nuevos llegados en paralelo. Si falla SQLite al descartar,
+el aviso se conserva y el botón se libera para reintentar. Si la app se cierra entre estos pasos,
+reanuda desde la fase, el plazo y los avisos guardados.
+
+El procesamiento corre también sin sesión activa y con el envío revocado. Se reintenta al abrir,
+volver a primer plano o al vencer la espera creciente. Un `429` informa la espera mínima del siguiente
+reintento programado. El plazo de RNF09 se cuenta desde que el servidor recibe la solicitud. Riesgo
+residual: el servidor no guarda veto de UUID borrados, por lo que un `POST /sesiones` que arribe
+después de la reconfirmación de 5 minutos (o si la app no vuelve a abrirse con conexión) podría volver
+a crear la sesión (ver `06_flujo_trabajo.md`, «Limitaciones conocidas»).
+
+## PIN de reinicio del centro y bloqueo local (HU20, parte 6g)
+
+La migración `009_configuracion_local.sql` crea la tabla de fila única `configuracion_local` (Tabla B1 del Informe 2)
+con `id = 1`, `pin_reinicio_hash` (64 hex minúsculas o NULL), `pin_sal` (32 hex minúsculas o NULL), `intentos_fallidos`,
+`bloqueado_hasta` y `bloqueado_desde`, además de agregar `borrado_pendiente.avisar` (`INTEGER NOT NULL DEFAULT 1 CHECK (avisar IN (0, 1))`)
+para silenciar avisos de borrados previos de HU14 tras un reinicio de equipo.
+
+- **Fórmula y verificación (`src/dominio/pin.ts`, `src/datos/repoPin.ts`):** `SHA-256(UTF-8("<pin_sal>:<pin>"))` en
+  hexadecimal minúsculas calculado en la app con `expo-crypto` (`src/datos/expo/dependenciasPinExpo.ts`), compartido
+  con el servidor mediante los vectores de `api/pruebas/vectores_pin.json`. Antes de comparar se validan el largo de 64
+  caracteres y el formato hexadecimal minúsculas; la comparación recorre los 64 caracteres con acumulador XOR sin
+  cortocircuito (tiempo constante). Sin PIN guardado falla cerrado (`sin_pin`) sin invocar SHA-256.
+- **Bloqueo local (CU-12, CP-19):** cinco fallos consecutivos bloquean el reinicio durante 5 minutos (`300 000` ms)
+  persistidos en SQLite (sobreviven a cierres forzados). Durante el bloqueo vigente no se evalúa el PIN ni se extiende
+  el plazo. Si el reloj del dispositivo retrocede (`ahora < bloqueado_desde` o demora restante > 5 min) o alguna fecha
+  guardada es ilegible o incoherente, nunca se levanta el bloqueo: se reprograma y persiste un plazo completo de 5
+  minutos desde `ahora` (si la propia hora actual es ilegible, se conserva el bloqueo sin desbloquear). Al vencer el
+  bloqueo o al acertar el PIN, el contador vuelve a `0` y se limpian `bloqueado_hasta` y `bloqueado_desde`.
+- **Actualización del PIN (`guardarPinCentro`):** al recibir un hash y una sal nuevos desde el servidor nunca se borra
+  un bloqueo vigente; sin bloqueo vigente, un hash o una sal nuevos reinician `intentos_fallidos` a `0` (recibir el
+  mismo hash y la misma sal conserva el contador actual).
+- **Bandera de modo equipo del centro (`esModoEquipoCentro`):** solo `EXPO_PUBLIC_MODO_EQUIPO_CENTRO === '1'` activa el
+  modo equipo del centro. Con cualquier otro valor (ausente, vacío, `'0'`, `'true'`, con espacios, etc.), la app
+  **nunca** consulta `GET /api/v1/configuracion-centro` ni guarda hash o sal en `configuracion_local`.
+- **Descarga del PIN (`src/actualizacion/actualizadorCentro.ts`, `clienteContenido.ts`):** cuando el modo equipo del
+  centro está activo, el ciclo de actualización de contenido acompaña la consulta con `GET /api/v1/configuracion-centro`
+  (y `actualizarConfiguracionCentro({ ignorarIntervalo: true })` permite consultarlo bajo demanda). No envía token,
+  sesión ni `Authorization` (RN09, RNF09). Si ya existe hash+sal local, envía `If-None-Match` con el `ETag` fuerte
+  `"<sha256(pin_reinicio_hash + ':' + pin_sal)>"` para aprovechar respuestas `304` sin reescribir SQLite; `404` indica
+  que aún no hay PIN configurado (no guarda nada y consume el intervalo de 1 hora en `ajuste` bajo
+  `centro.ultima_consulta`; los errores de red o servidor no consumen el intervalo).
+- **Reinicio local y coordinación con el sincronizador (`reiniciarDispositivoLocal`, `sincronizador.reiniciarDispositivo`):**
+  en **una sola transacción SQLite**, `reiniciarDispositivoLocal` borra todas las sesiones (activas y cerradas, con
+  cascada a `evento`, `visita_estacion`, `respuesta_desafio`, `insignia_obtenida` y `registro_sesion_despachado`),
+  inserta cada UUID eliminado en `borrado_pendiente` con `evidencia_envio = 0`, `registro_posiblemente_despachado = 0`,
+  `registrada_en = NULL`, `fase = 'limpiar'` y `avisar = 0` (`INSERT OR IGNORE`, de modo que solo limpia SecureStore y
+  **nunca** envía `DELETE` al servidor), pone `avisar = 0` en los `borrado_pendiente` previos de HU14 para que
+  concluyan en el servidor (RNF09) sin crear avisos para el grupo siguiente, vacía `aviso_borrado`, elimina
+  `sincronizacion.ultimo_envio_correcto`, llama a `purgarVersionesSinUso` con la versión vigente y conserva intactos
+  `configuracion_local` y el contenido instalado. `reiniciarDispositivo()` en el sincronizador coordina la suspensión
+  de envíos, la marca `borrando` y la espera de transportes en vuelo acotada a 20 segundos (`ESPERA_TRAS_ABORTO_MS`)
+  igual que HU14 antes de limpiar SecureStore; si la app sufre un cierre forzado a mitad, reanuda la limpieza al
+  reabrir. `leerAvisoBorrado` solo cuenta pendientes con `avisar = 1` y `procesarBorradosPendientes` /
+  `prepararLimpiezaToken` no escriben en `aviso_borrado` cuando `avisar = 0`.
 
 ## Pruebas que deben existir (Jest)
 - Visitar dos veces la misma estación → 1 visita, 1 evento (RN02).
@@ -391,6 +517,22 @@ respuesta. El servidor resuelve los códigos dentro de la versión de la sesión
   `codigo`, o con valores repetidos, no se instala (`cargaContenido.test.ts`, `contenido.test.ts`).
 - Migración 004 (`traduccionCola.test.ts`): traducción de la cola antigua con dos versiones que conviven; lo
   intraducible queda rechazado con motivo; confirmados y rechazados intactos; nada se borra.
+- Migración 009 y PIN local (`migraciones.test.ts`, `src/dominio/pin.test.ts`, `src/datos/repoPin.test.ts`): migración
+  009 sobre 008 conservando `borrado_pendiente` con `avisar = 1` y aplicando todos los `CHECK` de `configuracion_local`
+  y `avisar`; vectores compartidos leídos desde `api/pruebas/vectores_pin.json`; comparación en tiempo constante sin
+  cortocircuito; bloqueo de 5 fallos por 5 minutos persistido al reabrir SQLite, sin evaluar el PIN ni extender el plazo
+  durante el bloqueo; reloj atrasado y fechas ilegibles reprogramando 5 minutos completos; vencimiento y acierto
+  reiniciando el contador a 0; rotación de hash conservando bloqueo vigente y reiniciando contador sin bloqueo; rollback
+  ante fallo de SQLite.
+- Descarga del PIN y reinicio de equipo (`src/actualizacion/actualizadorCentro.test.ts`, `ProveedorActualizacion.test.tsx`,
+  `src/datos/repoBorrado.test.ts`, `src/sincronizacion/reinicioDispositivo.test.ts`): cero llamadas de red y cero
+  escrituras sin `EXPO_PUBLIC_MODO_EQUIPO_CENTRO === '1'`; descarga en el ciclo de actualización y bajo demanda con
+  `If-None-Match`/`304`, `404` sin PIN y rotación sin romper bloqueo vigente; reinicio local en una transacción
+  (cascada total, fase `'limpiar'` sin `DELETE` al servidor, `avisar = 0`, vaciado de `aviso_borrado` y
+  `ultimo_envio_correcto`, purga de versiones sin uso, conservación de `configuracion_local` y contenido, rollback);
+  coordinación de `reiniciarDispositivo()` con transportes en vuelo y espera acotada de 20 s; recuperación de limpieza
+  de SecureStore tras cierre forzado (incluso sin URL); pendientes previos de HU14 que completan su `DELETE` en el
+  servidor sin escribir en `aviso_borrado` (incluida carrera con `DELETE` en vuelo).
 - Sincronización (`src/sincronizacion/*.test.ts*`, SQLite real y fetch falso): sin consentimiento no hay llamadas
   ni token; 201 eventos → lotes de 200 + 1; reenvío idempotente (respuesta perdida y reenvío completo); rechazos
   parciales; red caída y tiempo agotado (siguen pendientes, espera 5 s → 10 s → 20 s, se reinicia tras el éxito);

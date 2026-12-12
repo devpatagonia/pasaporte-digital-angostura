@@ -1,9 +1,13 @@
-// Punto de entrada de la app a la base local: abre, migra y carga el contenido de prueba (HU02).
+// Punto de entrada de la app a la base local: abre, migra y carga el contenido empaquetado (HU02).
 // Se llama una vez al iniciar; devuelve la base lista para los repositorios. La logica (cierre
 // ante fallos, contenido invalido como error, memoizacion, reinicio) esta en ../prepararDatos.ts.
+//
+// El contenido empaquetado es el real (v101, copia de contenido/contenido_real.json hecha por
+// `npm run contenido:copiar`). En un telefono con una version anterior, la v101 se instala al
+// abrir; una sesion abierta sigue en su version hasta cerrarse (RN01) y las nuevas toman la v101.
 import * as SQLite from 'expo-sqlite';
 
-import contenidoPrueba from '../../../assets/contenido/contenido_prueba.json';
+import contenidoEmpaquetado from '../../../assets/contenido/contenido_real.json';
 import { crearPreparador, type DatosPreparados } from '../prepararDatos';
 import { abrirConexionExpo, NOMBRE_BASE } from './conexionExpo';
 import { dependenciasExpo } from './dependenciasExpo';
@@ -11,7 +15,7 @@ import { exigirModoDesarrollo } from './modoDesarrollo';
 
 const preparador = crearPreparador({
   abrirConexion: () => abrirConexionExpo(),
-  contenido: contenidoPrueba,
+  contenido: contenidoEmpaquetado,
   dependencias: dependenciasExpo,
   // Si el JSON empaquetado es invalido o mas antiguo que lo instalado, la app abre con lo
   // instalado; en desarrollo se avisa para no ocultar un error del contenido. Mas antiguo es lo

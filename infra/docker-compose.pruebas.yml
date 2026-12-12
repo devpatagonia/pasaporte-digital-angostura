@@ -1,0 +1,85 @@
+name: pasaporte-6h
+
+x-entorno: &entorno
+  env_file: .env.6h
+  environment: &conexion
+    POSTGRES_DB: pasaporte_pruebas
+    POSTGRES_HOST: bd
+    POSTGRES_PORT: "5432"
+    PASAPORTE_PRUEBAS: "1"
+    RUTA_CONTENIDO: /contenido/contenido_prueba.json
+
+services:
+  bd:
+    <<: *entorno
+    image: postgres:18.7-trixie
+    command: ["postgres", "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
+    volumes:
+      - datos_pg:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d pasaporte_pruebas"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    <<: *entorno
+    build:
+      context: ../api
+      target: base
+    command: ["python", "-m", "arrancar_6h"]
+    working_dir: /srv/pruebas
+    environment:
+      # La API comparte la configuración de conexión con la guardia y la carga del paquete.
+      <<: *conexion
+      PYTHONPATH: /srv/api
+      DIRECCION_SITIO: caddy
+    depends_on:
+      bd:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18000:8000"
+    volumes:
+      - ./pruebas:/srv/pruebas:ro
+      - ../contenido:/contenido:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/salud', timeout=3)"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  caddy:
+    image: caddy:2.11.9-alpine
+    environment:
+      DIRECCION_SITIO: caddy
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sitio:/srv/sitio:ro
+      - datos_caddy:/data
+      - config_caddy:/config
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2020/"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  herramientas:
+    <<: *entorno
+    profiles: [herramientas]
+    build:
+      context: ../api
+      dockerfile: Dockerfile.herramientas
+    command: ["sleep", "infinity"]
+    volumes:
+      - ../api:/srv/api:ro
+      - ../contenido:/contenido:ro
+
+volumes:
+  datos_pg:
+  datos_caddy:
+  config_caddy:

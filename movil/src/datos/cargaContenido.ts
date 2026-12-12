@@ -12,7 +12,9 @@
 // su version hasta cerrarse. Las sesiones nuevas toman la version vigente (la de mayor numero).
 // Nunca se modifican ni borran datos del visitante (sesion, visitas, respuestas, insignias
 // obtenidas, eventos).
+import { bytesUtf8, TAMANO_MAXIMO_PAQUETE } from '@/dominio/actualizacion';
 import { validarContenido, type ContenidoRecorrido } from '@/dominio/contenido';
+import { tamanoTotalImagenes, type TipoMimeImagen } from '@/dominio/imagenes';
 
 import type { BaseDatos, Ejecutor } from './baseDatos';
 import type { Dependencias } from './dependencias';
@@ -20,7 +22,7 @@ import type { Dependencias } from './dependencias';
 export type ResultadoCarga =
   /** Se instalo la version del paquete. `conservadas`: numeros anteriores que siguen en uso. */
   | { estado: 'instalada'; id_version: number; numero: number; conservadas: number[] }
-  /** El paquete trae la misma version vigente: no se escribio nada. */
+  /** El paquete trae la misma versión vigente. Puede completar las imágenes empaquetadas de v3. */
   | { estado: 'ya_instalada'; id_version: number; numero: number }
   /**
    * El paquete no se instala y se conserva la version vigente (id_version, numero): es mas
@@ -72,12 +74,19 @@ async function insertarContenido(
     [contenido.version.numero, huella, instaladaEn],
   );
 
+  const mimePorSha = new Map<string, TipoMimeImagen>(
+    (contenido.imagenes ?? []).map((img) => [img.sha256, img.tipo_mime]),
+  );
+
   const idPorClave = new Map<string, number>();
   for (const especie of contenido.especies) {
+    const sha = especie.imagen;
+    const mime = sha !== null ? (mimePorSha.get(sha) ?? null) : null;
     const { ultimoId } = await tx.ejecutar(
       `INSERT INTO especie (id_version, nombre_comun, nombre_cientifico, grupo, estado_conservacion,
-                            descripcion, lugar_observacion, imagen, licencia_imagen)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                            descripcion, lugar_observacion, imagen, imagen_sha256, tipo_mime,
+                            licencia_imagen, origen_imagen, texto_alternativo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         idVersion,
         especie.nombre_comun,
@@ -86,18 +95,25 @@ async function insertarContenido(
         especie.estado_conservacion,
         especie.descripcion,
         especie.lugar_observacion,
-        especie.imagen,
-        especie.licencia_imagen,
+        sha,
+        sha,
+        mime,
+        especie.licencia_imagen ?? null,
+        especie.origen_imagen ?? null,
+        especie.texto_alternativo ?? null,
       ],
     );
     idPorClave.set(especie.clave, ultimoId);
   }
 
   for (const estacion of contenido.estaciones) {
+    const sha = estacion.imagen;
+    const mime = sha !== null ? (mimePorSha.get(sha) ?? null) : null;
     const { ultimoId: idEstacion } = await tx.ejecutar(
       `INSERT INTO estacion (id_version, codigo, nombre, tema, orden, autoguiada, pos_x, pos_y,
-                             texto, fuente, imagen, licencia_imagen)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                             texto, fuente, imagen, imagen_sha256, tipo_mime,
+                             licencia_imagen, origen_imagen, texto_alternativo)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         idVersion,
         estacion.codigo,
@@ -109,8 +125,12 @@ async function insertarContenido(
         estacion.pos_y,
         estacion.texto,
         estacion.fuente,
-        estacion.imagen,
+        sha,
+        sha,
+        mime,
         estacion.licencia_imagen ?? null,
+        estacion.origen_imagen ?? null,
+        estacion.texto_alternativo ?? null,
       ],
     );
     for (const clave of estacion.especies) {
@@ -208,17 +228,94 @@ export async function purgarVersionesSinUso(tx: Ejecutor, idVigente: number): Pr
   return purgables.map((version) => version.numero);
 }
 
+export interface ReferenciaImagenLocal {
+  sha256: string;
+  tipo_mime: TipoMimeImagen;
+}
+
+/**
+ * Imagenes referenciadas por TODAS las versiones conservadas en SQLite (vigente y anteriores en
+ * uso por sesiones, RN01). Sirve para purgar solo los archivos locales sin ninguna referencia.
+ */
+export function imagenesReferenciadasEnBase(ejecutor: Ejecutor): Promise<ReferenciaImagenLocal[]> {
+  return ejecutor.consultar<ReferenciaImagenLocal>(
+    `SELECT DISTINCT imagen_sha256 AS sha256, tipo_mime FROM estacion
+      WHERE imagen_sha256 IS NOT NULL AND tipo_mime IS NOT NULL
+     UNION
+     SELECT DISTINCT imagen_sha256 AS sha256, tipo_mime FROM especie
+      WHERE imagen_sha256 IS NOT NULL AND tipo_mime IS NOT NULL
+     ORDER BY sha256`,
+  );
+}
+
+async function completarImagenesV3(tx: Ejecutor, contenido: ContenidoRecorrido): Promise<void> {
+  const manifiesto = contenido.imagenes ?? [];
+  if (manifiesto.length === 0) return;
+  // Una versión instalada por descarga tiene huella y conserva su contenido publicado (RN01).
+  const version = await tx.primero<{ id_version: number }>(
+    'SELECT id_version FROM version_recorrido WHERE numero = 3 AND huella IS NULL',
+  );
+  if (version === null) return;
+  const mimePorSha = new Map(manifiesto.map((imagen) => [imagen.sha256, imagen.tipo_mime]));
+
+  for (const estacion of contenido.estaciones) {
+    if (estacion.imagen === null) continue;
+    await tx.ejecutar(
+      `UPDATE estacion SET imagen = ?, imagen_sha256 = ?, tipo_mime = ?,
+          licencia_imagen = ?, origen_imagen = ?, texto_alternativo = ?
+        WHERE id_version = ? AND codigo = ? AND imagen_sha256 IS NULL`,
+      [
+        estacion.imagen,
+        estacion.imagen,
+        mimePorSha.get(estacion.imagen) ?? null,
+        estacion.licencia_imagen ?? null,
+        estacion.origen_imagen ?? null,
+        estacion.texto_alternativo ?? null,
+        version.id_version,
+        estacion.codigo,
+      ],
+    );
+  }
+  for (const especie of contenido.especies) {
+    if (especie.imagen === null) continue;
+    // SQLite no guarda la clave del JSON. La v3 empaquetada identifica esta especie por sus nombres y grupo.
+    await tx.ejecutar(
+      `UPDATE especie SET imagen = ?, imagen_sha256 = ?, tipo_mime = ?,
+          licencia_imagen = ?, origen_imagen = ?, texto_alternativo = ?
+        WHERE id_version = ? AND nombre_comun = ? AND nombre_cientifico = ? AND grupo = ?
+          AND imagen_sha256 IS NULL`,
+      [
+        especie.imagen,
+        especie.imagen,
+        mimePorSha.get(especie.imagen) ?? null,
+        especie.licencia_imagen ?? null,
+        especie.origen_imagen ?? null,
+        especie.texto_alternativo ?? null,
+        version.id_version,
+        especie.nombre_comun,
+        especie.nombre_cientifico,
+        especie.grupo,
+      ],
+    );
+  }
+}
+
 export interface OpcionesCarga {
   /**
    * SHA-256 (hex) del paquete descargado del servidor, ya verificado (etapa 5c). Se guarda en
    * version_recorrido.huella; el contenido empaquetado en la app no tiene huella (NULL).
    */
   huella?: string | null;
+  /** Largo del JSON descargado. El contenido empaquetado se mide como JSON compacto UTF-8. */
+  tamanoJsonBytes?: number;
+  /** Solo en el arranque con contenido empaquetado. */
+  completarImagenesEmpaquetadas?: boolean;
 }
 
 /**
  * Instala el contenido si no hay version instalada o si el paquete es MAS RECIENTE que la
- * vigente (ver encabezado). Misma version: no escribe nada. Paquete mas antiguo o invalido con
+ * vigente (ver encabezado). En el arranque puede completar las imágenes de la v3 empaquetada.
+ * Paquete mas antiguo o invalido con
  * algo instalado: lo descarta y conserva lo instalado. Invalido sin nada instalado: 'invalido'.
  * Un error de SQLite a mitad revierte la transaccion completa (queda la version anterior
  * intacta) y se propaga. Es el UNICO cargador: lo usan el arranque (JSON empaquetado) y la
@@ -230,7 +327,16 @@ export async function cargarContenido(
   dependencias: Pick<Dependencias, 'ahora'>,
   opciones: OpcionesCarga = {},
 ): Promise<ResultadoCarga> {
-  const validacion = validarContenido(datos);
+  let validacion = validarContenido(datos);
+  if (validacion.valido) {
+    const tamanoJson = opciones.tamanoJsonBytes ?? bytesUtf8(JSON.stringify(datos));
+    if (
+      tamanoJson + tamanoTotalImagenes(validacion.contenido.imagenes ?? []) >
+      TAMANO_MAXIMO_PAQUETE
+    ) {
+      validacion = { valido: false, errores: ['El paquete con sus imágenes supera 80 MiB'] };
+    }
+  }
   return db.transaccion<ResultadoCarga>(async (tx) => {
     const vigente = await versionVigente(tx);
     if (!validacion.valido) {
@@ -244,6 +350,9 @@ export async function cargarContenido(
           };
     }
     const numero = validacion.contenido.version.numero;
+    if (numero === 3 && opciones.completarImagenesEmpaquetadas === true) {
+      await completarImagenesV3(tx, validacion.contenido);
+    }
     if (vigente !== null && numero === vigente.numero) {
       return { estado: 'ya_instalada', ...vigente };
     }

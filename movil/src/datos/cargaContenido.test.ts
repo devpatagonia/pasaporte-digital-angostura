@@ -191,46 +191,83 @@ describe('cargarContenido (HU02)', () => {
     });
   });
 
-  describe('imagen y licencia de estacion', () => {
-    type EstacionJson = { codigo: string; imagen: string | null; licencia_imagen?: string | null };
-    const conEstaciones = () => leerContenidoPrueba() as { estaciones: EstacionJson[] };
+  describe('imagen y metadatos de estacion', () => {
+    const SHA_EST = 'a45bba02080ff5483378470bc26b051dbe30a652e9090612ed3de2f773da7d76';
+    type EstacionJson = {
+      codigo: string;
+      imagen: string | null;
+      licencia_imagen?: string | null;
+      origen_imagen?: string | null;
+      texto_alternativo?: string | null;
+    };
+    const conEstaciones = () =>
+      leerContenidoPrueba() as {
+        estaciones: EstacionJson[];
+        imagenes?: { sha256: string; tamano_bytes: number; tipo_mime: string }[];
+      };
     const leerEstacion = (codigo: string) =>
-      base.db.primero<{ imagen: string | null; licencia_imagen: string | null }>(
-        'SELECT imagen, licencia_imagen FROM estacion WHERE codigo = ?',
+      base.db.primero<{
+        imagen: string | null;
+        imagen_sha256: string | null;
+        tipo_mime: string | null;
+        licencia_imagen: string | null;
+        origen_imagen: string | null;
+        texto_alternativo: string | null;
+      }>(
+        `SELECT imagen, imagen_sha256, tipo_mime, licencia_imagen, origen_imagen, texto_alternativo
+           FROM estacion WHERE codigo = ?`,
         [codigo],
       );
 
-    it('con imagen y sin licencia se rechaza y no instala nada', async () => {
+    it('con imagen y sin metadatos completos se rechaza y no instala nada', async () => {
       const invalido = conEstaciones();
-      invalido.estaciones[2].imagen = 'est03.webp';
+      invalido.estaciones[2].imagen = SHA_EST;
       const resultado = await cargarContenido(base.db, invalido, dependenciasDePrueba());
       expect(resultado).toEqual({
         estado: 'invalido',
-        errores: ['Estacion 3: tiene imagen pero no "licencia_imagen"'],
+        errores: [
+          'Estacion 3: tiene imagen pero no "licencia_imagen"',
+          'Estacion 3: tiene imagen pero no "origen_imagen"',
+          'Estacion 3: tiene imagen pero no "texto_alternativo"',
+        ],
       });
       expect(await conteos(base.db)).toEqual(VACIO);
     });
 
-    it('con imagen y licencia se carga y guarda ambas', async () => {
+    it('con imagen, manifiesto y metadatos completos se carga y guarda todo', async () => {
       const contenido = conEstaciones();
-      contenido.estaciones[2].imagen = 'est03.webp';
+      contenido.estaciones[2].imagen = SHA_EST;
       contenido.estaciones[2].licencia_imagen = '[PRUEBA] CC BY 4.0';
+      contenido.estaciones[2].origen_imagen = '[PRUEBA] Equipo Angostura';
+      contenido.estaciones[2].texto_alternativo = '[PRUEBA] Vista de la estacion 3';
       const resultado = await cargarContenido(base.db, contenido, dependenciasDePrueba());
       expect(resultado.estado).toBe('instalada');
       expect(await leerEstacion('EST-03')).toEqual({
-        imagen: 'est03.webp',
+        imagen: SHA_EST,
+        imagen_sha256: SHA_EST,
+        tipo_mime: 'image/png',
         licencia_imagen: '[PRUEBA] CC BY 4.0',
+        origen_imagen: '[PRUEBA] Equipo Angostura',
+        texto_alternativo: '[PRUEBA] Vista de la estacion 3',
       });
     });
 
-    it('sin imagen se carga con licencia null, venga null u omitida', async () => {
+    it('sin imagen se carga con campos de imagen en null, vengan null u omitidos', async () => {
       const contenido = conEstaciones();
       delete contenido.estaciones[1].licencia_imagen;
       expect((await cargarContenido(base.db, contenido, dependenciasDePrueba())).estado).toBe(
         'instalada',
       );
-      expect(await leerEstacion('EST-01')).toEqual({ imagen: null, licencia_imagen: null });
-      expect(await leerEstacion('EST-02')).toEqual({ imagen: null, licencia_imagen: null });
+      const nulo = {
+        imagen: null,
+        imagen_sha256: null,
+        tipo_mime: null,
+        licencia_imagen: null,
+        origen_imagen: null,
+        texto_alternativo: null,
+      };
+      expect(await leerEstacion('EST-02')).toEqual(nulo);
+      expect(await leerEstacion('EST-03')).toEqual(nulo);
     });
   });
 

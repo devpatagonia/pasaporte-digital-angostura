@@ -5,7 +5,7 @@ import Mapa from '@/app/(tabs)/mapa';
 import type { EstadoEstacion, EstadoRecorrido } from '@/datos/consultas';
 import { anchoMaximoPlano, espaciado, hexagono, proporcionHexagono } from '@/tema';
 import { proporcionIlustracion } from '@/ui/Ilustracion';
-import contenido from '../../assets/contenido/contenido_prueba.json';
+import contenido from '../../../contenido/contenido_prueba.json';
 
 const mockPush = jest.fn();
 const mockUseDatos = jest.fn();
@@ -130,6 +130,7 @@ describe('Mapa (HU03)', () => {
     expect(siguientes.length + pendientes.length).toBe(6); // las 6 sin sello
 
     // Lista accesible: lo mismo, con el estado como texto visible (chip ícono + texto).
+    await fireEvent.press(screen.getByRole('tab', { name: 'Estaciones' }));
     const lista = within(screen.getByTestId('mapa-lista'));
     // EST-03 completada muestra solo «Completada», no «Sello obtenido».
     expect(lista.getAllByText('Sello obtenido')).toHaveLength(1);
@@ -147,12 +148,17 @@ describe('Mapa (HU03)', () => {
     );
     for (const e of contenido.estaciones) {
       expect(lista.getByText(e.nombre)).toBeTruthy();
-      expect(lista.getByText(`Estación ${e.orden}`)).toBeTruthy();
+      // Fila compacta: el número va en el hexágono (sin línea visible «Estación N»); la etiqueta lo dice.
+      expect(lista.queryByText(`Estación ${e.orden}`)).toBeNull();
+      expect(screen.getByTestId(`fila-${e.codigo}`).props.accessibilityLabel).toMatch(
+        new RegExp(`^Estación ${e.orden}, ${e.nombre}, `),
+      );
     }
   });
 
   it('lista: la estación completada muestra solo «★ Completada» (etiqueta «Sello obtenido y completada»); el plano mantiene tres estados', async () => {
     await montar(recorrido({ 'EST-01': 'visitada', 'EST-03': 'completada' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Estaciones' }));
     const fila3 = screen.getByTestId('fila-EST-03');
     expect(fila3.props.accessibilityLabel).toBe(
       'Estación 3, Fauna local, Sello obtenido y completada',
@@ -166,12 +172,31 @@ describe('Mapa (HU03)', () => {
     expect(within(fila1).queryByText('Completada')).toBeNull();
     // Solo una «Completada» en la lista y ninguna en el plano.
     expect(within(screen.getByTestId('mapa-lista')).getAllByText('Completada')).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('tab', { name: 'Mapa' }));
     expect(within(screen.getByTestId('mapa-plano')).queryByText('Completada')).toBeNull();
     expect(
       within(screen.getByTestId('mapa-plano')).getByLabelText(
         'Estación 3, Fauna local, Sello obtenido',
       ),
     ).toBeTruthy();
+  });
+
+  it('la estación guiada (EST-08) lo dice en el plano y en la lista; las autoguiadas no', async () => {
+    await montar(recorrido({}));
+    expect(
+      within(screen.getByTestId('mapa-plano')).getByLabelText(
+        'Estación 8, Tour de la Energía, Estación guiada, Pendiente',
+      ),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'Estaciones' }));
+    const fila8 = screen.getByTestId('fila-EST-08');
+    expect(fila8.props.accessibilityLabel).toBe(
+      'Estación 8, Tour de la Energía, Estación guiada, Pendiente',
+    );
+    expect(within(fila8).getByText('Estación guiada')).toBeTruthy();
+    expect(within(screen.getByTestId('mapa-lista')).getAllByText('Estación guiada')).toHaveLength(
+      1,
+    );
   });
 
   it('la leyenda usa los mismos textos que los estados, con forma y texto', async () => {
@@ -215,6 +240,99 @@ describe('Mapa (HU03)', () => {
   });
 });
 
+describe('Mapa: selector de vistas', () => {
+  it('inicia en Mapa y solo monta el contenido de la pestaña seleccionada', async () => {
+    await montar(recorrido({}));
+    const inclusoOculto = { includeHiddenElements: true };
+    expect(screen.getByRole('tab', { name: 'Mapa', selected: true })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Estaciones', selected: false })).toBeTruthy();
+    expect(screen.queryByTestId('mapa-lista', inclusoOculto)).toBeNull();
+    expect(screen.getByTestId('mapa-leyenda')).toBeTruthy();
+    expect(screen.getByTestId('mapa-siguiente')).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Estaciones' }));
+    expect(screen.getByRole('tab', { name: 'Estaciones', selected: true })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Mapa', selected: false })).toBeTruthy();
+    expect(screen.getByTestId('mapa-lista')).toBeTruthy();
+    expect(screen.queryByTestId('mapa-plano', inclusoOculto)).toBeNull();
+    expect(screen.queryByTestId('mapa-leyenda', inclusoOculto)).toBeNull();
+    expect(screen.queryByTestId('mapa-siguiente', inclusoOculto)).toBeNull();
+  });
+
+  it('al alternar conserva el avance, el orden y los estados del recorrido de la sesión', async () => {
+    await montar(recorrido({ 'EST-02': 'visitada', 'EST-03': 'completada' }, 4));
+    const plano = etiquetas('mapa-plano');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Estaciones' }));
+    expect(etiquetas('mapa-lista')).toEqual([
+      'Estación 1, Ciclo de la vida, Siguiente',
+      'Estación 2, Flora local, Sello obtenido',
+      'Estación 3, Fauna local, Sello obtenido y completada',
+      'Estación 4, Proyecto hidroeléctrico, Pendiente',
+    ]);
+    expect(screen.getByText('2 de 4 sellos')).toBeTruthy();
+    expect(screen.getByRole('progressbar').props.accessibilityValue.text).toBe('2 de 4 sellos');
+
+    await fireEvent.press(screen.getByRole('tab', { name: 'Mapa' }));
+    expect(screen.getByRole('tab', { name: 'Mapa', selected: true })).toBeTruthy();
+    expect(screen.queryByTestId('mapa-lista', { includeHiddenElements: true })).toBeNull();
+    expect(etiquetas('mapa-plano')).toEqual(plano);
+    expect(screen.getByText('2 de 4 sellos')).toBeTruthy();
+    expect(mockEstadoRecorrido).toHaveBeenCalledTimes(1);
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+});
+
+describe('Mapa: avance y siguiente estación', () => {
+  it('la barra anuncia el mismo avance que el texto con siete estaciones en la versión', async () => {
+    await montar(recorrido({ 'EST-01': 'visitada', 'EST-03': 'completada' }, 7));
+    const resumen = within(screen.getByTestId('mapa-resumen'));
+    expect(resumen.getByText('2 de 7 sellos')).toBeTruthy();
+    expect(resumen.getByRole('progressbar').props.accessibilityValue).toEqual({
+      min: 0,
+      max: 7,
+      now: 2,
+      text: '2 de 7 sellos',
+    });
+  });
+
+  it('«Ver estación» y el sello sugerido muestran el mismo aviso y conservan el avance', async () => {
+    await montar(recorrido({ 'EST-01': 'visitada', 'EST-02': 'visitada' }));
+    const tarjeta = within(screen.getByTestId('mapa-siguiente'));
+    expect(tarjeta.getByText(/estación 3, Fauna local/)).toBeTruthy();
+    await fireEvent.press(tarjeta.getByRole('button', { name: 'Ver estación' }));
+    expect(
+      within(screen.getByTestId('aviso-pendiente')).getByText(/Estación 3 · Fauna local/),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar mensaje' }));
+
+    await fireEvent.press(
+      within(screen.getByTestId('mapa-plano')).getByRole('button', {
+        name: 'Estación 3, Fauna local, Siguiente',
+      }),
+    );
+    expect(
+      within(screen.getByTestId('aviso-pendiente')).getByText(/Estación 3 · Fauna local/),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Cerrar mensaje' }));
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(screen.getByText('2 de 8 sellos')).toBeTruthy();
+  });
+
+  it('al conseguir el último sello desaparece la tarjeta y la barra anuncia el total', async () => {
+    await montar(recorrido({ 'EST-01': 'visitada' }, 2));
+    expect(screen.getByRole('button', { name: 'Ver estación' })).toBeTruthy();
+    mockEstadoRecorrido.mockResolvedValue(
+      recorrido({ 'EST-01': 'visitada', 'EST-02': 'visitada' }, 2),
+    );
+    await act(async () => {
+      mockEnfocar?.();
+    });
+    expect(screen.queryByTestId('mapa-siguiente')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ver estación' })).toBeNull();
+    expect(screen.getByRole('progressbar').props.accessibilityValue.text).toBe('2 de 2 sellos');
+  });
+});
+
 describe('Mapa: tocar una estación', () => {
   it('con sello abre la estación con su código real (desde el plano y desde la lista)', async () => {
     await montar(recorrido({ 'EST-01': 'visitada', 'EST-03': 'completada' }));
@@ -224,6 +342,7 @@ describe('Mapa: tocar una estación', () => {
       ),
     );
     expect(mockPush).toHaveBeenLastCalledWith('/estacion/EST-03');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Estaciones' }));
     await fireEvent.press(screen.getByTestId('fila-EST-01'));
     expect(mockPush).toHaveBeenLastCalledWith('/estacion/EST-01');
     expect(screen.queryByText('Escanea el código de esta estación')).toBeNull();
@@ -249,6 +368,7 @@ describe('Mapa: tocar una estación', () => {
 
   it('la «Siguiente» tampoco abre (es pendiente); el aviso se puede cerrar', async () => {
     await montar(recorrido({ 'EST-01': 'visitada' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Estaciones' }));
     await fireEvent.press(screen.getByTestId('fila-EST-02'));
     expect(screen.getByText(/Estación 2 · Flora local/)).toBeTruthy();
     expect(mockPush).not.toHaveBeenCalled();

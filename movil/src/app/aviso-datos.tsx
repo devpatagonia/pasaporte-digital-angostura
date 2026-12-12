@@ -1,8 +1,9 @@
 // Aviso de datos (HU12, CU-02): decisión informada de enviar datos anónimos (RN09).
-// También se abrirá desde Ajustes; en ambos casos guarda la decisión y sigue al mapa.
+// También se abre desde Ajustes («Cambiar mi decisión», `?desde=ajustes`): guarda la decisión y vuelve a
+// Ajustes. Desde el inicio de la visita, guarda la decisión y sigue al mapa.
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
 import { useDatos } from '@/datos/expo/ProveedorDatos';
@@ -54,6 +55,7 @@ function ListaAviso({ titulo, icono, colorIcono, items }: PropsLista) {
 export default function AvisoDatos() {
   const { db, sesion, refrescarSesion } = useDatos();
   const router = useRouter();
+  const { desde } = useLocalSearchParams<{ desde?: string }>();
   const [guardando, setGuardando] = useState<Consentimiento | null>(null);
   const [fallida, setFallida] = useState<Consentimiento | null>(null);
   const enCurso = useRef(false);
@@ -69,7 +71,8 @@ export default function AvisoDatos() {
     try {
       await guardarConsentimiento(db, uuidSesion, decision);
       await refrescarSesion();
-      router.replace('/mapa');
+      if (desde === 'ajustes' && router.canGoBack()) router.back();
+      else router.replace('/mapa');
     } catch {
       setFallida(decision);
       setGuardando(null);

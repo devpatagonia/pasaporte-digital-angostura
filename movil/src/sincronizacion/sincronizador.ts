@@ -24,11 +24,21 @@
 // sesion o consentimiento, ~2 s despues de un evento nuevo (debounce) y «Enviar ahora».
 // Nunca lanza hacia la interfaz y nunca expone el token (ni en estado, ni en errores, ni en logs).
 import type { BaseDatos } from '@/datos/baseDatos';
-import type { DependenciasSincronizacion } from '@/datos/dependencias';
+import type { DependenciasSincronizacion, RespuestaHttp } from '@/datos/dependencias';
+import {
+  AVISO_BORRADO_VACIO,
+  borrarVisitaLocal,
+  descartarAvisosBorrado,
+  leerAvisoBorrado,
+  reiniciarDispositivoLocal,
+  type AvisoBorrado,
+  type CotasDescarteBorrado,
+} from '@/datos/repoBorrado';
 import {
   aplicarResultadoLote,
   consentimientoAceptado,
   lotePendiente,
+  marcarRegistroDespachado,
   marcarSesionRegistrada,
   resumenCola,
   sesionesPorEnviar,
@@ -39,6 +49,7 @@ import {
 } from '@/datos/repoSincronizacion';
 import { VERSION_AVISO } from '@/datos/repoSesion';
 
+import { procesarBorradosPendientes } from './borradosPendientes';
 import { enviarLote, eventoParaEnvio, registrarSesion, type EventoEnvio } from './clienteApi';
 import { esperaReintento } from './espera';
 import { obtenerOCrearToken } from './token';
@@ -47,6 +58,73 @@ import { obtenerOCrearToken } from './token';
 export const ESPERA_TRAS_EVENTO_MS = 2_000;
 /** Tope de lotes por sesion en un ciclo (200 x 100 = 20 000 eventos); evita bucles. */
 const MAXIMO_LOTES_POR_CICLO = 100;
+/** Espera acotada tras abortar un transporte antes de liberar el borrado pendiente. */
+export const ESPERA_TRAS_ABORTO_MS = 20_000;
+
+/**
+ * Sigue peticiones de red en vuelo por sesión, acota la espera tras un aborto a
+ * `esperaTrasAbortoMs` y resuelve (no solo cancela) las esperas pendientes al detener.
+ */
+export function crearRastreadorTransportes(
+  programar: DependenciasSincronizacion['programar'],
+  esperaTrasAbortoMs = ESPERA_TRAS_ABORTO_MS,
+) {
+  const transportes = new Map<string, Promise<void>>();
+  const liberadores = new Set<() => void>();
+  let detenido = false;
+
+  function seguir(uuid: string, peticion: Promise<RespuestaHttp>, signal?: AbortSignal) {
+    const anterior = transportes.get(uuid);
+    const termino = new Promise<void>((resolver) => {
+      let terminado = false;
+      let cancelarEspera: (() => void) | null = null;
+      // Única salida: la respuesta, el fin de la espera acotada o detener(). Las siguientes no hacen nada.
+      const terminar = () => {
+        if (terminado) return;
+        terminado = true;
+        liberadores.delete(terminar);
+        signal?.removeEventListener('abort', acotar);
+        cancelarEspera?.();
+        cancelarEspera = null;
+        resolver();
+      };
+      const acotar = () => {
+        if (terminado || cancelarEspera !== null) return;
+        const cancelar = programar(terminar, esperaTrasAbortoMs);
+        if (terminado) {
+          cancelar();
+        } else {
+          cancelarEspera = cancelar;
+        }
+      };
+      liberadores.add(terminar);
+      void peticion.then(terminar, terminar);
+      if (detenido) {
+        terminar();
+      } else if (signal?.aborted) {
+        // Un 'abort' anterior al registro del oyente no se vuelve a emitir.
+        acotar();
+      } else {
+        signal?.addEventListener('abort', acotar, { once: true });
+      }
+    });
+    const todos = Promise.all([anterior, termino]).then(() => {
+      if (transportes.get(uuid) === todos) transportes.delete(uuid);
+    });
+    transportes.set(uuid, todos);
+    return todos;
+  }
+
+  return {
+    seguir,
+    esperar: (uuid: string) => transportes.get(uuid) ?? Promise.resolve(),
+    detener() {
+      detenido = true;
+      // Resuelve (no solo cancela) cada espera para no dejar promesas colgadas.
+      for (const liberar of [...liberadores]) liberar();
+    },
+  };
+}
 
 /**
  * Estado que ve la interfaz (Ajustes):
@@ -97,7 +175,7 @@ export const ESTADO_INICIAL: EstadoSincronizacion = {
 };
 
 export type OrigenDisparo =
-  'apertura' | 'primer_plano' | 'sesion' | 'evento' | 'reintento' | 'manual';
+  'apertura' | 'primer_plano' | 'sesion' | 'evento' | 'reintento' | 'manual' | 'borrado';
 
 export interface Sincronizador {
   /**
@@ -107,6 +185,12 @@ export interface Sincronizador {
   sincronizar(origen?: OrigenDisparo): Promise<void>;
   /** «Enviar ahora»: olvida bloqueos y la espera de reintento, y envia (o espera el en curso). */
   enviarAhora(): Promise<void>;
+  /** Confirma el borrado local y programa el central después del envío en curso. */
+  borrarVisita(uuidSesion: string): Promise<boolean>;
+  /** Reinicio de equipo del centro (HU20): borra sesiones locales y limpia credenciales sin DELETE central. */
+  reiniciarDispositivo(): Promise<boolean>;
+  /** Descarta solo los avisos finalizados hasta las cotas mostradas y refresca el resumen. */
+  descartarAvisoBorrado(cotas: CotasDescarteBorrado): Promise<void>;
   /** Hay eventos nuevos en la cola: refresca contadores y programa un envio en ~2 s (debounce). */
   avisarEventoNuevo(): void;
   /** Vuelve a leer los contadores y notifica a los oyentes. Nunca rechaza. */
@@ -123,17 +207,23 @@ type ResultadoSesion = 'ok' | 'transitorio' | 'permanente' | 'omitida';
 export function crearSincronizador(
   db: BaseDatos,
   deps: DependenciasSincronizacion & { registrar?: (mensaje: string) => void },
+  publicarBorrado?: (aviso: AvisoBorrado) => void,
 ): Sincronizador {
   const configurado = deps.urlBase !== null && deps.plataforma !== null;
   const oyentes = new Set<(estado: EstadoSincronizacion) => void>();
   const bloqueadas = new Map<string, CausaErrorPermanente>();
+  const borrando = new Set<string>();
+  const transportes = crearRastreadorTransportes(deps.programar);
+  let reiniciando = false;
   let estado: EstadoSincronizacion = ESTADO_INICIAL;
   let resumen: ResumenCola | null = null;
   let enCurso: Promise<void> | null = null;
   let enRed = false;
   let fallosSeguidos = 0;
   let cancelarReintento: (() => void) | null = null;
+  let cancelarReconfirmacion: (() => void) | null = null;
   let cancelarDebounce: (() => void) | null = null;
+  let secuenciaRefresco = 0;
   let eventoDuranteCiclo = false;
   let detenido = false;
 
@@ -183,9 +273,22 @@ export function crearSincronizador(
 
   async function refrescar(): Promise<void> {
     if (detenido) return;
+    const turno = ++secuenciaRefresco;
     try {
-      resumen = await resumenCola(db);
+      const nuevoResumen = await resumenCola(db);
+      if (detenido || turno !== secuenciaRefresco) return;
+      const aviso = publicarBorrado ? await leerAvisoBorrado(db) : AVISO_BORRADO_VACIO;
+      if (detenido || turno !== secuenciaRefresco) return;
+      resumen = nuevoResumen;
+      if (publicarBorrado) {
+        try {
+          publicarBorrado(aviso);
+        } catch {
+          // Un fallo al publicar el aviso no interrumpe el ciclo ni el estado de envio.
+        }
+      }
     } catch {
+      if (detenido || turno !== secuenciaRefresco) return;
       // Base cerrada o reiniciandose: se conserva el ultimo resumen.
     }
     publicar();
@@ -205,16 +308,28 @@ export function crearSincronizador(
     const urlBase = deps.urlBase;
     const plataforma = deps.plataforma;
     if (urlBase === null || plataforma === null) return 'omitida';
-    const cfg = { ...deps, urlBase };
+    const cfg = {
+      ...deps,
+      urlBase,
+      fetch: ((url, opciones) => {
+        const peticion = deps.fetch(url, opciones);
+        transportes.seguir(sesion.uuid_sesion, peticion, opciones.signal);
+        return peticion;
+      }) satisfies DependenciasSincronizacion['fetch'],
+    };
+    const suspendida = () => detenido || reiniciando || borrando.has(sesion.uuid_sesion);
     // RN09: sin consentimiento no se genera token ni se usa la red.
-    if (!(await consentimientoAceptado(db, sesion.uuid_sesion))) return 'omitida';
+    if (!(await consentimientoAceptado(db, sesion.uuid_sesion)) || suspendida()) return 'omitida';
     const token = await obtenerOCrearToken(
       deps.almacenTokens,
       sesion.uuid_sesion,
       deps.bytesAleatorios,
     );
+    if (suspendida()) return 'omitida';
 
     if (sesion.registrada_en === null) {
+      await marcarRegistroDespachado(db, sesion.uuid_sesion);
+      if (suspendida()) return 'omitida';
       marcarEnRed(true);
       const r = await registrarSesion(cfg, {
         uuid_sesion: sesion.uuid_sesion,
@@ -224,6 +339,10 @@ export function crearSincronizador(
         version_aviso: sesion.version_aviso ?? VERSION_AVISO,
         token,
       }).finally(() => marcarEnRed(false));
+      if (!detenido && r.tipo === 'ok') {
+        await marcarSesionRegistrada(db, sesion.uuid_sesion, deps.ahora());
+      }
+      if (suspendida()) return 'omitida';
       if (r.tipo === 'transitorio') return 'transitorio';
       if (r.tipo === 'permanente') {
         bloquear(
@@ -233,12 +352,12 @@ export function crearSincronizador(
         );
         return 'permanente';
       }
-      await marcarSesionRegistrada(db, sesion.uuid_sesion, deps.ahora());
     }
 
     for (let vuelta = 0; vuelta < MAXIMO_LOTES_POR_CICLO; vuelta += 1) {
-      if (detenido || !(await consentimientoAceptado(db, sesion.uuid_sesion))) return 'omitida';
+      if (!(await consentimientoAceptado(db, sesion.uuid_sesion)) || suspendida()) return 'omitida';
       const lote = await lotePendiente(db, sesion.uuid_sesion);
+      if (suspendida()) return 'omitida';
       if (lote.length === 0) return 'ok';
       const uuids = lote.map((fila) => fila.uuid_evento);
 
@@ -260,6 +379,7 @@ export function crearSincronizador(
 
       marcarEnRed(true);
       const r = await enviarLote(cfg, token, envio).finally(() => marcarEnRed(false));
+      if (suspendida()) return 'omitida';
       if (r.tipo === 'transitorio') {
         await sumarIntento(db, uuids);
         return 'transitorio';
@@ -289,35 +409,57 @@ export function crearSincronizador(
     return 'ok';
   }
 
-  function programarReintento() {
+  function programarReintento(espera: number) {
     cancelarReintento?.();
-    const espera = esperaReintento(fallosSeguidos);
     cancelarReintento = deps.programar(() => {
       cancelarReintento = null;
       void sincronizar('reintento');
     }, espera);
   }
 
+  function programarReconfirmacion(espera: number) {
+    cancelarReconfirmacion?.();
+    cancelarReconfirmacion = deps.programar(() => {
+      cancelarReconfirmacion = null;
+      void sincronizar('borrado');
+    }, espera);
+  }
+
   async function ciclo(): Promise<void> {
-    if (!configurado) return; // "sin configurar": nunca se llama a la red.
-    let transitorio = false;
-    for (const sesion of await sesionesPorEnviar(db)) {
-      if (detenido) return;
-      if (bloqueadas.has(sesion.uuid_sesion)) continue;
-      const resultado = await enviarSesion(sesion);
-      if (resultado === 'transitorio') {
-        transitorio = true;
-        break; // Sin red para una sesion, sin red para todas: se espera.
+    // La gestión de privacidad también corre sin sesión, consentimiento o URL.
+    const { reintentarEnMs, reconfirmarEnMs } = await procesarBorradosPendientes(
+      db,
+      deps,
+      () => detenido,
+      (uuid) => reiniciando || borrando.has(uuid),
+      publicarBorrado ? refrescar : undefined,
+    );
+    let transitorio = reintentarEnMs !== null;
+    if (configurado) {
+      for (const sesion of await sesionesPorEnviar(db)) {
+        if (detenido || reiniciando) return;
+        if (bloqueadas.has(sesion.uuid_sesion)) continue;
+        const resultado = await enviarSesion(sesion);
+        if (resultado === 'transitorio') {
+          transitorio = true;
+          break; // Sin red para una sesion, sin red para todas: se espera.
+        }
       }
     }
-    if (transitorio) {
+    if (transitorio && !detenido) {
       fallosSeguidos += 1;
-      registrar(`Sincronizacion sin conexion; reintento en ${esperaReintento(fallosSeguidos)} ms.`);
-      programarReintento();
+      const espera = Math.max(reintentarEnMs ?? 0, esperaReintento(fallosSeguidos));
+      programarReintento(espera);
+      registrar(`Sincronizacion sin conexion; reintento en ${espera} ms.`);
     } else {
       fallosSeguidos = 0;
       cancelarReintento?.();
       cancelarReintento = null;
+    }
+    cancelarReconfirmacion?.();
+    cancelarReconfirmacion = null;
+    if (reconfirmarEnMs !== null && !detenido) {
+      programarReconfirmacion(Math.max(reconfirmarEnMs, reintentarEnMs ?? 0));
     }
   }
 
@@ -333,15 +475,20 @@ export function crearSincronizador(
     }
     const actual = (async () => {
       try {
+        // Al abrir, publica el resumen persistido en SQLite antes de esperar peticiones de red.
+        if (origen === 'apertura') await refrescar();
         await ciclo();
       } catch {
         // Error local inesperado (p. ej. la base se cerro): se trata como transitorio.
         fallosSeguidos += 1;
-        if (!detenido) programarReintento();
+        if (!detenido) programarReintento(esperaReintento(fallosSeguidos));
       } finally {
         enRed = false;
-        enCurso = null;
-        await refrescar();
+        try {
+          await refrescar();
+        } finally {
+          enCurso = null;
+        }
         if (eventoDuranteCiclo && !detenido) {
           eventoDuranteCiclo = false;
           avisarEventoNuevo();
@@ -371,6 +518,76 @@ export function crearSincronizador(
       cancelarReintento = null;
       return sincronizar('manual');
     },
+    async borrarVisita(uuidSesion) {
+      if (detenido || borrando.has(uuidSesion)) return false;
+      borrando.add(uuidSesion);
+      try {
+        const borrada = await borrarVisitaLocal(db, uuidSesion);
+        if (!borrada) {
+          borrando.delete(uuidSesion);
+          return false;
+        }
+        bloqueadas.delete(uuidSesion);
+        void refrescar();
+        // Mientras dure el ciclo anterior no se vuelve a usar su token ni su respuesta.
+        void Promise.resolve(enCurso).then(async () => {
+          // El timeout del cliente puede vencer antes de que fetch termine realmente.
+          await transportes.esperar(uuidSesion);
+          borrando.delete(uuidSesion);
+          if (detenido) return;
+          if (enCurso) await enCurso;
+          return sincronizar('borrado');
+        });
+        return true;
+      } catch (error) {
+        borrando.delete(uuidSesion);
+        throw error;
+      }
+    },
+    async reiniciarDispositivo() {
+      if (detenido || reiniciando) return false;
+      reiniciando = true;
+      let uuids: string[] = [];
+      try {
+        uuids = await reiniciarDispositivoLocal(db);
+        for (const uuid of uuids) {
+          borrando.add(uuid);
+          bloqueadas.delete(uuid);
+        }
+        cancelarDebounce?.();
+        cancelarDebounce = null;
+        eventoDuranteCiclo = false;
+        fallosSeguidos = 0;
+        cancelarReintento?.();
+        cancelarReintento = null;
+        reiniciando = false;
+        await refrescar();
+        // Espera el ciclo anterior y los transportes en vuelo de todas las sesiones reiniciadas
+        // (acotado a 20 s tras aborto) antes de limpiar sus credenciales en SecureStore.
+        void Promise.resolve(enCurso).then(async () => {
+          await Promise.all(uuids.map((uuid) => transportes.esperar(uuid)));
+          for (const uuid of uuids) {
+            borrando.delete(uuid);
+          }
+          if (detenido) return;
+          if (enCurso) await enCurso;
+          return sincronizar('borrado');
+        });
+        return true;
+      } catch (error) {
+        for (const uuid of uuids) {
+          borrando.delete(uuid);
+        }
+        reiniciando = false;
+        throw error;
+      }
+    },
+    async descartarAvisoBorrado(cotas) {
+      if (detenido) return;
+      await descartarAvisosBorrado(db, cotas);
+      if (detenido) return;
+      await refrescar();
+    },
     avisarEventoNuevo,
     refrescar,
     obtenerEstado: () => estado,
@@ -382,10 +599,14 @@ export function crearSincronizador(
     },
     detener() {
       detenido = true;
+      secuenciaRefresco += 1;
       cancelarReintento?.();
+      cancelarReconfirmacion?.();
       cancelarDebounce?.();
       cancelarReintento = null;
+      cancelarReconfirmacion = null;
       cancelarDebounce = null;
+      transportes.detener();
       oyentes.clear();
     },
   };

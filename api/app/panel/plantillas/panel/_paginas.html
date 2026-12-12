@@ -1,0 +1,9 @@
+{% if pagination.page_controls | length > 1 %}
+<nav aria-label="Páginas">
+  <ul class="paginas">
+    {% for control in pagination.page_controls %}
+    <li>{% if control.number == pagination.page %}<span aria-current="page">Página {{ control.number }}</span>{% else %}<a href="{{ control.url }}">Página {{ control.number }}</a>{% endif %}</li>
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}

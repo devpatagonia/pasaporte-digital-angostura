@@ -4,14 +4,23 @@ Fuente de verdad: docs/Modelo_datos_Pasaporte_Digital.dbml. Las reglas de negoci
 puede garantizar van como restricciones con nombre: RN01 (sesion ligada a su version), RN02 (una
 visita por sesion y estacion), RN05 (un primer intento por sesion y desafio) y una sola version
 publicada. La migracion alembic/versions/0001_esquema_inicial_segun_el_dbml.py crea este esquema;
-0002_paquete_de_la_version.py agrega el paquete descargable de cada version y
-0003_paquete_obligatorio_al_publicar.py exige que toda version publicada o retirada lo tenga.
+0002_paquete_de_la_version.py agrega el paquete descargable de cada version,
+0003_paquete_obligatorio_al_publicar.py exige que toda version publicada o retirada lo tenga,
+0004_administracion_del_panel.py prepara la administracion del panel (etapa 6) y
+0005_contenido_en_borrador.py agrega la accion «eliminar», un solo borrador a la vez,
+especie.codigo y los triggers que dejan escribir contenido solo en un borrador (parte 6b),
+0006_triggers_endurecidos.py los endurece y 0007_revision_y_publicacion.py agrega la accion
+«devolver», las observaciones de revision y las transiciones de estado permitidas (parte 6c).
+0008_excepcion_delete_solo_observaciones.py limita la excepcion del DELETE sin version,
+0009_indicadores_del_encargado.py agrega la accion «consultar» y el indice por fecha de registro
+de la sesion (parte 6d, HU18) y 0010_configuracion_centro_pin.py asegura la fila unica y el
+formato hexadecimal de configuracion_centro (parte 6g, HU20).
 """
 
 import uuid
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, ClassVar
 
 from sqlalchemy import (
     CHAR,
@@ -34,7 +43,7 @@ from sqlalchemy import (
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 CONVENCION_NOMBRES = {
     "ix": "ix_%(table_name)s_%(column_0_N_name)s",
@@ -50,10 +59,47 @@ class Base(DeclarativeBase):
 
 
 # ---------------------------------------------------------------------------
-# ADMINISTRACION (se usa desde la etapa 6; aqui solo para las claves foraneas)
+# ADMINISTRACION (panel /admin, etapa 6). La migracion 0004 agrega debe_cambiar_contrasena,
+# registro_auditoria.resultado, los CHECK de correo, accion y resultado, y el indice por fecha.
 # ---------------------------------------------------------------------------
+ROLES = ("administrador", "editor", "publicador", "encargado")
+
+# Acciones que admite registro_auditoria.accion (CHECK ck_registro_auditoria_accion, 0009).
+ACCIONES_AUDITORIA = (
+    "crear",
+    "editar",
+    "eliminar",
+    "publicar",
+    "retirar",
+    "exportar",
+    "acceder",
+    "desactivar",
+    "reactivar",
+    "desbloquear",
+    "asignar_rol",
+    "quitar_rol",
+    "restablecer_contrasena",
+    "cambiar_contrasena",
+    "cambiar_pin",
+    # 0007: el publicador devuelve el borrador con observaciones (sin guardar el texto aqui).
+    "devolver",
+    # 0009: el encargado consulta los indicadores (solo el periodo y la estacion, sin resultados).
+    "consultar",
+)
+RESULTADOS_AUDITORIA = ("exito", "fallo", "bloqueado", "rechazado")
+
+
+def _lista_sql(valores: tuple[str, ...]) -> str:
+    return ", ".join(f"'{v}'" for v in valores)
+
+
 class UsuarioAdmin(Base):
     __tablename__ = "usuario_admin"
+    __table_args__ = (
+        # El correo se guarda normalizado (sin espacios a los lados y en minusculas): asi la
+        # unicidad no depende de como se tecleo. El panel y el comando normalizan antes de validar.
+        CheckConstraint("correo = lower(btrim(correo))", name="correo_normalizado"),
+    )
 
     id_usuario: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     correo: Mapped[str] = mapped_column(String(120), unique=True)
@@ -61,6 +107,14 @@ class UsuarioAdmin(Base):
     activo: Mapped[bool] = mapped_column(Boolean)
     intentos_fallidos: Mapped[int | None] = mapped_column(SmallInteger)
     bloqueado_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # true tras crear la cuenta o restablecer su contrasena: hasta cambiarla, el usuario solo
+    # puede usar «Cambiar mi contrasena».
+    debe_cambiar_contrasena: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+
+    # Solo lectura: los roles se asignan y quitan con filas de usuario_rol (y su auditoria).
+    roles: Mapped[list["UsuarioRol"]] = relationship(
+        foreign_keys="UsuarioRol.id_usuario", viewonly=True, order_by="UsuarioRol.rol"
+    )
 
 
 class UsuarioRol(Base):
@@ -80,7 +134,20 @@ class UsuarioRol(Base):
 
 
 class RegistroAuditoria(Base):
+    """RN10. Nunca guarda el correo tecleado, la contrasena, la IP ni el agente de usuario.
+
+    Se conserva 90 dias (Informe 2, Anexo A): app/auditoria.py purga lo mas antiguo.
+    """
+
     __tablename__ = "registro_auditoria"
+    __table_args__ = (
+        CheckConstraint(f"accion IN ({_lista_sql(ACCIONES_AUDITORIA)})", name="accion"),
+        CheckConstraint(f"resultado IN ({_lista_sql(RESULTADOS_AUDITORIA)})", name="resultado"),
+        Index("ix_registro_auditoria_ocurrido_en", "ocurrido_en"),
+    )
+    # Sin RETURNING de «resultado» al insertar: la carga por archivo sigue funcionando con la base
+    # en 0002 o 0003 (paso previo a la 0003, ver api/README.md), donde esa columna no existe.
+    __mapper_args__: ClassVar[dict[str, Any]] = {"eager_defaults": False}
 
     id_registro: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     id_usuario: Mapped[int | None] = mapped_column(ForeignKey("usuario_admin.id_usuario"))
@@ -88,10 +155,19 @@ class RegistroAuditoria(Base):
     entidad: Mapped[str] = mapped_column(String)
     id_entidad: Mapped[str] = mapped_column(String)
     ocurrido_en: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    resultado: Mapped[str] = mapped_column(String(10), server_default="exito")
+
+    usuario: Mapped[UsuarioAdmin | None] = relationship(viewonly=True)
 
 
 class ConfiguracionCentro(Base):
     __tablename__ = "configuracion_centro"
+    __table_args__ = (
+        # A lo sumo una fila en configuracion_centro (migracion 0010, HU20).
+        Index("uq_configuracion_centro_unica", text("(true)"), unique=True),
+        CheckConstraint("pin_reinicio_hash ~ '^[0-9a-f]{64}$'", name="hash_hex"),
+        CheckConstraint("pin_sal ~ '^[0-9a-f]{32}$'", name="sal_hex"),
+    )
 
     id_config: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     pin_reinicio_hash: Mapped[str] = mapped_column(CHAR(64))
@@ -123,6 +199,13 @@ class VersionRecorrido(Base):
             "estado",
             unique=True,
             postgresql_where=text("estado = 'publicada'"),
+        ),
+        # A lo sumo un borrador a la vez (migracion 0005).
+        Index(
+            "uq_version_recorrido_borrador",
+            "estado",
+            unique=True,
+            postgresql_where=text("estado = 'borrador'"),
         ),
         # El paquete que se entrega coincide byte a byte con su huella y su tamano (lo
         # garantiza la base, no solo el comando de carga).
@@ -156,6 +239,65 @@ class VersionRecorrido(Base):
     publicada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class ObservacionRevision(Base):
+    """Observacion del publicador al devolver un borrador (SP2.2, migracion 0007).
+
+    Solo existe mientras la version es borrador (trigger tg_observacion_revision_solo_en_borrador):
+    publicar la borra en la misma transaccion y descartar el borrador, en cascada. La auditoria
+    registra la accion «devolver» sin el texto.
+    """
+
+    __tablename__ = "observacion_revision"
+    __table_args__ = (
+        CheckConstraint("btrim(texto) <> ''", name="texto"),
+        Index("ix_observacion_revision_id_version", "id_version"),
+    )
+
+    id_observacion: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    id_version: Mapped[int] = mapped_column(
+        ForeignKey("version_recorrido.id_version", ondelete="CASCADE")
+    )
+    id_autor: Mapped[int] = mapped_column(ForeignKey("usuario_admin.id_usuario"))
+    texto: Mapped[str] = mapped_column(String(2000))
+    creada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ImagenContenido(Base):
+    """Almacen de imagenes de contenido deduplicadas por SHA-256 (parte 6f, RNF12, migracion 0011).
+
+    Inmutable (trigger tg_imagen_contenido_inmutable impide UPDATE). Las claves foraneas desde
+    estacion y especie son RESTRICT: solo se borra cuando ninguna version la referencia.
+    """
+
+    __tablename__ = "imagen_contenido"
+    __table_args__ = (
+        CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256_hex"),
+        CheckConstraint("tipo_mime IN ('image/jpeg', 'image/webp', 'image/png')", name="tipo_mime"),
+        CheckConstraint("tamano_bytes > 0 AND tamano_bytes <= 307200", name="tamano"),
+        CheckConstraint(
+            "octet_length(datos) = tamano_bytes AND sha256 = encode(sha256(datos), 'hex')",
+            name="datos",
+        ),
+    )
+
+    sha256: Mapped[str] = mapped_column(CHAR(64), primary_key=True)
+    # Diferido: las consultas de metadatos o 304 nunca cargan los bytes binarios.
+    datos: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    tipo_mime: Mapped[str] = mapped_column(String(20))
+    tamano_bytes: Mapped[int] = mapped_column(Integer)
+    creada_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+_CK_IMAGEN_METADATOS = (
+    "(imagen_sha256 IS NULL AND imagen_ruta IS NULL AND licencia_imagen IS NULL "
+    "AND origen_imagen IS NULL AND texto_alternativo IS NULL) OR "
+    "(imagen_sha256 IS NOT NULL AND licencia_imagen IS NOT NULL "
+    "AND origen_imagen IS NOT NULL AND texto_alternativo IS NOT NULL "
+    "AND btrim(licencia_imagen) <> '' AND btrim(origen_imagen) <> '' "
+    "AND btrim(texto_alternativo) <> '')"
+)
+
+
 class Estacion(Base):
     __tablename__ = "estacion"
     __table_args__ = (
@@ -164,6 +306,8 @@ class Estacion(Base):
         CheckConstraint("orden > 0", name="orden"),
         CheckConstraint("pos_x BETWEEN 0 AND 100 AND pos_y BETWEEN 0 AND 100", name="posicion"),
         CheckConstraint("imagen_ruta IS NULL OR licencia_imagen IS NOT NULL", name="licencia"),
+        CheckConstraint(_CK_IMAGEN_METADATOS, name="imagen_metadatos"),
+        Index("ix_estacion_imagen_sha256", "imagen_sha256"),
     )
 
     id_estacion: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
@@ -178,19 +322,29 @@ class Estacion(Base):
     texto: Mapped[str] = mapped_column(Text)
     fuente: Mapped[str] = mapped_column(String(300))
     imagen_ruta: Mapped[str | None] = mapped_column(String(200))
+    imagen_sha256: Mapped[str | None] = mapped_column(
+        CHAR(64), ForeignKey("imagen_contenido.sha256")
+    )
     licencia_imagen: Mapped[str | None] = mapped_column(String(200))
+    origen_imagen: Mapped[str | None] = mapped_column(String(200))
+    texto_alternativo: Mapped[str | None] = mapped_column(String(200))
 
 
 class Especie(Base):
     __tablename__ = "especie"
     __table_args__ = (
+        UniqueConstraint("id_version", "codigo"),
         CheckConstraint("grupo IN ('flora', 'fauna')", name="grupo"),
         CheckConstraint("imagen_ruta IS NULL OR licencia_imagen IS NOT NULL", name="licencia"),
+        CheckConstraint(_CK_IMAGEN_METADATOS, name="imagen_metadatos"),
         Index("ix_especie_id_version", "id_version"),
+        Index("ix_especie_imagen_sha256", "imagen_sha256"),
     )
 
     id_especie: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
     id_version: Mapped[int] = mapped_column(ForeignKey("version_recorrido.id_version"))
+    # Clave estable ESP-NN (la «clave» del paquete), unica en la version (migracion 0005).
+    codigo: Mapped[str] = mapped_column(String(12))
     nombre_comun: Mapped[str] = mapped_column(String(80))
     nombre_cientifico: Mapped[str] = mapped_column(String(120))
     grupo: Mapped[str] = mapped_column(String(5))
@@ -198,7 +352,12 @@ class Especie(Base):
     descripcion: Mapped[str] = mapped_column(Text)
     lugar_observacion: Mapped[str | None] = mapped_column(String(200))
     imagen_ruta: Mapped[str | None] = mapped_column(String(200))
+    imagen_sha256: Mapped[str | None] = mapped_column(
+        CHAR(64), ForeignKey("imagen_contenido.sha256")
+    )
     licencia_imagen: Mapped[str | None] = mapped_column(String(200))
+    origen_imagen: Mapped[str | None] = mapped_column(String(200))
+    texto_alternativo: Mapped[str | None] = mapped_column(String(200))
 
 
 class EstacionEspecie(Base):
@@ -265,7 +424,11 @@ class Insignia(Base):
 # ---------------------------------------------------------------------------
 class SesionVisita(Base):
     __tablename__ = "sesion_visita"
-    __table_args__ = (CheckConstraint("plataforma IN ('android', 'ios')", name="plataforma"),)
+    __table_args__ = (
+        CheckConstraint("plataforma IN ('android', 'ios')", name="plataforma"),
+        # creada_en define el mes de la sesion en los indicadores (HU18, migracion 0009).
+        Index("ix_sesion_visita_creada_en", "creada_en"),
+    )
 
     uuid_sesion: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
     # RN01: la sesion queda ligada a una version existente.

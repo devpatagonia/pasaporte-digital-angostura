@@ -1,7 +1,11 @@
 # 03 · Contenido del recorrido
 
-Archivo de desarrollo: `contenido/contenido_prueba.json` (todo marcado `[PRUEBA]`); la app empaqueta la copia
-`movil/assets/contenido/contenido_prueba.json` (`npm run contenido:copiar`; una prueba exige que sean idénticas).
+La app empaqueta `contenido/contenido_real.json` (versión **101**; copia en `movil/assets/contenido/`, con
+`npm run contenido:copiar`; una prueba exige que sean idénticas). Va sin marcas `[PRUEBA]`; la app avisa en Ajustes que
+está pendiente de validación del Centro. `contenido/contenido_prueba.json` (todo marcado `[PRUEBA]`, versión 3) se
+conserva para Jest, pytest y los guiones e2e. Las versiones nuevas del panel deben ser mayores que 101.
+La 101 (12/12/2026) aplica la revisión de temas contra el museo: cada especie va en la estación de su tema,
+los textos de las estaciones 3 a 6 se completaron con fuentes citadas y la 8.ª nombra la represa.
 Al iniciar, la app lo carga en SQLite si no hay versión instalada (HU02) o si su `version.numero` es **mayor** que el
 instalado. Con el mismo número no recarga nada, aunque el JSON haya cambiado. Un número menor o un JSON inválido
 (con algo ya instalado) se descarta. El detalle y el trato de RN01 están en `02_datos_locales.md`, «Recarga del
@@ -13,8 +17,13 @@ los eventos identifiquen el contenido por claves estables; antes, versión 2 con
 El servidor carga este mismo archivo con el mismo número de versión (comando de carga; idempotente por número).
 
 ## Alcance acordado para la demostración
-- 8 estaciones. Las 7 autoguiadas tienen **1 desafío** (3–4 opciones, exactamente una correcta)
-  y **2 especies** cada una. La 8.ª (Tour de la Energía, guiada) no tiene desafío ni especies.
+- 8 estaciones. Las 7 autoguiadas tienen **1 desafío** (3–4 opciones, exactamente una correcta).
+  La 8.ª (Tour de la Energía, guiada) no tiene desafío ni especies, y la app la marca como «Estación
+  guiada» en la estación y en el mapa.
+- Cada especie va en la estación cuyo tema le corresponde; una estación puede tener **0 o más** especies.
+  En `contenido_real.json`: EST-01 Ciclo de la vida 2 (pitra, huala), EST-02 Flora local 6 (los árboles del
+  Arboretum), EST-03 Fauna local 5 (aves), EST-07 Destino turístico 1 (martín pescador) y EST-04 a EST-06
+  ninguna, porque su tema no es biológico. El contenido de prueba conserva 2 por estación (tabla de abajo).
 - 14 especies en total (algunas pueden repetirse entre estaciones; en la colección cuentan una vez).
 - 4 insignias (abajo).
 - Cada texto con su fuente. Cada imagen con su licencia y ≤ 300 KB (RNF12).
@@ -31,7 +40,8 @@ El servidor carga este mismo archivo con el mismo número de versión (comando d
     {
       "codigo": "EST-01", "orden": 1, "nombre": "Ciclo de la vida", "tema": "…",
       "autoguiada": true, "pos_x": 12.0, "pos_y": 30.0,
-      "texto": "[PRUEBA] …", "fuente": "…", "imagen": null, "licencia_imagen": null,
+      "texto": "[PRUEBA] …", "fuente": "…",
+      "imagen": null, "licencia_imagen": null, "origen_imagen": null, "texto_alternativo": null,
       "especies": ["ESP-01", "ESP-02"],
       "desafio": {
         "enunciado": "[PRUEBA] …",
@@ -47,7 +57,10 @@ El servidor carga este mismo archivo con el mismo número de versión (comando d
   "especies": [
     { "clave": "ESP-01", "nombre_comun": "…", "nombre_cientifico": "…", "grupo": "flora",
       "estado_conservacion": "…", "descripcion": "…", "lugar_observacion": "…",
-      "imagen": null, "licencia_imagen": null }
+      "imagen": null, "licencia_imagen": null, "origen_imagen": null, "texto_alternativo": null }
+  ],
+  "imagenes": [
+    { "sha256": "<64 hex minúsculas>", "tamano_bytes": 5658, "tipo_mime": "image/png" }
   ],
   "insignias": [
     { "codigo": "INS-01", "nombre": "…", "descripcion": "…", "tipo_regla": "estaciones_visitadas", "umbral": 3 }
@@ -65,10 +78,23 @@ El servidor carga este mismo archivo con el mismo número de versión (comando d
   las opciones deben ser 1..3 sin repetir» o «Insignia 2: "codigo" debe tener formato INS-NN». La app guarda ambos
   en SQLite (`opcion.orden`, `insignia.codigo`; migración 003). El `orden` no tiene que coincidir con la posición
   en la lista.
+- Cada especie lleva `clave` con formato `ESP-NN` (`ESP-01`…), única en la versión; las estaciones la nombran en su
+  lista `especies`. Desde la parte 6b el servidor la guarda como `especie.codigo` (migración 0005) y rechaza una clave
+  con otro formato al cargar; en el panel el código se fija al crear la especie y no se edita.
 - `"estado": "PRUEBA"` en `version` **no es un estado del servidor**: el servidor guarda las versiones cargadas desde
   archivo con `origen = 'archivo'` y `estado = 'publicada'` (retira la publicada anterior en la misma transacción).
-- Toda especie referenciada existe; toda imagen (de estación o de especie) tiene `licencia_imagen`. Sin imagen,
-  la licencia puede ser `null`.
+- **Imágenes (parte 6f, RNF12, RNF06):** constantes únicas compartidas entre API y app: tamaño máximo por imagen
+  **`307200` bytes (300 KiB)**, lado mayor **`<= 1600` px**, formatos admitidos **`image/jpeg`**, **`image/webp`** y
+  **`image/png`**, y tamaño total de la versión (bytes del JSON canónico + suma de `tamano_bytes` de todas las imágenes
+  únicas en `imagenes`) **`<= 83886080` bytes (80 MiB)**.
+- En cada estación y cada especie, `imagen` es `null` o el `sha256` (64 hex minúsculas) de una entrada presente en el
+  manifiesto raíz `imagenes`. Si `imagen` no es `null`, son obligatorios `licencia_imagen`, `origen_imagen` y
+  `texto_alternativo` (1..200 caracteres, no vacíos). Si `imagen` es `null`, los tres metadatos deben ser `null` (u
+  omitirse en JSON anteriores sin imagen).
+- El manifiesto `imagenes` lista sin repetir (ordenado por `sha256`) todas y solo las imágenes referenciadas por al
+  menos una estación o especie de la versión; cada entrada declara `sha256`, `tamano_bytes` (`1..307200`) y
+  `tipo_mime` (`image/jpeg`, `image/webp` o `image/png`).
+- Toda especie referenciada existe.
 - Una especie no se repite dentro de la misma estación (sí puede estar en dos estaciones: en la colección cuenta una vez).
 - Toda especie aparece en al menos una estación (si no, nunca podría descubrirse).
 - Cada especie tiene `grupo` obligatorio: `"flora"` o `"fauna"`, en minúsculas. Si falta: «Especie N: falta "grupo"
@@ -91,6 +117,29 @@ especie de cada grupo, para dejar 7 de flora y 7 de fauna. Es provisional, como 
 | EST-05 Comuna de Quilaco | ESP-09 · ESP-10 | flora · fauna |
 | EST-06 Comuna de Santa Bárbara | ESP-11 · ESP-12 | flora · fauna |
 | EST-07 Destino turístico | ESP-13 · ESP-14 | flora · fauna |
+
+## Banco de preguntas del quiz de práctica (12/12/2026)
+
+Ampliación del desafío pedida por el equipo. El **desafío de cada estación no cambia** (1 pregunta, «Completada»,
+primer intento, insignias y eventos). El quiz es un **modo de práctica aparte**: el visitante elige «Todo el
+recorrido» o una estación, la dificultad (Fácil, Medio, Difícil) y 5, 10, 15 o 20 preguntas, que salen al azar
+prefiriendo las no vistas en la sesión de la app. No da sellos ni insignias, no escribe en SQLite, no genera eventos
+ni se sincroniza, y funciona sin conexión (RNF01, RNF09).
+
+- **Fuente editable:** `contenido/banco_preguntas.csv` (UTF-8, separador `;`, comillas dobles cuando hace falta).
+  Columnas: `codigo` (`PRG-NNN`), `estacion` (`EST-NN` del contenido real), `dificultad` (`facil`, `medio`,
+  `dificil`), `enunciado`, `correcta`, `distractor_1`, `distractor_2`, `distractor_3` (opcional), `retroalimentacion`
+  y `fuente`. La correcta va siempre en su columna: la app mezcla el orden de las opciones.
+- **Carga masiva:** `npm run banco:cargar` (en `movil/`) valida la planilla y escribe `contenido/banco_preguntas.json`
+  y su copia idéntica en `movil/assets/contenido/`. Si hay errores no escribe nada y los lista por fila.
+- **Validaciones** (script y `validarBanco` en `src/dominio/quiz.ts`): códigos únicos, estación existente, dificultad
+  conocida, textos y fuente no vacíos, 3 o 4 opciones distintas con una sola correcta, sin `[PRUEBA]` y al menos
+  **20 preguntas por dificultad** (alcanza para un quiz de 20 en todo el recorrido).
+- **Banco actual (versión 1):** 120 preguntas, 15 por estación (5 por dificultad), todas con fuente citada
+  (`docs/fuentes/README.md`). Por eso un quiz de una sola estación ofrece 5 preguntas; las cantidades que no
+  alcanzan se muestran deshabilitadas.
+- El banco no pasa por el servidor ni por el panel: se actualiza editando la planilla, cargándola y publicando una
+  nueva compilación de la app.
 
 ## Insignias de la demostración
 

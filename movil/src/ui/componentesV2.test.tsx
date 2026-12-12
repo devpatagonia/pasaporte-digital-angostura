@@ -26,6 +26,7 @@ import {
   Texto,
   Titulo,
 } from '@/ui';
+import { PUNTA_MAXIMA_BOTON_HEX, puntosHexAlargado } from '@/ui/BotonHex';
 import { proporcionIlustracion } from '@/ui/Ilustracion';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
@@ -140,6 +141,33 @@ describe('BotonHex', () => {
     expect(boton).toBeDisabled();
     await fireEvent.press(boton);
     expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('con dos líneas (200 %) la punta no crece: ícono y «›››» quedan dentro de la forma', () => {
+    const puntos = (ancho: number, alto: number) =>
+      puntosHexAlargado(ancho, alto)
+        .split(' ')
+        .map((p) => p.split(',').map(Number));
+    // Una línea: alto natural = hexágono del ícono + relleno vertical; la punta es la mitad del alto (sin cambio).
+    const altoUnaLinea = hexagono.pequeno * proporcionHexagono + 2 * espaciado.xs;
+    expect(puntos(320, altoUnaLinea)[1][0]).toBeCloseTo(altoUnaLinea / 2);
+    expect(PUNTA_MAXIMA_BOTON_HEX).toBeCloseTo(altoUnaLinea / 2);
+
+    // Dos líneas o más: la punta se queda en la de una línea y los lados se empinan.
+    const alto = 150;
+    const forma = puntos(320, alto);
+    expect(forma[1][0]).toBeCloseTo(PUNTA_MAXIMA_BOTON_HEX);
+    expect(forma[2][0]).toBeCloseTo(320 - PUNTA_MAXIMA_BOTON_HEX);
+    // El hexágono del ícono (desde x = espaciado.md, centrado en alto) cabe entre el borde izquierdo y la
+    // forma: en su esquina más expuesta (arriba a la izquierda del hexágono) el lado inclinado queda a su
+    // izquierda.
+    const altoIcono = hexagono.pequeno * proporcionHexagono;
+    const yEsquina = alto / 2 - altoIcono / 4;
+    const xLado = PUNTA_MAXIMA_BOTON_HEX * (1 - yEsquina / (alto / 2));
+    expect(xLado).toBeLessThan(espaciado.md);
+    // Las puntas siguen en el centro vertical (la forma es simétrica).
+    expect(forma[0]).toEqual([0, alto / 2]);
+    expect(forma[3]).toEqual([320, alto / 2]);
   });
 
   it('cargando muestra texto, está ocupado y no responde', async () => {

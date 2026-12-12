@@ -30,6 +30,10 @@ const mockDatos: { db: unknown; dependencias: unknown; sesion: unknown } = {
 let mockCodigo = 'EST-01';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('expo-image', () => {
+  const { View } = jest.requireActual('react-native');
+  return { Image: (props: Record<string, unknown>) => <View {...props} /> };
+});
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual('react-native');
   return { SafeAreaView: View };
@@ -69,6 +73,16 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/datos/expo/ProveedorDatos', () => ({ useDatos: () => mockDatos }));
+// La app empaqueta contenido_real.json y ya no lleva las imagenes de prueba. Esta prueba carga
+// contenido_prueba.json (v3), asi que el mapa generado se reemplaza por el que tendria la v3: sus
+// dos imagenes como recursos empaquetados (en React Native, require(...) de un asset es un numero).
+// El resolvedor real (resolverImagenLocal) sigue en uso.
+jest.mock('@/datos/imagenesEmpaquetadas.generado', () => ({
+  IMAGENES_EMPAQUETADAS: {
+    a45bba02080ff5483378470bc26b051dbe30a652e9090612ed3de2f773da7d76: 1,
+    e715a860703a4ec1ab28eac223f7bfe63d3354088c79b80a1e858835ccb49356: 2,
+  },
+}));
 
 describe('Estación (HU05)', () => {
   let base: BaseDePrueba;
@@ -188,11 +202,13 @@ describe('Estación (HU05)', () => {
     const primera = await render(<Estacion />);
     await screen.findByText(/ESTACIÓN 08/);
     expect(screen.queryByText(/desafío/i)).toBeNull();
+    expect(screen.getByText('Estación guiada: te acompaña un guía del parque')).toBeTruthy();
     await primera.unmount();
 
     mockCodigo = 'EST-03';
     await render(<Estacion />);
     await screen.findByText(/ESTACIÓN 03/);
+    expect(screen.queryByTestId('estacion-guiada')).toBeNull();
     const boton = screen.getByRole('button', { name: 'Responder desafío' });
     expect(boton.props.accessibilityState).toMatchObject({ disabled: false });
     await fireEvent.press(boton);
@@ -232,8 +248,116 @@ describe('Estación (HU05)', () => {
     mockCodigo = 'EST-01';
     await render(<Estacion />);
     await waitFor(() =>
-      expect(registro).toHaveBeenCalledWith(expect.stringMatching(/^\[RNF02\] EST-01: \d+ ms/)),
+      expect(registro).toHaveBeenCalledWith(expect.stringMatching(/^\[RNF02\] EST-01: \d+ ms$/)),
     );
     registro.mockRestore();
+  });
+
+  it('RNF02: con __DEV__ falso y EXPO_PUBLIC_MEDIR_RNF02=1 emite código, ms y serie opcional', async () => {
+    const globalDev = globalThis as unknown as { __DEV__: boolean };
+    const devOriginal = globalDev.__DEV__;
+    const medirOriginal = process.env.EXPO_PUBLIC_MEDIR_RNF02;
+    const serieOriginal = process.env.EXPO_PUBLIC_SERIE_RNF02;
+    const registro = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      globalDev.__DEV__ = false;
+      process.env.EXPO_PUBLIC_MEDIR_RNF02 = '1';
+      process.env.EXPO_PUBLIC_SERIE_RNF02 = 'aceptacion';
+      await visitar('EST-02');
+      marcarLectura('EST-02', Date.now() - 35);
+      mockCodigo = 'EST-02';
+      await render(<Estacion />);
+      await waitFor(() =>
+        expect(registro).toHaveBeenCalledWith(
+          expect.stringMatching(/^\[RNF02\] EST-02: \d+ ms serie=aceptacion$/),
+        ),
+      );
+    } finally {
+      globalDev.__DEV__ = devOriginal;
+      if (medirOriginal === undefined) delete process.env.EXPO_PUBLIC_MEDIR_RNF02;
+      else process.env.EXPO_PUBLIC_MEDIR_RNF02 = medirOriginal;
+      if (serieOriginal === undefined) delete process.env.EXPO_PUBLIC_SERIE_RNF02;
+      else process.env.EXPO_PUBLIC_SERIE_RNF02 = serieOriginal;
+      registro.mockRestore();
+    }
+  });
+
+  it('RNF02: con __DEV__ falso y sin EXPO_PUBLIC_MEDIR_RNF02=1 no emite el marcador', async () => {
+    const globalDev = globalThis as unknown as { __DEV__: boolean };
+    const devOriginal = globalDev.__DEV__;
+    const medirOriginal = process.env.EXPO_PUBLIC_MEDIR_RNF02;
+    const serieOriginal = process.env.EXPO_PUBLIC_SERIE_RNF02;
+    const registro = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      globalDev.__DEV__ = false;
+      delete process.env.EXPO_PUBLIC_MEDIR_RNF02;
+      process.env.EXPO_PUBLIC_SERIE_RNF02 = 'aceptacion';
+      await visitar('EST-03');
+      marcarLectura('EST-03', Date.now() - 35);
+      mockCodigo = 'EST-03';
+      await render(<Estacion />);
+      expect(await screen.findByText(/ESTACIÓN 03/)).toBeTruthy();
+      expect(registro).not.toHaveBeenCalledWith(expect.stringMatching(/^\[RNF02\]/));
+    } finally {
+      globalDev.__DEV__ = devOriginal;
+      if (medirOriginal === undefined) delete process.env.EXPO_PUBLIC_MEDIR_RNF02;
+      else process.env.EXPO_PUBLIC_MEDIR_RNF02 = medirOriginal;
+      if (serieOriginal === undefined) delete process.env.EXPO_PUBLIC_SERIE_RNF02;
+      else process.env.EXPO_PUBLIC_SERIE_RNF02 = serieOriginal;
+      registro.mockRestore();
+    }
+  });
+
+  it('muestra la imagen local empaquetada de EST-01 con alt y pie separado de Fuente, sin consultar red', async () => {
+    const fetchOriginal = global.fetch;
+    const fetchEspia = jest.fn();
+    global.fetch = fetchEspia as unknown as typeof fetch;
+    try {
+      await visitar('EST-01');
+      mockCodigo = 'EST-01';
+      await render(<Estacion />);
+      expect(await screen.findByText(/ESTACIÓN 01/)).toBeTruthy();
+      await act(async () => {
+        fireEvent(
+          screen.getByTestId('estacion-imagen-imagen', { includeHiddenElements: true }),
+          'load',
+        );
+      });
+      expect(
+        screen.getByRole('image', {
+          name: '[PRUEBA] Ilustración del embalse Angostura y su entorno natural',
+        }),
+      ).toBeTruthy();
+      expect(
+        screen.getByText(
+          'Imagen: [PRUEBA] imagen sintética generada por el equipo · [PRUEBA] imagen sintética generada por el equipo',
+        ),
+      ).toBeTruthy();
+      expect(screen.getByText(/^Fuente:/)).toBeTruthy();
+      expect(fetchEspia).not.toHaveBeenCalled();
+    } finally {
+      global.fetch = fetchOriginal;
+    }
+  });
+
+  it('si falta el archivo de imagen la estación abre igual en <= 2 s con respaldo visual', async () => {
+    const shaFaltante = 'b'.repeat(64);
+    await base.db.ejecutar(
+      `UPDATE estacion
+          SET imagen = ?, imagen_sha256 = ?, tipo_mime = 'image/png',
+              licencia_imagen = '[PRUEBA] CC BY 4.0', origen_imagen = '[PRUEBA] Equipo',
+              texto_alternativo = '[PRUEBA] Vista faltante'
+        WHERE codigo = 'EST-02'`,
+      [shaFaltante, shaFaltante],
+    );
+    await visitar('EST-02');
+    mockCodigo = 'EST-02';
+    const inicio = Date.now();
+    await render(<Estacion />);
+    expect(await screen.findByText(/ESTACIÓN 02/)).toBeTruthy();
+    expect(Date.now() - inicio).toBeLessThanOrEqual(2000);
+    expect(screen.getByTestId('estacion-imagen-error')).toBeTruthy();
+    expect(screen.getByText('Imagen no disponible', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText(/^Fuente:/)).toBeTruthy();
   });
 });

@@ -14,7 +14,9 @@ la etapa 1 se rehacen con este estilo en la etapa 2.
    de especies, marco del escáner y botón principal. Se usa con intención, no como adorno en todo.
 2. **Paisaje ilustrado.** Ilustraciones vectoriales simples (cielo, cerros, embalse) hechas con
    `react-native-svg`, en colores de la paleta. Toda ilustración de relleno lleva la etiqueta
-   «ilustración provisional» hasta tener imágenes reales con licencia.
+   «ilustración provisional» hasta tener imágenes reales con licencia. **Excepción:** la Bienvenida usa el fondo y
+   la mascota entregados y autorizados por el Centro (`04_marca.md`), sin la etiqueta y sin texto encima. Su saludo
+   «¡Te damos la bienvenida!» va centrado: segunda excepción de alineación, junto con «ESCANEAR».
 3. **Una acción principal por pantalla.** Un solo botón hexagonal destacado (`BotonHex`). Lo demás es
    secundario o de texto. Excepción obligatoria: el Aviso de datos (§5).
 4. **Legible al sol y para todas las edades.** Texto oscuro sobre fondo claro, tamaños generosos, objetivos
@@ -66,8 +68,15 @@ Tokens nuevos de la versión 2:
 | `sombraForma` | desplazamiento 3, opacidad 0,16 (`src/tema/elevacion.ts`) | Profundidad de `Hexagono` y `BotonHex`: copia translúcida de la forma desplazada hacia abajo (la sombra de `elevacion` no se ve en formas SVG en Android). Los hexágonos no llevan contorno negro: sin borde o `grosorBorde.fino` del token `borde` (excepciones documentadas en §5, punto 03: borde blanco grueso del sello obtenido y borde naranja de «Siguiente») |
 | `interlineadoDisplay` | 1,15 × tamaño (`src/tema/tipografia.ts`) | Interlineado de `tipografia.display` (Oswald): 28→32, 34→39, 40→46 |
 | `anchoLogoCompacto` / `altoLogoCompacto` | 160 / `round(160 × 448 ÷ 1552)` ≈ 46 (`src/tema/espaciado.ts`) | Logo de Colbún de Bienvenida, para que la pantalla quepa sin desplazar |
+| `anchoMaximoLogoCompacto` | `'60%'` | Tope del logo de Colbún como fracción del ancho de la tarjeta de Bienvenida |
+| `anchoLogoCentro` / `altoLogoCentro` / `anchoMaximoLogoCentro` | 240 / `round(240 × 233 ÷ 667)` ≈ 84 / `'80%'` | Logo Angostura del Biobío sobre el cielo de la Bienvenida; en teléfonos angostos se achica sin deformarse |
+| `anchoMinimoTableta` | 600 | Ancho de ventana desde el que `FondoPaisaje` usa el fondo de tableta (3:4) en vez del de teléfono (9:16) |
+| `altoMinimoMascota` / `altoMaximoMascota` / `proporcionMascota` | 96 / 200 / 457 ÷ 323 | Mascota de la Bienvenida: bajo 96 pt no se dibuja; nunca pasa de 200 pt (el sobrante queda como cielo) |
+| `anchoMinimoNombreFila` | 96 (× escala de letra) | Ancho base del nombre en `FilaEstacion` (la palabra más larga, «hidroeléctrico», en cuerpo 16): bajo él, el chip baja bajo el nombre en vez de partir palabras |
+| `duracion.asomo` | 400 ms | La mascota sube una vez desde detrás de la tarjeta (sin bucle; sin animación con reducir movimiento) |
 | `altoMinimoIlustracion` | 64 | Alto mínimo de una banda de ilustración elástica; por debajo se oculta (decorativa, se anuncia como oculta al lector) |
 | `escalaMaximaDisplay` | 1,5 | Tope de ampliación del texto del sistema en `Titulo` con `display` (Oswald), que aplica `maxFontSizeMultiplier` y escala la holgura hasta ese tope. El texto de lectura (`Texto`, `Titulo` sin `display`) **no** se limita (RNF06) |
+| `escalaMaximaCifraSelloPequeno` | 1,2 | Tope de la cifra de un sello pequeño (48: lista del Mapa y del Pasaporte). A 1,5 desbordaba el hexágono y la marca de estado la tocaba al 200 % (auditoría visual de la etapa 6, I4). En la lista del Pasaporte la marca va fuera de la forma, en la esquina, como en la del Mapa. La cifra se repite en la etiqueta accesible y el nombre de la fila crece sin tope |
 | `altoBarraProgreso` | 12 | Alto de los segmentos de `BarraProgreso` (sin texto dentro) |
 | `anchoTarjetaInsignia` | 148 | Ancho de cada tarjeta del carrusel de insignias del Pasaporte (en 360 dp caben dos y asoma la tercera); el alto crece con el texto |
 | `duracion.estampado` / `escalaEstampado` | 400 ms / 1,3 (`src/tema/duracion.ts`) | «Estampado» de un sello nuevo del Pasaporte: escala 1,3 → 1 y opacidad 0 → 1 |
@@ -116,7 +125,7 @@ correctos, prueba con React Native Testing Library. Se exportan desde `src/ui/in
 
 | Componente | Descripción | Reglas clave |
 |---|---|---|
-| `Pantalla` | Contenedor con `SafeAreaView`, fondo y `ScrollView` opcional | Margen lateral `espaciado.md`; respeta áreas seguras |
+| `Pantalla` | Contenedor con `SafeAreaView`, fondo y `ScrollView` opcional. La prop `fondo` recibe un fondo decorativo a pantalla completa (p. ej. `FondoPaisaje`), también bajo las áreas seguras | Margen lateral `espaciado.md`; respeta áreas seguras. Con `fondo`, el pie es transparente mientras no haya contenido desplazándose detrás; si lo hay, toma fondo blanco y borde. Ningún texto va directo sobre el fondo |
 | `Boton` | Variantes `primario` (azul, texto blanco), `secundario` (borde azul, texto azul), `texto` y `acento` (naranja `acento`, **texto oscuro**, nunca blanco; para la acción principal de un formulario o pantalla sin cámara, p. ej. «Abrir» en Ingresar código, «Ingresar código» sin permiso de cámara; en el resto de la app la acción principal es `BotonHex`) | Alto ≥ 48 (≥ `tactilMinimo`), `radio.md`, estado deshabilitado y cargando, retroalimentación al presionar (opacidad o escala 0.97) |
 | `Titulo` / `Texto` | Envuelven `Text` con las variantes de `tipografia` | `Titulo` usa `accessibilityRole="header"` |
 | `Tarjeta` | Superficie blanca, `radio.lg`, `elevacion.tarjeta`, padding `espaciado.md` | Si es tocable: `Pressable` con rol `button` |
@@ -125,7 +134,7 @@ correctos, prueba con React Native Testing Library. Se exportan desde `src/ui/in
 | `Sello` | Sello circular de una estación en el pasaporte: obtenido (naranja con borde, número e ícono) o vacío (borde punteado gris) | Animación de «estampado» al obtenerlo (ver §6) |
 | `TarjetaInsignia` (antes `InsigniaVista`) | Insignia obtenida o por obtener con nombre, estado y condición (`disposicion` `carrusel` o `lista`); `HexagonoInsignia` y `EstadoInsignia` se reutilizan en el detalle | Por obtener: ícono de candado + «Por obtener · 2 de 3» y contorno discontinuo `pendiente`, no solo gris; botón con etiqueta «nombre, estado, progreso, condición» |
 | `ModalInsignia` / `SeccionInsignias` | Detalle de una insignia (Modal de React Native) y la sección del Pasaporte que arma el carrusel o la lista y abre el detalle | Foco del lector al título al abrir y de vuelta a la tarjeta al cerrar; «Cerrar» visible y `onRequestClose` |
-| `ImagenContenido` | `expo-image` con relación de aspecto fija, `radio.lg`, marcador mientras carga | `accessibilityLabel` = texto alternativo del contenido |
+| `ImagenContenido` | `expo-image` con relación de aspecto fija (16:9 en Estación; 1:1 en Ficha de especie), `radio.lg`, pie «Imagen: \<origen\> · \<licencia\>» debajo sobre fondo claro (ampliable al 200 %, separado de «Fuente:»), estado de carga y estado de error/respaldo con ícono + texto (nunca solo color) | `accessibilityRole="image"` y `accessibilityLabel` = `texto_alternativo` del contenido; nunca consulta la red; respeta reducir movimiento; `Hexagono` queda solo para el ícono de respaldo de especies sin imagen |
 | `EstadoVacio` | Ícono grande, título y una acción | Para colección vacía, pasaporte sin sellos, etc. |
 | `MensajeError` | Ícono + texto en color `error` + acción para reintentar | Nunca solo un color rojo |
 | `Cargando` | Indicador centrado con texto | Para cargas > 300 ms |
@@ -134,44 +143,69 @@ Componentes nuevos de la versión 2:
 
 | Componente | Descripción | Reglas clave |
 |---|---|---|
-| `Hexagono` | Polígono SVG de 6 lados con relleno, borde y contenido centrado; opcional `imagen` recortada a la forma (borde encima) | Base de sellos, íconos e insignias; si es tocable, área ≥ 44 × 44; con imagen, etiqueta accesible que la describe |
+| `Hexagono` | Polígono SVG de 6 lados con relleno, borde y contenido centrado | Base de sellos, íconos e insignias. Si es tocable, área ≥ 44 × 44 |
 | `BotonHex` | Botón principal con forma de hexágono alargado, ícono en hexágono a la izquierda y «›››» | Fondo `acento` con **texto oscuro**; alto ≥ 56; estados deshabilitado y cargando; rol `button` |
 | `BarraPestanas` | 5 pestañas (Mapa, Colección, **Escanear** central destacado en hexágono, Pasaporte, Ajustes) | Ícono + texto en todas; la activa con color **y** peso de texto distinto. **Excepción a RNF06 (texto al 200 %):** la etiqueta visible de cada pestaña crece hasta **1,3×** (`escalaMaxima`, antes se encoge al ancho) y va en una sola línea, para que las 5 quepan en teléfono; compensa que cada pestaña lleva `accessibilityLabel` completo (el título entero, p. ej. «Colección»), que el lector de pantalla lee sin recortes. Se oculta con el teclado abierto (`tabBarHideOnKeyboard`) |
 | `Ilustracion` | Paisaje SVG (cielo, cerros, embalse, sol, nubes) con variantes por pantalla | Decorativa: `accessible={false}`; etiqueta «ilustración provisional» visible |
 | `EncabezadoIlustrado` | Ilustración arriba + botón atrás circular blanco + (opcional) acción a la derecha | Botones de 48 × 48 con etiqueta accesible. `etiquetaIlustracion="pie"` pone «Ilustración provisional» debajo del dibujo (sobre blanco) para que un `flotante` grande no la tape con letra al 200 % (Ficha de especie) |
+| `BandaElastica` | Banda decorativa sin alto propio: toma el alto libre de una columna (hasta `altoMaximo` o `proporcionMaxima`) y pasa su medida al contenido, que va en una capa absoluta | Lo primero que cede: bajo `altoMinimo` no dibuja nada. La capa absoluta no aporta alto, así que la banda vuelve a medirse si otro elemento crece. La usan `EncabezadoIlustrado` y `MascotaAsomada` |
+| `FondoPaisaje` | Paisaje entregado por el Centro a pantalla completa (Bienvenida), versión de teléfono o de tableta según `anchoMinimoTableta`, recortado para cubrir | Decorativo: oculto al lector, sin toques, sin texto encima; mientras carga se ve `cieloClaro` |
+| `MascotaAsomada` | Mascota del Centro asomada sobre la tarjeta de Bienvenida, del mayor tamaño que cabe en su `BandaElastica` | Decorativa (oculta al lector). Entre `altoMinimoMascota` y `altoMaximoMascota`; sube una vez (`duracion.asomo`), sin animación con reducir movimiento |
 | `FichaDato` | Par «etiqueta / valor» (Especies · 3, Sello · Obtenido); el valor puede ser una lista (una línea por elemento) | Valor en Oswald; con `largo` (nombres de estación, hábitat) va en fuente del sistema sin tope de escala (§3: Oswald solo para valores cortos); solo datos que existen en el contenido |
 | `OpcionDesafio` | Opción con letra en hexágono (A, B, C…) | Estados: normal, elegida, correcta (✓ + «Correcta»), incorrecta (✕ + «Tu respuesta») |
 | `SelloPasaporte` / `PanalSellos` | Sello hexagonal del Pasaporte (número, marca y estado en texto) y su disposición en panal (filas de 3 y 2) | Estado por forma y texto; tocable con etiqueta «Estación N, nombre, estado»; `Hexagono` admite un `ancho` calculado |
 | `Chip` | Filtro o etiqueta (Todas · Flora · Fauna; «✓ Descubierta») | Seleccionado con color **y** borde/peso; alto ≥ 44 si es tocable; la etiqueta admite un ícono decorativo (`icono`, por defecto en `primario`) siempre junto al texto |
 | `SeccionEnvioDatos` | Sección «Envío de datos» de Ajustes (HU13), presentacional: la pantalla le pasa lo que entrega `useSincronizacion()`. Estado con ícono + título + detalle («Al día», «Enviando…», «Sin conexión, se reintentará», «Envío desactivado (no aceptaste el envío de datos)»; error permanente: «No pudimos enviar tus datos.» + «Se intentará de nuevo al abrir la app.», sin datos técnicos); contadores Pendientes / Enviados / Rechazados; «Último envío: hoy a las 14:05» (o la fecha larga, o «Aún no se envió nada»); aviso de rechazados en singular/plural; `Boton` «Enviar ahora» | Estado en región viva `polite` (en iOS se anuncia cada cambio, no al montar); íconos de estado solo gráficos (≥ 3:1) y el estado siempre en texto oscuro. «Enviar ahora» desactivado sin consentimiento y ocupado (`busy`) mientras envía, con el **motivo escrito debajo** y como `accessibilityHint`, no solo por la opacidad. Sin alturas fijas ni `numberOfLines` (prueba con `fontScale` 2) |
+| `TarjetaPregunta` | Pregunta en tarjeta hexagonal blanca (puntas arriba y abajo) que crece con el texto y sube sobre la banda del encabezado; etiqueta corta (estación) + enunciado | Extraída de `VistaDesafio` (12/12/2026) para reutilizarla en el Quiz; forma SVG a la medida del contenido, borde fino `borde` y `sombraForma`; sin alto fijo |
+| `RetroalimentacionRespuesta` | Resultado de una respuesta: hexágono con ✓ o ✕ + «¡Correcto!» / «No era esa», la correcta con su letra si falló, la explicación y, opcional, «Fuente: …» en `pequeno` `suave` | Extraída de `VistaDesafio`. Rol `alert`, región viva `polite` en Android y `announceForAccessibility` solo en iOS; la etiqueta incluye la fuente. Estado con ícono + texto; el borde (`completada` / `error`) es refuerzo, no la señal |
+| `SelectorOpciones` | Grupo de una sola elección con título visible (`Titulo` en `subtitulo`); disposición `chips` (fila que se envuelve: Fácil, 5, 10…) o `lista` (una opción por fila con segunda línea `detalle`, p. ej. «12 preguntas») | `radiogroup` con nombre = título; cada opción rol `radio` con `selected`, `checked` y `disabled`. Elegida: fondo `primario`, texto blanco, peso mayor e ícono ◉; normal: blanco, borde `pendiente` (≥ 3:1) e ícono ○; no disponible: candado, borde discontinuo y texto `suave`, **sin opacidad** (no baja el contraste) y etiqueta «…, no disponible». ≥ 44 × 44, sin alto fijo |
+| `EncabezadoQuiz` | Banda **celeste** (`agua`) con `BotonCircular` «Salir del quiz» y «QUIZ DE PRÁCTICA» (Oswald pequeño) en **texto oscuro** (6,72:1); admite contenido debajo (número de pregunta y barra) | Celeste a propósito: distingue el Quiz (práctica) del Desafío (naranja, cuenta para la estación). Nunca texto blanco sobre celeste |
+| `TarjetaQuiz` | Tarjeta del Pasaporte: hexágono `agua` con «?» oscuro, «Pon a prueba lo que aprendiste», una línea («Es solo práctica: no cambia tus sellos.») y `Boton` primario «Jugar quiz» | Solo el botón es tocable (un objetivo claro, con pista «Abre el quiz de práctica»); `VistaPasaporte` la muestra si recibe `onJugarQuiz` |
+| `VistaConfigurarQuiz` / `VistaPreguntaQuiz` / `VistaResultadoQuiz` | Las tres fases del Quiz (ver §5, 11) | Presentacionales: la pantalla `src/app/quiz.tsx` arma las opciones y el estado. La pregunta y el resultado llevan el foco del lector a «Pregunta N de M» / al puntaje al montarse (`sendAccessibilityEvent` tras `duracion.media`) |
 
 Íconos: `@expo/vector-icons` (familia **Ionicons**). Se permite un set propio de íconos SVG simples (ave,
 árbol, gota) dentro de `Hexagono`, siempre con etiqueta accesible.
 
 ## 5. Dirección visual por pantalla (referencia: `docs/referencias/propuesta-gerald/`)
 
-- **01 Bienvenida:** ilustración de embalse y cordillera; **logo de Colbún arriba sobre una banda o tarjeta
-  blanca** (obligatorio, `04_marca.md`); título Oswald «EXPLORA ANGOSTURA, SELLO A SELLO» en texto oscuro (el naranja
-  sobre fondo claro da ~2:1 y no se permite como color de texto; «SELLO A SELLO» se destaca con un subrayado o
-  hexágono naranja detrás, no con texto naranja); subtítulo con datos del
-  contenido («Recorre N estaciones…»); las 3 garantías con ícono (sin internet · gratis y voluntaria ·
-  «No te pide cuenta ni datos personales»; ya no hay una línea aparte «Sin cuenta…»).
-  **Sin desplazamiento en teléfonos comunes** (incluido 640 dp de alto con letra normal): el logo es compacto
-  (`anchoLogoCompacto`), el título Oswald es `mediano` (34) y la **banda de ilustración es elástica**: ocupa el
-  espacio libre entre el título y las garantías, nunca crece más que su proporción y se encoge hasta ocultarse
-  (bajo `altoMinimoIlustracion`); es decorativa, así que es lo primero que cede. **`BotonHex` «Comenzar
-  recorrido» va fijo al pie**, fuera del área desplazable (el mensaje de error también). El desplazamiento solo
-  se activa si el contenido no cabe (letra al máximo o pantalla pequeña); nunca se corta texto.
+- **01 Bienvenida (versión del 11/12/2026):** fondo ilustrado del Centro a pantalla completa (`FondoPaisaje`,
+  `Pantalla fondo`), sin texto directo encima. De arriba abajo: **logo Angostura del Biobío** sobre el cielo
+  (`anchoLogoCentro`, imagen con etiqueta «Angostura del Biobío, Quilaco y Santa Bárbara»); **píldora verde** con el
+  saludo Oswald `mediano` «¡Te damos la bienvenida!» centrado y en **texto oscuro** (nunca blanco sobre verde);
+  **mascota asomada** (`MascotaAsomada`) sobre una **tarjeta blanca** con el subtítulo del contenido («Recorre N
+  estaciones…»), las 3 garantías con ícono (sin internet · gratis y voluntaria · «No te pide cuenta ni datos
+  personales») y, al final, el **logo de Colbún** (`anchoLogoCompacto`, tope `anchoMaximoLogoCompacto`; obligatorio y
+  sobre blanco, `04_marca.md`). Fondo y mascota son la excepción de color de `04_marca.md`.
+  **Sin desplazamiento en teléfonos comunes con letra normal:** la mascota ocupa el alto libre entre la píldora y
+  la tarjeta (`BandaElastica`), nunca pasa de `altoMaximoMascota` y bajo `altoMinimoMascota` se oculta; es
+  decorativa, así que es lo primero que cede (en 640 dp de alto queda oculta, decisión del equipo). **`BotonHex`
+  «Comenzar recorrido» va fijo al pie**, fuera del área desplazable (el mensaje de error también). El
+  desplazamiento solo se activa si el contenido no cabe (letra al máximo o pantalla pequeña); nunca se corta texto.
 - **02 Aviso de datos:** ilustración con hexágono e ícono; título «¿Nos ayudas a mejorar el centro?»; listas
   **exactas** «Qué se envía» / «Qué no se envía» de la etapa 1 (no decir «cuánto tiempo»: no se envía); nota
   de que es opcional y revocable. **Dos botones de igual tamaño y peso visual** (RN09), p. ej. dos botones de
   borde con el mismo estilo. **Prohibido** el patrón «SÍ grande naranja / No, gracias gris» de la referencia.
-- **03 Mapa:** ilustración con embalse al centro; estaciones como `Hexagono` numerados unidos por un sendero
-  punteado, ubicados con `pos_x`/`pos_y`; leyenda «Sellada · Siguiente · Pendiente» con forma **y** texto;
-  tarjeta «N de 8 sellos»; «Siguiente» = la estación pendiente de menor `orden` (es una sugerencia, el orden es
-  libre). Debajo, la **lista accesible** de estaciones con su estado en texto. Sin indicador de red real
-  (no hay detección de conexión): si se muestra algo, «Funciona sin internet». Tres estados (Pendiente,
-  Siguiente, Sello obtenido); «★ Completada» va en Estación, Pasaporte y como texto de la lista (etapa 4).
+- **03 Mapa.** Ambas vistas comparten el título «Pasaporte Digital Angostura» con ícono de mapa,
+  «Funciona sin internet» y la tarjeta con la barra segmentada y el conteo de sellos de la sesión.
+  Bajo la tarjeta, el selector local (`tablist`) tiene dos pestañas (`tab`) con ícono y nombre accesible,
+  «Mapa» y «Estaciones». La activa usa azul primario, texto claro, mayor peso y el estado accesible
+  `selected`. La inactiva usa fondo claro y texto oscuro. Cada objetivo mide al menos 44 × 44 pt.
+  Con letra grande las pestañas se apilan, crecen en alto y admiten saltos de línea.
+  Solo se monta la vista seleccionada. Mapa es la inicial.
+  - **Mapa.** Leyenda con forma y texto, ilustración con embalse al centro y hexágonos numerados
+    unidos por un sendero punteado según `pos_x` y `pos_y`. El plano distingue «Sello obtenido»,
+    «Siguiente» y «Pendiente». Debajo, la tarjeta sugiere la pendiente de menor `orden` y ofrece «Ver
+    estación». El orden de visita es libre. La tarjeta desaparece al obtener todos los sellos.
+  - **Estaciones.** Lista accesible en el mismo orden, con el estado en texto y un único chip por fila.
+    Si la estación está completada, el chip dice «Completada» y la etiqueta accesible indica que tiene sello.
+    **Fila compacta (11/12/2026, `docs/capturas/propuesta-mapa.png`):** hexágono pequeño con el número, nombre
+    y chip **a la derecha del nombre en la misma línea**, y chevron; sin la línea visible «Estación N» (la
+    etiqueta accesible sigue empezando por «Estación N, nombre, …»). Los nombres largos van en dos líneas junto
+    al chip. El nombre tiene un ancho base de `anchoMinimoNombreFila` × escala de letra; si el chip no cabe, baja
+    bajo el nombre, y con letra ≥ `escalaTextoUnaColumna` siempre va debajo. Sin íconos de categoría por
+    estación: el contenido no trae ese dato (§1, principio 6). La lista de una columna del Pasaporte usa la misma
+    fila.
+
   **Excepciones a la regla de `Hexagono`** (borde fino `borde` o ninguno): (a) el **sello obtenido** lleva un
   **borde blanco grueso** (token `fondo`), porque el naranja `acento` y el verde del plano tienen luminancia
   parecida y sin ese borde la forma se funde con el terreno; (b) «Siguiente» lleva **borde naranja grueso**
@@ -221,16 +255,16 @@ Componentes nuevos de la versión 2:
   Flora · Fauna; cuadrícula 2 columnas; no descubiertas con «?» y «Por descubrir · Visita la estación 0N».
   **Requiere el campo `grupo` ('flora' | 'fauna') en cada especie** (contenido, esquema y validación; lo
   agrega el especialista-datos en la etapa 4).
-- **08 Ficha de especie:** encabezado ilustrado con `Hexagono` grande; chips «Fauna» (o «Flora») y «✓ Descubierta»;
+- **08 Ficha de especie:** encabezado ilustrado, chips «Fauna» (o «Flora») y «✓ Descubierta»,
   nombre común (Oswald) y científico (cursiva); `FichaDato` «Dónde verla» (estación) y «Hábitat»
   (`lugar_observacion`); descripción; estado de conservación del contenido (si es null: «Por validar con
   fuente oficial»).
-  Implementado así: el hexágono muestra la imagen recortada o, sin imagen, la hoja/huella del grupo (mismos
-  colores que la Colección: ícono oscuro sobre verde, blanco sobre azul) y lleva **borde blanco grueso** (`fondo`,
-  `grosorBorde.grueso`), por la misma razón que la excepción (a) del punto 03: el verde de flora tiene la misma
-  luminancia que los cerros y sin borde se funde con el dibujo. La licencia va **debajo** del encabezado en texto
-  `pequeno`/`textoSuave` («Imagen: …»), nunca sobre el dibujo; «Ilustración provisional» va al pie del dibujo
-  (`etiquetaIlustracion="pie"`). «Dónde verla» y «Hábitat» usan `FichaDato largo` (fuente del sistema), una línea
+  La imagen de la especie aparece bajo el encabezado en `ImagenContenido` con relación 1:1, texto alternativo y
+  pie con origen y licencia. Si la especie no tiene imagen, el encabezado muestra la hoja o huella del grupo en
+  un `Hexagono` grande (ícono oscuro sobre verde, blanco sobre azul). El borde blanco grueso
+  (`fondo`, `grosorBorde.grueso`) separa el verde de flora de los cerros del fondo.
+  «Ilustración provisional» va al pie del dibujo (`etiquetaIlustracion="pie"`).
+  «Dónde verla» y «Hábitat» usan `FichaDato largo` (fuente del sistema), una línea
   por estación. El estado de conservación va en un recuadro con ícono (`information-circle-outline` o, si falta,
   `help-circle-outline`) + texto. Especie por descubrir: hexágono punteado con «?», sin ningún dato de la especie,
   y `BotonHex` «Ir a Escanear» fijo al pie.
@@ -246,6 +280,34 @@ Componentes nuevos de la versión 2:
   códigos HTTP ni la causa técnica del error. **Sin consentimiento** (`desactivado`) solo se ven el estado, el
   botón desactivado y su motivo: sin contadores, último envío ni aviso de rechazados («Nada sale de este teléfono»).
   El texto que sigue a la tarjeta se separa con `espaciado.lg` (estilo `seccion`, igual que «Desarrollo»).
+- **11 Quiz de práctica (`/quiz`, 12/12/2026):** pantalla de stack que se abre desde `TarjetaQuiz`, al final del
+  Pasaporte (después de las insignias), sin pestaña propia. Es un **modo aparte** del Desafío: no da sellos ni
+  insignias, no escribe en SQLite ni genera eventos; por eso su color es el **celeste** (`EncabezadoQuiz`) y no el
+  naranja del Desafío, y repite en Configurar y en Resultado «Es solo práctica: no cambia tus sellos ni tus
+  insignias.». Tres fases en la misma ruta (al salir y volver empieza en Configurar):
+  - **Configurar:** banda celeste; texto breve y la nota «solo práctica» (recuadro `superficie` con borde
+    `primario` e ícono de información, como «Práctica» del Desafío); tres `SelectorOpciones`: «Estaciones» en
+    `lista` («Todo el recorrido» + «Estación N · nombre» de la versión de la sesión, cada una con «N preguntas» de
+    la dificultad elegida o «Sin preguntas en esta dificultad»), «Dificultad» (Fácil · Medio · Difícil) y
+    «Cantidad de preguntas» (5 · 10 · 15 · 20) en `chips`; las cantidades que superan las disponibles van **no
+    disponibles** (candado, borde discontinuo, `disabled`) y la elegida baja sola a la mayor que alcanza. Debajo,
+    recuadro con ícono + «Hay N preguntas para esta elección.» (región viva `polite`); con menos de 5, ícono de
+    alerta, borde `error` grueso y el motivo escrito («Se necesitan al menos 5 para jugar. Elige otra estación u
+    otra dificultad.»). `BotonHex` «Comenzar» fijo al pie, deshabilitado con el mismo motivo como pista.
+  - **Jugando:** banda celeste con «Pregunta 3 de 10» (`Titulo` en `subtitulo`) y `BarraProgreso` de tantos
+    segmentos como preguntas; la pregunta en `TarjetaPregunta` (etiqueta «Estación N · nombre») y sus opciones con
+    `OpcionDesafio` (mismo lenguaje que el Desafío, letras A, B, C… según el orden ya mezclado). **Sin
+    «Confirmar»:** el primer toque es la respuesta; todas se bloquean, se marca la correcta (✓ «Correcta») y la
+    elegida si falló (✕ «Tu respuesta») y aparece `RetroalimentacionRespuesta` con la explicación y «Fuente: …».
+    Solo entonces aparece al pie `BotonHex` «Siguiente pregunta» (o «Ver resultado» en la última). Cada pregunta
+    monta una vista nueva: el desplazamiento vuelve arriba y el foco del lector va a «Pregunta N de M».
+  - **Resultado:** fondo `superficie`; `Tarjeta` centrada con hexágono mediano `agua` y ícono de cinta oscuro, el
+    puntaje en Oswald grande («7 de 10 correctas», `textoPuntaje`), un mensaje breve según la proporción de
+    aciertos (siempre positivo, sin comparar con nadie: RN07) y lo jugado («Todo el recorrido · Fácil»).
+    `BotonHex` «Jugar otra vez» al pie (misma configuración, sorteo nuevo que evita las preguntas recién vistas);
+    `Boton` secundario «Cambiar opciones» y `Boton` de texto «Volver al pasaporte».
+  Sin animaciones (nada que respetar con «reducir movimiento»). Sin alturas fijas ni `numberOfLines`: los chips se
+  envuelven y las filas crecen con la letra al 200 %.
 
 ## 6. Movimiento y celebración
 
@@ -293,7 +355,7 @@ Componentes nuevos de la versión 2:
 | Naranja intenso con texto blanco (botones, «MI PASAPORTE») | No es de Colbún; ~3:1, incumple RNF06 | Naranja `#E09B2D` con texto oscuro; texto blanco solo sobre azul/gris |
 | Aviso: «SÍ» grande vs «No, gracias» gris | Induce la decisión (RN09) | Dos botones iguales |
 | Aviso: «cuánto tiempo» | No se envía | Listas exactas de la etapa 1 |
-| Bienvenida sin logo | `04_marca.md` exige el logo | Logo sobre banda blanca |
+| Bienvenida sin logo | `04_marca.md` exige el logo | Logo de Colbún dentro de la tarjeta blanca; logo del Centro arriba (§5, 01) |
 | Sellos en índigo, cerros fuera de paleta | Colores inventados | Solo paleta Colbún y derivados decorativos |
 | Categorías «Energía, Biodiversidad…», «Duración 5 min», «2 de 5», «5/12» | Datos inventados | Todo desde el contenido |
 | Ejemplo de código «ANG-04» | Formato real `EST-04` o `4` | Corregir el ejemplo |

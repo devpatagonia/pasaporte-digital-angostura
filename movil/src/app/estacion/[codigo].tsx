@@ -4,9 +4,33 @@ import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-
 
 import { detalleEstacion, type DetalleEstacion } from '@/datos/consultas';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
+import { resolverImagenLocal } from '@/datos/resolverImagen';
 import { consumirAviso, consumirMsDesdeLectura, type AvisoEstacion } from '@/estado/avisosEstacion';
+import {
+  formatearMarcadorRnf02,
+  medicionRnf02Habilitada,
+  normalizarEtiquetaSerieRnf02,
+} from '@/estado/medicionRnf02';
 import { espaciado } from '@/tema';
-import { Cargando, MensajeError, Pantalla, VistaEstacion, type DesafioEnEstacion } from '@/ui';
+import {
+  Cargando,
+  MensajeError,
+  Pantalla,
+  VistaEstacion,
+  type DatosImagenVista,
+  type DesafioEnEstacion,
+} from '@/ui';
+
+function imagenDeEstacion(detalle: DetalleEstacion): DatosImagenVista | null {
+  if (detalle.imagen_sha256 === null) return null;
+  const resuelta = resolverImagenLocal(detalle.imagen_sha256, detalle.tipo_mime);
+  return {
+    fuente: resuelta.tipo === 'respaldo' ? null : resuelta.source,
+    textoAlternativo: detalle.texto_alternativo ?? '',
+    origen: detalle.origen_imagen ?? '',
+    licencia: detalle.licencia_imagen ?? '',
+  };
+}
 
 type Carga =
   | { tipo: 'cargando' }
@@ -60,13 +84,22 @@ export default function Estacion() {
   }, []);
   useFocusEffect(useCallback(() => descartarAviso, [descartarAviso]));
 
-  // RNF02: ms entre la lectura del código y la estación ya visible (solo desarrollo).
+  // RNF02: ms entre la lectura del código y la estación ya visible (__DEV__ o EXPO_PUBLIC_MEDIR_RNF02=1).
+  // Expo reemplaza EXPO_PUBLIC_* al empaquetar; debe leerse con esta forma literal.
   const visible = carga.tipo === 'listo';
   useEffect(() => {
-    if (!__DEV__ || !visible || !codigo) return;
+    if (
+      !medicionRnf02Habilitada(__DEV__, process.env.EXPO_PUBLIC_MEDIR_RNF02) ||
+      !visible ||
+      !codigo
+    ) {
+      return;
+    }
     const ms = consumirMsDesdeLectura(codigo, Date.now());
-    if (ms !== null)
-      console.log(`[RNF02] ${codigo}: ${ms} ms desde la lectura hasta la estación visible`);
+    if (ms !== null) {
+      const serie = normalizarEtiquetaSerieRnf02(process.env.EXPO_PUBLIC_SERIE_RNF02);
+      console.log(formatearMarcadorRnf02(codigo, ms, serie));
+    }
   }, [visible, codigo]);
 
   if (sesion === null) return <Redirect href="/bienvenida" />;
@@ -112,8 +145,10 @@ export default function Estacion() {
       nombre={detalle.nombre}
       tema={detalle.tema}
       estado={detalle.estado}
+      guiada={!detalle.autoguiada}
       texto={detalle.texto}
       fuente={detalle.fuente}
+      imagen={imagenDeEstacion(detalle)}
       especies={detalle.especies.map((e) => ({
         id: e.id_especie,
         nombre: e.nombre_comun,

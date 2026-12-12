@@ -23,7 +23,11 @@ const CAMPOS_FICHA = [
   'lugar_observacion',
   'estado_conservacion',
   'imagen',
+  'imagen_sha256',
+  'tipo_mime',
   'licencia_imagen',
+  'origen_imagen',
+  'texto_alternativo',
 ];
 
 /** Contenido de prueba con ESP-01 tambien en EST-02 (especie repetida en dos estaciones). */
@@ -115,7 +119,11 @@ describe('coleccion de especies (HU06, HU07, CP-06)', () => {
         nombre_comun: '[PRUEBA] Especie 5',
         nombre_cientifico: 'Genus species5',
         imagen: null,
+        imagen_sha256: null,
+        tipo_mime: null,
         licencia_imagen: null,
+        origen_imagen: null,
+        texto_alternativo: null,
         estaciones: [
           {
             id_estacion: expect.any(Number),
@@ -187,7 +195,11 @@ describe('coleccion de especies (HU06, HU07, CP-06)', () => {
         descripcion: '[PRUEBA] Descripción de la especie 3.',
         lugar_observacion: '[PRUEBA] Pendiente',
         imagen: null,
+        imagen_sha256: null,
+        tipo_mime: null,
         licencia_imagen: null,
+        origen_imagen: null,
+        texto_alternativo: null,
         estaciones: [
           {
             id_estacion: expect.any(Number),

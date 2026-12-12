@@ -1,6 +1,7 @@
-import { useState, type ReactNode } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { altoMinimoIlustracion, colores, espaciado } from '@/tema';
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { colores, espaciado } from '@/tema';
+import { BandaElastica } from './BandaElastica';
 import { BotonCircular, type PropsBotonCircular } from './BotonCircular';
 import { Ilustracion, proporcionIlustracion, type VarianteIlustracion } from './Ilustracion';
 import { Texto } from './Texto';
@@ -40,32 +41,6 @@ export type PropsEncabezadoIlustrado = {
   testID?: string;
 };
 
-/** Banda de ilustración que se adapta al alto libre; bajo `altoMinimoIlustracion` no dibuja nada. */
-function BandaElastica({ variante }: { variante: VarianteIlustracion }) {
-  const [medida, setMedida] = useState({ ancho: 0, alto: 0 });
-  const alMedir = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setMedida({ ancho: width, alto: height });
-  };
-  const visible = medida.alto >= altoMinimoIlustracion;
-  // Nunca más alta que su proporción natural: el sobrante queda como cielo liso encima.
-  const tope =
-    medida.ancho > 0 ? { maxHeight: medida.ancho * proporcionIlustracion(variante) } : null;
-  return (
-    <View
-      testID="encabezado-banda"
-      accessible={false}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      pointerEvents="none"
-      onLayout={alMedir}
-      style={[estilos.banda, tope]}
-    >
-      {visible ? <Ilustracion variante={variante} relleno testID="encabezado-ilustracion" /> : null}
-    </View>
-  );
-}
-
 /**
  * Encabezado de pantalla: bloque de cielo claro con botón atrás circular, acción opcional a la derecha y
  * contenido; debajo, la ilustración como banda (solo con su etiqueta «Ilustración provisional»).
@@ -101,7 +76,9 @@ export function EncabezadoIlustrado({
         </View>
       ) : null}
       {elastico ? (
-        <BandaElastica variante={variante} />
+        <BandaElastica testID="encabezado-banda" proporcionMaxima={proporcionIlustracion(variante)}>
+          {() => <Ilustracion variante={variante} relleno testID="encabezado-ilustracion" />}
+        </BandaElastica>
       ) : (
         <View>
           <Ilustracion
@@ -143,8 +120,6 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
     backgroundColor: colores.cieloClaro,
   },
-  // Base 0: no pide alto propio; solo toma el que sobra. En un ScrollView que desborda queda en 0.
-  banda: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0, overflow: 'hidden' },
   // Mismo color que la parte alta del cielo de la ilustración: el bloque y la banda se ven continuos.
   contenido: {
     gap: espaciado.md,

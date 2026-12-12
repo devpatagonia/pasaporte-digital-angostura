@@ -1,0 +1,56 @@
+{#- Campos de los formularios del contenido. Cada macro recibe los valores y errores explicitos. -#}
+{% macro describe(nombre, ayuda, errores) -%}
+{%- set ids = [] -%}
+{%- if ayuda %}{% set _ = ids.append("a-" ~ nombre) %}{% endif -%}
+{%- if nombre in errores %}{% set _ = ids.append("e-" ~ nombre) %}{% endif -%}
+{%- if ids %} aria-describedby="{{ ids | join(' ') }}"{% endif -%}
+{%- if nombre in errores %} aria-invalid="true"{% endif -%}
+{%- endmacro %}
+
+{% macro ayuda_y_error(nombre, ayuda, errores) -%}
+{% if ayuda %}<span id="a-{{ nombre }}" class="nota">{{ ayuda }}</span>{% endif %}
+{% if nombre in errores %}<span id="e-{{ nombre }}" class="error-campo">Error: {{ errores[nombre] }}</span>{% endif %}
+{%- endmacro %}
+
+{% macro texto(nombre, etiqueta, valores, errores, maximo, ayuda=none, requerido=true) %}
+<p class="campo">
+  <label for="c-{{ nombre }}">{{ etiqueta }}{% if not requerido %} (opcional){% endif %}</label>
+  <input id="c-{{ nombre }}" name="{{ nombre }}" type="text" maxlength="{{ maximo }}" value="{{ valores.get(nombre) or '' }}"{% if requerido %} required{% endif %}{{ describe(nombre, ayuda, errores) }}>
+  {{ ayuda_y_error(nombre, ayuda, errores) }}
+</p>
+{% endmacro %}
+
+{% macro area(nombre, etiqueta, valores, errores, maximo, ayuda=none, requerido=true) %}
+<p class="campo">
+  <label for="c-{{ nombre }}">{{ etiqueta }}{% if not requerido %} (opcional){% endif %}</label>
+  <textarea id="c-{{ nombre }}" name="{{ nombre }}" rows="6" maxlength="{{ maximo }}"{% if requerido %} required{% endif %}{{ describe(nombre, ayuda, errores) }}>{{ valores.get(nombre) or '' }}</textarea>
+  {{ ayuda_y_error(nombre, ayuda, errores) }}
+</p>
+{% endmacro %}
+
+{% macro casilla(nombre, etiqueta, valores) %}
+<p class="casilla">
+  <input id="c-{{ nombre }}" name="{{ nombre }}" type="checkbox" value="1"{% if valores.get(nombre) %} checked{% endif %}>
+  <label for="c-{{ nombre }}">{{ etiqueta }}</label>
+</p>
+{% endmacro %}
+
+{% macro lista(nombre, etiqueta, valores, errores, opciones) %}
+<p class="campo">
+  <label for="c-{{ nombre }}">{{ etiqueta }}</label>
+  <select id="c-{{ nombre }}" name="{{ nombre }}"{{ describe(nombre, none, errores) }}>
+    {% for valor, rotulo in opciones %}
+    <option value="{{ valor }}"{% if valores.get(nombre) == valor %} selected{% endif %}>{{ rotulo }}</option>
+    {% endfor %}
+  </select>
+  {{ ayuda_y_error(nombre, none, errores) }}
+</p>
+{% endmacro %}
+
+{% macro codigo(tipo, nueva, valores, errores, prefijo) %}
+{% if nueva %}
+{{ texto("codigo", "Código", valores, errores, 6, ayuda="Formato " ~ prefijo ~ "-NN (por ejemplo, " ~ prefijo ~ "-09). Se fija al crear y no se puede cambiar después.") }}
+{% else %}
+<p><strong>Código:</strong> {{ valores.get("codigo") }} <span class="nota">(no se puede cambiar)</span></p>
+{% endif %}
+{% endmacro %}

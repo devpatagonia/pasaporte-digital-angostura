@@ -34,6 +34,26 @@ export const altoLogo = Math.round((anchoLogo * 448) / 1552);
 export const anchoLogoCompacto = 160;
 export const altoLogoCompacto = Math.round((anchoLogoCompacto * 448) / 1552);
 
+// Logo de Angostura del Biobío (assets/bienvenida/logo-angostura-biobio.webp, 667 × 233 px a @1x), sobre el
+// cielo de la Bienvenida: ancho en pt, alto derivado de su proporción y tope como fracción del ancho útil
+// (en teléfonos angostos se achica sin deformarse: `contentFit="contain"`).
+export const anchoLogoCentro = 240;
+export const altoLogoCentro = Math.round((anchoLogoCentro * 233) / 667);
+export const anchoMaximoLogoCentro = '80%';
+
+// Logo de Colbún dentro de la tarjeta blanca de Bienvenida: tope como fracción del ancho de la tarjeta.
+export const anchoMaximoLogoCompacto = '60%';
+
+// Ancho de ventana desde el que se usa el fondo de tableta (proporción 3:4) en lugar del de teléfono (9:16).
+export const anchoMinimoTableta = 600;
+
+// Mascota del Centro (assets/bienvenida/mascota.webp, 457 × 323 px a @1x) asomada sobre la tarjeta de
+// Bienvenida. Es decorativa y lo primero que cede: bajo `altoMinimoMascota` no se dibuja; nunca pasa de
+// `altoMaximoMascota` (el sobrante queda como cielo). `proporcionMascota` = ancho ÷ alto de la imagen.
+export const altoMinimoMascota = 96;
+export const altoMaximoMascota = 200;
+export const proporcionMascota = 457 / 323;
+
 // Alto mínimo de una banda de ilustración elástica: por debajo se oculta (es decorativa y lo primero
 // que cede espacio), para no mostrar un dibujo ilegible ni recortar su etiqueta.
 export const altoMinimoIlustracion = 64;
@@ -42,11 +62,22 @@ export const altoMinimoIlustracion = 64;
 // no se limita (RNF06); los títulos en mayúsculas condensadas ya son grandes y se parten a mitad de palabra.
 export const escalaMaximaDisplay = 1.5;
 
+// Tope para la cifra de un sello pequeño (lista del Mapa y del Pasaporte, 48 pt): a 1,5× desbordaba el
+// hexágono y la marca de estado (✓, huellas) la tapaba al 200 % (auditoría visual de la etapa 6, I4). La
+// cifra se repite en el texto accesible («Estación 3, …») y el nombre al lado crece sin tope.
+export const escalaMaximaCifraSelloPequeno = 1.2;
+
 // Escala de texto del sistema desde la que las cuadrículas de tarjetas (Colección) pasan a 1 columna,
 // para que nombres largos no se corten ni se partan a mitad de palabra con letra grande (RNF06).
 // 1,25 (y no 1,3): Android entrega la escala como float (1,3f llega como 1,2999999) y `>= 1.3` fallaría;
 // 1,25 queda entre los niveles 1,15 y 1,3 de Android.
 export const escalaTextoUnaColumna = 1.25;
+
+// Ancho base del nombre en una fila de lista con chip de estado a su derecha (FilaEstacion), por unidad de
+// escala de texto (se multiplica por `fontScale`). Equivale a la palabra más larga de un nombre de estación
+// en `cuerpo` 16 («hidroeléctrico» ≈ 96 dp): el nombre nunca queda más angosto que eso, así no se parte a
+// mitad de palabra. Si junto a ese ancho no cabe el chip, el chip baja bajo el nombre (flexWrap).
+export const anchoMinimoNombreFila = 96;
 
 // Alto mínimo de botones (≥ tactilMinimo).
 export const altoBoton = 48;

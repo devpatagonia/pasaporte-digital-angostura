@@ -8,17 +8,22 @@ import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { colores, espaciado, tamanoIcono } from '@/tema';
 import {
   AvisoEstacionPendiente,
+  BarraProgreso,
+  Boton,
   Cargando,
   estadoEnMapa,
   FilaEstacion,
   LeyendaRecorrido,
   MensajeError,
   Pantalla,
+  pistaEstacion,
   PlanoRecorrido,
+  SelectorVistaRecorrido,
   Tarjeta,
   Texto,
   Titulo,
   type EstacionPlano,
+  type VistaRecorrido,
 } from '@/ui';
 
 type Carga =
@@ -28,6 +33,7 @@ type Carga =
 export default function Mapa() {
   const { db, sesion } = useDatos();
   const router = useRouter();
+  const [vista, setVista] = useState<VistaRecorrido>('Mapa');
   const [carga, setCarga] = useState<Carga>({ tipo: 'cargando' });
   // Estación sin sello que se tocó: muestra el aviso «Escanea el código de esta estación».
   const [pendiente, setPendiente] = useState<EstadoEstacion | null>(null);
@@ -79,6 +85,7 @@ export default function Mapa() {
   }
 
   const { estaciones, siguiente, conteo } = carga.recorrido;
+  const avance = `${conteo.visitadas} de ${conteo.total} sellos`;
   const enMapa: EstacionPlano[] = estaciones.map((e) => ({
     codigo: e.codigo,
     numero: e.orden,
@@ -86,6 +93,7 @@ export default function Mapa() {
     pos_x: e.pos_x,
     pos_y: e.pos_y,
     estado: estadoEnMapa(e.estado, e.id_estacion === siguiente?.id_estacion),
+    guiada: !e.autoguiada,
   }));
 
   // «Completada» se cruza por código (no por posición en la lista).
@@ -123,16 +131,19 @@ export default function Mapa() {
         ) : undefined
       }
     >
-      <Titulo display="mediano">MAPA DEL RECORRIDO</Titulo>
-
-      <Tarjeta testID="mapa-resumen" style={estilos.resumen}>
-        <Texto variante="subtitulo">{`${conteo.visitadas} de ${conteo.total} sellos`}</Texto>
-        <Texto tono="suave">
-          {siguiente
-            ? `Te sugerimos seguir con la estación ${siguiente.orden}, ${siguiente.nombre}. Puedes ir en el orden que quieras.`
-            : '¡Tienes todos los sellos del recorrido!'}
-        </Texto>
-        <View style={estilos.sinInternet}>
+      <View style={estilos.encabezado}>
+        <View style={estilos.fila}>
+          <Ionicons
+            name="map-outline"
+            size={tamanoIcono.normal}
+            color={colores.primario}
+            accessible={false}
+          />
+          <Titulo display="mediano" style={estilos.flexible}>
+            Pasaporte Digital Angostura
+          </Titulo>
+        </View>
+        <View style={estilos.fila}>
           <Ionicons
             name="cloud-offline-outline"
             size={tamanoIcono.normal}
@@ -143,26 +154,64 @@ export default function Mapa() {
             Funciona sin internet
           </Texto>
         </View>
+      </View>
+
+      <Tarjeta testID="mapa-resumen" style={estilos.tarjeta}>
+        <Texto variante="subtitulo">{avance}</Texto>
+        <BarraProgreso
+          valor={conteo.visitadas}
+          total={conteo.total}
+          accessibilityLabel="Avance del recorrido"
+          textoValor={avance}
+        />
+        {!siguiente && <Texto>¡Tienes todos los sellos del recorrido!</Texto>}
       </Tarjeta>
 
-      <LeyendaRecorrido testID="mapa-leyenda" />
+      <SelectorVistaRecorrido
+        vista={vista}
+        onSeleccionar={(nuevaVista) => {
+          setPendiente(null);
+          setVista(nuevaVista);
+        }}
+      />
+      {vista === 'Mapa' ? (
+        <>
+          <LeyendaRecorrido testID="mapa-leyenda" />
 
-      <PlanoRecorrido testID="mapa-plano" estaciones={enMapa} onPressEstacion={alTocar} />
+          <PlanoRecorrido testID="mapa-plano" estaciones={enMapa} onPressEstacion={alTocar} />
 
-      <Titulo>Estaciones</Titulo>
-      <View testID="mapa-lista" style={estilos.lista}>
-        {enMapa.map((e) => (
-          <FilaEstacion
-            key={e.codigo}
-            testID={`fila-${e.codigo}`}
-            numero={e.numero}
-            nombre={e.nombre}
-            estado={e.estado}
-            completada={completadas.has(e.codigo)}
-            onPress={() => alTocar(e.codigo)}
-          />
-        ))}
-      </View>
+          {siguiente && (
+            <Tarjeta testID="mapa-siguiente" style={estilos.tarjeta}>
+              <Texto variante="subtitulo">Siguiente estación</Texto>
+              <Texto>
+                {`Te sugerimos seguir con la estación ${siguiente.orden}, ${siguiente.nombre}. Puedes ir en el orden que quieras.`}
+              </Texto>
+              <Boton
+                titulo="Ver estación"
+                variante="acento"
+                icono="chevron-forward"
+                accessibilityHint={pistaEstacion('siguiente')}
+                onPress={() => alTocar(siguiente.codigo)}
+              />
+            </Tarjeta>
+          )}
+        </>
+      ) : (
+        <View testID="mapa-lista" style={estilos.lista}>
+          {enMapa.map((e) => (
+            <FilaEstacion
+              key={e.codigo}
+              testID={`fila-${e.codigo}`}
+              numero={e.numero}
+              nombre={e.nombre}
+              estado={e.estado}
+              completada={completadas.has(e.codigo)}
+              guiada={e.guiada}
+              onPress={() => alTocar(e.codigo)}
+            />
+          ))}
+        </View>
+      )}
     </Pantalla>
   );
 }
@@ -170,8 +219,10 @@ export default function Mapa() {
 const estilos = StyleSheet.create({
   centrado: { justifyContent: 'center' },
   contenido: { gap: espaciado.md },
-  resumen: { gap: espaciado.xs },
-  sinInternet: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
+  encabezado: { gap: espaciado.xs },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
+  tarjeta: { gap: espaciado.sm },
   flexible: { flexShrink: 1 },
-  lista: { gap: espaciado.sm },
+  // Filas compactas (FilaEstacion): poco espacio entre tarjetas para ver más estaciones a la vez.
+  lista: { gap: espaciado.xs },
 });

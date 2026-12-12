@@ -1,25 +1,18 @@
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import Svg, { Polygon } from 'react-native-svg';
-import {
-  colores,
-  espaciado,
-  grosorBorde,
-  radio,
-  sombraForma,
-  tamanoIcono,
-  tipografia,
-} from '@/tema';
+import { colores, espaciado, grosorBorde, radio, tamanoIcono } from '@/tema';
 import { AvisoLogros } from './AvisoLogros';
 import { Boton } from './Boton';
 import { BotonCircular } from './BotonCircular';
 import { BotonHex } from './BotonHex';
-import { Hexagono } from './Hexagono';
 import { letraOpcion, OpcionDesafio, type EstadoOpcion } from './OpcionDesafio';
 import { Pantalla } from './Pantalla';
+import { RetroalimentacionRespuesta } from './RetroalimentacionRespuesta';
+import { TarjetaPregunta } from './TarjetaPregunta';
 import { Texto } from './Texto';
 import { Titulo } from './Titulo';
+
+export { TEXTO_CORRECTO, TEXTO_INCORRECTO } from './RetroalimentacionRespuesta';
 
 export type OpcionVista = { id: number; texto: string };
 
@@ -60,8 +53,6 @@ export type PropsVistaDesafio = {
 };
 
 export const TEXTO_PRACTICA = 'Práctica: solo cuenta tu primer intento';
-export const TEXTO_CORRECTO = '¡Correcto!';
-export const TEXTO_INCORRECTO = 'No era esa';
 
 /** «DESAFÍO · ESTACIÓN 03». */
 export function tituloDesafio(numero: number): string {
@@ -78,127 +69,6 @@ function estadoDeOpcion(
   if (id === resultado.idCorrecta) return 'correcta';
   if (id === resultado.idElegida) return 'incorrecta';
   return 'normal';
-}
-
-// Alto de las puntas superior e inferior de la tarjeta hexagonal de la pregunta.
-const PUNTA_TARJETA = espaciado.lg;
-
-/** Hexágono ancho (puntas arriba y abajo) que ocupa `ancho` × `alto`, bajado `desplazamientoY`. */
-function puntosTarjeta(ancho: number, alto: number, desplazamientoY = 0) {
-  return [
-    [0, PUNTA_TARJETA],
-    [ancho / 2, 0],
-    [ancho, PUNTA_TARJETA],
-    [ancho, alto - PUNTA_TARJETA],
-    [ancho / 2, alto],
-    [0, alto - PUNTA_TARJETA],
-  ]
-    .map(([x, y]) => `${x},${y + desplazamientoY}`)
-    .join(' ');
-}
-
-/**
- * Pregunta en una tarjeta hexagonal blanca que crece con el texto: la forma se dibuja detrás, a la medida
- * del contenido, con borde fino y sombra de forma (como `Hexagono`).
- */
-function TarjetaPregunta({
-  nombreEstacion,
-  enunciado,
-}: {
-  nombreEstacion: string;
-  enunciado: string;
-}) {
-  const [medida, setMedida] = useState({ ancho: 0, alto: 0 });
-  const alMedir = (e: LayoutChangeEvent) => {
-    const { width, height } = e.nativeEvent.layout;
-    setMedida({ ancho: width, alto: height });
-  };
-  const altoForma = medida.alto - sombraForma.desplazamiento;
-  const dibujable = medida.ancho > 0 && altoForma > 2 * PUNTA_TARJETA;
-  return (
-    <View testID="desafio-pregunta" onLayout={alMedir} style={estilos.tarjeta}>
-      {dibujable ? (
-        <Svg
-          width={medida.ancho}
-          height={medida.alto}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        >
-          <Polygon
-            points={puntosTarjeta(medida.ancho, altoForma, sombraForma.desplazamiento)}
-            fill={colores.sombra}
-            fillOpacity={sombraForma.opacidad}
-          />
-          <Polygon
-            testID="desafio-pregunta-forma"
-            points={puntosTarjeta(medida.ancho, altoForma)}
-            fill={colores.fondo}
-            stroke={colores.borde}
-            strokeWidth={grosorBorde.fino}
-            strokeLinejoin="round"
-          />
-        </Svg>
-      ) : null}
-      <Texto variante="etiqueta" tono="suave" centrado>
-        {nombreEstacion}
-      </Texto>
-      <Titulo centrado style={tipografia.subtitulo}>
-        {enunciado}
-      </Titulo>
-    </View>
-  );
-}
-
-/** Retroalimentación tras confirmar: ícono + titular, la correcta (si falló) y la explicación. */
-function Retroalimentacion({
-  resultado,
-  opciones,
-}: {
-  resultado: ResultadoVista;
-  opciones: OpcionVista[];
-}) {
-  const indiceCorrecta = opciones.findIndex((o) => o.id === resultado.idCorrecta);
-  const titular = resultado.esCorrecta ? TEXTO_CORRECTO : TEXTO_INCORRECTO;
-  const correcta =
-    !resultado.esCorrecta && indiceCorrecta >= 0
-      ? `La respuesta correcta es la ${letraOpcion(indiceCorrecta + 1)}: ${opciones[indiceCorrecta].texto}.`
-      : null;
-  const anuncio = [titular, correcta, resultado.retroalimentacion].filter(Boolean).join(' ');
-
-  // iOS no tiene regiones vivas: se anuncia explícitamente.
-  useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(anuncio);
-  }, [anuncio]);
-
-  return (
-    <View
-      testID="desafio-resultado"
-      accessible
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
-      accessibilityLabel={anuncio}
-      style={[
-        estilos.resultado,
-        { borderColor: resultado.esCorrecta ? colores.completada : colores.error },
-      ]}
-    >
-      <View style={estilos.filaResultado}>
-        <Hexagono tamano="pequeno" relleno={resultado.esCorrecta ? 'completada' : 'error'}>
-          <Ionicons
-            name={resultado.esCorrecta ? 'checkmark' : 'close'}
-            size={tamanoIcono.normal}
-            color={resultado.esCorrecta ? colores.texto : colores.primarioTexto}
-            accessible={false}
-          />
-        </Hexagono>
-        <Titulo display="pequeno" encabezado={false} style={estilos.flexible}>
-          {titular}
-        </Titulo>
-      </View>
-      {correcta !== null ? <Texto variante="subtitulo">{correcta}</Texto> : null}
-      <Texto>{resultado.retroalimentacion}</Texto>
-    </View>
-  );
 }
 
 /**
@@ -256,7 +126,7 @@ export function VistaDesafio({
         </Titulo>
       </View>
 
-      <TarjetaPregunta nombreEstacion={nombreEstacion} enunciado={enunciado} />
+      <TarjetaPregunta etiqueta={nombreEstacion} enunciado={enunciado} />
 
       <View style={estilos.cuerpo}>
         {practica ? (
@@ -309,7 +179,12 @@ export function VistaDesafio({
 
         {resultado !== null ? (
           <>
-            <Retroalimentacion resultado={resultado} opciones={opciones} />
+            <RetroalimentacionRespuesta
+              esCorrecta={resultado.esCorrecta}
+              opciones={opciones.map((o) => o.texto)}
+              indiceCorrecta={opciones.findIndex((o) => o.id === resultado.idCorrecta)}
+              retroalimentacion={resultado.retroalimentacion}
+            />
             <AvisoLogros
               testID="desafio-insignias"
               aviso={{ sello: false, insignias: resultado.insignias }}
@@ -342,14 +217,6 @@ const estilos = StyleSheet.create({
     paddingBottom: espaciado.xxl,
     backgroundColor: colores.acento,
   },
-  tarjeta: {
-    marginTop: -espaciado.xl,
-    marginHorizontal: espaciado.md,
-    gap: espaciado.sm,
-    paddingHorizontal: espaciado.lg,
-    paddingTop: PUNTA_TARJETA + espaciado.sm,
-    paddingBottom: PUNTA_TARJETA + espaciado.sm + sombraForma.desplazamiento,
-  },
   cuerpo: { padding: espaciado.md, gap: espaciado.md },
   practica: {
     flexDirection: 'row',
@@ -363,13 +230,5 @@ const estilos = StyleSheet.create({
   },
   opciones: { gap: espaciado.sm },
   error: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
-  resultado: {
-    gap: espaciado.sm,
-    padding: espaciado.md,
-    borderRadius: radio.lg,
-    borderWidth: grosorBorde.grueso,
-    backgroundColor: colores.fondo,
-  },
-  filaResultado: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
   flexible: { flex: 1 },
 });

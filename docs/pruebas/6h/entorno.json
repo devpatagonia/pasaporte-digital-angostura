@@ -1,0 +1,22 @@
+{
+    "version_publicada":  3,
+    "tls_con_ca_local":  true,
+    "base_verificada":  "pasaporte_pruebas",
+    "fecha":  "2026-12-01T12:23:27.9523454-03:00",
+    "imagenes":  [
+                     {
+                         "sha256":  "a45bba02080ff5483378470bc26b051dbe30a652e9090612ed3de2f773da7d76",
+                         "tipo":  "image/png",
+                         "bytes":  7062,
+                         "estado":  200
+                     },
+                     {
+                         "sha256":  "e715a860703a4ec1ab28eac223f7bfe63d3354088c79b80a1e858835ccb49356",
+                         "tipo":  "image/png",
+                         "bytes":  8393,
+                         "estado":  200
+                     }
+                 ],
+    "proyecto":  "pasaporte-6h",
+    "guardia_rechazo_destino_incorrecto":  true
+}

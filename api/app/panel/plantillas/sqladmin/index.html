@@ -1,0 +1,17 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+{% set usuario = request.state.usuario_panel %}
+<h1>Inicio</h1>
+<p>Sus roles:
+  {% if usuario.roles %}{{ usuario.roles | sort | join(", ") }}{% else %}ninguno{% endif %}.
+</p>
+<ul class="lista-enlaces">
+  {% for item in admin._menu.items %}
+    {% if item.is_visible(request) and item.is_accessible(request) %}
+    <li><a href="{{ item.url(request) }}">{{ item.display_name }}</a></li>
+    {% endif %}
+  {% endfor %}
+</ul>
+<p class="nota">Solo se muestran las secciones que permiten sus roles (página «Roles» para el administrador).</p>
+{% endblock %}

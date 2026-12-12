@@ -25,21 +25,51 @@
 // Nunca expone el token de la sesion.
 import { createContext, useContext } from 'react';
 
+import {
+  AVISO_BORRADO_VACIO,
+  type AvisoBorrado,
+  type CotasDescarteBorrado,
+} from '@/datos/repoBorrado';
+
 import { ESTADO_INICIAL, type EstadoSincronizacion } from './sincronizador';
 
 export type { CausaErrorPermanente, EstadoEnvio, EstadoSincronizacion } from './sincronizador';
+export { AVISO_BORRADO_VACIO, type AvisoBorrado, type CotasDescarteBorrado };
 
 export interface ValorSincronizacion extends EstadoSincronizacion {
+  urlConfigurada: boolean;
   enviarAhora: () => Promise<void>;
+  borrarVisita: (uuidSesion: string) => Promise<boolean>;
+  reiniciarDispositivo: () => Promise<boolean>;
+  avisoBorrado: AvisoBorrado;
+  descartarAvisoBorrado: (cotas: CotasDescarteBorrado) => Promise<void>;
 }
 
 /** Valor neutro ('desactivado', contadores en 0) para mocks en pruebas de pantallas. */
 export const VALOR_SIN_SINCRONIZADOR: ValorSincronizacion = {
   ...ESTADO_INICIAL,
+  urlConfigurada: false,
   enviarAhora: () => Promise.resolve(),
+  borrarVisita: () => Promise.resolve(false),
+  reiniciarDispositivo: () => Promise.resolve(false),
+  avisoBorrado: AVISO_BORRADO_VACIO,
+  descartarAvisoBorrado: () => Promise.resolve(),
 };
 
 export const ContextoSincronizacion = createContext<ValorSincronizacion | null>(null);
+
+export interface EstadoAvisoBorrado {
+  aviso: AvisoBorrado;
+  descartar: (cotas: CotasDescarteBorrado) => Promise<void>;
+}
+
+export function useAvisoBorrado(): EstadoAvisoBorrado {
+  const valor = useContext(ContextoSincronizacion);
+  return {
+    aviso: valor?.avisoBorrado ?? AVISO_BORRADO_VACIO,
+    descartar: valor?.descartarAvisoBorrado ?? VALOR_SIN_SINCRONIZADOR.descartarAvisoBorrado,
+  };
+}
 
 /** Estado de la sincronizacion para la interfaz. Debe usarse dentro de ProveedorDatos. */
 export function useSincronizacion(): ValorSincronizacion {

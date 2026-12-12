@@ -33,17 +33,22 @@ export const TEXTO_COMPLETADA = 'Completada';
 /** Etiqueta accesible de una estación completada (tiene sello y desafío respondido). */
 export const TEXTO_SELLO_Y_COMPLETADA = 'Sello obtenido y completada';
 
+/** Marca visible y accesible de la estación guiada (la 8.ª: la acompaña un guía del parque). */
+export const TEXTO_ESTACION_GUIADA = 'Estación guiada';
+
 /**
  * Etiqueta accesible de una estación: «Estación 3, Fauna local, Sello obtenido». Con `completada` (solo la
- * lista; el plano tiene tres estados) dice «Sello obtenido y completada».
+ * lista; el plano tiene tres estados) dice «Sello obtenido y completada». Con `guiada` agrega «Estación
+ * guiada» tras el nombre: «Estación 8, Tour de la Energía, Estación guiada, Pendiente».
  */
 export function etiquetaEstacion(
   numero: number,
   nombre: string,
   estado: EstadoMapa,
   completada = false,
+  guiada = false,
 ): string {
-  const estacion = `Estación ${numero}, ${nombre}`;
+  const estacion = `Estación ${numero}, ${nombre}${guiada ? `, ${TEXTO_ESTACION_GUIADA}` : ''}`;
   return completada && estado === 'sellada'
     ? `${estacion}, ${TEXTO_SELLO_Y_COMPLETADA}`
     : `${estacion}, ${TEXTO_ESTADO_MAPA[estado]}`;

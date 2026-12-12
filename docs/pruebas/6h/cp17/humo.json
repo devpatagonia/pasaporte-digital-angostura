@@ -1,0 +1,37 @@
+{
+  "caso": "CP-17-humo",
+  "fecha_utc": "2026-12-02T22:35:47.207907+00:00",
+  "base": "pasaporte_pruebas",
+  "host": "https://caddy",
+  "salud": {
+    "estado_http": 200,
+    "estado": "ok",
+    "base_datos": "ok"
+  },
+  "version_vigente": {
+    "estado_http": 200,
+    "numero": 3,
+    "tamano_bytes": 12145,
+    "sha256": "8fe053d62df90fcfb987e260b13e5b39776fb1d36bfda729e9871c31398e7c83"
+  },
+  "paquete": {
+    "estado_http": 200,
+    "bytes": 12145,
+    "cantidad_imagenes": 2
+  },
+  "imagenes": [
+    {
+      "sha256": "a45bba02080ff5483378470bc26b051dbe30a652e9090612ed3de2f773da7d76",
+      "estado": 200,
+      "tamano_bytes": 7062,
+      "tipo_mime": "image/png"
+    },
+    {
+      "sha256": "e715a860703a4ec1ab28eac223f7bfe63d3354088c79b80a1e858835ccb49356",
+      "estado": 200,
+      "tamano_bytes": 8393,
+      "tipo_mime": "image/png"
+    }
+  ],
+  "resultado": "ok"
+}

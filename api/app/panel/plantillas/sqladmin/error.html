@@ -1,0 +1,8 @@
+{% extends "panel/base.html" %}
+{# El mensaje de la excepcion (en ingles, de Starlette) no se muestra: solo un texto propio. #}
+{% block titulo %}{% include "panel/_error_titulo.html" %}{% endblock %}
+{% block contenido %}
+<h1>{% include "panel/_error_titulo.html" %}</h1>
+<p>{% include "panel/_error_texto.html" %}</p>
+<p><a href="{{ url_for('admin:index') }}">Volver al inicio del panel</a></p>
+{% endblock %}

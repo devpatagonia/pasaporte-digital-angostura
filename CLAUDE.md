@@ -23,15 +23,27 @@ de la visita son **anónimos** y se sincronizan con un servicio central solo si 
 - Fija versiones: no actualices el SDK ni dependencias mayores sin preguntar.
 - Antes de dar algo por terminado: `npx tsc --noEmit`, lint y pruebas en verde, y verifica el
   caso de prueba (CP-xx) correspondiente.
-- Commits pequeños en español, con prefijo de la historia: `HU04: lector QR con ingreso manual`.
+- Commits pequeños en español, con prefijo de la historia: `HU04: lector QR con ingreso manual`. Los cambios
+  transversales de reglas o documentación que no pertenecen a una historia usan el prefijo `Documentación:`.
 - Nunca usar `git add -A` ni `git add .`; agregar archivos por nombre y revisar `git status` antes de cada commit.
 - Antes de cada commit ejecutar `npm run format:check`; los subagentes también.
-- No inventes contenido real del centro. Todo texto provisional va marcado `[PRUEBA]`.
+- No inventes contenido real del centro. Todo texto provisional va marcado `[PRUEBA]`. Excepción:
+  `contenido/contenido_real.json` y el banco del quiz (`contenido/banco_preguntas.csv`, con sus copias
+  `banco_preguntas.json` generadas por `npm run banco:cargar`) van sin marca, porque cada dato sale de fuentes web
+  citadas (`docs/fuentes/README.md`; en el banco, una fuente por pregunta) o de confirmaciones del equipo, y la app
+  muestra un aviso único de que está pendiente de validación del Centro.
 - Las capturas que el usuario deje en `docs/capturas/` van siempre en un commit propio («Capturas de …»), sin que
   te lo pida y separado de los cambios de código.
-- La línea `Co-Authored-By` de cada commit es la del modelo que escribió ese código: si lo hizo un subagente en Opus,
-  va la de Opus; si la sesión principal, la de Sonnet. Nunca la cambies ni reescribas el historial para corregirla.
+- Los commits van **sin** línea `Co-Authored-By` ni atribución de IA, sea cual sea el agente o modelo que escribió el
+  código. Nunca reescribas el historial para agregarla o quitarla.
 - Nunca guardes datos personales (nombre, RUT, correo, ubicación precisa, fotos) (RNF09).
+- Ningún comando que borre (`docker image prune`, `docker compose down -v`, `rm`/`Remove-Item` de datos, `DROP`,
+  `DELETE` masivo) sin pedírselo antes al usuario, tampoco los subagentes. Vale también para imágenes, volúmenes y
+  contenedores que parezcan temporales: se borran solo los que el propio agente creó y por su nombre exacto.
+- Base de desarrollo: ningún agente ejecuta `pytest`, `alembic downgrade`, sondas ni guiones con `DELETE`/`TRUNCATE`
+  sin verificar antes que la base a la que apuntan es la de pruebas (`<POSTGRES_DB>_pruebas`).
+- Antes de cualquier trabajo de un agente que use la base de desarrollo, se corre `infra/respaldar_bd.ps1`.
+- Los Postgres temporales se cierran con `docker rm -f -v <nombre>` para no dejar volúmenes huérfanos.
 
 ## Estructura del repositorio (monorepo)
 ```
@@ -99,7 +111,8 @@ validarse con el centro (Informe 2, Anexo D):
 EST-01 Ciclo de la vida · EST-02 Flora local · EST-03 Fauna local · EST-04 Proyecto hidroeléctrico ·
 EST-05 Comuna de Quilaco · EST-06 Comuna de Santa Bárbara · EST-07 Destino turístico ·
 EST-08 Tour de la Energía (guiada).
-Contenido provisional: `contenido/contenido_prueba.json` (7 desafíos, 14 especies, 4 insignias).
+Contenido que empaqueta la app: `contenido/contenido_real.json`. Para pruebas: `contenido/contenido_prueba.json`
+(ambos con 7 desafíos, 14 especies y 4 insignias).
 
 ## Identidad visual
 Logo y colores de Colbún autorizados (`docs/fuentes/marca/`). Paleta oficial y reglas de contraste en

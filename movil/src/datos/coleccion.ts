@@ -10,6 +10,7 @@
 // id, grupo y estaciones. Nunca nombre, descripcion, lugar, estado ni imagen.
 import { conteosColeccion, type ConteoColeccion } from '@/dominio/coleccion';
 import type { GrupoEspecie } from '@/dominio/contenido';
+import type { TipoMimeImagen } from '@/dominio/imagenes';
 
 import type { BaseDatos, Ejecutor } from './baseDatos';
 import type { SesionConsulta } from './consultas';
@@ -39,7 +40,11 @@ export interface EspecieDescubierta extends BaseEspecieColeccion {
   nombre_comun: string;
   nombre_cientifico: string;
   imagen: string | null;
+  imagen_sha256: string | null;
+  tipo_mime: TipoMimeImagen | null;
   licencia_imagen: string | null;
+  origen_imagen: string | null;
+  texto_alternativo: string | null;
 }
 
 /** «Por descubrir»: sin nombre ni ningun dato de la ficha. */
@@ -80,7 +85,11 @@ interface FilaEspecie {
   descripcion: string;
   lugar_observacion: string | null;
   imagen: string | null;
+  imagen_sha256: string | null;
+  tipo_mime: TipoMimeImagen | null;
   licencia_imagen: string | null;
+  origen_imagen: string | null;
+  texto_alternativo: string | null;
 }
 
 interface FilaEstacionEspecie {
@@ -93,7 +102,8 @@ interface FilaEstacionEspecie {
 }
 
 const COLUMNAS_ESPECIE = `es.id_especie, es.grupo, es.nombre_comun, es.nombre_cientifico,
-  es.estado_conservacion, es.descripcion, es.lugar_observacion, es.imagen, es.licencia_imagen`;
+  es.estado_conservacion, es.descripcion, es.lugar_observacion, es.imagen, es.imagen_sha256,
+  es.tipo_mime, es.licencia_imagen, es.origen_imagen, es.texto_alternativo`;
 
 /** Estaciones de la version por especie (ordenadas por `orden`), con la visita de la sesion. */
 async function estacionesPorEspecie(
@@ -132,7 +142,11 @@ function aEspecieColeccion(fila: FilaEspecie, estaciones: EstacionDeEspecie[]): 
     nombre_comun: fila.nombre_comun,
     nombre_cientifico: fila.nombre_cientifico,
     imagen: fila.imagen,
+    imagen_sha256: fila.imagen_sha256,
+    tipo_mime: fila.tipo_mime,
     licencia_imagen: fila.licencia_imagen,
+    origen_imagen: fila.origen_imagen,
+    texto_alternativo: fila.texto_alternativo,
   };
 }
 

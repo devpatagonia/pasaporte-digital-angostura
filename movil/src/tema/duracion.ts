@@ -4,6 +4,8 @@ export const duracion = {
   media: 250,
   // «Estampado» de un sello nuevo en el Pasaporte (escala `escalaEstampado` → 1 y opacidad 0 → 1).
   estampado: 400,
+  // La mascota de Bienvenida sube desde detrás de la tarjeta una sola vez (sin bucle).
+  asomo: 400,
   celebracion: 600,
 } as const;
 

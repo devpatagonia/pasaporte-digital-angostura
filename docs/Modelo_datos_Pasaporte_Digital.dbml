@@ -26,14 +26,60 @@ Table version_recorrido {
   publicada_en timestamptz
   Note: '''
   Separación de funciones (origen = panel): CHECK (id_publicador <> id_creador).
-  CHECK: id_creador e id_publicador pueden ser nulos solo si origen = 'archivo'.
+  CHECK: origen = 'panel' exige id_creador. id_publicador puede ser nulo mientras la versión esté en borrador.
+  Una versión de origen 'panel' publicada o retirada exige id_publicador. Con origen 'archivo' ambos pueden ser nulos.
   El «PRUEBA» del JSON de contenido NO es un estado del servidor: una versión cargada desde archivo queda
   estado = 'publicada' (y retira la publicada anterior en la misma transacción).
   Solo una versión publicada a la vez: índice único parcial sobre estado WHERE estado = 'publicada'.
+  Solo un borrador a la vez (migración 0005): índice único parcial uq_version_recorrido_borrador sobre estado
+  WHERE estado = 'borrador'. El panel crea el borrador copiando la versión publicada (origen = panel).
+  Inmutabilidad (migración 0005, trigger tg_version_recorrido_inmutable): una versión publicada o retirada
+  solo cambia de estado (nunca vuelve a borrador) y no se borra; numero, origen, huella_sha256, tamano_bytes,
+  id_creador, id_publicador y publicada_en no cambian. Solo un borrador se elimina (descartar).
+  Un borrador no cambia de origen ni de creador (migración 0006).
+  Transiciones de estado (migración 0007, P3): solo borrador → publicada y publicada → retirada; retirada es
+  terminal. Un borrador con observaciones de revisión no pasa a publicada (publicar las borra antes, en la
+  misma transacción).
+  El contenido (estacion, especie, estacion_especie, desafio, opcion, insignia) solo se inserta, cambia o borra
+  si su versión está en borrador (trigger tg_contenido_solo_en_borrador, que lee la versión con FOR SHARE).
+  Un DELETE cuya versión ya no existe solo se acepta en observacion_revision (cascada del descarte; migración 0008).
+  La carga por archivo inserta la versión como borrador, escribe su contenido y al final la publica.
   CHECK (paquete): sin paquete, tamano_bytes también es nulo; con paquete, tamano_bytes = octet_length(paquete)
   y huella_sha256 = encode(sha256(paquete), 'hex').
   CHECK (paquete_publicada, migración 0003): estado = 'borrador' OR (paquete, huella_sha256 y tamano_bytes no nulos).
   Solo un borrador puede no tener paquete; toda versión publicada o retirada se puede descargar.
+  '''
+}
+
+Table observacion_revision {
+  id_observacion integer [pk, increment]
+  id_version integer [not null, note: 'Borrador al que se refiere. ON DELETE CASCADE: descartar el borrador borra sus observaciones']
+  id_autor integer [not null, note: 'Publicador que devolvió el borrador']
+  texto varchar(2000) [not null, note: 'CHECK ck_observacion_revision_texto: no vacío ni solo espacios (btrim). El panel lo valida como los campos del contenido y advierte no escribir datos personales. No se copia a la auditoría ni a los registros']
+  creada_en timestamptz [not null, default: `now()`]
+  indexes {
+    id_version [name: 'ix_observacion_revision_id_version']
+  }
+  Note: '''
+  Observaciones del publicador al devolver un borrador con observaciones (SP2.2, HU17; migración 0007).
+  Solo existen mientras la versión es borrador: trigger tg_observacion_revision_solo_en_borrador (el mismo
+  tg_contenido_solo_en_borrador del contenido). Publicar las borra en la misma transacción y descartar el
+  borrador, en cascada. La auditoría registra la acción «devolver» sin el texto. No figura en la Tabla 26 del
+  Informe 2 v4.
+  '''
+}
+
+Table imagen_contenido {
+  sha256 char(64) [pk, note: 'SHA-256 (hex minúsculas) de los bytes exactos saneados de «datos». CHECK ck_imagen_contenido_sha256_hex (^[0-9a-f]{64}$)']
+  datos bytea [not null, note: 'Bytes exactos de la imagen saneada (sin EXIF/XMP/ICC ni GPS, RNF09). Inmutable: trigger tg_imagen_contenido_inmutable impide UPDATE']
+  tipo_mime varchar(20) [not null, note: 'CHECK ck_imagen_contenido_tipo_mime: image/jpeg, image/webp o image/png']
+  tamano_bytes integer [not null, note: 'CHECK ck_imagen_contenido_tamano: 1..307200 (300 KiB, RNF12). CHECK ck_imagen_contenido_datos: octet_length(datos) = tamano_bytes AND sha256 = encode(sha256(datos), \'hex\')']
+  creada_en timestamptz [not null, default: `now()`]
+  Note: '''
+  Almacén deduplicado por contenido (parte 6f, RNF12, migración 0011).
+  Las referencias desde estacion.imagen_sha256 y especie.imagen_sha256 usan FK RESTRICT, por lo que una imagen usada
+  por cualquier versión (publicada, retirada o borrador) no puede borrarse. Al quitar/reemplazar una imagen o descartar
+  un borrador, el servicio elimina únicamente las filas sin referencias. No figura en la Tabla 26 del Informe 2 v4.
   '''
 }
 
@@ -49,34 +95,46 @@ Table estacion {
   autoguiada boolean [not null, note: 'false en la estación guiada (la 8). Agregado en la etapa 5; la app ya la usa (Informe 2 v4 no la trae)']
   texto text [not null]
   fuente varchar(300) [not null]
-  imagen_ruta varchar(200) [note: 'Imagen de la estación (opcional, <= 300 KB). Agregado en la etapa 5']
+  imagen_ruta varchar(200) [note: 'Ruta relativa de la imagen (opcional, <= 300 KiB). En la parte 6f se sincroniza con imagen_sha256']
+  imagen_sha256 char(64) [note: 'FK a imagen_contenido.sha256 (parte 6f, migración 0011). Nula si no hay imagen']
   licencia_imagen varchar(200) [note: 'Obligatoria si hay imagen. Agregado en la etapa 5']
+  origen_imagen varchar(200) [note: 'Autor o procedencia de la imagen; obligatoria si hay imagen (parte 6f, migración 0011)']
+  texto_alternativo varchar(200) [note: 'Texto alternativo de accesibilidad (HU05, RNF06); obligatorio si hay imagen (parte 6f, migración 0011)']
   indexes {
     (id_version, codigo) [unique]
     (id_version, orden) [unique]
+    imagen_sha256 [name: 'ix_estacion_imagen_sha256']
   }
   Note: '''
   ck_estacion_orden: CHECK (orden > 0).
   ck_estacion_posicion: CHECK (pos_x BETWEEN 0 AND 100 AND pos_y BETWEEN 0 AND 100).
   ck_estacion_licencia: CHECK (imagen_ruta IS NULL OR licencia_imagen IS NOT NULL): una imagen exige su licencia.
+  ck_estacion_imagen_metadatos (migración 0011): sin imagen todos los campos de imagen son NULL; con imagen_sha256
+  exige licencia_imagen, origen_imagen y texto_alternativo no vacíos.
   '''
 }
 
 Table especie {
   id_especie integer [pk, increment]
   id_version integer [not null]
+  codigo varchar(12) [not null, note: 'Clave estable de la especie (ESP-01…), la «clave» del paquete; une estación y especie dentro de la versión. Se fija al crearla y no se edita. Formato ESP-NN validado por la carga y el panel (sin CHECK de formato, como estacion.codigo e insignia.codigo). Agregado en la migración 0005 (etapa 6b): las versiones existentes se rellenaron con las claves de su paquete; no figura en la Tabla 26 del Informe 2 v4']
   nombre_comun varchar(80) [not null]
   nombre_cientifico varchar(120) [not null]
   grupo varchar(5) [not null, note: 'CHECK: flora o fauna. Filtro de la colección (HU06). Agregado en la etapa 4; no figura en la Tabla 26 del Informe 2 v4. Decisión aprobada por el usuario (17/11/2026): especie.grupo se agrega al modelo; el Informe 2 se actualizará aparte']
   estado_conservacion varchar(40)
   descripcion text [not null]
   lugar_observacion varchar(200)
-  imagen_ruta varchar(200) [note: 'Imagen optimizada (<= 300 KB)']
+  imagen_ruta varchar(200) [note: 'Ruta relativa de la imagen optimizada (<= 300 KiB). Sincronizada con imagen_sha256 desde la parte 6f']
+  imagen_sha256 char(64) [note: 'FK a imagen_contenido.sha256 (parte 6f, migración 0011). Nula si no hay imagen']
   licencia_imagen varchar(200) [note: 'Obligatoria si hay imagen (ck_especie_licencia)']
+  origen_imagen varchar(200) [note: 'Autor o procedencia de la imagen; obligatoria si hay imagen (parte 6f, migración 0011)']
+  texto_alternativo varchar(200) [note: 'Texto alternativo de accesibilidad (HU05, RNF06); obligatorio si hay imagen (parte 6f, migración 0011)']
   indexes {
     id_version [name: 'ix_especie_id_version']
+    (id_version, codigo) [unique, name: 'uq_especie_id_version_codigo']
+    imagen_sha256 [name: 'ix_especie_imagen_sha256']
   }
-  Note: 'ck_especie_licencia: CHECK (imagen_ruta IS NULL OR licencia_imagen IS NOT NULL). ix_especie_id_version: índice (no único) para leer las especies de una versión.'
+  Note: 'ck_especie_licencia: CHECK (imagen_ruta IS NULL OR licencia_imagen IS NOT NULL). ck_especie_imagen_metadatos (0011): coherencia completa de imagen_sha256, licencia_imagen, origen_imagen y texto_alternativo. ix_especie_id_version: índice (no único) para leer las especies de una versión. uq_especie_id_version_codigo (0005): código único en la versión.'
 }
 
 Table estacion_especie {
@@ -90,7 +148,7 @@ Table estacion_especie {
 
 Table desafio {
   id_desafio integer [pk, increment]
-  id_estacion integer [unique, not null, note: 'UNIQUE(id_estacion): un desafío por estación; los eventos lo identifican por el código de su estación']
+  id_estacion integer [unique, not null, note: 'Cada estación admite cero o un desafío. Cada desafío pertenece a una estación y los eventos lo identifican por su código.']
   enunciado varchar(300) [not null]
   retroalimentacion text [not null]
 }
@@ -133,7 +191,10 @@ Table sesion_visita {
   plataforma varchar(10) [not null, note: 'CHECK: android o ios. Viaja una sola vez, al registrar la sesión']
   version_app varchar(20) [not null, note: 'Versión de la app. Viaja una sola vez, al registrar la sesión. Agregado en la etapa 5']
   version_aviso varchar(10) [not null, note: 'Versión del aviso de datos aceptado (RN09)']
-  creada_en timestamptz [not null]
+  creada_en timestamptz [not null, note: 'Hora del servidor al registrar la sesión (now()). Define el mes de la sesión en los indicadores (HU18)']
+  indexes {
+    creada_en [name: 'ix_sesion_visita_creada_en', note: 'Migración 0009 (parte 6d): periodo de los indicadores']
+  }
 }
 
 Table evento_sincronizacion {
@@ -189,11 +250,12 @@ Table insignia_obtenida {
 // ---------------------------------------------------------------------
 Table usuario_admin {
   id_usuario integer [pk, increment]
-  correo varchar(120) [unique, not null, note: 'Correo institucional']
-  hash_contrasena varchar(200) [not null, note: 'Argon2id; la contraseña no se almacena']
-  activo boolean [not null]
-  intentos_fallidos smallint
-  bloqueado_hasta timestamptz [note: 'Bloqueo tras cinco intentos fallidos']
+  correo varchar(120) [unique, not null, note: 'Correo institucional. Se guarda normalizado: CHECK ck_usuario_admin_correo_normalizado (correo = lower(btrim(correo))); el panel y el comando normalizan (strip + minúsculas) antes de validar. Migración 0004']
+  hash_contrasena varchar(200) [not null, note: 'Argon2id (parámetros por omisión de argon2-cffi); la contraseña no se almacena. Se rehace (rehash) en un ingreso correcto si cambian los parámetros']
+  activo boolean [not null, note: 'Una cuenta nunca se borra: se desactiva y se reactiva (auditado)']
+  intentos_fallidos smallint [note: 'Fallos seguidos; vuelve a 0 con un ingreso correcto o al vencer el bloqueo']
+  bloqueado_hasta timestamptz [note: 'Bloqueo de 15 minutos tras cinco intentos fallidos seguidos; los intentos durante el bloqueo no lo extienden']
+  debe_cambiar_contrasena boolean [not null, default: false, note: 'true tras crear la cuenta o restablecer su contraseña (contraseña temporal mostrada una sola vez); mientras sea true, el usuario solo puede usar «Cambiar mi contraseña». Agregado en la migración 0004 (etapa 6); no figura en la Tabla A1 del Informe 2 v4']
 }
 
 Table usuario_rol {
@@ -204,24 +266,56 @@ Table usuario_rol {
   indexes {
     (id_usuario, rol) [pk]
   }
-  Note: 'Resuelve la relación N:M entre cuentas y roles; una cuenta puede tener varios roles'
+  Note: '''
+  Resuelve la relación N:M entre cuentas y roles; una cuenta puede tener varios roles. No figura en la
+  Tabla 26 del Informe 2 v4 (corrección pendiente). Los roles se asignan y quitan en el formulario de
+  Usuarios del panel (auditado: asignar_rol, quitar_rol). Un administrador nunca se quita su propio rol de
+  administrador (lo hace otro administrador). Siempre queda al menos un administrador activo:
+  todo cambio que lo afecte toma pg_advisory_xact_lock y se niega si no quedaría ninguno.
+  El primer administrador (comando crear_administrador) tiene asignado_por = su propio id.
+  '''
 }
 
 Table registro_auditoria {
   id_registro bigint [pk, increment]
-  id_usuario integer [note: 'Nulo cuando la acción no la hace un usuario del panel: la carga por archivo (python -m app.cargar_contenido, etapa 5) registra «publicar» con id_usuario nulo, en la misma transacción que la publicación']
-  accion varchar [not null, note: 'crear, editar, publicar, exportar, acceder']
-  entidad varchar [not null]
-  id_entidad varchar [not null]
-  ocurrido_en timestamptz [not null, note: 'Conservación de 90 días (RN10)']
+  id_usuario integer [note: 'Nulo cuando la acción no la hace un usuario del panel: la carga por archivo (python -m app.cargar_contenido, etapa 5) registra «publicar» (y «retirar» de la publicada anterior, si había) con id_usuario nulo, en la misma transacción que la publicación; el comando crear_administrador registra crear, asignar_rol y restablecer_contrasena con id_usuario nulo; un ingreso con un correo que no existe registra «acceder» con id_usuario nulo']
+  accion varchar [not null, note: 'CHECK ck_registro_auditoria_accion: crear, editar, eliminar, publicar, retirar, exportar, acceder, desactivar, reactivar, desbloquear, asignar_rol, quitar_rol, restablecer_contrasena, cambiar_contrasena, cambiar_pin, devolver o consultar (migración 0004; «eliminar» en la 0005: descartar el borrador o quitar algo dentro de él; «devolver» en la 0007: el publicador devuelve el borrador con observaciones, sin guardar su texto; «consultar» en la 0009: el encargado consulta los indicadores, y «exportar» los exporta a CSV)']
+  entidad varchar [not null, note: 'usuario_admin, usuario_rol, version_recorrido, estacion, desafio (el desafío con sus opciones), especie, estacion_especie, insignia, indicadores (parte 6d) o configuracion_centro (parte 6g, sin CHECK)']
+  id_entidad varchar [not null, note: 'Id del objeto; en usuario_rol, «<id_usuario>:<rol>»; en un ingreso con correo inexistente o un intento sin objeto, «-». Contenido (etapa 6b): siempre con id_version, nunca el número: «12» (versión), «12:EST-03» (estación y desafío), «12:ESP-04», «12:EST-03:ESP-04», «12:INS-02». Indicadores (etapa 6d): el mes consultado (uno por consulta) y, si se filtró, la estación: «2026-11», «2026-11:EST-03»; nunca resultados, conteos ni contenido']
+  ocurrido_en timestamptz [not null, note: 'Conservación de 90 días (Informe 2, Anexo A, Tabla A1): la API purga lo más antiguo al arrancar y una vez al día. Índice ix_registro_auditoria_ocurrido_en']
+  resultado varchar(10) [not null, default: 'exito', note: 'CHECK ck_registro_auditoria_resultado: exito, fallo, bloqueado o rechazado. Las filas anteriores a la migración 0004 (y la carga por archivo) quedan en exito. Agregado en la etapa 6; no figura en la Tabla A1 del Informe 2 v4']
+  indexes {
+    ocurrido_en [name: 'ix_registro_auditoria_ocurrido_en']
+  }
+  Note: '''
+  RN10. Nunca guarda el correo tecleado, la contraseña, la IP ni el agente de usuario (RNF09).
+  La auditoría de un cambio va en la MISMA transacción que el cambio: si falla una, no queda ninguna.
+  acceder: exito (ingreso correcto), fallo (contraseña incorrecta o correo inexistente),
+  bloqueado (intento durante el bloqueo, que no lo extiende) o rechazado (contraseña correcta de una
+  cuenta desactivada). rechazado también registra un cambio negado por la regla del último administrador
+  o por la de la propia cuenta (quitarse el rol de administrador o desactivarse a sí mismo).
+  Desde la etapa 6b, todo POST del panel negado por rol o por una regla del contenido también queda «rechazado»
+  (con el usuario de la sesión); las navegaciones GET negadas no se auditan.
+  Indicadores (etapa 6d, HU18): «consultar» y «exportar» (entidad indicadores) van en la misma transacción que la
+  lectura de los indicadores: si la auditoría falla, no se muestra ni se entrega nada. Un POST de exportar sin el
+  rol encargado queda «rechazado». id_entidad lleva solo el periodo y la estación, nunca resultados.
+  '''
 }
 
 Table configuracion_centro {
-  id_config integer [pk, increment, note: 'Un registro por centro']
-  pin_reinicio_hash char(64) [not null, note: 'SHA-256 del PIN con sal; el PIN no se almacena (CU-12)']
-  pin_sal char(32) [not null, note: 'Se renueva en cada cambio de PIN']
+  id_config integer [pk, increment, note: 'Un registro por centro (índice único uq_configuracion_centro_unica sobre ((true)), migración 0010)']
+  pin_reinicio_hash char(64) [not null, note: 'SHA-256(UTF-8("<pin_sal>:<pin>")) en hex minúsculas (CHECK ck_configuracion_centro_hash_hex); el PIN no se almacena (CU-12)']
+  pin_sal char(32) [not null, note: 'Sal aleatoria de 16 bytes en hex minúsculas (CHECK ck_configuracion_centro_sal_hex); se renueva en cada cambio de PIN']
   actualizado_por integer [not null]
   actualizado_en timestamptz [not null]
+  Note: '''
+  Migración 0010 (parte 6g, HU20, CU-12):
+  - uq_configuracion_centro_unica: índice único sobre expresión constante ((true)), garantiza a lo sumo una fila.
+  - ck_configuracion_centro_hash_hex: CHECK (pin_reinicio_hash ~ '^[0-9a-f]{64}$').
+  - ck_configuracion_centro_sal_hex: CHECK (pin_sal ~ '^[0-9a-f]{32}$').
+  Los cambios se serializan con pg_advisory_xact_lock(50003) y se auditan con accion = 'cambiar_pin',
+  entidad = 'configuracion_centro', en la misma transacción (sin guardar PIN, hash, sal ni contraseña).
+  '''
 }
 
 // ---------------------------------------------------------------------
@@ -233,10 +327,14 @@ Ref: especie.id_version > version_recorrido.id_version
 Ref: insignia.id_version > version_recorrido.id_version
 Ref: estacion_especie.id_estacion > estacion.id_estacion
 Ref: estacion_especie.id_especie > especie.id_especie
-Ref: desafio.id_estacion > estacion.id_estacion
+Ref: estacion.id_estacion - desafio.id_estacion
 Ref: opcion.id_desafio > desafio.id_desafio
 Ref: version_recorrido.id_creador > usuario_admin.id_usuario
 Ref: version_recorrido.id_publicador > usuario_admin.id_usuario
+Ref: observacion_revision.id_version > version_recorrido.id_version [delete: cascade]
+Ref: observacion_revision.id_autor > usuario_admin.id_usuario
+Ref: estacion.imagen_sha256 > imagen_contenido.sha256
+Ref: especie.imagen_sha256 > imagen_contenido.sha256
 
 // Visita (el borrado de una sesión elimina en cascada sus eventos y registros: HU14)
 Ref: sesion_visita.id_version > version_recorrido.id_version
@@ -263,6 +361,8 @@ Ref: configuracion_centro.actualizado_por > usuario_admin.id_usuario
 // ---------------------------------------------------------------------
 TableGroup contenido_versionado [color: #1F3A5F] {
   version_recorrido
+  observacion_revision
+  imagen_contenido
   estacion
   especie
   estacion_especie

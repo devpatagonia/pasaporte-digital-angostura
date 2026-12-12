@@ -1,0 +1,44 @@
+{% extends "panel/base.html" %}
+{% import "panel/contenido/_campos.html" as f %}
+{% block titulo %}{% if nueva %}Agregar especie{% else %}Editar {{ codigo }}{% endif %}{% endblock %}
+{% block contenido %}
+{% set v = valores %}
+<h1>{% if nueva %}Agregar especie{% else %}Editar la especie {{ codigo }}{% endif %} · {% if contenido.estado == "borrador" %}borrador{% else %}versión{% endif %} {{ contenido.numero }}</h1>
+<p class="nota">La especie se asigna a las estaciones desde el formulario de cada estación.</p>
+{% if errores %}<p class="nota">No se guardó nada. Corrija los campos marcados con «Error».</p>{% endif %}
+{% set accion = url_for('admin:view-contenido-especie_nueva', pk=contenido.id_version) if nueva else url_for('admin:view-contenido-especie_editar', pk=contenido.id_version, codigo=codigo) %}
+<form class="formulario ancho" method="post" enctype="multipart/form-data" action="{{ accion }}">
+  <input type="hidden" name="huella" value="{{ huella }}">
+  {{ f.codigo("especie", nueva, v, errores, "ESP") }}
+  {{ f.texto("nombre_comun", "Nombre común", v, errores, 80) }}
+  {{ f.texto("nombre_cientifico", "Nombre científico", v, errores, 120) }}
+  {{ f.lista("grupo", "Grupo", v, errores, [("flora", "Flora"), ("fauna", "Fauna")]) }}
+  {{ f.texto("estado_conservacion", "Estado de conservación", v, errores, 40, requerido=false) }}
+  {{ f.area("descripcion", "Descripción", v, errores, 5000) }}
+  {{ f.texto("lugar_observacion", "Lugar de observación", v, errores, 200, requerido=false) }}
+  <fieldset>
+    <legend>Imagen (opcional)</legend>
+    {% if v.get("imagen_sha256") %}
+    {% set img_info = contenido.imagen(v.get("imagen_sha256")) %}
+    <p><img class="vista-previa-imagen" src="{{ url_for('admin:view-contenido-imagen_ver', pk=contenido.id_version, sha256=v.get('imagen_sha256')) }}" alt="{{ v.get('texto_alternativo') or '' }}"></p>
+    {% if img_info %}<p class="nota">Imagen actual: {{ img_info.tipo_mime }} · {{ "%.1f"|format(img_info.tamano_bytes / 1024) }} KB</p>{% endif %}
+    {{ f.casilla("quitar_imagen", "Quitar la imagen actual", v) }}
+    {% endif %}
+    <p class="campo">
+      <label for="c-archivo_imagen">{% if v.get("imagen_sha256") %}Reemplazar imagen (opcional){% else %}Archivo de imagen (opcional){% endif %}</label>
+      <input id="c-archivo_imagen" name="archivo_imagen" type="file" accept="image/jpeg,image/webp,image/png"{{ f.describe("archivo_imagen", "ayuda", errores) }}>
+      {{ f.ayuda_y_error("archivo_imagen", "JPEG, WebP o PNG de hasta 300 KB y 1600 × 1600 px. Los metadatos EXIF y GPS se eliminan automáticamente al guardar.", errores) }}
+    </p>
+    {{ f.texto("licencia_imagen", "Licencia de la imagen", v, errores, 200, requerido=false, ayuda="Obligatoria si hay imagen (por ejemplo, CC BY 4.0 o foto propia del centro).") }}
+    {{ f.texto("origen_imagen", "Origen o autor de la imagen", v, errores, 200, requerido=false, ayuda="Obligatorio si hay imagen (autor, institución o repositorio).") }}
+    {{ f.texto("texto_alternativo", "Texto alternativo (accesibilidad)", v, errores, 200, requerido=false, ayuda="Obligatorio si hay imagen: describa brevemente qué muestra la foto para lectores de pantalla.") }}
+  </fieldset>
+  {% if contenido.estado == "borrador" %}
+  <p><button type="submit" class="boton">{% if nueva %}Agregar especie{% else %}Guardar cambios{% endif %}</button>
+     <a href="{{ url_for('admin:details', identity='contenido', pk=contenido.id_version) }}">Cancelar</a></p>
+  {% else %}
+  <p class="nota">Esta versión está {{ contenido.estado }}: no se puede guardar.
+     <a href="{{ url_for('admin:details', identity='contenido', pk=contenido.id_version) }}">Volver a la versión</a></p>
+  {% endif %}
+</form>
+{% endblock %}

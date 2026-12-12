@@ -1,0 +1,14 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Registro {{ model.id_registro }}{% endblock %}
+{% block contenido %}
+<h1>Registro de auditoría {{ model.id_registro }}</h1>
+<dl class="ficha">
+  <dt>Fecha y hora (hora de Chile)</dt><dd>{{ model.ocurrido_en|hora_chile }} ({{ model.ocurrido_en|desfase_chile }})</dd>
+  <dt>Usuario</dt><dd>{% if model.usuario %}{{ model.usuario.correo }} ({{ model.id_usuario }}){% else %}herramienta del servidor o cuenta inexistente{% endif %}</dd>
+  <dt>Acción</dt><dd>{{ model.accion }}</dd>
+  <dt>Entidad</dt><dd>{{ model.entidad }}</dd>
+  <dt>Id de la entidad</dt><dd>{{ model.id_entidad }}</dd>
+  <dt>Resultado</dt><dd>{{ model.resultado }}</dd>
+</dl>
+<p><a href="{{ url_for('admin:list', identity=model_view.identity) }}">Volver a la auditoría</a></p>
+{% endblock %}

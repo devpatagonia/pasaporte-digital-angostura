@@ -1,0 +1,57 @@
+import type { ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { colores, espaciado } from '@/tema';
+import { BotonCircular } from './BotonCircular';
+import { Titulo } from './Titulo';
+
+export const TITULO_QUIZ = 'QUIZ DE PRÁCTICA';
+export const ETIQUETA_SALIR_QUIZ = 'Salir del quiz';
+
+export type PropsEncabezadoQuiz = {
+  onVolver: () => void;
+  /** Contenido bajo el título, sobre la banda (p. ej. «Pregunta 3 de 10» y la barra). */
+  children?: ReactNode;
+  /** Deja espacio abajo para que la tarjeta de la pregunta suba sobre la banda (como en el Desafío). */
+  conTarjetaEncima?: boolean;
+  testID?: string;
+};
+
+/**
+ * Banda celeste del Quiz con botón atrás y «QUIZ DE PRÁCTICA» en texto OSCURO (6,72:1; nunca blanco sobre
+ * celeste). El celeste lo distingue a simple vista del Desafío de la estación, que es naranja: el quiz es
+ * otro modo, sin sellos ni insignias.
+ */
+export function EncabezadoQuiz({
+  onVolver,
+  children,
+  conTarjetaEncima = false,
+  testID = 'quiz-encabezado',
+}: PropsEncabezadoQuiz) {
+  return (
+    <View
+      testID={testID}
+      style={[estilos.banda, conTarjetaEncima ? estilos.conTarjeta : estilos.sinTarjeta]}
+    >
+      <View style={estilos.fila}>
+        <BotonCircular icono="arrow-back" etiqueta={ETIQUETA_SALIR_QUIZ} onPress={onVolver} />
+        <Titulo display="pequeno" accessibilityLabel="Quiz de práctica" style={estilos.flexible}>
+          {TITULO_QUIZ}
+        </Titulo>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+const estilos = StyleSheet.create({
+  banda: {
+    gap: espaciado.md,
+    paddingHorizontal: espaciado.md,
+    paddingTop: espaciado.md,
+    backgroundColor: colores.agua,
+  },
+  conTarjeta: { paddingBottom: espaciado.xxl },
+  sinTarjeta: { paddingBottom: espaciado.lg },
+  fila: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
+  flexible: { flex: 1 },
+});

@@ -1,0 +1,16 @@
+{#- Completitud del borrador (nivel 2 de la validacion): errores que impiden publicar y advertencias. -#}
+<h2 id="revision">Revisión del borrador</h2>
+{% if revision.errores %}
+<div class="aviso error" role="status">
+  <p><strong>Incompleto:</strong> {{ revision.errores|length }} punto(s) por resolver antes de publicar. Puede seguir guardando.</p>
+  <ul>{% for e in revision.errores %}<li>{{ e }}</li>{% endfor %}</ul>
+</div>
+{% else %}
+<p class="aviso exito" role="status"><strong>Completo:</strong> el borrador cumple las reglas para publicarse.</p>
+{% endif %}
+{% if revision.advertencias %}
+<div class="aviso" role="status">
+  <p><strong>Advertencia:</strong> no impide publicar.</p>
+  <ul>{% for a in revision.advertencias %}<li>{{ a }}</li>{% endfor %}</ul>
+</div>
+{% endif %}

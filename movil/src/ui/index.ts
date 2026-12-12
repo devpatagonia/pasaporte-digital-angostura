@@ -20,6 +20,12 @@ export { BarraPestanas, PESTANAS } from './BarraPestanas';
 export type { PropsBarraPestanas } from './BarraPestanas';
 export { Ilustracion } from './Ilustracion';
 export type { PropsIlustracion, VarianteIlustracion } from './Ilustracion';
+export { BandaElastica } from './BandaElastica';
+export type { PropsBandaElastica, MedidaBanda } from './BandaElastica';
+export { FondoPaisaje, FONDO_TELEFONO, FONDO_TABLETA } from './FondoPaisaje';
+export type { PropsFondoPaisaje } from './FondoPaisaje';
+export { MascotaAsomada, IMAGEN_MASCOTA } from './MascotaAsomada';
+export type { PropsMascotaAsomada } from './MascotaAsomada';
 export { EncabezadoIlustrado } from './EncabezadoIlustrado';
 export type { PropsEncabezadoIlustrado, AccionEncabezado } from './EncabezadoIlustrado';
 export { FichaDato } from './FichaDato';
@@ -29,6 +35,7 @@ export type { PropsChipEstado, EstadoEstacion, EstadoChip } from './ChipEstado';
 export { SelloMapa } from './SelloMapa';
 export type { PropsSelloMapa } from './SelloMapa';
 export { PlanoRecorrido } from './PlanoRecorrido';
+export { SelectorVistaRecorrido, type VistaRecorrido } from './SelectorVistaRecorrido';
 export type { PropsPlanoRecorrido, EstacionPlano } from './PlanoRecorrido';
 export { LeyendaRecorrido } from './LeyendaRecorrido';
 export type { PropsLeyendaRecorrido } from './LeyendaRecorrido';
@@ -71,6 +78,46 @@ export {
   TEXTO_INCORRECTO,
 } from './VistaDesafio';
 export type { PropsVistaDesafio, OpcionVista, ResultadoVista } from './VistaDesafio';
+export { TarjetaPregunta } from './TarjetaPregunta';
+export type { PropsTarjetaPregunta } from './TarjetaPregunta';
+export { RetroalimentacionRespuesta, textoFuente } from './RetroalimentacionRespuesta';
+export type { PropsRetroalimentacionRespuesta } from './RetroalimentacionRespuesta';
+export { SelectorOpciones, etiquetaOpcionSelector, TEXTO_NO_DISPONIBLE } from './SelectorOpciones';
+export type { PropsSelectorOpciones, OpcionSelector } from './SelectorOpciones';
+export { EncabezadoQuiz, TITULO_QUIZ, ETIQUETA_SALIR_QUIZ } from './EncabezadoQuiz';
+export type { PropsEncabezadoQuiz } from './EncabezadoQuiz';
+export {
+  TarjetaQuiz,
+  TITULO_TARJETA_QUIZ,
+  TEXTO_TARJETA_QUIZ,
+  TEXTO_JUGAR_QUIZ,
+} from './TarjetaQuiz';
+export type { PropsTarjetaQuiz } from './TarjetaQuiz';
+export {
+  VistaConfigurarQuiz,
+  textoDisponibles,
+  textoFaltanPreguntas,
+  TEXTO_INTRO_QUIZ,
+  TEXTO_SOLO_PRACTICA,
+  TEXTO_COMENZAR_QUIZ,
+} from './VistaConfigurarQuiz';
+export type { PropsVistaConfigurarQuiz } from './VistaConfigurarQuiz';
+export {
+  VistaPreguntaQuiz,
+  textoNumeroPregunta,
+  TEXTO_INSTRUCCION_QUIZ,
+  TEXTO_SIGUIENTE_PREGUNTA,
+  TEXTO_VER_RESULTADO,
+} from './VistaPreguntaQuiz';
+export type { PropsVistaPreguntaQuiz } from './VistaPreguntaQuiz';
+export {
+  VistaResultadoQuiz,
+  mensajePuntaje,
+  TEXTO_JUGAR_OTRA_VEZ,
+  TEXTO_CAMBIAR_OPCIONES,
+  TEXTO_VOLVER_PASAPORTE,
+} from './VistaResultadoQuiz';
+export type { PropsVistaResultadoQuiz } from './VistaResultadoQuiz';
 export { Chip } from './Chip';
 export type { PropsChip } from './Chip';
 export { EstadoVacio } from './EstadoVacio';
@@ -156,6 +203,7 @@ export {
   TEXTO_SIN_ENVIOS,
   MOTIVO_BOTON_DESACTIVADO,
   MOTIVO_BOTON_ENVIANDO,
+  textoDecisionEnvio,
 } from './SeccionEnvioDatos';
 export type {
   PropsSeccionEnvioDatos,
@@ -176,4 +224,55 @@ export type {
   ResultadoActualizacionVista,
   CausaActualizacionVista,
 } from './BloqueActualizacionContenido';
+export {
+  AvisoBorrado,
+  lineasResumenBorrado,
+  textoAnuncioBorrado,
+  textoConfirmadosBorrado,
+  textoFallidosBorrado,
+  textoPendientesBorrado,
+  TEXTO_BOTON_ENTENDIDO,
+  PISTA_BOTON_ENTENDIDO,
+} from './AvisoBorrado';
+export type {
+  PropsAvisoBorrado,
+  ResumenAvisoBorradoVista,
+  LineaAvisoBorrado,
+} from './AvisoBorrado';
+export {
+  VistaReinicioDispositivo,
+  LARGO_MAXIMO_PIN_ENTRADA,
+  TEXTO_SIN_PIN,
+  TEXTO_ACTUALIZAR_CONFIG,
+  TEXTO_VALIDAR_PIN,
+  TEXTO_SINCRONIZAR_ANTES,
+  TEXTO_REINICIAR_SIN_SINCRONIZAR,
+  TEXTO_CONTINUAR_REINICIO,
+  TEXTO_CONFIRMAR_REINICIO,
+  TEXTO_CANCELAR,
+  textoTiempoRestanteBloqueo,
+  textoBloqueoPin,
+  textoPinIncorrecto,
+  textoAdvertenciaPendientes,
+  textoResultadoConfigCentro,
+} from './VistaReinicioDispositivo';
+export type {
+  PropsVistaReinicioDispositivo,
+  PasoVistaReinicio,
+  ResultadoConfigCentroVista,
+  CausaErrorConfigCentroVista,
+} from './VistaReinicioDispositivo';
+export {
+  ImagenContenido,
+  textoPieImagen,
+  TEXTO_CARGANDO_IMAGEN,
+  TEXTO_IMAGEN_NO_DISPONIBLE,
+  TRANSICION_IMAGEN_MS,
+} from './ImagenContenido';
+export type {
+  PropsImagenContenido,
+  DatosImagenVista,
+  FuenteImagenVista,
+  RelacionImagen,
+} from './ImagenContenido';
 export { useReducirMovimiento } from './useReducirMovimiento';

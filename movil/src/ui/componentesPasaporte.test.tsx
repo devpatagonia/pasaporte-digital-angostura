@@ -4,6 +4,8 @@ import {
   colores,
   duracion,
   escalaEstampado,
+  escalaMaximaCifraSelloPequeno,
+  escalaMaximaDisplay,
   escalaTextoUnaColumna,
   espaciado,
   grosorBorde,
@@ -143,6 +145,21 @@ describe('estado y etiqueta de un sello', () => {
 describe('SelloPasaporte', () => {
   const forma = (id: string) =>
     within(screen.getByTestId(id, oculto)).getByTestId('hexagono-forma', oculto);
+
+  it('la cifra del sello de la lista (48) crece hasta 1,2×; la del panal hasta 1,5×', async () => {
+    await render(
+      <>
+        <SelloPasaporte testID="l" numero={1} estado="completada" ancho={hexagono.pequeno} />
+        <SelloPasaporte testID="p" numero={2} estado="visitada" ancho={hexagono.mediano} conTexto />
+      </>,
+    );
+    expect(screen.getByTestId('l-numero', oculto).props.maxFontSizeMultiplier).toBe(
+      escalaMaximaCifraSelloPequeno,
+    );
+    expect(screen.getByTestId('p-numero', oculto).props.maxFontSizeMultiplier).toBe(
+      escalaMaximaDisplay,
+    );
+  });
 
   it('tocable: rol botón con etiqueta e indicación; área ≥ 44 × 44', async () => {
     const tocar = jest.fn();

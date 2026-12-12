@@ -11,37 +11,32 @@ from pathlib import Path
 
 import pytest
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from alembic import command
-from app.cargar_contenido import cargar_archivo
+from app.cargar_contenido import ErrorContenido, cargar_archivo, cargar_paquete
 from app.config import obtener_configuracion
+from app.contenido import generar_paquete, leer_version
 from app.modelos import VersionRecorrido
-from pruebas.conftest import RAIZ_API
+from pruebas.contenido_ayuda import paquete_sin_imagenes, vaciar_contenido
+from pruebas.guardia_base import config_alembic, config_alembic_de_pruebas
 
 RUTA = Path(obtener_configuracion().ruta_contenido)
 CHECK = "ck_version_recorrido_paquete_publicada"
 VIGENTE = "/api/v1/version-vigente"
 
 
-def _vaciar(bd: Session) -> None:
-    bd.rollback()
-    bd.execute(
-        text(
-            "TRUNCATE version_recorrido, estacion, especie, estacion_especie, desafio, opcion, "
-            "insignia, sesion_visita CASCADE"
-        )
-    )
-    bd.commit()
-
-
 def _config_alembic() -> Config:
-    configuracion = Config(str(RAIZ_API / "alembic.ini"))
-    configuracion.attributes["url"] = obtener_configuracion().url_bd()
-    return configuracion
+    # Guardia: comprueba (conectando) que la base es *_pruebas antes de cualquier upgrade/downgrade.
+    return config_alembic_de_pruebas(obtener_configuracion().url_bd())
+
+
+# Ultima migracion (hoy 0004): «head» ya no es 0003. Solo lee las revisiones (sin URL).
+HEAD = ScriptDirectory.from_config(config_alembic()).get_current_head()
 
 
 def _revision(bd: Session) -> str:
@@ -56,27 +51,55 @@ def _existe_check(bd: Session) -> bool:
 
 
 def _sin_paquete(bd: Session) -> None:
-    """Deja las versiones como quedaban al cargarlas antes de la migracion 0002."""
-    bd.execute(text("UPDATE version_recorrido SET paquete = NULL, tamano_bytes = NULL"))
+    """Deja las versiones como quedaban al cargarlas antes de la migracion 0002.
+
+    Sin paquete ni tamano y con la huella de los bytes del ARCHIVO, como la calculaba entonces el
+    comando (hoy la carga guarda el paquete canonico, con otra huella).
+    """
+    bd.execute(
+        text(
+            "UPDATE version_recorrido SET paquete = NULL, tamano_bytes = NULL, huella_sha256 = :h"
+        ),
+        {"h": hashlib.sha256(paquete_sin_imagenes(RUTA)).hexdigest()},
+    )
     bd.commit()
 
 
 @pytest.fixture
 def vacia(bd: Session) -> Iterator[Session]:
-    _vaciar(bd)
+    vaciar_contenido(bd)
     yield bd
-    _vaciar(bd)
+    vaciar_contenido(bd)
 
 
 @pytest.fixture
 def en_0002(bd: Session) -> Iterator[Session]:
     """Base de pruebas en la revision 0002; al terminar se vacia y vuelve a head."""
-    _vaciar(bd)  # sin transaccion abierta: el DDL de Alembic no queda esperando un bloqueo
+    vaciar_contenido(bd)
     command.downgrade(_config_alembic(), "0002")
     try:
         yield bd
     finally:
-        _vaciar(bd)
+        vaciar_contenido(bd)
+        command.upgrade(_config_alembic(), "head")
+
+
+@pytest.fixture
+def v3_en_0002(bd: Session) -> Iterator[Session]:
+    """La v3 cargada y la base bajada a 0002.
+
+    Desde la 0005 el comando carga especie.codigo, que no existe en 0002: la carga se hace en head
+    y luego se baja. Con la base en 0002 el comando solo se usa para guardar el paquete de una
+    version ya cargada (no inserta especies).
+    """
+    vaciar_contenido(bd)
+    cargar_paquete(bd, paquete_sin_imagenes(RUTA))
+    bd.rollback()
+    command.downgrade(_config_alembic(), "0002")
+    try:
+        yield bd
+    finally:
+        vaciar_contenido(bd)
         command.upgrade(_config_alembic(), "head")
 
 
@@ -91,13 +114,17 @@ def test_publicada_o_retirada_sin_paquete_no_se_inserta(vacia: Session, estado: 
     vacia.rollback()
 
 
-@pytest.mark.parametrize("estado", ["publicada", "retirada"])
+@pytest.mark.parametrize(
+    ("estado", "restriccion"),
+    # Desde la 0007 un borrador nunca pasa directo a retirada: lo rechaza antes el trigger.
+    [("publicada", CHECK), ("retirada", "tg_version_recorrido_inmutable")],
+)
 def test_un_borrador_sin_paquete_no_se_puede_publicar_ni_retirar(
-    vacia: Session, estado: str
+    vacia: Session, estado: str, restriccion: str
 ) -> None:
     vacia.add(VersionRecorrido(numero=6, estado="borrador", origen="archivo"))
     vacia.commit()
-    with pytest.raises(IntegrityError, match=CHECK):
+    with pytest.raises(IntegrityError, match=restriccion):
         vacia.execute(text("UPDATE version_recorrido SET estado = :e"), {"e": estado})
     vacia.rollback()
 
@@ -131,7 +158,10 @@ def test_publicada_o_retirada_con_paquete_valido_si_se_inserta(vacia: Session, e
 def test_la_carga_siempre_publica_con_paquete_huella_y_tamano(vacia: Session) -> None:
     assert cargar_archivo(vacia, RUTA).resultado == "cargada"
     vacia.rollback()
-    crudo = RUTA.read_bytes()
+    id_version = vacia.execute(text("SELECT id_version FROM version_recorrido")).scalar_one()
+    contenido = leer_version(vacia, id_version)
+    assert contenido is not None
+    crudo = generar_paquete(contenido)  # el paquete canonico (C1, parte 6c)
     fila = vacia.execute(
         text("SELECT estado, paquete, huella_sha256, tamano_bytes FROM version_recorrido")
     ).one()
@@ -146,18 +176,17 @@ def test_upgrade_downgrade_upgrade(en_0002: Session) -> None:
     assert _revision(bd) == "0002"
     assert not _existe_check(bd)
     command.upgrade(_config_alembic(), "head")
-    assert _revision(bd) == "0003"
+    assert _revision(bd) == HEAD
     assert _existe_check(bd)
     command.downgrade(_config_alembic(), "0002")
     assert _revision(bd) == "0002"
     assert not _existe_check(bd)
     command.upgrade(_config_alembic(), "head")
-    assert (_revision(bd), _existe_check(bd)) == ("0003", True)
+    assert (_revision(bd), _existe_check(bd)) == (HEAD, True)
 
 
-def test_0003_no_se_aplica_si_hay_una_publicada_sin_paquete(en_0002: Session) -> None:
-    bd = en_0002
-    cargar_archivo(bd, RUTA)
+def test_0003_no_se_aplica_si_hay_una_publicada_sin_paquete(v3_en_0002: Session) -> None:
+    bd = v3_en_0002
     _sin_paquete(bd)
     with pytest.raises(RuntimeError, match=r"sin paquete: 3 \(publicada\)"):
         command.upgrade(_config_alembic(), "head")
@@ -169,32 +198,36 @@ def test_0003_no_se_aplica_si_hay_una_publicada_sin_paquete(en_0002: Session) ->
 
 
 def test_en_0002_recargar_el_mismo_archivo_guarda_el_paquete_y_permite_la_0003(
-    en_0002: Session, cliente: TestClient
+    v3_en_0002: Session, cliente: TestClient
 ) -> None:
     """Version cargada antes de la 0002: no se anuncia hasta recargarla; luego se migra."""
-    bd = en_0002
-    cargar_archivo(bd, RUTA)
+    bd = v3_en_0002
     _sin_paquete(bd)
     assert cliente.get(VIGENTE).status_code == 404
     assert cliente.get("/api/v1/versiones/3/paquete").status_code == 404
 
-    resultado = cargar_archivo(bd, RUTA)
+    crudo = paquete_sin_imagenes(RUTA)
+    resultado = cargar_paquete(bd, crudo)
     assert resultado.resultado == "paquete_guardado"
     assert "se guardó su paquete para descarga" in resultado.mensaje()
-    assert cliente.get(VIGENTE).json()["sha256"] == hashlib.sha256(RUTA.read_bytes()).hexdigest()
-    assert cliente.get("/api/v1/versiones/3/paquete").content == RUTA.read_bytes()
-    assert cargar_archivo(bd, RUTA).resultado == "ya_cargada"
+    assert cliente.get(VIGENTE).json()["sha256"] == hashlib.sha256(crudo).hexdigest()
+    assert cliente.get("/api/v1/versiones/3/paquete").content == crudo
+    assert cargar_paquete(bd, crudo).resultado == "ya_cargada"
 
     bd.rollback()
     command.upgrade(_config_alembic(), "head")
-    assert (_revision(bd), _existe_check(bd)) == ("0003", True)
+    assert (_revision(bd), _existe_check(bd)) == (HEAD, True)
 
 
 def test_recargar_no_toca_un_borrador_con_el_mismo_numero(vacia: Session) -> None:
-    """La recuperacion de la 0002 es solo para publicadas o retiradas, nunca para un borrador."""
+    """La recuperacion de la 0002 es solo para publicadas o retiradas, nunca para un borrador.
+
+    Desde la parte 6b (R1) un borrador, tambien con el mismo numero, hace fallar la carga.
+    """
     huella = hashlib.sha256(RUTA.read_bytes()).hexdigest()
     vacia.add(VersionRecorrido(numero=3, estado="borrador", origen="archivo", huella_sha256=huella))
     vacia.commit()
-    assert cargar_archivo(vacia, RUTA).resultado == "ya_cargada"
+    with pytest.raises(ErrorContenido, match=r"Hay un borrador del panel \(versión 3\)"):
+        cargar_archivo(vacia, RUTA)
     vacia.rollback()
     assert vacia.execute(text("SELECT paquete FROM version_recorrido")).scalar_one() is None

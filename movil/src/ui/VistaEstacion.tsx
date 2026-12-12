@@ -8,6 +8,7 @@ import { ChipEstado } from './ChipEstado';
 import { EncabezadoIlustrado } from './EncabezadoIlustrado';
 import { FichaDato } from './FichaDato';
 import { Hexagono } from './Hexagono';
+import { ImagenContenido, type DatosImagenVista } from './ImagenContenido';
 import { Pantalla } from './Pantalla';
 import { iconoGrupo, PISTA_ABRE_FICHA, type GrupoVista } from './TarjetaColeccion';
 import { Tarjeta } from './Tarjeta';
@@ -34,8 +35,12 @@ export type PropsVistaEstacion = {
   nombre: string; // título Oswald
   tema: string; // subtítulo
   estado: 'visitada' | 'completada'; // ChipEstado
+  /** Estación guiada (la 8.ª): bajo el estado, «Estación guiada: te acompaña un guía del parque». */
+  guiada?: boolean;
   texto: string;
   fuente: string; // se muestra «Fuente: …» al pie
+  /** Imagen local de la estación con atribución y texto alternativo; null/undefined si no tiene. */
+  imagen?: DatosImagenVista | null;
   especies: EspecieEstacion[]; // tarjetas con Hexagono; tocarlas abre la ficha
   /** Abre la ficha de una especie de la estación (al visitar ya quedó descubierta, RN06). */
   onAbrirEspecie: (idEspecie: number) => void;
@@ -51,6 +56,9 @@ export type PropsVistaEstacion = {
 };
 
 export const TEXTO_DESAFIO_RESPONDIDO = 'Desafío respondido · Ver de nuevo';
+
+/** Línea de la estación guiada en su encabezado (ícono de personas + texto, nunca solo ícono). */
+export const TEXTO_GUIADA_ESTACION = 'Estación guiada: te acompaña un guía del parque';
 
 /** «ESTACIÓN 03»: número con dos cifras, como en los paneles. */
 export function etiquetaNumeroEstacion(numero: number): string {
@@ -102,7 +110,8 @@ function TarjetaEspecie({
 }
 
 /**
- * Estación (05): encabezado ilustrado con número, nombre y tema; estado; fichas reales (especies y sello);
+ * Estación (05): encabezado ilustrado con número, nombre y tema; estado (y, en la guiada, «Estación
+ * guiada: te acompaña un guía del parque»); fichas reales (especies y sello);
  * texto; especies; fuente al pie y, si tiene desafío, «Responder desafío» o «Desafío respondido · Ver de
  * nuevo».
  */
@@ -111,8 +120,10 @@ export function VistaEstacion({
   nombre,
   tema,
   estado,
+  guiada = false,
   texto,
   fuente,
+  imagen = null,
   especies,
   onAbrirEspecie,
   desafio,
@@ -152,6 +163,19 @@ export function VistaEstacion({
           <Titulo display="mediano">{nombre}</Titulo>
           <Texto tono="suave">{tema}</Texto>
           <ChipEstado testID="estacion-estado" estado={estado} />
+          {guiada ? (
+            <View testID="estacion-guiada" style={estilos.guiada}>
+              <Ionicons
+                name="people-outline"
+                size={tamanoIcono.normal}
+                color={colores.textoSuave}
+                accessible={false}
+              />
+              <Texto tono="suave" style={estilos.textoGuiada}>
+                {TEXTO_GUIADA_ESTACION}
+              </Texto>
+            </View>
+          ) : null}
         </View>
       </EncabezadoIlustrado>
 
@@ -170,6 +194,10 @@ export function VistaEstacion({
           ) : null}
           <FichaDato testID="estacion-ficha-sello" etiqueta="Sello" valor="Obtenido" />
         </View>
+
+        {imagen !== null ? (
+          <ImagenContenido testID="estacion-imagen" {...imagen} relacion="estacion" />
+        ) : null}
 
         <Texto>{texto}</Texto>
 
@@ -197,6 +225,8 @@ export function VistaEstacion({
 const estilos = StyleSheet.create({
   raiz: { paddingHorizontal: 0, paddingVertical: 0 },
   cabecera: { gap: espaciado.xs },
+  guiada: { flexDirection: 'row', alignItems: 'center', gap: espaciado.xs },
+  textoGuiada: { flexShrink: 1 },
   cuerpo: { padding: espaciado.md, gap: espaciado.lg },
   fichas: {
     flexDirection: 'row',

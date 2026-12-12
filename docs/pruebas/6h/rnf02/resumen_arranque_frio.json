@@ -1,0 +1,16 @@
+{
+    "caso":  "RNF02",
+    "decision":  "D7",
+    "serie":  "arranque_frio",
+    "fecha_calculo_utc":  "2026-12-11T14:53:17.2709335Z",
+    "cantidad":  30,
+    "rango_p95_uno_based":  29,
+    "minimo_ms":  169,
+    "mediana_ms":  301,
+    "p95_ms":  555,
+    "maximo_ms":  558,
+    "sobre_2000_ms":  0,
+    "umbral_rnf02_ms":  2000,
+    "cumple_rnf02":  true,
+    "muestras_descartadas":  0
+}

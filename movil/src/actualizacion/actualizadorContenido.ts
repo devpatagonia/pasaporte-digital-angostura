@@ -1,6 +1,6 @@
 // Actualizacion del contenido desde el servicio central (etapa 5c; Informe 2, SP2.4; RN01).
 //
-// Flujo de buscarContenidoNuevo (todo dentro del candado de modulo por base, ver mas abajo):
+// Flujo de buscarContenidoNuevo (una búsqueda en curso por conexión):
 //   1. Sin URL configurada -> error 'sin_configurar' (sin red). Si no se pidio ignorarIntervalo y
 //      la ultima consulta terminada fue hace < 1 h -> sin_novedad 'consultado_hace_poco'.
 //   2. GET version-vigente. 404 -> sin_novedad 'sin_publicacion'. Se vuelve a leer la version
@@ -27,6 +27,7 @@
 // requieren consentimiento (RN09 aplica al envio de datos del visitante, no a esta descarga).
 import { cargarContenido } from '@/datos/cargaContenido';
 import type { BaseDatos } from '@/datos/baseDatos';
+import { conCandadoContenido } from '@/datos/candadoContenido';
 import type { DependenciasActualizacion } from '@/datos/dependencias';
 import {
   borrarAjuste,
@@ -45,8 +46,15 @@ import {
   TAMANO_MAXIMO_PAQUETE,
   type VersionPublicada,
 } from '@/dominio/actualizacion';
+import { validarContenido } from '@/dominio/contenido';
+import { tamanoTotalImagenes, type ImagenManifiesto } from '@/dominio/imagenes';
 
+import {
+  actualizarConfiguracionCentro,
+  type ResultadoActualizacionCentro,
+} from './actualizadorCentro';
 import { consultarVersionVigente, descargarPaquete } from './clienteContenido';
+import { descargarYVerificarImagenes, purgarImagenesSinUso } from './descargaImagenes';
 
 export type CausaErrorActualizacion =
   /** No hay URL del servidor (EXPO_PUBLIC_URL_API): no se llama a la red. */
@@ -166,9 +174,7 @@ async function nucleo(
       break;
   }
   const publicada = consulta.version;
-  // Comprobacion doble (dentro del candado, tras la espera de red): si otro camino instalo una
-  // version mientras se consultaba (el arranque con el JSON empaquetado, o un modulo reevaluado
-  // por Fast Refresh, que tiene otro candado), no se descarga lo que ya esta instalado.
+  // Comprueba la versión después de la espera de red antes de descargar.
   try {
     instalado = await versionContenidoInstalada(db);
   } catch {
@@ -224,14 +230,73 @@ async function nucleo(
     return error('version_distinta');
   }
 
+  // Validacion previa antes de descargar imagenes: un paquete invalido no toca red ni disco.
+  const validacion = validarContenido(datos);
+  if (!validacion.valido) {
+    await recordarDescartado(db, publicada);
+    return error('contenido_invalido', { errores: validacion.errores });
+  }
+  const imagenes = validacion.contenido.imagenes ?? [];
+  if (publicada.tamano_bytes + tamanoTotalImagenes(imagenes) > TAMANO_MAXIMO_PAQUETE) {
+    return error('paquete_demasiado_grande');
+  }
+  return conCandadoContenido(() => instalarPaquete(db, cfg, instante, publicada, datos, imagenes));
+}
+
+async function instalarPaquete(
+  db: BaseDatos,
+  deps: DependenciasActualizacion & { urlBase: string },
+  instante: string,
+  publicada: VersionPublicada,
+  datos: unknown,
+  imagenes: readonly ImagenManifiesto[],
+): Promise<ResultadoActualizacion> {
+  let instalado: number | null;
+  try {
+    instalado = await versionContenidoInstalada(db);
+  } catch {
+    return error('almacenamiento');
+  }
+  if (instalado !== null && publicada.numero <= instalado) {
+    await registrarConsulta(db, instante);
+    return { estado: 'sin_novedad', motivo: 'al_dia', numero_instalado: instalado };
+  }
+  if (imagenes.length > 0) {
+    if (deps.almacenImagenes === undefined) {
+      return error('almacenamiento');
+    }
+    const prep = await descargarYVerificarImagenes(
+      imagenes,
+      deps.urlBase,
+      deps.almacenImagenes,
+      deps.tiempoMaximoDescargaMs,
+    );
+    if (prep.tipo === 'error') {
+      return prep.causa === 'servidor'
+        ? error('servidor', { estado_http: prep.estadoHttp })
+        : error(prep.causa);
+    }
+  }
+
   let carga: Awaited<ReturnType<typeof cargarContenido>>;
   try {
-    carga = await cargarContenido(db, datos, { ahora: deps.ahora }, { huella });
+    carga = await cargarContenido(
+      db,
+      datos,
+      { ahora: deps.ahora },
+      { huella: publicada.sha256, tamanoJsonBytes: publicada.tamano_bytes },
+    );
   } catch {
+    if (deps.almacenImagenes !== undefined) {
+      await purgarImagenesSinUso(db, deps.almacenImagenes).catch(() => undefined);
+    }
     return error('almacenamiento');
   }
   switch (carga.estado) {
     case 'instalada':
+      if (deps.almacenImagenes !== undefined) {
+        await purgarImagenesSinUso(db, deps.almacenImagenes).catch(() => undefined);
+      }
       await registrarConsulta(db, instante);
       try {
         await borrarAjuste(db, CLAVE_PAQUETE_DESCARTADO);
@@ -260,28 +325,27 @@ async function nucleo(
   }
 }
 
-// Candado de MODULO, una entrada por base abierta (no por instancia del actualizador).
-// Antes era una variable dentro de crearActualizadorContenido: cada montaje del proveedor creaba
-// su propio candado, asi el doble montaje de desarrollo (StrictMode) o dos proveedores sobre la
-// misma base descargaban dos veces (la segunda terminaba en 'ya_instalada'). Ahora cualquier
-// llamada sobre la misma BaseDatos, venga de donde venga, se une a la busqueda en curso y recibe
-// el MISMO objeto resultado. Clave = la base: tras reiniciarla (otra conexion) no se mezcla con
-// una busqueda sobre la base cerrada. WeakMap: no retiene bases cerradas.
-// Limite conocido: una recarga completa de Metro reinicia el proceso JS (no hay busqueda vieja
-// viva); Fast Refresh de ESTE archivo crea otro mapa: lo cubren la comprobacion doble de `nucleo`
-// y la transaccion de cargarContenido ('ya_instalada'), que nunca instala dos veces.
+// Las consultas sobre una misma conexión comparten el resultado. El candado protege los archivos
+// y la instalación aunque Fast Refresh vuelva a crear este mapa, o se use otra conexión.
 const busquedasEnCurso = new WeakMap<BaseDatos, Promise<ResultadoActualizacion>>();
 
-async function buscarSinCandado(
+async function ejecutarBusqueda(
   db: BaseDatos,
   deps: DependenciasActualizacion,
   opciones: OpcionesBusqueda,
 ): Promise<ResultadoActualizacion> {
+  let resultado: ResultadoActualizacion;
   try {
-    return await nucleo(db, deps, opciones);
+    resultado = await nucleo(db, deps, opciones);
   } catch {
-    return error('interno');
+    resultado = error('interno');
   }
+  // HU20: solo en modo equipo del centro acompana el ciclo de actualizacion con la consulta
+  // independiente de /api/v1/configuracion-centro (ETag/304). Sin la bandera nunca llama a la red.
+  if (deps.modoEquipoCentro === true) {
+    await actualizarConfiguracionCentro(db, deps, opciones);
+  }
+  return resultado;
 }
 
 /**
@@ -309,7 +373,7 @@ export function buscarContenidoNuevo(
   }
   // El candado se toma de forma SINCRONA (sin await entre get y set): dos llamadas en el mismo
   // tick no pueden pasar ambas. `finally` lo suelta antes de que los llamadores reciban el valor.
-  const busqueda = buscarSinCandado(db, deps, opciones).finally(() => {
+  const busqueda = ejecutarBusqueda(db, deps, opciones).finally(() => {
     if (busquedasEnCurso.get(db) === busqueda) busquedasEnCurso.delete(db);
   });
   busquedasEnCurso.set(db, busqueda);
@@ -317,8 +381,12 @@ export function buscarContenidoNuevo(
 }
 
 export interface ActualizadorContenido {
+  /** true solo en equipos del centro (EXPO_PUBLIC_MODO_EQUIPO_CENTRO === '1'). */
+  modoEquipoCentro: boolean;
   /** Si ya hay una busqueda en curso sobre la misma base, devuelve esa misma (no duplica descargas). */
   buscarContenidoNuevo(opciones?: OpcionesBusqueda): Promise<ResultadoActualizacion>;
+  /** Consulta bajo demanda `/api/v1/configuracion-centro` (solo en modo equipo del centro). */
+  actualizarConfiguracionCentro(opciones?: OpcionesBusqueda): Promise<ResultadoActualizacionCentro>;
 }
 
 /** Atajo con la base y las dependencias fijas. El candado es del modulo (compartido por base). */
@@ -327,7 +395,10 @@ export function crearActualizadorContenido(
   deps: DependenciasActualizacion,
 ): ActualizadorContenido {
   return {
+    modoEquipoCentro: deps.modoEquipoCentro === true,
     buscarContenidoNuevo: (opciones: OpcionesBusqueda = {}) =>
       buscarContenidoNuevo(db, deps, opciones),
+    actualizarConfiguracionCentro: (opciones: OpcionesBusqueda = {}) =>
+      actualizarConfiguracionCentro(db, deps, opciones),
   };
 }

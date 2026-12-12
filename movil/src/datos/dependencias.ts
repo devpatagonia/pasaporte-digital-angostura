@@ -20,13 +20,14 @@ export interface Dependencias {
 export interface RespuestaHttp {
   status: number;
   json(): Promise<unknown>;
+  headers?: { get(nombre: string): string | null };
 }
 
 /** fetch minimo (el global de React Native y de Node lo cumplen; en Jest se inyecta uno falso). */
 export type FuncionFetch = (
   url: string,
   opciones: {
-    method: 'POST' | 'GET';
+    method: 'POST' | 'GET' | 'DELETE';
     headers: Record<string, string>;
     body?: string;
     signal?: AbortSignal;
@@ -40,6 +41,7 @@ export type FuncionFetch = (
 export interface AlmacenTokens {
   leer(clave: string): Promise<string | null>;
   guardar(clave: string, valor: string): Promise<void>;
+  borrar(clave: string): Promise<void>;
 }
 
 export type Plataforma = 'android' | 'ios';
@@ -71,6 +73,7 @@ export interface DependenciasSincronizacion {
 export interface RespuestaHttpTexto {
   status: number;
   text(): Promise<string>;
+  headers?: { get(nombre: string): string | null };
 }
 
 /** fetch GET minimo para la actualizacion de contenido (global de React Native; falso en Jest). */
@@ -78,6 +81,46 @@ export type FuncionFetchGet = (
   url: string,
   opciones: { method: 'GET'; headers: Record<string, string>; signal?: AbortSignal },
 ) => Promise<RespuestaHttpTexto>;
+
+/** Archivo de imagen descargado a una ubicacion temporal, listo para verificarse y moverse. */
+export interface ArchivoImagenDescargado {
+  /** Tamano real en bytes del archivo descargado. */
+  tamanoBytes: number;
+  /** SHA-256 en hex minusculas calculado sobre los bytes binarios del archivo temporal. */
+  sha256: string;
+  /** Mueve el archivo temporal a documentDirectory/imagenes/<sha256>.<ext>. */
+  confirmar: () => Promise<void>;
+  /** Elimina el archivo temporal si fallo la verificacion o se cancelo la actualizacion. */
+  descartar: () => Promise<void>;
+}
+
+export type ResultadoDescargaImagen =
+  | { tipo: 'ok'; archivo: ArchivoImagenDescargado }
+  | { tipo: 'fallo'; causa: 'red' | 'tiempo' | 'almacenamiento' }
+  | { tipo: 'servidor'; estadoHttp: number };
+
+/** Almacen local de imagenes de contenido (expo-file-system en la app; memoria en pruebas). */
+export interface AlmacenImagenesLocal {
+  /** true si el archivo definitivo ya existe en disco con exactamente `tamanoEsperado` bytes. */
+  existeIntegro(
+    nombreArchivo: string,
+    tamanoEsperado: number,
+    sha256Esperado: string,
+  ): Promise<boolean>;
+  /**
+   * Descarga `url` a un archivo temporal (sin token ni datos del visitante), calcula tamano y
+   * SHA-256 binario, y devuelve las operaciones para confirmar o descartar.
+   */
+  descargarATemporal(
+    url: string,
+    nombreDestino: string,
+    tiempoMaximoMs: number,
+  ): Promise<ResultadoDescargaImagen>;
+  /** Lista los nombres de archivo presentes en el directorio definitivo de imagenes. */
+  listarArchivos(): Promise<string[]>;
+  /** Elimina un archivo por nombre del directorio definitivo de imagenes. */
+  eliminarArchivo(nombreArchivo: string): Promise<void>;
+}
 
 /**
  * Dependencias de la actualizacion de contenido (src/actualizacion). No incluye nada del visitante:
@@ -87,12 +130,16 @@ export interface DependenciasActualizacion {
   fetch: FuncionFetchGet;
   /** SHA-256 en hex de los bytes UTF-8 del texto (expo-crypto digestStringAsync / node:crypto). */
   sha256Hex: (texto: string) => Promise<string>;
+  /** Almacen local de imagenes descargadas (expo-file-system en la app; memoria en pruebas). */
+  almacenImagenes?: AlmacenImagenesLocal;
   /** Hora del dispositivo en ISO 8601 (reloj inyectable para el intervalo entre consultas). */
   ahora: () => string;
   /** Ejecuta `tarea` tras `ms` y devuelve como cancelarla (setTimeout en la app). */
   programar: (tarea: () => void, ms: number) => () => void;
   /** Misma URL base que la sincronizacion; null = sin configurar (no se llama a la red). */
   urlBase: string | null;
+  /** true solo si EXPO_PUBLIC_MODO_EQUIPO_CENTRO === '1'; fuera de ese modo nunca se pide el PIN. */
+  modoEquipoCentro?: boolean;
   /** Minimo entre consultas automaticas en ms (por omision 1 hora). */
   intervaloMs?: number;
   /** Tiempo maximo de GET version-vigente en ms (por omision 15 000). */

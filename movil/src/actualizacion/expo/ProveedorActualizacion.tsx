@@ -13,7 +13,9 @@ import { AppState } from 'react-native';
 import type { BaseDatos } from '@/datos/baseDatos';
 import type { DependenciasActualizacion } from '@/datos/dependencias';
 import { versionContenidoInstalada } from '@/datos/repoActualizacion';
+import { esModoEquipoCentro } from '@/dominio/pin';
 
+import type { OpcionesBusquedaCentro, ResultadoActualizacionCentro } from '../actualizadorCentro';
 import {
   crearActualizadorContenido,
   type OpcionesBusqueda,
@@ -30,6 +32,7 @@ export interface PropsProveedorActualizacion {
 }
 
 const SIN_ACTUALIZADOR: ResultadoActualizacion = { estado: 'error', causa: 'interno' };
+const CENTRO_DESACTIVADO: ResultadoActualizacionCentro = { estado: 'desactivado' };
 
 // Resultados ya anunciados en la consola de Metro. Causa del aviso doble visto en el emulador
 // (captura 11d): al recargar, la apertura y el 'active' de Android (onHostResume emite 'active'
@@ -57,13 +60,23 @@ export function ProveedorActualizacion({
   const buscarRef = useRef<(opciones?: OpcionesBusqueda) => Promise<ResultadoActualizacion>>(() =>
     Promise.resolve(SIN_ACTUALIZADOR),
   );
+  const actualizarCentroRef = useRef<
+    (opciones?: OpcionesBusquedaCentro) => Promise<ResultadoActualizacionCentro>
+  >(() => Promise.resolve(CENTRO_DESACTIVADO));
+  const modoEquipoCentro =
+    dependencias !== undefined
+      ? dependencias.modoEquipoCentro === true
+      : esModoEquipoCentro(process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO);
   const [versionInstalada, setVersionInstalada] = useState<number | null>(null);
   const [buscando, setBuscando] = useState(false);
   const [ultimoResultado, setUltimoResultado] = useState<ResultadoActualizacion | null>(null);
 
   useEffect(() => {
     let activo = true;
-    const a = crearActualizadorContenido(db, dependencias ?? dependenciasActualizacionExpo());
+    const deps = dependencias ?? dependenciasActualizacionExpo();
+    const a = crearActualizadorContenido(db, deps);
+    actualizarCentroRef.current = (opciones?: OpcionesBusquedaCentro) =>
+      a.actualizarConfiguracionCentro(opciones);
 
     const leerVersion = async () => {
       try {
@@ -107,9 +120,27 @@ export function ProveedorActualizacion({
     (opciones?: OpcionesBusqueda) => buscarRef.current(opciones),
     [],
   );
+  const actualizarConfiguracionCentro = useCallback(
+    (opciones?: OpcionesBusquedaCentro) => actualizarCentroRef.current(opciones),
+    [],
+  );
   const valor = useMemo<ValorActualizacion>(
-    () => ({ versionInstalada, buscando, ultimoResultado, buscarContenidoNuevo }),
-    [versionInstalada, buscando, ultimoResultado, buscarContenidoNuevo],
+    () => ({
+      versionInstalada,
+      buscando,
+      ultimoResultado,
+      buscarContenidoNuevo,
+      modoEquipoCentro,
+      actualizarConfiguracionCentro,
+    }),
+    [
+      versionInstalada,
+      buscando,
+      ultimoResultado,
+      buscarContenidoNuevo,
+      modoEquipoCentro,
+      actualizarConfiguracionCentro,
+    ],
   );
 
   return <ContextoActualizacion.Provider value={valor}>{children}</ContextoActualizacion.Provider>;

@@ -1,0 +1,28 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Versión {{ contenido.numero }}{% endblock %}
+{% block contenido %}
+{% set c = contenido %}
+<h1>Versión {{ c.numero }}{% if es_borrador %} (borrador){% endif %}</h1>
+<dl class="ficha">
+  <dt>Estado</dt><dd>{% if c.estado == "borrador" %}Borrador: se puede editar; la app no lo ve{% elif c.estado == "publicada" %}Publicada (vigente): no se puede cambiar{% else %}Retirada: no se puede cambiar{% endif %}</dd>
+  <dt>Origen</dt><dd>{% if c.origen == "panel" %}Creada en el panel{% else %}Cargada desde archivo{% endif %}</dd>
+  <dt>Id de la versión</dt><dd>{{ c.id_version }} <span class="nota">(la auditoría la identifica por este id)</span></dd>
+  {% if c.publicada_en %}<dt>Publicada (hora de Chile)</dt><dd>{{ c.publicada_en|hora_chile("%Y-%m-%d %H:%M") }}</dd>{% endif %}
+  <dt>Contenido</dt><dd>{{ c.estaciones|length }} estación(es), {{ c.especies|length }} especie(s), {{ c.insignias|length }} insignia(s)</dd>
+</dl>
+
+{% if es_borrador %}
+{% include "panel/contenido/_estado_borrador.html" %}
+{% include "panel/contenido/_observaciones.html" %}
+{% include "panel/contenido/_revision.html" %}
+{% if puede_revisar %}
+<p><a class="boton" href="{{ url_for('admin:view-contenido-borrador_publicar', pk=c.id_version) }}">Revisar y publicar</a></p>
+{% endif %}
+{% if puede_eliminar %}
+<p><a class="boton secundario" href="{{ url_for('admin:view-contenido-borrador_descartar', pk=c.id_version) }}">Descartar el borrador</a></p>
+{% endif %}
+{% endif %}
+
+{% include "panel/contenido/_contenido.html" %}
+<p><a href="{{ url_for('admin:list', identity=model_view.identity) }}">Volver a las versiones</a></p>
+{% endblock %}

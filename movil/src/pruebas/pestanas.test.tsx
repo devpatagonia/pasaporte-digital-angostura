@@ -6,6 +6,7 @@ import LayoutPestanas from '@/app/(tabs)/_layout';
 import { VALOR_SIN_SINCRONIZADOR } from '@/sincronizacion/useSincronizacion';
 
 const mockReplace = jest.fn();
+const mockReset = jest.fn();
 const mockUseDatos = jest.fn();
 const mockCerrarSesion = jest.fn();
 const mockEstadoRecorrido = jest.fn();
@@ -44,6 +45,7 @@ jest.mock('expo-router', () => {
   return {
     Tabs,
     useRouter: () => ({ replace: mockReplace }),
+    useNavigation: () => ({ reset: mockReset }),
     Redirect: ({ href }: { href: string }) => <Text testID="redireccion">{href}</Text>,
   };
 });
@@ -56,6 +58,7 @@ jest.mock('@/datos/repoSesion', () => ({
   cerrarSesion: (...args: unknown[]) => mockCerrarSesion(...args),
 }));
 const mockEnviarAhora = jest.fn();
+const mockBorrarVisita = jest.fn();
 let mockSincronizacion: Record<string, unknown> = {};
 jest.mock('@/sincronizacion/useSincronizacion', () => ({
   ...jest.requireActual('@/sincronizacion/useSincronizacion'),
@@ -101,7 +104,12 @@ beforeEach(() => {
   mockEmit.mockReturnValue({ defaultPrevented: false });
   mockUseDatos.mockReturnValue({ db, dependencias, sesion, refrescarSesion, reiniciar });
   mockEnviarAhora.mockResolvedValue(undefined);
-  mockSincronizacion = { ...VALOR_SIN_SINCRONIZADOR, enviarAhora: mockEnviarAhora };
+  mockBorrarVisita.mockReset().mockResolvedValue(true);
+  mockSincronizacion = {
+    ...VALOR_SIN_SINCRONIZADOR,
+    enviarAhora: mockEnviarAhora,
+    borrarVisita: mockBorrarVisita,
+  };
 });
 
 afterEach(() => {
@@ -140,6 +148,45 @@ describe('(tabs)/_layout', () => {
 // pasaporte.test.tsx.
 
 describe('Ajustes', () => {
+  it('permite cancelar o borrar la visita activa y deja la navegación a la redirección', async () => {
+    globalDev.__DEV__ = false;
+    await render(<Ajustes />);
+    const boton = screen.getByRole('button', { name: 'Borrar mis datos de este teléfono' });
+    await fireEvent.press(boton);
+    expect(alerta).toHaveBeenCalledWith(
+      '¿Borrar los datos de esta visita?',
+      expect.stringContaining(
+        'Si estás sin conexión, vuelve a abrir la app cuando tengas internet.',
+      ),
+      expect.arrayContaining([expect.objectContaining({ text: 'Cancelar', style: 'cancel' })]),
+      expect.anything(),
+    );
+    pulsarEnAlerta('Cancelar');
+    expect(mockBorrarVisita).not.toHaveBeenCalled();
+    expect(mockReset).not.toHaveBeenCalled();
+    await fireEvent.press(boton);
+    await act(async () => {
+      pulsarEnAlerta('Borrar esta visita');
+    });
+    expect(mockBorrarVisita).toHaveBeenCalledWith(sesion.uuid_sesion);
+    expect(refrescarSesion).toHaveBeenCalledTimes(1);
+    expect(mockReset).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it('permanece en Ajustes si el borrado local falla', async () => {
+    mockBorrarVisita.mockRejectedValueOnce(new Error('Transacción revertida'));
+    await render(<Ajustes />);
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Borrar mis datos de este teléfono' }),
+    );
+    await act(async () => {
+      pulsarEnAlerta('Borrar esta visita');
+    });
+    expect(screen.getByText('No pudimos completar el borrado. Intenta de nuevo.')).toBeTruthy();
+    expect(mockReset).not.toHaveBeenCalled();
+  });
+
   it('con __DEV__ muestra la sección Desarrollo con sus tres acciones', async () => {
     await render(<Ajustes />);
     expect(screen.getByTestId('seccion-desarrollo')).toBeTruthy();

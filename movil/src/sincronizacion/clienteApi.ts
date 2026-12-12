@@ -98,7 +98,7 @@ function detalleDe(cuerpo: unknown, token: string | null): string | null {
 }
 
 /**
- * POST con tiempo maximo. El AbortController corta la peticion; ademas una carrera con el
+ * Peticion con tiempo maximo. El AbortController corta la peticion; ademas una carrera con el
  * temporizador garantiza que nunca se espera mas de `tiempoMaximoMs` aunque fetch ignore la senal.
  */
 async function enviar(
@@ -106,8 +106,15 @@ async function enviar(
   ruta: string,
   cuerpo: unknown,
   token: string | null,
+  metodo: 'POST' | 'DELETE' = 'POST',
 ): Promise<
-  | { tipo: 'respuesta'; estadoHttp: number; cuerpo: unknown; cuerpoLegible: boolean }
+  | {
+      tipo: 'respuesta';
+      estadoHttp: number;
+      cuerpo: unknown;
+      cuerpoLegible: boolean;
+      retryAfter: string | null;
+    }
   | { tipo: 'fallo'; causa: 'red' | 'tiempo' }
 > {
   const controlador = new AbortController();
@@ -123,27 +130,34 @@ async function enviar(
   }, cfg.tiempoMaximoMs ?? TIEMPO_MAXIMO_MS);
 
   const cabeceras: Record<string, string> = {
-    'Content-Type': 'application/json',
     Accept: 'application/json',
   };
+  if (metodo === 'POST') cabeceras['Content-Type'] = 'application/json';
   if (token !== null) cabeceras.Authorization = `Bearer ${token}`;
 
   try {
     const peticion = (async () => {
       const respuesta = await cfg.fetch(`${cfg.urlBase}${ruta}`, {
-        method: 'POST',
+        method: metodo,
         headers: cabeceras,
         body: JSON.stringify(cuerpo),
         signal: controlador.signal,
       });
       let leido: unknown = null;
       let legible = true;
-      try {
-        leido = await respuesta.json();
-      } catch {
-        legible = false;
+      if (metodo === 'POST') {
+        try {
+          leido = await respuesta.json();
+        } catch {
+          legible = false;
+        }
       }
-      return { estadoHttp: respuesta.status, cuerpo: leido, legible };
+      return {
+        estadoHttp: respuesta.status,
+        cuerpo: leido,
+        legible,
+        retryAfter: respuesta.headers?.get('Retry-After') ?? null,
+      };
     })();
     // Evita un rechazo no manejado si la peticion falla despues de vencer el plazo.
     peticion.catch(() => undefined);
@@ -154,6 +168,7 @@ async function enviar(
       estadoHttp: ganador.estadoHttp,
       cuerpo: ganador.cuerpo,
       cuerpoLegible: ganador.legible,
+      retryAfter: ganador.retryAfter,
     };
   } catch {
     // Nunca se propaga el error original: podria describir la peticion (y su cabecera).
@@ -161,6 +176,31 @@ async function enviar(
   } finally {
     cancelar();
   }
+}
+
+/** DELETE de una visita. Solo el 204 acredita que la sesión está ausente del servidor. */
+export async function solicitarBorrado(
+  cfg: ConfiguracionCliente,
+  uuidSesion: string,
+  token: string,
+): Promise<
+  { estado: 'confirmado' | 'fallido' } | { estado: 'reintentar'; esperaMinimaMs: number }
+> {
+  const resultado = await enviar(
+    cfg,
+    `/api/v1/sesiones/${encodeURIComponent(uuidSesion)}`,
+    undefined,
+    token,
+    'DELETE',
+  );
+  if (resultado.tipo === 'fallo') return { estado: 'reintentar', esperaMinimaMs: 0 };
+  if (resultado.estadoHttp === 204) return { estado: 'confirmado' };
+  if (esPermanente(resultado.estadoHttp)) return { estado: 'fallido' };
+  const segundos = resultado.estadoHttp === 429 ? Number(resultado.retryAfter) : 0;
+  const esperaMinimaMs = Number.isSafeInteger(segundos)
+    ? Math.max(0, Math.min(300, segundos)) * 1_000
+    : 0;
+  return { estado: 'reintentar', esperaMinimaMs };
 }
 
 /** POST /api/v1/sesiones. 201 (nueva) y 200 (ya registrada con el mismo token) son exito. */

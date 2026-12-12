@@ -10,7 +10,7 @@ import type { FilaEvento } from './eventos';
 
 export const MAXIMO_LOTE = 200;
 const LARGO_MOTIVO = 200;
-const CLAVE_ULTIMO_ENVIO = 'sincronizacion.ultimo_envio_correcto';
+export const CLAVE_ULTIMO_ENVIO = 'sincronizacion.ultimo_envio_correcto';
 
 export interface SesionPorEnviar {
   uuid_sesion: string;
@@ -45,16 +45,34 @@ export async function consentimientoAceptado(
   return fila?.consentimiento === 'aceptado';
 }
 
-/** Marca (hora) o desmarca (null) la sesion como registrada en el servidor. */
-export async function marcarSesionRegistrada(
+/** Persiste la posibilidad de envío antes de llamar al transporte del registro. */
+export async function marcarRegistroDespachado(db: BaseDatos, uuidSesion: string): Promise<void> {
+  await db.ejecutar(
+    `INSERT OR IGNORE INTO registro_sesion_despachado (uuid_sesion)
+     SELECT uuid_sesion FROM sesion WHERE uuid_sesion = ?`,
+    [uuidSesion],
+  );
+}
+
+/** Marca (hora) o desmarca (null) la sesión como registrada en el servidor. */
+export function marcarSesionRegistrada(
   db: BaseDatos,
   uuidSesion: string,
   cuando: string | null,
 ): Promise<void> {
-  await db.ejecutar('UPDATE sesion SET registrada_en = ? WHERE uuid_sesion = ?', [
-    cuando,
-    uuidSesion,
-  ]);
+  return db.transaccion(async (tx) => {
+    const { cambios } = await tx.ejecutar(
+      'UPDATE sesion SET registrada_en = ? WHERE uuid_sesion = ?',
+      [cuando, uuidSesion],
+    );
+    if (cambios === 0 && cuando !== null) {
+      // El registro respondió dentro del plazo, mientras se borraba la visita local.
+      await tx.ejecutar(
+        "UPDATE borrado_pendiente SET registrada_en = ? WHERE uuid_sesion = ? AND fase = 'pendiente'",
+        [cuando, uuidSesion],
+      );
+    }
+  });
 }
 
 /** Hasta `limite` eventos pendientes de la sesion, en orden de ocurrencia. */
@@ -193,5 +211,37 @@ export async function resumenCola(ejecutor: Ejecutor): Promise<ResumenCola> {
     confirmados: conteos.confirmado,
     rechazados: conteos.rechazado,
     ultimoEnvioCorrecto: ultimo?.valor ?? null,
+  };
+}
+
+export interface ResumenPendientesReinicio {
+  /** Total de eventos pendientes en TODAS las sesiones locales (activas y cerradas). */
+  totalPendientes: number;
+  /** Eventos pendientes en sesiones con consentimiento aceptado (sincronizables). */
+  pendientesConConsentimiento: number;
+}
+
+/**
+ * Cuenta los eventos pendientes de todas las sesiones locales para el aviso previo al reinicio
+ * (HU20, CU-12 paso 5 / 5a), distinguiendo los que pertenecen a sesiones con consentimiento
+ * aceptado (RN09).
+ */
+export async function resumenPendientesReinicio(
+  ejecutor: Ejecutor,
+): Promise<ResumenPendientesReinicio> {
+  const fila = await ejecutor.primero<{
+    total_pendientes: number;
+    pendientes_con_consentimiento: number;
+  }>(
+    `SELECT COUNT(*) AS total_pendientes,
+            COALESCE(SUM(CASE WHEN s.consentimiento = 'aceptado' THEN 1 ELSE 0 END), 0)
+              AS pendientes_con_consentimiento
+       FROM evento e
+       JOIN sesion s ON s.uuid_sesion = e.uuid_sesion
+      WHERE e.estado = 'pendiente'`,
+  );
+  return {
+    totalPendientes: fila?.total_pendientes ?? 0,
+    pendientesConConsentimiento: fila?.pendientes_con_consentimiento ?? 0,
   };
 }

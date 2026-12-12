@@ -51,8 +51,10 @@ export const NOTA_OPCION = {
 
 // Texto oscuro sobre naranja y sobre verde complementario; blanco solo sobre `error` (rojo oscuro).
 // La nota «Correcta» va en texto oscuro: el verde complementario sobre blanco no llega a 4,5:1.
+// El borde de la opción sin elegir es `pendiente` (≥ 3:1 sobre blanco, WCAG 1.4.11): el gris `borde`
+// (1,54:1) no basta para ver dónde está el control.
 const DEFINICION: Record<EstadoOpcion, Definicion> = {
-  normal: { borde: 'borde', rellenoHex: 'superficie', colorLetra: 'texto' },
+  normal: { borde: 'pendiente', rellenoHex: 'superficie', colorLetra: 'texto' },
   elegida: {
     borde: 'acento',
     rellenoHex: 'acento',

@@ -11,6 +11,7 @@
 //   - La promesa se memoiza; si falla se descarta para permitir reintentar.
 import { ErrorDatos, type BaseDatos, type ConexionSqlite } from './baseDatos';
 import { cargarContenido, type ResultadoCarga } from './cargaContenido';
+import { conCandadoContenido } from './candadoContenido';
 import type { Dependencias } from './dependencias';
 import { prepararBaseDatos } from './migraciones/aplicarMigraciones';
 import type { Migracion } from './migraciones/tipos';
@@ -44,7 +45,12 @@ export async function abrirYCargar(fuentes: FuentesArranque): Promise<DatosPrepa
       fuentes.migraciones === undefined
         ? await prepararBaseDatos(conexion)
         : await prepararBaseDatos(conexion, fuentes.migraciones);
-    const carga = await cargarContenido(db, fuentes.contenido, fuentes.dependencias);
+    const base = db;
+    const carga = await conCandadoContenido(() =>
+      cargarContenido(base, fuentes.contenido, fuentes.dependencias, {
+        completarImagenesEmpaquetadas: true,
+      }),
+    );
     if (carga.estado === 'invalido') {
       throw new ErrorDatos(
         'contenido_invalido',

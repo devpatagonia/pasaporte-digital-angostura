@@ -1,7 +1,9 @@
-import { AccessibilityInfo, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { colores, grosorBorde, tactilMinimo } from '@/tema';
 import {
+  AvisoEstacionPendiente,
+  AvisoLogros,
   letraOpcion,
   OpcionDesafio,
   VistaDesafio,
@@ -32,6 +34,17 @@ const estiloPresionable = (el: { props: Record<string, unknown> }, pressed = fal
 };
 
 beforeEach(() => jest.clearAllMocks());
+
+/** Ejecuta `cuerpo` con `Platform.OS` cambiado y lo restaura siempre. */
+async function conPlataforma(os: 'ios' | 'android', cuerpo: () => Promise<void>) {
+  const original = Platform.OS;
+  Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+  try {
+    await cuerpo();
+  } finally {
+    Object.defineProperty(Platform, 'OS', { value: original, configurable: true });
+  }
+}
 
 // ---------------------------------------------------------------------------------------------------
 // OpcionDesafio
@@ -64,7 +77,9 @@ describe('OpcionDesafio', () => {
     expect(opcion.props.accessibilityState).toMatchObject({ checked: false, disabled: false });
     expect(estiloPresionable(opcion).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
     expect(estiloPresionable(opcion).height).toBeUndefined();
-    expect(estiloPresionable(opcion).borderColor).toBe(colores.borde);
+    // Borde visible (WCAG 1.4.11): `pendiente` cumple 3:1 sobre blanco; el gris `borde` no.
+    expect(estiloPresionable(opcion).borderColor).toBe(colores.pendiente);
+    expect(estiloPresionable(opcion).backgroundColor).toBe(colores.fondo);
     expect(screen.getByText('B')).toBeTruthy();
     expect(screen.getByTestId('hexagono-forma', oculto)).toBeTruthy();
     expect(screen.queryByText(/Correcta|Tu respuesta|Tu elección/)).toBeNull();
@@ -338,6 +353,18 @@ describe('VistaDesafio', () => {
     expect(estilo(within(alerta).getByText('[PRUEBA] No se guardó.')).color).toBe(colores.error);
   });
 
+  it('Android: la retroalimentación se lee por la región viva, sin anuncio explícito (no se lee dos veces)', async () => {
+    await conPlataforma('android', async () => {
+      const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+      await render(<VistaDesafio {...props({ elegida: 12, resultado: resultadoIncorrecto })} />);
+      const resultado = screen.getByTestId('desafio-resultado');
+      expect(resultado.props.accessibilityLiveRegion).toBe('polite');
+      expect(resultado.props.accessibilityLabel).toMatch(/^No era esa/);
+      expect(anunciar).not.toHaveBeenCalled();
+      anunciar.mockRestore();
+    });
+  });
+
   it('textos sin alto fijo (crecen al 200 %)', async () => {
     await render(
       <VistaDesafio {...props({ practica: true, elegida: 12, resultado: resultadoIncorrecto })} />,
@@ -345,5 +372,65 @@ describe('VistaDesafio', () => {
     for (const t of screen.getAllByText(/.+/, oculto)) {
       expect(estilo(t).height).toBeUndefined();
     }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------
+// Anuncios: región viva en Android, anuncio explícito solo en iOS (TalkBack no lee dos veces)
+// ---------------------------------------------------------------------------------------------------
+
+describe('Anuncios al lector de pantalla según la plataforma', () => {
+  const ANUNCIO_LOGROS = '¡Sello obtenido!. Nueva insignia: [PRUEBA] Explorador';
+
+  it.each([
+    ['ios', 1],
+    ['android', 0],
+  ] as const)(
+    'AvisoLogros en %s: región viva siempre; anuncio explícito %i vez',
+    async (os, veces) => {
+      await conPlataforma(os, async () => {
+        const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+        await render(<AvisoLogros aviso={{ sello: true, insignias: ['[PRUEBA] Explorador'] }} />);
+        const aviso = screen.getByRole('alert');
+        expect(aviso.props.accessibilityLiveRegion).toBe('polite');
+        expect(aviso.props.accessibilityLabel).toBe(ANUNCIO_LOGROS);
+        expect(anunciar.mock.calls.filter(([t]) => t === ANUNCIO_LOGROS)).toHaveLength(veces);
+        expect(anunciar).toHaveBeenCalledTimes(veces);
+        anunciar.mockRestore();
+      });
+    },
+  );
+
+  it.each([
+    ['ios', 1],
+    ['android', 0],
+  ] as const)(
+    'AvisoEstacionPendiente en %s: región viva siempre; anuncio explícito %i vez',
+    async (os, veces) => {
+      await conPlataforma(os, async () => {
+        const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+        await render(
+          <AvisoEstacionPendiente
+            testID="pendiente"
+            numero={5}
+            nombre="[PRUEBA] Comuna de Quilaco"
+            onEscanear={jest.fn()}
+            onCerrar={jest.fn()}
+          />,
+        );
+        expect(screen.getByTestId('pendiente').props.accessibilityLiveRegion).toBe('polite');
+        expect(anunciar).toHaveBeenCalledTimes(veces);
+        anunciar.mockRestore();
+      });
+    },
+  );
+
+  it('VistaDesafio en iOS: la retroalimentación se anuncia una sola vez', async () => {
+    await conPlataforma('ios', async () => {
+      const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+      await render(<VistaDesafio {...props({ elegida: 12, resultado: resultadoIncorrecto })} />);
+      expect(anunciar.mock.calls.filter(([t]) => t.startsWith('No era esa'))).toHaveLength(1);
+      anunciar.mockRestore();
+    });
   });
 });

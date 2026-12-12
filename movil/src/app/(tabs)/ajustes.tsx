@@ -1,41 +1,87 @@
 import { useRef, useState } from 'react';
 import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
+import Constants from 'expo-constants';
+import { Image } from 'expo-image';
 
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { estadoRecorrido } from '@/datos/consultas';
 import { cerrarSesion } from '@/datos/repoSesion';
 import { registrarVisita } from '@/datos/repoVisitas';
-import { escalaTextoUnaColumna, espaciado, tipografia } from '@/tema';
+import { esModoEquipoCentro } from '@/dominio/pin';
+import { altoLogo, anchoLogo, escalaTextoUnaColumna, espaciado, tipografia } from '@/tema';
 import { useSincronizacion } from '@/sincronizacion/useSincronizacion';
 import { useActualizacionContenido } from '@/actualizacion/useActualizacionContenido';
+import { vaciarAvisos } from '@/estado/avisosEstacion';
+import { reiniciarSellosVistos } from '@/estado/sellosVistos';
 import {
   BloqueActualizacionContenido,
   Boton,
   MensajeError,
   Pantalla,
   SeccionEnvioDatos,
+  Tarjeta,
+  textoDecisionEnvio,
   Texto,
   Titulo,
 } from '@/ui';
 
-// Ajustes: «Envío de datos» (HU13) para el visitante. [PRUEBA] El resto de la privacidad y el borrado
-// llegan en la etapa 6. La sección «Desarrollo» existe solo con __DEV__ (nunca llega al visitante).
+// Ajustes del visitante: envío de datos (estado, decisión y cambio, HU12), borrado de la visita (HU14) y
+// Acerca de. Herramientas solo en __DEV__.
+
 export default function Ajustes() {
   const { db, dependencias, sesion, refrescarSesion, reiniciar } = useDatos();
   const sincronizacion = useSincronizacion();
-  // SOLO DESARROLLO (5c): versión de contenido instalada y búsqueda manual de una nueva.
+  // Versión de contenido instalada (Acerca de) y, solo en desarrollo, búsqueda manual de una nueva (5c).
   const actualizacion = useActualizacionContenido();
   const router = useRouter();
   const [hayError, setHayError] = useState(false);
+  const [errorBorrado, setErrorBorrado] = useState(false);
+  const [borrando, setBorrando] = useState(false);
   const [mensajeSimulacion, setMensajeSimulacion] = useState<string | null>(null);
   const enCurso = useRef(false);
   // SOLO DESARROLLO: escala de letra actual del sistema; se actualiza en vivo al cambiarla.
   const { fontScale } = useWindowDimensions();
+  const modoEquipoCentro = esModoEquipoCentro(process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO);
 
   // Sin sesión (tras cerrarla o reiniciar la base) no hay nada que ajustar: vuelve al inicio.
   if (sesion === null) return <Redirect href="/bienvenida" />;
   const uuidSesion = sesion.uuid_sesion;
+
+  const ejecutarBorrado = async () => {
+    if (enCurso.current) return;
+    enCurso.current = true;
+    setBorrando(true);
+    setErrorBorrado(false);
+    try {
+      const borrada = await sincronizacion.borrarVisita(uuidSesion);
+      if (!borrada) {
+        setErrorBorrado(true);
+        return;
+      }
+      vaciarAvisos();
+      reiniciarSellosVistos();
+      await refrescarSesion();
+      // Tras borrar, la navegación a Bienvenida la hace el <Redirect> al quedar la sesión en null
+      // (mismo patrón que bienvenida.tsx).
+    } catch {
+      setErrorBorrado(true);
+    } finally {
+      enCurso.current = false;
+      setBorrando(false);
+    }
+  };
+
+  const confirmarBorrado = () =>
+    Alert.alert(
+      '¿Borrar los datos de esta visita?',
+      'Se borrarán tu avance, tus respuestas y tus insignias de este teléfono. Los datos pendientes de envío se perderán. Esta acción no se puede deshacer.\n\nSi ya enviaste datos, también solicitaremos su eliminación del servidor. Si estás sin conexión, vuelve a abrir la app cuando tengas internet.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Borrar esta visita', style: 'destructive', onPress: () => void ejecutarBorrado() },
+      ],
+      { cancelable: true },
+    );
 
   const ejecutarCierre = async () => {
     if (enCurso.current) return;
@@ -117,11 +163,73 @@ export default function Ajustes() {
         onEnviarAhora={() => void sincronizacion.enviarAhora()}
       />
 
-      <View testID="nota-mas-ajustes" style={estilos.seccion}>
-        <Texto variante="pequeno" tono="suave">
-          [PRUEBA] Más ajustes de privacidad y «Acerca de» llegan en una próxima etapa.
-        </Texto>
+      <View testID="seccion-decision" style={estilos.seccion}>
+        <Texto>{textoDecisionEnvio(sesion.consentimiento)}</Texto>
+        <Boton
+          testID="boton-cambiar-decision"
+          titulo="Cambiar mi decisión"
+          icono="swap-horizontal-outline"
+          variante="secundario"
+          accessibilityHint="Abre el aviso de datos para elegir de nuevo si envías datos anónimos"
+          onPress={() => router.push({ pathname: '/aviso-datos', params: { desde: 'ajustes' } })}
+        />
       </View>
+
+      <View style={estilos.seccion}>
+        <Titulo style={tipografia.subtitulo}>Privacidad</Titulo>
+        <Boton
+          titulo="Borrar mis datos de este teléfono"
+          icono="trash-outline"
+          variante="secundario"
+          cargando={borrando}
+          onPress={confirmarBorrado}
+        />
+        {errorBorrado ? (
+          <MensajeError mensaje="No pudimos completar el borrado. Intenta de nuevo." />
+        ) : null}
+      </View>
+
+      {/* Acerca de (01_pantallas, 04_marca): logo de Colbún sobre blanco, versiones y el aviso único del
+          contenido (decisión de la Fase 1): fuentes públicas, sin validar aún. */}
+      <View testID="seccion-acerca" style={estilos.seccion}>
+        <Titulo style={tipografia.subtitulo}>Acerca de</Titulo>
+        <Tarjeta style={estilos.acerca}>
+          <Image
+            source={require('../../../assets/marca/logo.png')}
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel="Colbún"
+            contentFit="contain"
+            style={estilos.logo}
+          />
+          <Texto>{`Versión de la app: ${Constants.expoConfig?.version ?? 'sin dato'}`}</Texto>
+          <Texto>
+            {actualizacion.versionInstalada === null
+              ? 'Contenido: sin dato de versión'
+              : `Contenido: versión ${actualizacion.versionInstalada}`}
+          </Texto>
+          <Texto variante="pequeno" tono="suave">
+            Contenido basado en fuentes públicas, pendiente de validación del Centro de Visitantes.
+          </Texto>
+          <Texto variante="pequeno" tono="suave">
+            Pasaporte Digital Visitante Angostura · Proyecto de Título · INACAP Los Ángeles · 2026
+          </Texto>
+        </Tarjeta>
+      </View>
+
+      {modoEquipoCentro ? (
+        <View testID="seccion-equipo-centro" style={estilos.seccion}>
+          <Titulo style={tipografia.subtitulo}>Equipo del centro</Titulo>
+          <Boton
+            testID="boton-reiniciar-dispositivo"
+            titulo="Reiniciar dispositivo"
+            icono="refresh-outline"
+            variante="secundario"
+            accessibilityHint="Abre la pantalla para reiniciar el equipo con el PIN del centro"
+            onPress={() => router.push('/reiniciar-dispositivo')}
+          />
+        </View>
+      ) : null}
 
       {__DEV__ ? (
         <View testID="seccion-desarrollo" style={estilos.seccion}>
@@ -178,4 +286,6 @@ export default function Ajustes() {
 
 const estilos = StyleSheet.create({
   seccion: { gap: espaciado.md, marginTop: espaciado.lg },
+  acerca: { gap: espaciado.sm },
+  logo: { width: anchoLogo, height: altoLogo, marginBottom: espaciado.sm },
 });

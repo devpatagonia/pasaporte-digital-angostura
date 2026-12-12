@@ -1,6 +1,7 @@
-// Ajustes → Desarrollo (solo __DEV__): escala de letra en vivo y actualización de contenido (5c).
-import { AccessibilityInfo, Platform, StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+// Ajustes: privacidad (borrado HU14) y Desarrollo (solo __DEV__: escala de letra y actualización 5c).
+import { useState } from 'react';
+import { AccessibilityInfo, Alert, Platform, StyleSheet, type AlertButton } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import Ajustes from '@/app/(tabs)/ajustes';
 import {
@@ -12,13 +13,32 @@ import { tactilMinimo } from '@/tema';
 import { TEXTO_CAUSA_ACTUALIZACION, textoResultadoActualizacion } from '@/ui';
 
 let mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1 };
-const mockDatos = {
+const mockDatos: {
+  db: null;
+  dependencias: null;
+  sesion: {
+    uuid_sesion: string;
+    id_version: number;
+    consentimiento?: 'aceptado' | 'rechazado' | null;
+  } | null;
+  refrescarSesion: jest.Mock;
+  reiniciar: jest.Mock;
+} = {
   db: null,
   dependencias: null,
   sesion: { uuid_sesion: 'sesion-1', id_version: 1 },
   refrescarSesion: jest.fn(),
   reiniciar: jest.fn(),
 };
+const mockRouter = {
+  replace: jest.fn(),
+  push: jest.fn(),
+  navigate: jest.fn(),
+  back: jest.fn(),
+  dismissAll: jest.fn(),
+};
+const mockReset = jest.fn();
+const mockBorrarVisita = jest.fn();
 let mockActualizacion: ValorActualizacion = VALOR_SIN_ACTUALIZADOR;
 
 // El ícono se dibuja como una vista con su nombre, para comprobar que el estado lleva ícono.
@@ -41,14 +61,18 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 jest.mock('expo-router', () => {
   const { Text } = jest.requireActual('react-native');
   return {
-    useRouter: () => ({ replace: jest.fn() }),
+    useRouter: () => mockRouter,
+    useNavigation: () => ({ reset: mockReset }),
     Redirect: ({ href }: { href: string }) => <Text testID="redireccion">{href}</Text>,
   };
 });
 jest.mock('@/datos/expo/ProveedorDatos', () => ({ useDatos: () => mockDatos }));
 jest.mock('@/sincronizacion/useSincronizacion', () => {
   const real = jest.requireActual('@/sincronizacion/useSincronizacion');
-  return { ...real, useSincronizacion: () => real.VALOR_SIN_SINCRONIZADOR };
+  return {
+    ...real,
+    useSincronizacion: () => ({ ...real.VALOR_SIN_SINCRONIZADOR, borrarVisita: mockBorrarVisita }),
+  };
 });
 jest.mock('@/actualizacion/useActualizacionContenido', () => ({
   ...jest.requireActual('@/actualizacion/useActualizacionContenido'),
@@ -57,17 +81,27 @@ jest.mock('@/actualizacion/useActualizacionContenido', () => ({
 
 const globalDev = globalThis as unknown as { __DEV__: boolean };
 const devOriginal = globalDev.__DEV__;
+const modoCentroOriginal = process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO;
 const mockBuscar = jest.fn();
 
 beforeEach(() => {
   mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1 };
   globalDev.__DEV__ = true;
+  delete process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO;
+  mockDatos.sesion = { uuid_sesion: 'sesion-1', id_version: 1 };
+  mockDatos.refrescarSesion.mockReset().mockResolvedValue(null);
+  mockDatos.reiniciar.mockReset();
+  for (const fn of Object.values(mockRouter)) fn.mockReset();
+  mockReset.mockReset();
+  mockBorrarVisita.mockReset().mockResolvedValue(true);
   mockBuscar.mockReset();
   mockBuscar.mockResolvedValue({ estado: 'sin_novedad', motivo: 'al_dia', numero_instalado: 1 });
   mockActualizacion = { ...VALOR_SIN_ACTUALIZADOR, buscarContenidoNuevo: mockBuscar };
 });
 afterEach(() => {
   globalDev.__DEV__ = devOriginal;
+  if (modoCentroOriginal === undefined) delete process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO;
+  else process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO = modoCentroOriginal;
 });
 
 describe('Ajustes · Desarrollo', () => {
@@ -97,6 +131,65 @@ describe('Ajustes · Desarrollo', () => {
     expect(screen.queryByRole('button', { name: 'Buscar contenido nuevo' })).toBeNull();
     // «Envío de datos» es para el visitante: se ve igual fuera de desarrollo.
     expect(screen.getByTestId('seccion-envio-datos')).toBeTruthy();
+  });
+});
+
+describe('Ajustes · Acerca del contenido', () => {
+  it('avisa al visitante, también fuera de desarrollo, que el contenido no está validado', async () => {
+    globalDev.__DEV__ = false;
+    await render(<Ajustes />);
+    expect(
+      screen.getByText(
+        'Contenido basado en fuentes públicas, pendiente de validación del Centro de Visitantes.',
+      ),
+    ).toBeTruthy();
+  });
+});
+
+describe('Ajustes · Decisión de envío (HU12, RN09)', () => {
+  afterEach(() => {
+    mockDatos.sesion = { uuid_sesion: 'sesion-1', id_version: 1 };
+  });
+
+  it('muestra la decisión vigente en texto', async () => {
+    mockDatos.sesion = { uuid_sesion: 'sesion-1', id_version: 1, consentimiento: 'aceptado' };
+    await render(<Ajustes />);
+    expect(screen.getByText('Decidiste enviar datos anónimos de tu visita.')).toBeTruthy();
+  });
+
+  it('sin decisión lo dice; rechazado aclara que la app funciona igual', async () => {
+    await render(<Ajustes />);
+    expect(screen.getByText('Aún no decides si enviar datos anónimos de tu visita.')).toBeTruthy();
+    mockDatos.sesion = { uuid_sesion: 'sesion-1', id_version: 1, consentimiento: 'rechazado' };
+    await render(<Ajustes />);
+    expect(screen.getByText('Decidiste no enviar datos. La app funciona igual.')).toBeTruthy();
+  });
+
+  it('«Cambiar mi decisión» abre el aviso de datos marcando que viene de Ajustes', async () => {
+    globalDev.__DEV__ = false;
+    await render(<Ajustes />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Cambiar mi decisión' }));
+    expect(mockRouter.push).toHaveBeenCalledWith({
+      pathname: '/aviso-datos',
+      params: { desde: 'ajustes' },
+    });
+  });
+});
+
+describe('Ajustes · Acerca de', () => {
+  it('muestra el logo de Colbún y las versiones de la app y del contenido, también fuera de desarrollo', async () => {
+    globalDev.__DEV__ = false;
+    mockActualizacion = { ...mockActualizacion, versionInstalada: 101 };
+    await render(<Ajustes />);
+    expect(screen.getByRole('image', { name: 'Colbún' })).toBeTruthy();
+    expect(screen.getByText(/^Versión de la app: /)).toBeTruthy();
+    expect(screen.getByText('Contenido: versión 101')).toBeTruthy();
+  });
+
+  it('sin versión de contenido leída lo dice en texto', async () => {
+    globalDev.__DEV__ = false;
+    await render(<Ajustes />);
+    expect(screen.getByText('Contenido: sin dato de versión')).toBeTruthy();
   });
 });
 
@@ -268,5 +361,75 @@ describe('textoResultadoActualizacion', () => {
 
   it('sin búsqueda terminada no hay texto', () => {
     expect(textoResultadoActualizacion(null)).toBeNull();
+  });
+});
+
+describe('Ajustes · Privacidad (HU14)', () => {
+  it('al confirmar «Borrar esta visita» con éxito redirige a /bienvenida sin despachar navegación adicional', async () => {
+    const alerta = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    try {
+      function AjustesConSesion() {
+        const [sesion, setSesion] = useState<{ uuid_sesion: string; id_version: number } | null>({
+          uuid_sesion: 'sesion-1',
+          id_version: 1,
+        });
+        mockDatos.sesion = sesion;
+        mockDatos.refrescarSesion.mockImplementation(async () => {
+          setSesion(null);
+          return null;
+        });
+        return <Ajustes />;
+      }
+
+      await render(<AjustesConSesion />);
+      await fireEvent.press(
+        screen.getByRole('button', { name: 'Borrar mis datos de este teléfono' }),
+      );
+      const botones = alerta.mock.calls.at(-1)?.[2] as AlertButton[];
+      await act(async () => {
+        botones.find((b) => b.text === 'Borrar esta visita')?.onPress?.();
+      });
+
+      expect(mockBorrarVisita).toHaveBeenCalledWith('sesion-1');
+      expect(mockDatos.refrescarSesion).toHaveBeenCalledTimes(1);
+      expect(await screen.findByTestId('redireccion')).toHaveTextContent('/bienvenida');
+      expect(mockReset).not.toHaveBeenCalled();
+      for (const fn of Object.values(mockRouter)) {
+        expect(fn).not.toHaveBeenCalled();
+      }
+    } finally {
+      alerta.mockRestore();
+    }
+  });
+});
+
+describe('Ajustes · Equipo del centro (HU20)', () => {
+  it.each([undefined, '', '0', 'true', ' 1', '1 '])(
+    'sin EXPO_PUBLIC_MODO_EQUIPO_CENTRO="1" (%p) no renderiza la sección ni el botón',
+    async (valorBandera) => {
+      if (valorBandera === undefined) delete process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO;
+      else process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO = valorBandera;
+
+      await render(<Ajustes />);
+      expect(screen.queryByTestId('seccion-equipo-centro')).toBeNull();
+      expect(screen.queryByText('Equipo del centro')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Reiniciar dispositivo' })).toBeNull();
+    },
+  );
+
+  it('con EXPO_PUBLIC_MODO_EQUIPO_CENTRO="1" muestra la sección y navega a /reiniciar-dispositivo', async () => {
+    process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO = '1';
+    await render(<Ajustes />);
+
+    expect(screen.getByTestId('seccion-equipo-centro')).toBeTruthy();
+    expect(screen.getByText('Equipo del centro')).toBeTruthy();
+    const botonReinicio = screen.getByRole('button', { name: 'Reiniciar dispositivo' });
+    const estilo = StyleSheet.flatten(botonReinicio.props.style);
+    expect(estilo.minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);
+    expect(estilo.height).toBeUndefined();
+
+    await fireEvent.press(botonReinicio);
+    expect(mockRouter.push).toHaveBeenCalledTimes(1);
+    expect(mockRouter.push).toHaveBeenCalledWith('/reiniciar-dispositivo');
   });
 });

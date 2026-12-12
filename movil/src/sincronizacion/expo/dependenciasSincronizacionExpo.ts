@@ -11,6 +11,7 @@ import { normalizarUrlBase, normalizarVersionApp } from '../configuracion';
 /** Token en el llavero (iOS) / almacen cifrado (Android), solo en este dispositivo. */
 const almacenTokensSecureStore: AlmacenTokens = {
   leer: (clave) => SecureStore.getItemAsync(clave),
+  borrar: (clave) => SecureStore.deleteItemAsync(clave),
   guardar: (clave, valor) =>
     SecureStore.setItemAsync(clave, valor, {
       keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,

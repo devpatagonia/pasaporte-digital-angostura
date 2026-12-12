@@ -12,8 +12,14 @@ import { AppState } from 'react-native';
 import { suscribirColaCambiada } from '@/datos/avisosCola';
 import type { BaseDatos } from '@/datos/baseDatos';
 import type { DependenciasSincronizacion } from '@/datos/dependencias';
+import {
+  AVISO_BORRADO_VACIO,
+  type AvisoBorrado,
+  type CotasDescarteBorrado,
+} from '@/datos/repoBorrado';
 import type { Sesion } from '@/datos/repoSesion';
 
+import { normalizarUrlBase } from '../configuracion';
 import { crearSincronizador, ESTADO_INICIAL, type Sincronizador } from '../sincronizador';
 import { ContextoSincronizacion, type ValorSincronizacion } from '../useSincronizacion';
 import { dependenciasSincronizacionExpo } from './dependenciasSincronizacionExpo';
@@ -26,6 +32,16 @@ export interface PropsProveedorSincronizacion {
   dependencias?: DependenciasSincronizacion;
 }
 
+function mismoAvisoBorrado(a: AvisoBorrado, b: AvisoBorrado): boolean {
+  return (
+    a.pendientes === b.pendientes &&
+    a.confirmados === b.confirmados &&
+    a.fallidos === b.fallidos &&
+    a.hastaIdConfirmado === b.hastaIdConfirmado &&
+    a.hastaIdFallido === b.hastaIdFallido
+  );
+}
+
 export function ProveedorSincronizacion({
   db,
   sesion,
@@ -36,9 +52,17 @@ export function ProveedorSincronizacion({
   // montaje de desarrollo (StrictMode) nunca deja una instancia detenida en uso.
   const sincronizador = useRef<Sincronizador | null>(null);
   const [estado, setEstado] = useState(ESTADO_INICIAL);
+  const [avisoBorrado, setAvisoBorrado] = useState<AvisoBorrado>(AVISO_BORRADO_VACIO);
 
   useEffect(() => {
-    const s = crearSincronizador(db, dependencias ?? dependenciasSincronizacionExpo());
+    const s = crearSincronizador(
+      db,
+      dependencias ?? dependenciasSincronizacionExpo(),
+      (siguiente) =>
+        setAvisoBorrado((anterior) =>
+          mismoAvisoBorrado(anterior, siguiente) ? anterior : siguiente,
+        ),
+    );
     sincronizador.current = s;
     const quitarOyente = s.suscribir(setEstado);
     const quitarCola = suscribirColaCambiada(() => s.avisarEventoNuevo());
@@ -68,9 +92,42 @@ export function ProveedorSincronizacion({
     () => sincronizador.current?.enviarAhora() ?? Promise.resolve(),
     [],
   );
+  const borrarVisita = useCallback(
+    (uuid: string) => sincronizador.current?.borrarVisita(uuid) ?? Promise.resolve(false),
+    [],
+  );
+  const reiniciarDispositivo = useCallback(
+    () => sincronizador.current?.reiniciarDispositivo() ?? Promise.resolve(false),
+    [],
+  );
+  const descartarAvisoBorrado = useCallback(
+    (cotas: CotasDescarteBorrado) =>
+      sincronizador.current?.descartarAvisoBorrado(cotas) ?? Promise.resolve(),
+    [],
+  );
+  const urlConfigurada =
+    dependencias !== undefined
+      ? dependencias.urlBase !== null
+      : normalizarUrlBase(process.env.EXPO_PUBLIC_URL_API) !== null;
   const valor = useMemo<ValorSincronizacion>(
-    () => ({ ...estado, enviarAhora }),
-    [estado, enviarAhora],
+    () => ({
+      ...estado,
+      urlConfigurada,
+      enviarAhora,
+      avisoBorrado,
+      borrarVisita,
+      reiniciarDispositivo,
+      descartarAvisoBorrado,
+    }),
+    [
+      estado,
+      urlConfigurada,
+      enviarAhora,
+      avisoBorrado,
+      borrarVisita,
+      reiniciarDispositivo,
+      descartarAvisoBorrado,
+    ],
   );
 
   return (

@@ -1,7 +1,7 @@
 # Proxy inverso del servicio central (Informe 2, Tabla 25 y seccion 3.4): terminacion TLS y enrutamiento.
 #   /api/*  -> API FastAPI (api:8000, red interna de Compose)
 #   /e/*    -> pagina informativa estatica (infra/sitio montado en /srv/sitio, solo lectura)
-#   /admin  -> 404 hasta la etapa 6 (panel SQLAdmin)
+#   /admin  -> panel SQLAdmin en la API, solo desde IP privadas (si no, el 404 generico)
 #   resto   -> 404
 # La direccion del sitio sale de DIRECCION_SITIO (infra/.env; por defecto localhost).
 # Uso y certificado raiz: infra/README.md.
@@ -21,8 +21,8 @@
 	}
 
 	# RNF09: no hay registro de accesos (ningun sitio usa la directiva "log"). Los registros de error y de
-	# arranque pasan por este filtro, que borra la IP, el puerto y las cabeceras del cliente si un error
-	# los adjunta (por ejemplo, un 502 cuando la API esta caida).
+	# arranque pasan por este filtro, que borra la IP, el puerto, las cabeceras del cliente y request>uri
+	# si un error los adjunta (un 502 queda con metodo y estado, sin ruta, IP ni cabeceras).
 	log default {
 		output stderr
 		level INFO
@@ -33,6 +33,7 @@
 				request>remote_port delete
 				request>client_ip delete
 				request>headers delete
+				request>uri delete
 				remote_ip delete
 				remote_port delete
 				remote_addr delete
@@ -85,11 +86,33 @@
 		file_server
 	}
 
-	# El panel SQLAdmin llega en la etapa 6 (solo red interna del centro, Informe 2 seccion 3.4).
-	@admin path /admin /admin/*
-	handle @admin {
-		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
-		respond "No encontrado." 404
+	# Panel SQLAdmin (etapa 6): solo red interna del centro (Informe 2, seccion 3.4). Un cliente que no
+	# viene de una IP privada cae en el «handle» final: el mismo 404 generico que cualquier otra ruta.
+	# Con Docker Desktop toda conexion llega desde la red interna de Docker (IP privada), asi que en la
+	# demostracion el control real es el firewall de Windows (infra/README.md, seccion 5).
+	@admin_interno {
+		path /admin /admin/*
+		remote_ip private_ranges
+	}
+	handle @admin_interno {
+		# «>» aplica la cabecera al escribir la respuesta y reemplaza la de la API y la comun: queda un solo
+		# valor (Referrer-Policy same-origin: con no-referrer algunos navegadores envian «Origin: null» en
+		# los formularios, y el panel exige el Origin real en todo POST).
+		header >Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+		header >Referrer-Policy "same-origin"
+		header >Cache-Control "no-store"
+		header >Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		# La API tambien las envia: se fijan aqui para que no queden repetidas («nosniff, nosniff»).
+		header >X-Content-Type-Options "nosniff"
+		header >X-Frame-Options "DENY"
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy api:8000 {
+			# RNF09: la API no recibe la IP del cliente. Caddy si envia X-Forwarded-Proto (https), que la API
+			# acepta solo desde la IP de este contenedor.
+			header_up -X-Forwarded-For
+		}
 	}
 
 	handle {

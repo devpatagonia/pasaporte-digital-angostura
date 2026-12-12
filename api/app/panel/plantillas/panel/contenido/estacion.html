@@ -1,0 +1,79 @@
+{% extends "panel/base.html" %}
+{% import "panel/contenido/_campos.html" as f %}
+{% block titulo %}{% if nueva %}Agregar estación{% else %}Editar {{ codigo }}{% endif %}{% endblock %}
+{% block contenido %}
+{% set v = valores %}
+<h1>{% if nueva %}Agregar estación{% else %}Editar la estación {{ codigo }}{% endif %} · {% if contenido.estado == "borrador" %}borrador{% else %}versión{% endif %} {{ contenido.numero }}</h1>
+<p class="nota">Los cambios quedan en el borrador y en la auditoría; la app no los ve hasta que se publique.
+Si otro editor cambia esta estación mientras usted la edita, no se guarda nada y se muestran los datos actuales.</p>
+{% if errores %}<p class="nota">No se guardó nada. Corrija los campos marcados con «Error».</p>{% endif %}
+{% set accion = url_for('admin:view-contenido-estacion_nueva', pk=contenido.id_version) if nueva else url_for('admin:view-contenido-estacion_editar', pk=contenido.id_version, codigo=codigo) %}
+<form class="formulario ancho" method="post" enctype="multipart/form-data" action="{{ accion }}">
+  <input type="hidden" name="huella" value="{{ huella }}">
+  {{ f.codigo("estacion", nueva, v, errores, "EST") }}
+  {{ f.texto("nombre", "Nombre", v, errores, 80) }}
+  {{ f.texto("tema", "Tema", v, errores, 80) }}
+  {{ f.texto("orden", "Posición en el recorrido (1 a 99)", v, errores, 2, ayuda="Si elige la posición de otra estación, las dos se intercambian." if not nueva else "Debe ser una posición libre.") }}
+  {{ f.texto("pos_x", "Posición horizontal en el mapa (%)", v, errores, 6, ayuda="Número de 0 a 100, con hasta 2 decimales (por ejemplo, 12,5).") }}
+  {{ f.texto("pos_y", "Posición vertical en el mapa (%)", v, errores, 6, ayuda="Número de 0 a 100, con hasta 2 decimales.") }}
+  {{ f.casilla("autoguiada", "Estación autoguiada (desmarque si es guiada)", v) }}
+  {{ f.area("texto", "Texto", v, errores, 5000) }}
+  {{ f.texto("fuente", "Fuente", v, errores, 300) }}
+  <fieldset>
+    <legend>Imagen (opcional)</legend>
+    {% if v.get("imagen_sha256") %}
+    {% set img_info = contenido.imagen(v.get("imagen_sha256")) %}
+    <p><img class="vista-previa-imagen" src="{{ url_for('admin:view-contenido-imagen_ver', pk=contenido.id_version, sha256=v.get('imagen_sha256')) }}" alt="{{ v.get('texto_alternativo') or '' }}"></p>
+    {% if img_info %}<p class="nota">Imagen actual: {{ img_info.tipo_mime }} · {{ "%.1f"|format(img_info.tamano_bytes / 1024) }} KB</p>{% endif %}
+    {{ f.casilla("quitar_imagen", "Quitar la imagen actual", v) }}
+    {% endif %}
+    <p class="campo">
+      <label for="c-archivo_imagen">{% if v.get("imagen_sha256") %}Reemplazar imagen (opcional){% else %}Archivo de imagen (opcional){% endif %}</label>
+      <input id="c-archivo_imagen" name="archivo_imagen" type="file" accept="image/jpeg,image/webp,image/png"{{ f.describe("archivo_imagen", "ayuda", errores) }}>
+      {{ f.ayuda_y_error("archivo_imagen", "JPEG, WebP o PNG de hasta 300 KB y 1600 × 1600 px. Los metadatos EXIF y GPS se eliminan automáticamente al guardar.", errores) }}
+    </p>
+    {{ f.texto("licencia_imagen", "Licencia de la imagen", v, errores, 200, requerido=false, ayuda="Obligatoria si hay imagen (por ejemplo, CC BY 4.0 o foto propia del centro).") }}
+    {{ f.texto("origen_imagen", "Origen o autor de la imagen", v, errores, 200, requerido=false, ayuda="Obligatorio si hay imagen (autor, institución o repositorio).") }}
+    {{ f.texto("texto_alternativo", "Texto alternativo (accesibilidad)", v, errores, 200, requerido=false, ayuda="Obligatorio si hay imagen: describa brevemente qué muestra la foto para lectores de pantalla.") }}
+  </fieldset>
+  <fieldset{% if "especies" in errores %} aria-describedby="e-especies"{% endif %}>
+    <legend>Especies que se descubren en esta estación</legend>
+    {% for s in contenido.especies %}
+    <p class="casilla">
+      <input id="esp-{{ s.codigo }}" name="especies" type="checkbox" value="{{ s.codigo }}"{% if s.codigo in (v.get("especies") or []) %} checked{% endif %}>
+      <label for="esp-{{ s.codigo }}">{{ s.codigo }} · {{ s.nombre_comun }}</label>
+    </p>
+    {% else %}
+    <p class="nota">El borrador no tiene especies todavía.</p>
+    {% endfor %}
+    {% if "especies" in errores %}<span id="e-especies" class="error-campo">Error: {{ errores["especies"] }}</span>{% endif %}
+  </fieldset>
+  <fieldset>
+    <legend>Desafío</legend>
+    {{ f.casilla("tiene_desafio", "Esta estación tiene desafío (desmarque para quitarlo)", v) }}
+    {{ f.texto("enunciado", "Enunciado", v, errores, 300, requerido=false) }}
+    {{ f.area("retroalimentacion", "Retroalimentación", v, errores, 5000, requerido=false) }}
+    <p class="nota">Escriba de 3 a 4 opciones y marque la correcta. Deje vacía una opción para quitarla. La posición
+    ordena las opciones (1 a N, sin repetir): para reordenarlas, cambie las posiciones.</p>
+    {% for i in range(1, maximo_opciones + 1) %}
+    <div class="opcion">
+      {{ f.texto("opcion_texto_" ~ i, "Opción " ~ i, v, errores, 200, requerido=false) }}
+      {{ f.texto("opcion_orden_" ~ i, "Posición de la opción " ~ i, v, errores, 1, requerido=false) }}
+      <p class="casilla">
+        <input id="c-correcta-{{ i }}" name="correcta" type="radio" value="{{ i }}"{% if v.get("correcta") == i|string %} checked{% endif %}>
+        <label for="c-correcta-{{ i }}">La opción {{ i }} es la correcta</label>
+      </p>
+    </div>
+    {% endfor %}
+    {% if "correcta" in errores %}<span id="e-correcta" class="error-campo">Error: {{ errores["correcta"] }}</span>{% endif %}
+    {% if "opciones" in errores %}<span id="e-opciones" class="error-campo">Error: {{ errores["opciones"] }}</span>{% endif %}
+  </fieldset>
+  {% if contenido.estado == "borrador" %}
+  <p><button type="submit" class="boton">{% if nueva %}Agregar estación{% else %}Guardar cambios{% endif %}</button>
+     <a href="{{ url_for('admin:details', identity='contenido', pk=contenido.id_version) }}">Cancelar</a></p>
+  {% else %}
+  <p class="nota">Esta versión está {{ contenido.estado }}: no se puede guardar.
+     <a href="{{ url_for('admin:details', identity='contenido', pk=contenido.id_version) }}">Volver a la versión</a></p>
+  {% endif %}
+</form>
+{% endblock %}

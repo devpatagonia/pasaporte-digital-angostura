@@ -1,0 +1,84 @@
+{
+  "caso": "CP-17",
+  "decision": "D3",
+  "inicio_medicion_utc": "2026-12-02T22:36:23.395369+00:00",
+  "fin_medicion_utc": "2026-12-02T22:46:23.895613+00:00",
+  "duracion_medicion_s": 600.53,
+  "reinicios_estadisticas": 1,
+  "semilla": 20261202,
+  "pacing_s": 5,
+  "timeout_s": 10,
+  "version_vigente": 3,
+  "imagenes_manifiesto": [
+    "a45bba02080ff5483378470bc26b051dbe30a652e9090612ed3de2f773da7d76",
+    "e715a860703a4ec1ab28eac223f7bfe63d3354088c79b80a1e858835ccb49356"
+  ],
+  "solicitudes_efectivas": 6010,
+  "solicitudes_locust_total": 6010,
+  "fallos_locust_total": 0,
+  "respuestas_200": 6010,
+  "errores_5xx": 0,
+  "timeouts": 0,
+  "errores_404": 0,
+  "otros_errores": 0,
+  "errores_inicio_usuario": 0,
+  "cadencia_efectiva_rps": 10.0078,
+  "cadencia_locust_rps": 10.0157,
+  "p95_global_ms": 78.0,
+  "mediana_global_ms": 52.0,
+  "promedio_global_ms": 53.31,
+  "p99_global_ms": 96.0,
+  "max_global_ms": 163.47,
+  "por_ruta": {
+    "/api/v1/version-vigente": {
+      "solicitudes": 2959,
+      "fallos": 0,
+      "proporcion_porcentaje": 49.23,
+      "mediana_ms": 48.0,
+      "promedio_ms": 49.06,
+      "p95_ms": 73.0,
+      "p99_ms": 91.0,
+      "max_ms": 161.03,
+      "rps": 4.9312
+    },
+    "/api/v1/versiones/{n}/paquete": {
+      "solicitudes": 1522,
+      "fallos": 0,
+      "proporcion_porcentaje": 25.32,
+      "mediana_ms": 54.0,
+      "promedio_ms": 55.15,
+      "p95_ms": 78.0,
+      "p99_ms": 99.0,
+      "max_ms": 151.04,
+      "rps": 2.5364
+    },
+    "/api/v1/imagenes/{sha256}": {
+      "solicitudes": 1529,
+      "fallos": 0,
+      "proporcion_porcentaje": 25.44,
+      "mediana_ms": 59.0,
+      "promedio_ms": 59.71,
+      "p95_ms": 83.0,
+      "p99_ms": 110.0,
+      "max_ms": 163.47,
+      "rps": 2.5481
+    }
+  },
+  "conteo_imagenes": {
+    "a45bba02080ff5483378470bc26b051dbe30a652e9090612ed3de2f773da7d76": 768,
+    "e715a860703a4ec1ab28eac223f7bfe63d3354088c79b80a1e858835ccb49356": 759
+  },
+  "kpi_08": {
+    "errores_tecnicos": 0,
+    "porcentaje": 0.0,
+    "umbral_menor_que_porcentaje": 1.0,
+    "cumple": true
+  },
+  "kpi_09": {
+    "p95_ms": 78.0,
+    "umbral_max_ms": 2000.0,
+    "cumple": true
+  },
+  "corrida_valida_sin_404": true,
+  "veredicto": "aprobado"
+}

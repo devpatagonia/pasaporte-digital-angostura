@@ -36,4 +36,15 @@ Según el *Manual de Normas Gráficas de Colbún* consultado:
 
 
 
-**Referencia contextual:** La Tribuna (20 de mayo de 2026), «INACAP Sede Los Ángeles impulsa proyecto de remodelación en Parque Angostura de Colbún»: https://www.latribuna.cl/publicontenido/2026/05/20/inacap-sede-los-angeles-impulsa-proyecto-de-remodelacion-en-parque-angostura-de-colbun.html. Esta nota acredita la colaboración INACAP–Colbún y el cargo informado de Pedro Poblete, 
+**Referencia contextual:** La Tribuna (20 de mayo de 2026), «INACAP Sede Los Ángeles impulsa proyecto de remodelación en Parque Angostura de Colbún»: https://www.latribuna.cl/publicontenido/2026/05/20/inacap-sede-los-angeles-impulsa-proyecto-de-remodelacion-en-parque-angostura-de-colbun.html. Esta nota acredita la colaboración INACAP–Colbún y el cargo informado de Pedro Poblete,
+
+## 4. Logo de Angostura del Biobío y mascota del Centro
+
+- **Material:** logo de la marca Angostura del Biobío y la mascota del Centro de Visitantes (archivos en
+  `docs/capturas/recursos-bienvenida/`; originales PNG fuera del repositorio).
+- **Origen:** entregados por el Centro de Visitantes (Colbún).
+- **Autorización otorgada:** el encargado del centro autorizó usar el logo, la marca y su material gráfico en la
+  aplicación y en los materiales del proyecto.
+- **Medio:** presencial, en una reunión con el equipo del proyecto.
+- **Fecha:** principios de septiembre de 2026 (fecha exacta por confirmar).
+- **Registrado:** 11/12/2026, según lo informado por el equipo.

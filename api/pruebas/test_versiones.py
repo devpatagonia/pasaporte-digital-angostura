@@ -21,6 +21,7 @@ from app.config import obtener_configuracion
 from app.modelos import VersionRecorrido
 from herramientas_dev.generar_contenido_v4 import MARCADOR, RUTA_V4, contenido_v4
 from pruebas.conftest import TABLAS_VISITA, cuerpo_sesion
+from pruebas.guardia_base import exigir_base_de_pruebas
 
 RUTA_V3 = Path(obtener_configuracion().ruta_contenido)
 VIGENTE = "/api/v1/version-vigente"
@@ -38,6 +39,7 @@ def _sha(crudo: bytes) -> str:
 
 def _vaciar(bd: Session) -> None:
     bd.rollback()
+    exigir_base_de_pruebas(bd)
     bd.execute(
         text(
             "TRUNCATE version_recorrido, estacion, especie, estacion_especie, desafio, opcion, "
@@ -54,10 +56,20 @@ def vacia(bd: Session) -> Iterator[Session]:
     _vaciar(bd)
 
 
+def _guardado(bd: Session, numero: int) -> bytes:
+    """El paquete que guardo la carga: el canonico de lo cargado (C1, parte 6c)."""
+    bd.rollback()
+    return bytes(
+        bd.execute(
+            text("SELECT paquete FROM version_recorrido WHERE numero = :n"), {"n": numero}
+        ).scalar_one()
+    )
+
+
 @pytest.fixture
 def v3(vacia: Session) -> bytes:
     assert cargar_archivo(vacia, RUTA_V3).resultado == "cargada"
-    return RUTA_V3.read_bytes()
+    return _guardado(vacia, 3)
 
 
 # ---------------------------------------------------------------------------
@@ -103,8 +115,18 @@ def test_el_paquete_coincide_byte_a_byte_con_su_huella_y_tamano(
     assert int(respuesta.headers["content-length"]) == vigente["tamano_bytes"]
     assert _sha(respuesta.content) == vigente["sha256"]
     assert respuesta.headers["etag"] == f'"{vigente["sha256"]}"'
-    # Mismo esquema que contenido_prueba.json (es el mismo archivo) y valido para el servidor.
+    # Mismo esquema que contenido_prueba.json (el archivo sin «aviso» ni el «estado» de prueba)
+    # y valido para el servidor.
     assert respuesta.json() == json.loads(v3)
+    archivo = json.loads(RUTA_V3.read_bytes())
+    archivo.pop("aviso")
+    archivo["version"] = {"numero": 3}
+    archivo.setdefault("imagenes", [])
+    for lista in ("estaciones", "especies"):
+        for item in archivo[lista]:
+            item.setdefault("origen_imagen", None)
+            item.setdefault("texto_alternativo", None)
+    assert respuesta.json() == archivo
     validar_paquete(respuesta.json())
 
 
@@ -189,13 +211,13 @@ def test_el_archivo_v4_esta_al_dia_con_la_v3() -> None:
 
 
 def test_cargar_la_v4_retira_la_v3_que_sigue_disponible(
-    cliente: TestClient, v3: bytes, capsys: pytest.CaptureFixture[str]
+    cliente: TestClient, v3: bytes, bd: Session, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    v4 = RUTA_V4.read_bytes()
     assert main(["--ruta", str(RUTA_V4)]) == 0
     assert capsys.readouterr().out.strip() == (
         "Versión 4 cargada y publicada. La versión 3 quedó retirada."
     )
+    v4 = _guardado(bd, 4)
 
     assert cliente.get(VIGENTE).json() == {"numero": 4, "tamano_bytes": len(v4), "sha256": _sha(v4)}
     # La app con la v3 ve el cambio: su ETag ya no coincide.
@@ -278,13 +300,10 @@ def test_el_dockerfile_arranca_uvicorn_sin_registro_de_accesos() -> None:
 @pytest.mark.parametrize(
     ("asignacion", "parametros"),
     [
+        # Cambios que el trigger de inmutabilidad (0005) no mira (no compara el paquete): los
+        # rechaza el CHECK.
         ("paquete = :p", {"p": b"{}"}),  # otros bytes con la misma huella y tamano
-        ("tamano_bytes = tamano_bytes + 1", {}),
-        ("huella_sha256 = :h", {"h": "0" * 64}),
-        ("tamano_bytes = NULL", {}),
         ("paquete = NULL", {}),
-        # Publicada sin paquete alguno: la rechaza ck_version_recorrido_paquete_publicada (0003).
-        ("paquete = NULL, tamano_bytes = NULL", {}),
     ],
 )
 def test_la_base_rechaza_un_paquete_que_no_coincide_con_su_huella(
@@ -292,4 +311,55 @@ def test_la_base_rechaza_un_paquete_que_no_coincide_con_su_huella(
 ) -> None:
     with pytest.raises(IntegrityError, match="ck_version_recorrido_paquete"):
         bd.execute(text(f"UPDATE version_recorrido SET {asignacion}"), parametros)
+    bd.rollback()
+
+
+@pytest.mark.parametrize(
+    ("cambios", "restriccion"),
+    [
+        ({"tamano_bytes": 1}, "ck_version_recorrido_paquete"),
+        ({"huella_sha256": "0" * 64}, "ck_version_recorrido_paquete"),
+        ({"tamano_bytes": None}, "ck_version_recorrido_paquete"),
+        # Publicada sin paquete alguno: la rechaza ck_version_recorrido_paquete_publicada (0003).
+        (
+            {"paquete": None, "tamano_bytes": None},
+            "ck_version_recorrido_paquete_publicada",
+        ),
+    ],
+)
+def test_al_insertar_la_base_rechaza_un_paquete_que_no_coincide(
+    vacia: Session, cambios: dict[str, object], restriccion: str
+) -> None:
+    """Desde la 0005 un UPDATE de huella o tamano de una publicada lo detiene antes el trigger
+    (prueba siguiente); el CHECK del paquete se prueba con INSERT."""
+    crudo = RUTA_V3.read_bytes()
+    datos: dict[str, object] = {
+        "numero": 11,
+        "estado": "publicada",
+        "origen": "archivo",
+        "paquete": crudo,
+        "tamano_bytes": len(crudo),
+        "huella_sha256": _sha(crudo),
+    }
+    datos.update(cambios)
+    vacia.add(VersionRecorrido(**datos))
+    with pytest.raises(IntegrityError, match=f"{restriccion}\\b"):
+        vacia.commit()
+    vacia.rollback()
+
+
+@pytest.mark.parametrize(
+    "asignacion",
+    [
+        "tamano_bytes = tamano_bytes + 1",
+        "huella_sha256 = '" + "0" * 64 + "'",
+        "tamano_bytes = NULL",
+        "paquete = NULL, tamano_bytes = NULL",
+    ],
+)
+def test_el_trigger_detiene_el_cambio_de_huella_o_tamano_de_una_publicada(
+    v3: bytes, bd: Session, asignacion: str
+) -> None:
+    with pytest.raises(IntegrityError, match="tg_version_recorrido_inmutable"):
+        bd.execute(text(f"UPDATE version_recorrido SET {asignacion}"))
     bd.rollback()

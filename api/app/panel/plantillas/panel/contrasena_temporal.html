@@ -1,0 +1,10 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Contraseña temporal{% endblock %}
+{% block contenido %}
+<h1>{% if nuevo %}Usuario creado{% else %}Contraseña restablecida{% endif %}</h1>
+<p>Entregue esta contraseña temporal a la persona por un medio seguro. <strong>Se muestra una sola
+vez</strong>: no queda guardada ni registrada, y esta página no se almacena en el navegador.</p>
+<p class="temporal"><code>{{ temporal }}</code></p>
+<p>Al ingresar, el panel le pedirá cambiarla antes de cualquier otra cosa.</p>
+<p><a href="{{ url_for('admin:details', identity='usuarios', pk=id_usuario) }}">Ver el usuario {{ id_usuario }}</a></p>
+{% endblock %}

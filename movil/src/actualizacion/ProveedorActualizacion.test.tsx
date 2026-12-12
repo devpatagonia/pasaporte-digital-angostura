@@ -16,6 +16,7 @@ import {
 import { crearRelojFalso } from '@/sincronizacion/pruebas/servidorFalso';
 
 import { ProveedorActualizacion } from './expo/ProveedorActualizacion';
+import { crearAlmacenConImagenesPrueba } from './pruebas/almacenImagenesFalso';
 import {
   crearServidorContenidoFalso,
   sha256Node,
@@ -70,6 +71,7 @@ describe('ProveedorActualizacion + useActualizacionContenido', () => {
     dependencias = {
       fetch: servidor.fetch,
       sha256Hex: async (texto) => sha256Node(texto),
+      almacenImagenes: crearAlmacenConImagenesPrueba(),
       ahora: () => new Date(instante).toISOString(),
       programar: crearRelojFalso().programar,
       urlBase: 'http://127.0.0.1:8000',
@@ -193,6 +195,42 @@ describe('ProveedorActualizacion + useActualizacionContenido', () => {
     expect(servidor.llamadasA('version')).toHaveLength(1);
     expect(servidor.llamadasA('paquete')).toHaveLength(1);
     expect(avisosInstalado()).toHaveLength(1);
+  });
+
+  it('en modo equipo del centro descarga el PIN al abrir y permite refrescarlo bajo demanda', async () => {
+    const hash = 'dc12316db4ef89cff143e5b15819180ecf503322c44dd22c1be7c904da446ca5';
+    const sal = '0123456789abcdef0123456789abcdef';
+    servidor.publicar(3, paquete(3));
+    servidor.configurarPin({ pin_reinicio_hash: hash, pin_sal: sal });
+
+    function BotonCentro() {
+      const { modoEquipoCentro, actualizarConfiguracionCentro } = useActualizacionContenido();
+      return (
+        <>
+          <Text testID="modo-centro">{modoEquipoCentro ? 'centro' : 'visitante'}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void actualizarConfiguracionCentro({ ignorarIntervalo: true })}
+          >
+            <Text>Actualizar PIN</Text>
+          </Pressable>
+        </>
+      );
+    }
+
+    await render(
+      <ProveedorActualizacion db={db} dependencias={{ ...dependencias, modoEquipoCentro: true }}>
+        <Estado />
+        <BotonCentro />
+      </ProveedorActualizacion>,
+    );
+    expect(await screen.findByText('v3|quieto|sin_novedad:al_dia')).toBeTruthy();
+    expect(screen.getByTestId('modo-centro').props.children).toBe('centro');
+    expect(servidor.llamadasA('centro')).toHaveLength(1);
+
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Actualizar PIN' })));
+    expect(servidor.llamadasA('centro')).toHaveLength(2);
+    expect(servidor.llamadasA('centro')[1].cabeceras['If-None-Match']).toBeDefined();
   });
 
   it('el hook fuera del proveedor lanza un error claro', async () => {

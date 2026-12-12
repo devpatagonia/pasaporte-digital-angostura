@@ -40,6 +40,10 @@ jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual('react-native');
   return { SafeAreaView: View };
 });
+jest.mock('expo-image', () => {
+  const { View } = jest.requireActual('react-native');
+  return { Image: (props: Record<string, unknown>) => <View {...props} /> };
+});
 jest.mock('react-native-svg', () => {
   const { View } = jest.requireActual('react-native');
   const componente = ({ children }: { children?: unknown }) => <View>{children as never}</View>;
@@ -69,6 +73,16 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/datos/expo/ProveedorDatos', () => ({ useDatos: () => mockDatos }));
+// La app empaqueta contenido_real.json y ya no lleva las imagenes de prueba. Esta prueba carga
+// contenido_prueba.json (v3), asi que el mapa generado se reemplaza por el que tendria la v3: sus
+// dos imagenes como recursos empaquetados (en React Native, require(...) de un asset es un numero).
+// El resolvedor real (resolverImagenLocal) sigue en uso.
+jest.mock('@/datos/imagenesEmpaquetadas.generado', () => ({
+  IMAGENES_EMPAQUETADAS: {
+    a45bba02080ff5483378470bc26b051dbe30a652e9090612ed3de2f773da7d76: 1,
+    e715a860703a4ec1ab28eac223f7bfe63d3354088c79b80a1e858835ccb49356: 2,
+  },
+}));
 
 const oculto = { includeHiddenElements: true } as const;
 const estilo = (el: { props: Record<string, unknown> }) =>
@@ -309,5 +323,22 @@ describe('Ficha de especie (HU07)', () => {
       expect(estilo(t).height).toBeUndefined();
       expect(estilo(t).maxHeight).toBeUndefined();
     }
+  });
+
+  it('ESP-01 descubierta: muestra la imagen empaquetada con ImagenContenido, alt y pie sin Hexagono', async () => {
+    await visitar('EST-01');
+    await abrir(String(await idDe(1)));
+    await act(async () => {
+      fireEvent(screen.getByTestId('ficha-imagen-imagen', oculto), 'load');
+    });
+    expect(
+      screen.getByRole('image', { name: '[PRUEBA] Ilustración botánica de especie nativa' }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Imagen: [PRUEBA] imagen sintética generada por el equipo · [PRUEBA] imagen sintética generada por el equipo',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('ficha-hex-icono', oculto)).toBeNull();
   });
 });

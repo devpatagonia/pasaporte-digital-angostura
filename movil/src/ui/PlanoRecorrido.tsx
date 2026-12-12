@@ -24,6 +24,8 @@ export type EstacionPlano = {
   pos_x: number;
   pos_y: number;
   estado: EstadoMapa;
+  /** Estación guiada (no autoguiada): su etiqueta accesible lo dice; la lista lo muestra en texto. */
+  guiada?: boolean;
 };
 
 export type PropsPlanoRecorrido = {
@@ -124,7 +126,13 @@ export function PlanoRecorrido({ estaciones, onPressEstacion, testID }: PropsPla
               numero={e.numero}
               tamano={tamano}
               onPress={() => onPressEstacion(e.codigo)}
-              accessibilityLabel={etiquetaEstacion(e.numero, e.nombre, e.estado)}
+              accessibilityLabel={etiquetaEstacion(
+                e.numero,
+                e.nombre,
+                e.estado,
+                false,
+                e.guiada === true,
+              )}
               accessibilityHint={pistaEstacion(e.estado)}
             />
           </View>

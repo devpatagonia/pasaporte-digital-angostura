@@ -1,3 +1,6 @@
 * text=auto eol=lf
 *.png binary
 *.jpg binary
+# Referencia de bytes exactos del paquete canonico (api y movil la comparan byte a byte): sin conversion
+# de saltos de linea ni normalizacion (contenido/referencia/, ver docs/especificacion/05_api.md).
+contenido/referencia/** -text

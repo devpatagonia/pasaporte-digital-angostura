@@ -1,0 +1,155 @@
+import { useEffect, useRef } from 'react';
+import { AccessibilityInfo, StyleSheet, View, type HostInstance } from 'react-native';
+import { duracion, espaciado, tipografia } from '@/tema';
+import { BarraProgreso } from './BarraProgreso';
+import { BotonHex } from './BotonHex';
+import { EncabezadoQuiz } from './EncabezadoQuiz';
+import { letraOpcion, OpcionDesafio, type EstadoOpcion } from './OpcionDesafio';
+import { Pantalla } from './Pantalla';
+import { RetroalimentacionRespuesta } from './RetroalimentacionRespuesta';
+import { TarjetaPregunta } from './TarjetaPregunta';
+import { Texto } from './Texto';
+import { Titulo } from './Titulo';
+
+export const TEXTO_INSTRUCCION_QUIZ = 'Toca la respuesta que creas correcta.';
+export const TEXTO_SIGUIENTE_PREGUNTA = 'Siguiente pregunta';
+export const TEXTO_VER_RESULTADO = 'Ver resultado';
+
+/** «Pregunta 3 de 10». */
+export function textoNumeroPregunta(numero: number, total: number): string {
+  return `Pregunta ${numero} de ${total}`;
+}
+
+export type PropsVistaPreguntaQuiz = {
+  /** 1..total. */
+  numero: number;
+  total: number;
+  /** Línea sobre el enunciado (estación de la pregunta). */
+  etiqueta: string;
+  enunciado: string;
+  /** Ya mezcladas; la letra sale de la posición. */
+  opciones: readonly string[];
+  /** Posición de la correcta en `opciones`. */
+  correcta: number;
+  /** Posición tocada; null mientras no responde. Una sola respuesta por pregunta. */
+  elegida: number | null;
+  retroalimentacion: string;
+  fuente: string;
+  onElegir: (indice: number) => void;
+  onSiguiente: () => void;
+  onVolver: () => void;
+  testID?: string;
+};
+
+function estadoDeOpcion(indice: number, correcta: number, elegida: number | null): EstadoOpcion {
+  if (elegida === null) return 'normal';
+  if (indice === correcta) return 'correcta';
+  if (indice === elegida) return 'incorrecta';
+  return 'normal';
+}
+
+/**
+ * Quiz · Jugando: banda celeste con «Pregunta 3 de 10» y la barra segmentada; la pregunta en la tarjeta
+ * hexagonal del Desafío y sus opciones (`OpcionDesafio`). Al tocar una opción se bloquean todas, se marca
+ * la correcta (✓ «Correcta») y la elegida si falló (✕ «Tu respuesta»), y aparece la retroalimentación con su
+ * fuente; al pie, «Siguiente pregunta» o, en la última, «Ver resultado». La vista sigue montada entre
+ * preguntas (volver a montarla dejaba unos cuadros sin área segura ni forma de la tarjeta): con cada
+ * `numero` nuevo el desplazamiento vuelve arriba y el foco del lector va a «Pregunta N de M».
+ */
+export function VistaPreguntaQuiz({
+  numero,
+  total,
+  etiqueta,
+  enunciado,
+  opciones,
+  correcta,
+  elegida,
+  retroalimentacion,
+  fuente,
+  onElegir,
+  onSiguiente,
+  onVolver,
+  testID,
+}: PropsVistaPreguntaQuiz) {
+  const respondida = elegida !== null;
+  const ultima = numero >= total;
+  const titulo = useRef<HostInstance>(null);
+
+  useEffect(() => {
+    const espera = setTimeout(() => {
+      if (titulo.current) AccessibilityInfo.sendAccessibilityEvent(titulo.current, 'focus');
+    }, duracion.media);
+    return () => clearTimeout(espera);
+  }, [numero]);
+
+  return (
+    <Pantalla
+      testID={testID}
+      contenidoStyle={estilos.raiz}
+      claveDesplazamiento={numero}
+      pie={
+        respondida ? (
+          <BotonHex
+            testID="quiz-siguiente"
+            titulo={ultima ? TEXTO_VER_RESULTADO : TEXTO_SIGUIENTE_PREGUNTA}
+            icono={ultima ? 'flag' : 'arrow-forward'}
+            onPress={onSiguiente}
+          />
+        ) : undefined
+      }
+    >
+      <EncabezadoQuiz onVolver={onVolver} conTarjetaEncima>
+        <View style={estilos.avance}>
+          <Titulo ref={titulo} style={tipografia.subtitulo}>
+            {textoNumeroPregunta(numero, total)}
+          </Titulo>
+          <BarraProgreso
+            testID="quiz-barra"
+            valor={numero}
+            total={total}
+            accessibilityLabel="Avance del quiz"
+            textoValor={textoNumeroPregunta(numero, total)}
+          />
+        </View>
+      </EncabezadoQuiz>
+
+      <TarjetaPregunta testID="quiz-pregunta" etiqueta={etiqueta} enunciado={enunciado} />
+
+      <View style={estilos.cuerpo}>
+        {!respondida ? <Texto tono="suave">{TEXTO_INSTRUCCION_QUIZ}</Texto> : null}
+
+        <View testID="quiz-opciones" accessibilityRole="radiogroup" style={estilos.opciones}>
+          {opciones.map((texto, indice) => (
+            <OpcionDesafio
+              key={`${numero}-${indice}-${texto}`}
+              testID={`quiz-opcion-${letraOpcion(indice + 1)}`}
+              letra={letraOpcion(indice + 1)}
+              texto={texto}
+              estado={estadoDeOpcion(indice, correcta, elegida)}
+              bloqueada={respondida}
+              onPress={() => onElegir(indice)}
+            />
+          ))}
+        </View>
+
+        {respondida ? (
+          <RetroalimentacionRespuesta
+            testID="quiz-retroalimentacion"
+            esCorrecta={elegida === correcta}
+            opciones={opciones}
+            indiceCorrecta={correcta}
+            retroalimentacion={retroalimentacion}
+            fuente={fuente}
+          />
+        ) : null}
+      </View>
+    </Pantalla>
+  );
+}
+
+const estilos = StyleSheet.create({
+  raiz: { paddingHorizontal: 0, paddingVertical: 0 },
+  avance: { gap: espaciado.sm },
+  cuerpo: { padding: espaciado.md, gap: espaciado.md },
+  opciones: { gap: espaciado.sm },
+});

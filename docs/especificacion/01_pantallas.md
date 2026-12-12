@@ -20,6 +20,7 @@ src/app/
 │   ├── pasaporte.tsx      HU09, HU10 · CU-09
 │   └── ajustes.tsx        HU12, HU14, HU19, HU20
 ├── ingresar-codigo.tsx    HU04 · CU-05 (código escrito a mano; en el stack, con botón atrás)
+├── reiniciar-dispositivo.tsx HU20 · CU-12 (reinicio de equipo del centro con PIN; solo con EXPO_PUBLIC_MODO_EQUIPO_CENTRO=1)
 ├── estacion/[codigo].tsx  HU05 · CU-06
 ├── desafio/[id].tsx       HU08 · CU-07
 └── especie/[id].tsx       HU07
@@ -52,22 +53,31 @@ src/app/
 - Desde Ajustes se puede cambiar la decisión en cualquier momento.
 
 ### Mapa (HU03, CU-03)
-- Plano **esquemático en SVG** (react-native-svg) con las 8 estaciones en el orden del recorrido,
+- La ruta `/mapa` abre en la vista **Mapa**. El encabezado «Pasaporte Digital Angostura», «Funciona sin
+  internet» y la tarjeta de avance con barra y texto «N de M sellos» son comunes a ambas vistas. N y M
+  corresponden a las estaciones con sello y al total de la versión de la sesión.
+- Bajo el avance, el selector local **Mapa / Estaciones** muestra una vista a la vez. La barra inferior
+  mantiene Mapa seleccionado al alternar.
+- **Mapa** muestra la leyenda, el plano y, mientras queden pendientes, la tarjeta de la siguiente estación.
+  «Ver estación» tiene la misma acción que su sello en el plano.
+- **Estaciones** muestra la lista accesible en el orden del recorrido, con nombre, número y estado.
+- La estación **guiada** (la 8, `autoguiada: false`) lleva bajo su nombre «Estación guiada» (ícono de personas +
+  texto) en la lista, y su etiqueta accesible lo dice tras el nombre, también en el plano: «Estación 8, Tour de la
+  Energía, Estación guiada, Pendiente».
+- Plano **esquemático en SVG** (react-native-svg) con las estaciones en el orden del recorrido,
   ubicadas con `pos_x` y `pos_y` (porcentajes) del contenido.
 - Las estaciones rodean el embalse y se unen con un sendero punteado en orden (`pos_x`/`pos_y` del contenido).
 - **El mapa tiene tres estados**, cada uno con forma **y** texto, no solo color (RNF06, HU09):
   «Pendiente», «Siguiente» (la pendiente de menor `orden`; es una sugerencia, el orden es libre) y
   «Sello obtenido» (estación visitada o completada).
-- «★ Completada» **no** es un cuarto estado del plano: se muestra en **Estación**, en **Pasaporte** y como
-  **la lista accesible** del mapa, donde una estación completada muestra solo el chip «★ Completada»
-  (sin el de «Sello obtenido») y su etiqueta accesible dice «Sello obtenido y completada». Se implementa en la **etapa 4**,
-  cuando existen los desafíos; hasta entonces el mapa y su lista muestran solo los tres estados.
-- Tarjeta «N de 8 sellos» (N = estaciones con sello; 8 = total del contenido).
+- En **Estación**, en **Pasaporte** y en la **vista Estaciones** se distingue además la estación
+  completada. En la lista lleva un único chip «Completada» con estrella y la etiqueta accesible
+  «Sello obtenido y completada».
 - Tocar una estación con sello abre su contenido; tocar una pendiente muestra «Escanea el código de esta
   estación para abrirla» y un botón a Escanear.
-- Debajo del plano, la misma información como **lista accesible** (para lector de pantalla).
-- CP-05: con 2 sellos muestra «2 de 8 sellos», 2 «Sello obtenido» y 6 sin sello (1 «Siguiente» + 5
-  «Pendiente»), distinguibles por texto o forma, en el plano y en la lista.
+- Para verificar CP-05 con dos sellos entre ocho estaciones, abrir Mapa y comprobar «2 de 8 sellos»,
+  dos estaciones con sello y seis sin sello (una «Siguiente» y cinco «Pendiente»). Tocar «Estaciones»
+  para comprobar el mismo avance, orden y estados en la lista, incluida la distinción de «Completada».
 
 ### Escanear (HU04, CU-04)
 - **Sin desplazamiento** (en Android la vista de la cámara se corta al desplazar): título arriba; la cámara ocupa
@@ -98,6 +108,9 @@ src/app/
   la estación se relee y se ve igual (los avisos ya cerrados no vuelven).
 - Si tiene desafío: botón «Responder desafío» o, si ya se respondió, «Desafío respondido · Ver de nuevo».
 - Estado de la estación arriba («Sello obtenido» / «★ Completada»; «Completada» se implementa en la etapa 4).
+- La estación **guiada** (la 8) muestra bajo su estado «Estación guiada: te acompaña un guía del parque» (ícono de
+  personas + texto). Una estación sin especies oculta la sección y la ficha «Especies» (en el contenido real, las
+  estaciones 4, 5 y 6).
 - Una estación **sin desafío** (la 8, guiada) queda completada al verla (RN03: contenido mostrado y, si tiene desafío, respondido), así que su estado ya es «★ Completada» desde la etapa 2; en el Mapa sigue contando como «Sello obtenido».
 - Tras visitar, si se cumple una insignia, aviso breve en pantalla (HU10). Los avisos («¡Sello obtenido!» e
   insignias) tienen un botón ✕ para cerrarlos y desaparecen al salir de la pantalla: al volver desde el Desafío
@@ -184,6 +197,32 @@ src/app/
 - Datos: `pasaporteSesion(db, sesion)` en `src/datos/consultas.ts`; insignias con `insigniasSesion(db, sesion)` en
   `src/datos/insignias.ts` (`obtenidas` de `total`; cada una con `condicion`, `progreso`/`umbral`, `obtenida` y
   `obtenida_en`).
+- Al final, después de las insignias, la tarjeta del quiz («Pon a prueba lo que aprendiste», «Es solo práctica: no
+  cambia tus sellos.» y el botón «Jugar quiz»), que abre `/quiz`.
+
+### Quiz de práctica (ampliación de HU08) — `/quiz`
+- Modo aparte del desafío de la estación: **no** da sellos ni insignias, **no** escribe en SQLite, **no** genera
+  eventos ni se sincroniza, y funciona sin conexión. Las preguntas salen de `assets/contenido/banco_preguntas.json`
+  (ver `03_contenido.md`, banco de preguntas).
+- Encabezado **celeste** «QUIZ DE PRÁCTICA» (texto oscuro) con botón «Salir del quiz», para distinguirlo del
+  Desafío (naranja). Tres fases en la misma ruta; al salir y volver empieza en Configurar.
+- **Configurar:** «Estaciones» («Todo el recorrido» o «Estación N · nombre», cada una con «N preguntas» de la
+  dificultad elegida), «Dificultad» (Fácil · Medio · Difícil) y «Cantidad de preguntas» (5 · 10 · 15 · 20). Las
+  cantidades que no alcanzan quedan «no disponible» (candado y texto, no solo color) y la elegida baja sola a la
+  mayor que alcanza. «Hay N preguntas para esta elección.»; con menos de 5, el motivo escrito. `BotonHex`
+  «Comenzar».
+- **Jugando:** «Pregunta N de M» con barra segmentada; enunciado en la tarjeta hexagonal del Desafío y opciones en
+  orden aleatorio (A, B, C…, ≥ 44×44 pt). El primer toque es la respuesta: se bloquean las opciones, se marca la
+  correcta y la elegida si falló, y aparece «¡Correcto!» o «No era esa» con la explicación y «Fuente: …». Luego
+  «Siguiente pregunta» o «Ver resultado». El foco del lector va a «Pregunta N de M».
+- **Resultado:** «N de M correctas», un mensaje siempre positivo sin comparar con nadie (RN07) y lo jugado
+  («Todo el recorrido · Fácil»); «Jugar otra vez» (misma configuración, sorteo nuevo), «Cambiar opciones» y
+  «Volver al pasaporte».
+- Errores: «No pudimos cargar las preguntas del quiz.» si el banco empaquetado no es válido; si fallan las
+  estaciones, mensaje con «Reintentar».
+- **Azar sin repetir:** `armarQuiz` (`src/dominio/quiz.ts`) mezcla con Fisher-Yates y pone primero las preguntas que
+  no salieron en las últimas partidas; el historial vive solo en memoria (`src/quiz/historial.ts`) y se pierde al
+  cerrar la app.
 - **Insignias (HU10, RN07, CP-08):** título «Insignias · N de M» (obtenidas de las de la versión). Tarjetas en un
   carrusel horizontal (en un teléfono de 360 dp caben dos y asoma la tercera); con letra ≥ 1,25, lista vertical.
   Cada tarjeta lleva un hexágono: **obtenida** = color de la paleta, ícono de cinta y «✓ Obtenida»; **por obtener**
@@ -198,11 +237,51 @@ src/app/
   también se cierra con el botón atrás de Android. Al cerrar, el foco vuelve a la tarjeta.
 
 ### Ajustes
-- Decisión de envío de datos (ver/cambiar) — HU12.
+- Decisión de envío de datos (ver/cambiar) — HU12, RN09. Bajo el estado del envío, la decisión vigente en texto
+  («Decidiste enviar datos anónimos de tu visita.» / «Decidiste no enviar datos. La app funciona igual.» / «Aún no
+  decides si enviar datos anónimos de tu visita.») y el botón «Cambiar mi decisión», que abre el Aviso de datos con
+  `?desde=ajustes`: al elegir guarda la decisión y vuelve a Ajustes (sin historial, sigue al mapa). Revocar detiene
+  el envío: el sincronizador revisa el consentimiento antes de cada lote.
 - Estado de sincronización (etapa 5): «X registros pendientes de envío» y botón «Enviar ahora».
-- «Borrar mis datos de este teléfono» con confirmación — HU14 (etapa 6).
-- «Reiniciar dispositivo (personal del centro)» con PIN — HU20 / CU-12 (etapa 6, opcional C).
-- Acerca de: versión de la app, versión del contenido, créditos y fuentes.
+- Privacidad → «Borrar mis datos de este teléfono» (HU14, CU-11). Se muestra con una visita activa.
+  - El cuadro «¿Borrar los datos de esta visita?» advierte la pérdida del avance, las respuestas, las
+    insignias y los datos pendientes de envío. Informa que, si hubo envío, también se solicitará la
+    eliminación central y que, sin conexión, debe volver a abrirse la app con internet.
+  - «Cancelar» cierra el cuadro. «Borrar esta visita» elimina los datos locales y reemplaza la pila por
+    Bienvenida. Desde allí se puede comenzar un nuevo recorrido.
+  - Bienvenida muestra un resumen (`AvisoBorrado`) que distingue simultáneamente solicitudes fallidas,
+    pendientes y confirmadas, cada una con ícono y texto que empieza por la cantidad, también en singular
+    («1 borrado no se pudo confirmar en el servidor.», «2 borrados pendientes en el servidor.», «1 borrado
+    confirmado por el servidor.»). El aviso no
+    muestra UUID, tokens, identificadores internos ni códigos HTTP, y anuncia los cambios con accesibilidad.
+  - Tanto las confirmaciones como los fallos permanecen visibles —incluso ante confirmaciones posteriores,
+    otros borrados locales, nuevas visitas o cierres de la app— hasta que el visitante pulsa el botón
+    explícito «Entendido» (área táctil mínima de 48), que descarta únicamente los resultados finalizados
+    del resumen mostrado sin afectar pendientes ni resultados concurrentes. Los avisos no bloquean el botón
+    «Comenzar recorrido».
+- Equipo del centro → «Reiniciar dispositivo» (HU20, CU-12, CP-19, CP-20). Se muestra **únicamente** cuando la
+  bandera `EXPO_PUBLIC_MODO_EQUIPO_CENTRO` es exactamente `'1'` (en teléfonos propios de visitantes no se renderiza
+  nada y la app no consulta el PIN). Navega a la pantalla dedicada `/reiniciar-dispositivo`:
+  - Sin PIN recibido en `configuracion_local`, falla cerrado con un aviso claro y el botón «Actualizar configuración
+    ahora» (consulta `/api/v1/configuracion-centro` ignorando el intervalo).
+  - Ingreso del PIN numérico enmascarado (`secureTextEntry`, máximo 8 dígitos, sin autocompletar ni autocorrección).
+    El PIN se borra del estado inmediatamente después de verificar, al salir de la pantalla y al pasar a segundo plano;
+    un PIN validado deja de valer si la pantalla se cierra o pasa a segundo plano.
+  - PIN incorrecto muestra los intentos restantes; el 5.º fallo bloquea el reinicio por 5 minutos (persistido en
+    SQLite con resistencia a retrocesos de reloj), con ícono, tiempo restante y región viva `assertive`, manteniendo
+    intacto el avance (CP-19).
+  - Tras un PIN válido, cuenta los eventos pendientes de todas las sesiones locales. Si existen pendientes y al menos
+    una sesión tiene consentimiento aceptado y URL configurada, advierte el conteo y ofrece «Sincronizar antes de
+    reiniciar» (`enviarAhora()`, mostrando el estado y releyendo el conteo) junto a «Reiniciar sin sincronizar». Si hay
+    pendientes sin consentimiento, solo advierte que se perderán sin usar la red (RN09).
+  - Confirmación final explícita sobre lo que se borra (sesión, avance local y cola de eventos) y lo que se conserva
+    (el contenido del recorrido). Al confirmar ejecuta el reinicio local, limpia avisos y sellos vistos en memoria,
+    refresca la sesión y vuelve a Bienvenida únicamente mediante `<Redirect>` (sin `reset` ni `replace`, CP-20). Ante
+    un error permanece en la pantalla mostrando el aviso. Nunca muestra hash, sal ni PIN en textos o etiquetas.
+- Acerca de (también fuera de desarrollo): tarjeta blanca con el logo de Colbún (`anchoLogo` × `altoLogo`),
+  «Versión de la app: X» (`app.json`), «Contenido: versión N» (la más alta instalada), el aviso único del contenido
+  («Contenido basado en fuentes públicas, pendiente de validación del Centro de Visitantes.») y el crédito del
+  proyecto de título. Las fuentes de cada texto están en `docs/fuentes/README.md`.
 
 ## Reglas de interfaz (todas las pantallas)
 - Español de Chile, tuteo, frases cortas. Sin jerga técnica para el visitante.
