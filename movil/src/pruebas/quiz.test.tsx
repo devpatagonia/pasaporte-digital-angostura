@@ -313,6 +313,21 @@ describe('Quiz de práctica', () => {
     expect(await contar()).toEqual(antes);
   });
 
+  it('entre preguntas la pantalla sigue montada (no se vuelve a montar el área segura) y vuelve arriba', async () => {
+    const { ScrollView } = jest.requireActual('react-native');
+    const subir = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => {});
+    await montar();
+    await comenzar();
+    const pantalla = screen.getByTestId('pantalla-desplazable');
+    await responder(true);
+    subir.mockClear();
+    await fireEvent.press(screen.getByTestId('quiz-siguiente'));
+    expect(screen.getByText('Pregunta 2 de 10')).toBeTruthy();
+    expect(screen.getByTestId('pantalla-desplazable')).toBe(pantalla);
+    expect(subir).toHaveBeenCalledWith({ y: 0, animated: false });
+    subir.mockRestore();
+  });
+
   it('«Jugar otra vez» usa la misma configuración y no repite preguntas cuando hay suficientes', async () => {
     await montar();
     await elegir('quiz-dificultad', /^Medio$/);

@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ScrollView,
   StyleSheet,
   View,
   type LayoutChangeEvent,
+  type ScrollViewInstance,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -37,6 +38,11 @@ export type PropsPantalla = {
    */
   fondo?: ReactNode;
   contenidoStyle?: StyleProp<ViewStyle>;
+  /**
+   * Al cambiar este valor el desplazamiento vuelve arriba sin animación (p. ej. el número de pregunta del
+   * Quiz: la vista sigue montada, así no se vuelve a montar el área segura ni a medir lo que ya estaba).
+   */
+  claveDesplazamiento?: string | number;
   testID?: string;
 };
 
@@ -49,9 +55,16 @@ export function Pantalla({
   fondoSuave = false,
   fondo,
   contenidoStyle,
+  claveDesplazamiento,
   testID,
 }: PropsPantalla) {
   const [altoVisor, setAltoVisor] = useState(0);
+  const desplazamiento = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (claveDesplazamiento !== undefined) {
+      desplazamiento.current?.scrollTo({ y: 0, animated: false });
+    }
+  }, [claveDesplazamiento]);
   const [altoContenido, setAltoContenido] = useState(0);
   const conFondo = fondo !== undefined;
   const colorSolido = fondoSuave ? colores.superficie : colores.fondo;
@@ -74,6 +87,7 @@ export function Pantalla({
       <View style={estilos.visor}>
         {desplazable ? (
           <ScrollView
+            ref={desplazamiento}
             testID="pantalla-desplazable"
             style={estilos.visor}
             contentContainerStyle={estilos.scroll}

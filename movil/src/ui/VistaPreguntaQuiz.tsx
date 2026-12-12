@@ -52,8 +52,9 @@ function estadoDeOpcion(indice: number, correcta: number, elegida: number | null
  * Quiz · Jugando: banda celeste con «Pregunta 3 de 10» y la barra segmentada; la pregunta en la tarjeta
  * hexagonal del Desafío y sus opciones (`OpcionDesafio`). Al tocar una opción se bloquean todas, se marca
  * la correcta (✓ «Correcta») y la elegida si falló (✕ «Tu respuesta»), y aparece la retroalimentación con su
- * fuente; al pie, «Siguiente pregunta» o, en la última, «Ver resultado». Al montarse lleva el foco del
- * lector a «Pregunta N de M» (la pantalla monta una vista nueva por pregunta).
+ * fuente; al pie, «Siguiente pregunta» o, en la última, «Ver resultado». La vista sigue montada entre
+ * preguntas (volver a montarla dejaba unos cuadros sin área segura ni forma de la tarjeta): con cada
+ * `numero` nuevo el desplazamiento vuelve arriba y el foco del lector va a «Pregunta N de M».
  */
 export function VistaPreguntaQuiz({
   numero,
@@ -79,12 +80,13 @@ export function VistaPreguntaQuiz({
       if (titulo.current) AccessibilityInfo.sendAccessibilityEvent(titulo.current, 'focus');
     }, duracion.media);
     return () => clearTimeout(espera);
-  }, []);
+  }, [numero]);
 
   return (
     <Pantalla
       testID={testID}
       contenidoStyle={estilos.raiz}
+      claveDesplazamiento={numero}
       pie={
         respondida ? (
           <BotonHex
@@ -119,7 +121,7 @@ export function VistaPreguntaQuiz({
         <View testID="quiz-opciones" accessibilityRole="radiogroup" style={estilos.opciones}>
           {opciones.map((texto, indice) => (
             <OpcionDesafio
-              key={`${indice}-${texto}`}
+              key={`${numero}-${indice}-${texto}`}
               testID={`quiz-opcion-${letraOpcion(indice + 1)}`}
               letra={letraOpcion(indice + 1)}
               texto={texto}

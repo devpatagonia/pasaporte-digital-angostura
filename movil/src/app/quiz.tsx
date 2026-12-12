@@ -182,7 +182,8 @@ export default function Quiz() {
     const estacion = estacionPorCodigo.get(pregunta.estacion);
     return (
       <VistaPreguntaQuiz
-        key={`${fase.ronda}-${fase.indice}`}
+        // Una vista por ronda: entre preguntas sigue montada (ver VistaPreguntaQuiz).
+        key={fase.ronda}
         testID="pantalla-quiz"
         numero={fase.indice + 1}
         total={fase.preguntas.length}
