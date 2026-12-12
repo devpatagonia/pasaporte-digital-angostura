@@ -83,6 +83,26 @@ licencia. Varias se tomaron fuera del Biobío o en jardines botánicos; son la m
 ESP-14 lleva la atribución que pide su autor («Giles Laurent, gileslaurent.com»). ESP-10 muestra *Azara integrifolia*;
 el contenido mantiene el corcolén como *Azara* sp.
 
+### Fotos de las estaciones (versión 103, 12/12/2026)
+
+Fotos de Wikimedia Commons con licencia CC BY-SA, elegidas por tema de cada estación. Cada una se recortó en 16:9 (la
+estación la muestra así), se redujo a 1600 px de ancho o menos y 300 KB o menos (RNF12) y se guardó como JPEG sin
+metadatos; las reducciones mantienen la licencia CC BY-SA. La app muestra bajo la foto «Imagen: <autor> / Wikimedia
+Commons · <licencia>». EST-04 y EST-08 son fotos reales de la construcción de la presa Angostura (1/10/2013); el
+nombre del autor aparece truncado en Panoramio, su origen. EST-02 y EST-03 son del Biobío pero no del parque, y EST-02
+incluye pinos y eucaliptos (lo dice su texto alternativo).
+
+| Archivo | Descripción | Origen | Fecha | Licencia |
+|---|---|---|---|---|
+| `contenido/imagenes/EST-01.jpg` | Ciclo de la vida: río Biobío desde el puente de Quilaco (2011) (1600 × 900 px, 231.329 bytes, SHA-256 `f21c80cd6a86dce5a2adc254ca03a1b67a6c9200f065fa4dfc7e743d7835d5e7`) | Sebastianperezlizana, https://commons.wikimedia.org/wiki/File:Rio_bio_bio_desde_puente_quilaco.jpg | 12/12/2026 | CC BY-SA 3.0 |
+| `contenido/imagenes/EST-02.jpg` | Flora local: robles en otoño, con pinos y eucaliptos, en Chiguayante (2017) (1440 × 810 px, 303.489 bytes, SHA-256 `67b5a41a0e667413a2311273db08d90f8cdb421a798e399f10aad50f81cf299f`) | Tadeoska, https://commons.wikimedia.org/wiki/File:Bosque_mixto_chiguayantino.jpg | 12/12/2026 | CC BY-SA 4.0 |
+| `contenido/imagenes/EST-03.jpg` | Fauna local: cormorán yeco en la región del Biobío (2018) (1600 × 900 px, 209.695 bytes, SHA-256 `f935ece5d4636fb1b120771b88c953e32e560fbffb09b86bb400e3e902570abd`) | Fernando Pizarro C, https://commons.wikimedia.org/wiki/File:Phalacrocorax_brasilianus_brasilianus.jpg | 12/12/2026 | CC BY-SA 4.0 |
+| `contenido/imagenes/EST-04.jpg` | Proyecto hidroeléctrico: obras de la presa Angostura (2013) (1600 × 900 px, 236.925 bytes, SHA-256 `9e6817e4f05e2db2c76c28b156c0f952d20a55ca7230da1348d6fe61d32b7bbd`) | Marcelo A Contreras (Panoramio), https://commons.wikimedia.org/wiki/File:Construcci%C3%B3n_Presa_Angostura_-_panoramio_(1).jpg | 12/12/2026 | CC BY-SA 3.0 |
+| `contenido/imagenes/EST-05.jpg` | Comuna de Quilaco: Plaza de Armas (2022) (1280 × 720 px, 294.990 bytes, SHA-256 `aa3efad5e84788497e87b97fb3014e6eb9617bd931bb01b10d9fe25188ffffab`) | LuisCG11, https://commons.wikimedia.org/wiki/File:Quilaco_-_Plaza_de_armas_de_Quilaco_(2).jpg | 12/12/2026 | CC BY-SA 4.0 |
+| `contenido/imagenes/EST-06.jpg` | Comuna de Santa Bárbara: Santuario Santa Bárbara (2022) (1600 × 900 px, 298.579 bytes, SHA-256 `fdd6f0cd4bdb5b3801776d9d61bf05d1f1e83aafe277c83ad354776779d5787e`) | LuisCG11, https://commons.wikimedia.org/wiki/File:Santa_B%C3%A1rbara_-_Santuario_Santa_B%C3%A1rbara.jpg | 12/12/2026 | CC BY-SA 4.0 |
+| `contenido/imagenes/EST-07.jpg` | Destino turístico: río Biobío desde el puente de Quilaco (2022) (1600 × 900 px, 305.914 bytes, SHA-256 `ea035f5993cb5b61ade68522d3481bcd5ecb05290ff94a6a7e9760c60548a532`) | LuisCG11, https://commons.wikimedia.org/wiki/File:Quilaco_-_Puente_sobre_r%C3%ADo_Biob%C3%ADo.jpg | 12/12/2026 | CC BY-SA 4.0 |
+| `contenido/imagenes/EST-08.jpg` | Tour de la Energía: presa Angostura en construcción (2013) (1600 × 900 px, 224.748 bytes, SHA-256 `ad09168485a200da340869382b167abafdab4447df7cfabb475805f58a9c58e7`) | Marcelo A Contreras (Panoramio), https://commons.wikimedia.org/wiki/File:Construcci%C3%B3n_Presa_Angostura_-_panoramio.jpg | 12/12/2026 | CC BY-SA 3.0 |
+
 ### Banco de preguntas del quiz (`contenido/banco_preguntas.csv`, 12/12/2026)
 
 Cada una de las 120 preguntas cita su fuente en la columna `fuente`. Además de las fuentes de arriba, se usaron:
