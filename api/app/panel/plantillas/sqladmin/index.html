@@ -1,17 +1,39 @@
 {% extends "panel/base.html" %}
 {% block titulo %}Inicio{% endblock %}
 {% block contenido %}
+{% set descripciones = {
+  "contenido": "Versiones del recorrido: preparar el borrador, revisarlo y publicarlo. Desde aquí se imprimen los QR de las estaciones.",
+  "indicadores": "Tablero con los indicadores agregados y anónimos del mes: visitas por estación, recorrido completo, aciertos e insignias.",
+  "usuarios": "Cuentas del personal del centro: crear, editar roles, desactivar y restablecer contraseñas.",
+  "roles": "Qué permite cada rol del panel. Lo que no figura está negado.",
+  "auditoria": "Registro de solo lectura de las acciones hechas en el panel (RN10).",
+  "configuracion": "PIN de reinicio de los equipos compartidos del centro.",
+  "mi-contrasena": "Cambie su propia contraseña.",
+} %}
 {% set usuario = request.state.usuario_panel %}
-<h1>Inicio</h1>
+<h1>Bienvenida al panel</h1>
+<p class="introduccion">Panel de administración del Pasaporte Digital del Centro de Visitantes Angostura.
+Aquí el personal autorizado gestiona el contenido del recorrido y consulta indicadores de uso anónimos.
+Solo se muestran las secciones que permiten sus roles.</p>
 <p>Sus roles:
-  {% if usuario.roles %}{{ usuario.roles | sort | join(", ") }}{% else %}ninguno{% endif %}.
-</p>
-<ul class="lista-enlaces">
+  {% if usuario.roles %}{% for r in usuario.roles | sort %}<span class="etiqueta">{{ etiquetas_rol.get(r, r) }} ({{ r }})</span>{% if not loop.last %} {% endif %}{% endfor %}{% else %}ninguno{% endif %}.</p>
+<ul class="secciones">
   {% for item in admin._menu.items %}
     {% if item.is_visible(request) and item.is_accessible(request) %}
-    <li><a href="{{ item.url(request) }}">{{ item.display_name }}</a></li>
+    <li class="seccion"><a href="{{ item.url(request) }}">
+      <span class="seccion-titulo">{{ item.display_name }}</span>
+      <span class="seccion-texto">{{ descripciones.get(item.view.identity, "") if item.view is defined else "" }}</span>
+    </a></li>
     {% endif %}
   {% endfor %}
+  {% if "list" in usuario.permisos.get("contenido", []) %}
+    <li class="seccion"><a href="{{ url_for('admin:view-contenido-qr_pdf') }}">
+      <span class="seccion-titulo">QR imprimibles (PDF)</span>
+      <span class="seccion-texto">Descarga un PDF tamaño A4 con el QR de cada estación de la versión vigente, listo para imprimir.</span>
+    </a></li>
+  {% endif %}
 </ul>
-<p class="nota">Solo se muestran las secciones que permiten sus roles (página «Roles» para el administrador).</p>
+{% if not usuario.roles %}
+<p class="aviso" role="status">Su cuenta aún no tiene roles asignados. Pídale a un administrador que le asigne el rol que corresponde.</p>
+{% endif %}
 {% endblock %}

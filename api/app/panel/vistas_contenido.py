@@ -10,6 +10,7 @@ lectura) y rutas propias para el borrador (formularios propios, no las vistas CR
   GET, POST  /contenido/estacion/nueva/{pk}       /contenido/estacion/editar/{pk}/{codigo}
   GET, POST  /contenido/estacion/eliminar/{pk}/{codigo}
   (lo mismo con especie e insignia)
+  GET        /contenido/qr                          (Fase 4b, P3: PDF con los QR de la vigente)
 
 Las rutas create y edit de SQLAdmin responden 403 a todos (can_create y can_edit en False).
 
@@ -80,6 +81,7 @@ from app.panel.vistas import (
     _RechazosAuditados,
     _SoloIdNumerico,
     ejecutar,
+    ejecutar_sin_sesion,
     id_valido,
     negar_post,
 )
@@ -113,6 +115,12 @@ from app.servicio_publicacion import (
     devolver_borrador,
     estado_revision,
     publicar_borrador,
+)
+from app.servicio_qr import (
+    MENSAJE_SIN_VERSION,
+    generar_pdf,
+    leer_version_vigente,
+    nombre_pdf,
 )
 from app.servicio_versiones import imagen_de_version
 
@@ -858,6 +866,26 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
             content=datos,
             media_type=tipo_mime,
             headers={"Content-Disposition": "inline"},
+        )
+
+    @expose("/qr", methods=["GET"])
+    async def qr_pdf(self, request: Request) -> Response:
+        """PDF A4 con el QR de cada estacion de la version vigente (Fase 4b, P3; editor y
+        publicador). Solo lectura: no audita (no cambia nada ni muestra datos de visitas)."""
+        if not self.has_permission(request, Action.LIST):
+            raise HTTPException(status_code=403)
+        if request.method == "HEAD":
+            return Response(status_code=200, media_type="application/pdf")
+        version = await ejecutar(leer_version_vigente)
+        if version is None or not version.estaciones:
+            return await self._pagina(
+                request, "panel/contenido/aviso.html", {"error": MENSAJE_SIN_VERSION}, 409
+            )
+        datos = await ejecutar_sin_sesion(generar_pdf, version)
+        return Response(
+            content=datos,
+            media_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{nombre_pdf(version.numero)}"'},
         )
 
     @expose("/estacion/nueva/{pk}", methods=["GET", "POST"])

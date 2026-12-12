@@ -36,6 +36,8 @@ INVENTARIO = {
     ("/contenido/borrador/devolver/{pk}", "POST"),
     # Parte 6f: vista previa autenticada de imagenes de una version.
     ("/contenido/imagen/{pk}/{sha256}", "GET HEAD"),
+    # Fase 4b (P3): PDF con los QR de las estaciones de la version vigente.
+    ("/contenido/qr", "GET HEAD"),
     # Parte 6d: indicadores (la exportacion es una ruta propia, no la «export» de SQLAdmin).
     ("/indicadores", "GET HEAD"),
     ("/indicadores/csv", "POST"),
@@ -169,6 +171,9 @@ CASOS = [
     # Vista previa de imagen (parte 6f): solo lector (editor y publicador); sha inexistente -> 404.
     ("GET", f"/admin/contenido/imagen/{{ver}}/{'0' * 64}", "lector", 404),
     ("POST", f"/admin/contenido/imagen/{{ver}}/{'0' * 64}", "metodo", 405),
+    # QR imprimibles (Fase 4b, P3): solo lector; {ver} es la vigente.
+    ("GET", "/admin/contenido/qr", "lector", 200),
+    ("POST", "/admin/contenido/qr", "metodo", 405),
     # Indicadores (parte 6d): solo el encargado; sin datos, el mes en curso.
     ("GET", "/admin/indicadores", "encargado", 200),
     ("GET", "/admin/indicadores?mes=2026-13", "encargado", 422),

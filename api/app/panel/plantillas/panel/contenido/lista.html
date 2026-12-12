@@ -2,19 +2,30 @@
 {% block titulo %}Contenido{% endblock %}
 {% block contenido %}
 <h1>Contenido del recorrido</h1>
-<p>Cada versión del recorrido con su estado. Una versión publicada o retirada no se puede cambiar; los
-cambios se preparan en un único borrador, que se crea como copia de la versión publicada.</p>
+<p class="introduccion">Cada versión del recorrido con su estado. Una versión publicada o retirada no se puede
+cambiar; los cambios se preparan en un único borrador, que se crea como copia de la versión publicada.</p>
+<div class="tarjeta">
+  <h2>QR imprimibles de las estaciones</h2>
+  <p>PDF tamaño A4 con un QR grande por página para cada estación de la versión vigente, con su código, su nombre
+  y una instrucción breve para el visitante.</p>
+  <p class="nota">[PRUEBA] Los QR usan pasaporte.ejemplo.cl. La app los lee sin conexión.</p>
+  <p class="acciones"><a class="boton" href="{{ url_for('admin:view-contenido-qr_pdf') }}">Descargar QR (PDF)</a></p>
+</div>
 {% if puede_crear %}
-{% if id_borrador %}
-<p class="aviso" role="status">Ya hay un borrador: <a href="{{ url_for('admin:details', identity=model_view.identity, pk=id_borrador) }}">abrir el borrador</a>.</p>
-{% else %}
-<form method="post" action="{{ url_for('admin:view-contenido-borrador_crear') }}">
-  <p><button type="submit" class="boton">Crear borrador</button>
-  <span class="nota">Copia la versión publicada (o empieza vacío si no hay ninguna).</span></p>
-</form>
-{% endif %}
+<div class="tarjeta">
+  <h2>Borrador</h2>
+  {% if id_borrador %}
+  <p class="aviso" role="status">Ya hay un borrador: <a href="{{ url_for('admin:details', identity=model_view.identity, pk=id_borrador) }}">abrir el borrador</a>.</p>
+  {% else %}
+  <form method="post" action="{{ url_for('admin:view-contenido-borrador_crear') }}">
+    <p class="acciones"><button type="submit" class="boton">Crear borrador</button>
+    <span class="nota">Copia la versión publicada (o empieza vacío si no hay ninguna).</span></p>
+  </form>
+  {% endif %}
+</div>
 {% endif %}
 {% if can_list and pagination %}
+<h2>Versiones</h2>
 <table>
   <caption>{{ pagination.count }} versión(es), de la más nueva a la más antigua. Hora de Chile.</caption>
   <thead>
@@ -24,7 +35,7 @@ cambios se preparan en un único borrador, que se crea como copia de la versión
     {% for fila in pagination.rows %}
     <tr>
       <td><a href="{{ url_for('admin:details', identity=model_view.identity, pk=fila.id_version) }}">Versión {{ fila.numero }}</a></td>
-      <td>{% if fila.estado == "borrador" %}Borrador{% elif fila.estado == "publicada" %}Publicada (vigente){% else %}Retirada{% endif %}</td>
+      <td><span class="etiqueta">{% if fila.estado == "borrador" %}Borrador{% elif fila.estado == "publicada" %}Publicada (vigente){% else %}Retirada{% endif %}</span></td>
       <td>{% if fila.origen == "panel" %}Panel{% else %}Archivo{% endif %}</td>
       <td>{{ fila.publicada_en|hora_chile("%Y-%m-%d %H:%M") if fila.publicada_en else "—" }}</td>
     </tr>

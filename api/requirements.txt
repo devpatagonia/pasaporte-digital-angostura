@@ -28,3 +28,9 @@ pycparser==3.12
 itsdangerous==2.2.0
 # Validacion por decodificacion real y saneado sin EXIF/XMP/ICC de imagenes de contenido (parte 6f, RNF09, RNF12).
 pillow==13.0.0
+# QR imprimibles de las estaciones desde el panel (Fase 4b, P3; app/servicio_qr.py): segno arma el QR
+# (Python puro, BSD-3-Clause) y fpdf2 escribe el PDF A4 (Python puro, LGPL-3.0, sin modificar; usa
+# Pillow, ya fijado arriba, y fontTools, MIT, que se fija aqui porque fpdf2 lo instala).
+segno==1.6.6
+fpdf2==2.9.0
+fonttools==4.69.1
