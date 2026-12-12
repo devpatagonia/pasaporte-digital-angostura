@@ -3,7 +3,7 @@ import { StyleSheet, type HostInstance } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 
 import { coleccionSesion } from '@/datos/coleccion';
-import { avanceSesion, pasaporteSesion } from '@/datos/consultas';
+import { aciertosPrimerIntento, pasaporteSesion } from '@/datos/consultas';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { insigniasSesion } from '@/datos/insignias';
 import {
@@ -41,9 +41,9 @@ export default function Diploma() {
       pasaporteSesion(db, sesion),
       insigniasSesion(db, sesion),
       coleccionSesion(db, sesion),
-      avanceSesion(db, sesion),
+      aciertosPrimerIntento(db, sesion),
     ]).then(
-      ([pasaporte, insignias, coleccion, avance]) => {
+      ([pasaporte, insignias, coleccion, aciertos]) => {
         if (!activo) return;
         setCarga({
           tipo: 'listo',
@@ -60,9 +60,8 @@ export default function Diploma() {
               total: insignias.total,
             },
             especies: coleccion.conteo,
-            // Aciertos al primer intento (RN05): la capa de datos aún no los entrega; ver el informe de la
-            // Fase 4b (pedido al especialista-datos). Mientras, el diploma muestra los desafíos respondidos.
-            desafios: { respondidos: avance.desafiosRespondidos, aciertos: null },
+            // Aciertos al primer intento sobre desafíos respondidos (RN05: los reintentos son práctica).
+            desafios: { respondidos: aciertos.respondidos, aciertos: aciertos.correctas },
           },
         });
       },

@@ -118,10 +118,33 @@ describe('Diploma (Fase 4b, M2)', () => {
     expect(screen.getByText('Completaste las 8 estaciones del recorrido.')).toBeTruthy();
     expect(screen.getByLabelText('Sellos: 8 de 8 estaciones completadas')).toBeTruthy();
     expect(screen.getByLabelText('Especies: 14 de 14')).toBeTruthy();
-    expect(screen.getByLabelText('Desafíos respondidos: 7')).toBeTruthy();
+    expect(screen.getByLabelText(/^Aciertos al primer intento: \d de 7$/)).toBeTruthy();
+    expect(screen.queryByTestId('diploma-desafios')).toBeNull();
     expect(screen.getByLabelText(/^Insignias: \d+ de 4$/)).toBeTruthy();
     expect(screen.getByTestId('diploma-fecha')).toBeTruthy();
     expect(screen.queryAllByDisplayValue(/.*/, { includeHiddenElements: true })).toHaveLength(0);
+  });
+
+  it('aciertos al primer intento (RN05, CP-07): un reintento acertado no suma', async () => {
+    for (const codigo of CODIGOS) {
+      await visitar(codigo);
+      const desafio = await desafioDeEstacion(base.db, mockDatos.sesion as never, codigo);
+      if (desafio === null) continue;
+      const correcta = desafio.id_opcion_correcta;
+      const incorrecta = desafio.opciones.find((o) => o.id_opcion !== correcta)!.id_opcion;
+      const responderCon = (id_opcion: number) =>
+        responderDesafio(
+          base.db,
+          { id_desafio: desafio.id_desafio, id_opcion },
+          mockDatos.dependencias as never,
+        );
+      // EST-01: mal y luego bien (solo el primer intento cuenta); el resto, bien a la primera.
+      if (codigo === 'EST-01') await responderCon(incorrecta);
+      await responderCon(correcta);
+    }
+    await render(<Diploma />);
+    expect(await screen.findByText(TITULO_DIPLOMA)).toBeTruthy();
+    expect(screen.getByLabelText('Aciertos al primer intento: 6 de 7')).toBeTruthy();
   });
 
   it('«Compartir» captura la tarjeta y abre la hoja de compartir (sin red)', async () => {

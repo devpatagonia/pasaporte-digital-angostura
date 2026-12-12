@@ -1,6 +1,7 @@
 import type { BaseDatos } from './baseDatos';
 import { cargarContenido } from './cargaContenido';
 import {
+  aciertosPrimerIntento,
   desafioDeEstacion,
   detalleEstacion,
   estadoRecorrido,
@@ -406,6 +407,67 @@ describe('consultas del recorrido (etapa 2)', () => {
       const antes = [await contar('respuesta_desafio'), await contar('evento')];
       await desafioDeEstacion(db, sesion, 'EST-03');
       await desafioDeEstacion(db, sesion, 'EST-08');
+      expect([await contar('respuesta_desafio'), await contar('evento')]).toEqual(antes);
+    });
+  });
+
+  describe('aciertosPrimerIntento (RN05, CP-07)', () => {
+    const responder = async (codigo: string, correcta: boolean) => {
+      const { id_desafio, id_opcion } = await opcionDe(codigo, correcta);
+      const resultado = await responderDesafio(db, { id_desafio, id_opcion }, deps);
+      expect(resultado.estado).toBe('registrada');
+    };
+
+    it('sin respuestas: 0 de 0', async () => {
+      expect(await aciertosPrimerIntento(db, sesion)).toEqual({ correctas: 0, respondidos: 0 });
+      await visitar('EST-01');
+      expect(await aciertosPrimerIntento(db, sesion)).toEqual({ correctas: 0, respondidos: 0 });
+    });
+
+    it('CP-07: mal y luego bien -> 0 de 1 (el reintento es practica)', async () => {
+      await visitar('EST-01');
+      await responder('EST-01', false);
+      await responder('EST-01', true);
+      expect(await aciertosPrimerIntento(db, sesion)).toEqual({ correctas: 0, respondidos: 1 });
+    });
+
+    it('bien al primer intento -> 1 de 1, y un reintento posterior no lo cambia', async () => {
+      await visitar('EST-01');
+      await responder('EST-01', true);
+      expect(await aciertosPrimerIntento(db, sesion)).toEqual({ correctas: 1, respondidos: 1 });
+      await responder('EST-01', false);
+      await responder('EST-01', true);
+      expect(await aciertosPrimerIntento(db, sesion)).toEqual({ correctas: 1, respondidos: 1 });
+    });
+
+    it('dos desafios: uno acertado al primer intento y otro no -> 1 de 2', async () => {
+      await visitar('EST-01');
+      await visitar('EST-02');
+      await responder('EST-01', true);
+      await responder('EST-02', false);
+      await responder('EST-02', true);
+      expect(await aciertosPrimerIntento(db, sesion)).toEqual({ correctas: 1, respondidos: 2 });
+    });
+
+    it('solo cuenta la sesion y la version indicadas (RN01)', async () => {
+      await visitar('EST-01');
+      await responder('EST-01', true);
+      const otraVersion = { ...sesion, id_version: sesion.id_version + 1 };
+      expect(await aciertosPrimerIntento(db, otraVersion)).toEqual({
+        correctas: 0,
+        respondidos: 0,
+      });
+      const otraSesion = { ...sesion, uuid_sesion: '00000000-0000-4000-8000-000000000000' };
+      expect(await aciertosPrimerIntento(db, otraSesion)).toEqual({ correctas: 0, respondidos: 0 });
+    });
+
+    it('es solo lectura: no crea respuestas ni eventos', async () => {
+      await visitar('EST-01');
+      await responder('EST-01', true);
+      const contar = async (tabla: string) =>
+        (await db.primero<{ n: number }>(`SELECT COUNT(*) AS n FROM ${tabla}`))?.n;
+      const antes = [await contar('respuesta_desafio'), await contar('evento')];
+      await aciertosPrimerIntento(db, sesion);
       expect([await contar('respuesta_desafio'), await contar('evento')]).toEqual(antes);
     });
   });

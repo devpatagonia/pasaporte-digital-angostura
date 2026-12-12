@@ -463,3 +463,34 @@ export function avanceSesion(
     };
   });
 }
+
+/** Desafios respondidos (uno por desafio) y cuantos se acertaron al primer intento (RN05). */
+export interface AciertosPrimerIntento {
+  correctas: number;
+  respondidos: number;
+}
+
+/**
+ * Aciertos al primer intento de la sesion (RN05, CP-07; diploma de la Fase 4b). Solo lee.
+ * - `respondidos`: primeros intentos, únicos por sesión y desafío (índice uq_primer_intento).
+ * - `correctas`: de esos, los que se acertaron en el primer intento. Acertar en un reintento es
+ *   practica y no cuenta.
+ * Solo cuenta desafios de la version de la sesion (RN01).
+ */
+export async function aciertosPrimerIntento(
+  db: BaseDatos,
+  sesion: SesionConsulta,
+): Promise<AciertosPrimerIntento> {
+  const fila = await db.transaccion((tx) =>
+    tx.primero<AciertosPrimerIntento>(
+      `SELECT COUNT(*) FILTER (WHERE r.es_correcta = 1) AS correctas,
+              COUNT(*) AS respondidos
+         FROM respuesta_desafio r
+         JOIN desafio d ON d.id_desafio = r.id_desafio
+         JOIN estacion e ON e.id_estacion = d.id_estacion
+        WHERE r.uuid_sesion = ? AND e.id_version = ? AND r.es_primer_intento = 1`,
+      [sesion.uuid_sesion, sesion.id_version],
+    ),
+  );
+  return fila ?? { correctas: 0, respondidos: 0 };
+}
