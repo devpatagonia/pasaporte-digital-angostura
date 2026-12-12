@@ -55,6 +55,17 @@ especies) y estos textos se completaron con fuentes consultadas el 12/12/2026:
 No se encontró en fuentes web ningún mamífero registrado en el parque mismo: la lista de EST-03 es la de la comuna
 de Santa Bárbara y el texto lo dice así («en la precordillera»).
 
+### Banco de preguntas del quiz (`contenido/banco_preguntas.csv`, 12/12/2026)
+
+Cada una de las 120 preguntas cita su fuente en la columna `fuente`. Además de las fuentes de arriba, se usaron:
+https://es.wikipedia.org/wiki/Ciclo_hidrol%C3%B3gico, https://es.wikipedia.org/wiki/R%C3%ADo_Biob%C3%ADo y
+https://es.wikipedia.org/wiki/Central_hidroel%C3%A9ctrica (EST-01 y EST-08);
+https://www.mch.cl/angostura-la-primera-gran-hidroelectrica-que-entra-en-operacion-en-casi-diez-anos/ y
+https://www.mch.cl/colegio-de-ingenieros-analiza-la-puesta-en-marcha-de-la-central-hidroelectrica-angostura/ (llenado
+del embalse, distancia a Los Ángeles y caudal de diseño); https://angosturadelbiobio.cl/?p=15248 (Laguna Cañicura);
+https://angosturadelbiobio.cl/?p=4030 (sendero Huequecura, más de 15 especies nativas) y
+https://chileestuyo.cl/destacado/centro-de-visitantes-2/ (8 estaciones, la octava guiada).
+
 **Decisión del equipo (12/12/2026):** el contenido se completa de forma autónoma con fuentes web confiables y
 citadas; no se espera información del Centro.
 

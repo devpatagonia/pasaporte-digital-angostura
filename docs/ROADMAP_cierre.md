@@ -160,6 +160,13 @@ Decisiones (marca una; recomendación en negrita):
   `infra/pruebas/capturar_pantallas.ps1`; capturas en `docs/capturas/etapa-6/paso-3.3/` (sin iPad ni horizontal).
 - [ ] **3.4** Las capturas de propuesta y recursos que se usaron: commit propio («Capturas de …») si deben quedar.
 
+- [x] **3.5 Temas de las estaciones (contenido v101).** Especies reubicadas por tema, estación 8 marcada como
+  guiada en la estación y el mapa, y textos de EST-03 a EST-06 completados con fuentes web citadas.
+- [ ] **3.6 Quiz de práctica (HU08, ampliación pedida por el equipo).** Modo aparte desde el Pasaporte: el visitante
+  elige todo el recorrido o una estación, dificultad (Fácil, Medio, Difícil) y 5, 10, 15 o 20 preguntas al azar.
+  Banco de 120 preguntas con fuente en `contenido/banco_preguntas.csv`, cargado con `npm run banco:cargar`. No da
+  sellos ni insignias, no se sincroniza y funciona sin conexión. Falta: prueba manual en el emulador y capturas.
+
 ## Fase 4 · Cierre de la etapa 6 (12–13 dic)
 
 - [ ] **4.1 Revisión independiente** en sesión nueva con el subagente `revisor` sobre todo el rango de la etapa 6

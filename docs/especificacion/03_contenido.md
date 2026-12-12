@@ -118,6 +118,29 @@ especie de cada grupo, para dejar 7 de flora y 7 de fauna. Es provisional, como 
 | EST-06 Comuna de Santa Bárbara | ESP-11 · ESP-12 | flora · fauna |
 | EST-07 Destino turístico | ESP-13 · ESP-14 | flora · fauna |
 
+## Banco de preguntas del quiz de práctica (12/12/2026)
+
+Ampliación del desafío pedida por el equipo. El **desafío de cada estación no cambia** (1 pregunta, «Completada»,
+primer intento, insignias y eventos). El quiz es un **modo de práctica aparte**: el visitante elige «Todo el
+recorrido» o una estación, la dificultad (Fácil, Medio, Difícil) y 5, 10, 15 o 20 preguntas, que salen al azar
+prefiriendo las no vistas en la sesión de la app. No da sellos ni insignias, no escribe en SQLite, no genera eventos
+ni se sincroniza, y funciona sin conexión (RNF01, RNF09).
+
+- **Fuente editable:** `contenido/banco_preguntas.csv` (UTF-8, separador `;`, comillas dobles cuando hace falta).
+  Columnas: `codigo` (`PRG-NNN`), `estacion` (`EST-NN` del contenido real), `dificultad` (`facil`, `medio`,
+  `dificil`), `enunciado`, `correcta`, `distractor_1`, `distractor_2`, `distractor_3` (opcional), `retroalimentacion`
+  y `fuente`. La correcta va siempre en su columna: la app mezcla el orden de las opciones.
+- **Carga masiva:** `npm run banco:cargar` (en `movil/`) valida la planilla y escribe `contenido/banco_preguntas.json`
+  y su copia idéntica en `movil/assets/contenido/`. Si hay errores no escribe nada y los lista por fila.
+- **Validaciones** (script y `validarBanco` en `src/dominio/quiz.ts`): códigos únicos, estación existente, dificultad
+  conocida, textos y fuente no vacíos, 3 o 4 opciones distintas con una sola correcta, sin `[PRUEBA]` y al menos
+  **20 preguntas por dificultad** (alcanza para un quiz de 20 en todo el recorrido).
+- **Banco actual (versión 1):** 120 preguntas, 15 por estación (5 por dificultad), todas con fuente citada
+  (`docs/fuentes/README.md`). Por eso un quiz de una sola estación ofrece 5 preguntas; las cantidades que no
+  alcanzan se muestran deshabilitadas.
+- El banco no pasa por el servidor ni por el panel: se actualiza editando la planilla, cargándola y publicando una
+  nueva compilación de la app.
+
 ## Insignias de la demostración
 
 | Nombre | Regla | Umbral | Cubre |

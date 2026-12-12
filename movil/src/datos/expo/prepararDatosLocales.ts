@@ -2,9 +2,9 @@
 // Se llama una vez al iniciar; devuelve la base lista para los repositorios. La logica (cierre
 // ante fallos, contenido invalido como error, memoizacion, reinicio) esta en ../prepararDatos.ts.
 //
-// El contenido empaquetado es el real (v100, copia de contenido/contenido_real.json hecha por
-// `npm run contenido:copiar`). En un telefono que ya tenia la v3 de prueba, la v100 se instala al
-// abrir; una sesion abierta sigue en la v3 hasta cerrarse (RN01) y las nuevas toman la v100.
+// El contenido empaquetado es el real (v101, copia de contenido/contenido_real.json hecha por
+// `npm run contenido:copiar`). En un telefono con una version anterior, la v101 se instala al
+// abrir; una sesion abierta sigue en su version hasta cerrarse (RN01) y las nuevas toman la v101.
 import * as SQLite from 'expo-sqlite';
 
 import contenidoEmpaquetado from '../../../assets/contenido/contenido_real.json';

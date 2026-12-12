@@ -197,6 +197,32 @@ src/app/
 - Datos: `pasaporteSesion(db, sesion)` en `src/datos/consultas.ts`; insignias con `insigniasSesion(db, sesion)` en
   `src/datos/insignias.ts` (`obtenidas` de `total`; cada una con `condicion`, `progreso`/`umbral`, `obtenida` y
   `obtenida_en`).
+- Al final, después de las insignias, la tarjeta del quiz («Pon a prueba lo que aprendiste», «Es solo práctica: no
+  cambia tus sellos.» y el botón «Jugar quiz»), que abre `/quiz`.
+
+### Quiz de práctica (ampliación de HU08) — `/quiz`
+- Modo aparte del desafío de la estación: **no** da sellos ni insignias, **no** escribe en SQLite, **no** genera
+  eventos ni se sincroniza, y funciona sin conexión. Las preguntas salen de `assets/contenido/banco_preguntas.json`
+  (ver `03_contenido.md`, banco de preguntas).
+- Encabezado **celeste** «QUIZ DE PRÁCTICA» (texto oscuro) con botón «Salir del quiz», para distinguirlo del
+  Desafío (naranja). Tres fases en la misma ruta; al salir y volver empieza en Configurar.
+- **Configurar:** «Estaciones» («Todo el recorrido» o «Estación N · nombre», cada una con «N preguntas» de la
+  dificultad elegida), «Dificultad» (Fácil · Medio · Difícil) y «Cantidad de preguntas» (5 · 10 · 15 · 20). Las
+  cantidades que no alcanzan quedan «no disponible» (candado y texto, no solo color) y la elegida baja sola a la
+  mayor que alcanza. «Hay N preguntas para esta elección.»; con menos de 5, el motivo escrito. `BotonHex`
+  «Comenzar».
+- **Jugando:** «Pregunta N de M» con barra segmentada; enunciado en la tarjeta hexagonal del Desafío y opciones en
+  orden aleatorio (A, B, C…, ≥ 44×44 pt). El primer toque es la respuesta: se bloquean las opciones, se marca la
+  correcta y la elegida si falló, y aparece «¡Correcto!» o «No era esa» con la explicación y «Fuente: …». Luego
+  «Siguiente pregunta» o «Ver resultado». El foco del lector va a «Pregunta N de M».
+- **Resultado:** «N de M correctas», un mensaje siempre positivo sin comparar con nadie (RN07) y lo jugado
+  («Todo el recorrido · Fácil»); «Jugar otra vez» (misma configuración, sorteo nuevo), «Cambiar opciones» y
+  «Volver al pasaporte».
+- Errores: «No pudimos cargar las preguntas del quiz.» si el banco empaquetado no es válido; si fallan las
+  estaciones, mensaje con «Reintentar».
+- **Azar sin repetir:** `armarQuiz` (`src/dominio/quiz.ts`) mezcla con Fisher-Yates y pone primero las preguntas que
+  no salieron en las últimas partidas; el historial vive solo en memoria (`src/quiz/historial.ts`) y se pierde al
+  cerrar la app.
 - **Insignias (HU10, RN07, CP-08):** título «Insignias · N de M» (obtenidas de las de la versión). Tarjetas en un
   carrusel horizontal (en un teléfono de 360 dp caben dos y asoma la tercera); con letra ≥ 1,25, lista vertical.
   Cada tarjeta lleva un hexágono: **obtenida** = color de la paleta, ícono de cinta y «✓ Obtenida»; **por obtener**
