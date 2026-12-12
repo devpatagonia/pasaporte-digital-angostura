@@ -170,11 +170,13 @@ Decisiones (marca una; recomendación en negrita):
 
 ## Fase 4 · Cierre de la etapa 6 (12–13 dic)
 
-- [ ] **4.1 Revisión independiente** en sesión nueva con el subagente `revisor` sobre todo el rango de la etapa 6
+- [x] **4.1 Revisión independiente** en sesión nueva con el subagente `revisor` sobre todo el rango de la etapa 6
   (desde el inicio de `etapa-6-administracion`), contra CLAUDE.md, RN, RNF y los CP. Informe en
   `docs/revisiones/revision_etapa6.md`.
-- [ ] **4.2 Auditoría visual** con `auditor-visual` sobre las capturas de `docs/capturas/etapa-6/`.
-- [ ] **4.3 Corregir** solo hallazgos importantes. Lo menor queda registrado como trabajo futuro.
+- [x] **4.2 Auditoría visual** con `auditor-visual` sobre las capturas de `docs/capturas/etapa-6/`.
+- [x] **4.3 Corregir** solo hallazgos importantes. Lo menor queda registrado como trabajo futuro.
+  Revisión: I1 (PRG-118) corregido. Auditoría: I1, I3 e I4 corregidos, I2 eran capturas viejas; de I5 faltan la
+  Bienvenida al 200 % y el aviso de borrado. Estado en `docs/revisiones/auditoria_visual_etapa6.md`.
 - [ ] **4.4 Versión 0.6.0** en `movil/app.json` y `package.json`. Commit `Documentación: versión 0.6.0`.
 - [ ] **4.5 (tú)** push; luego, cuando lo decidas: `git switch main`, `git merge --no-ff etapa-6-administracion`,
   `git tag v0.6`, `git push origin main --tags`.

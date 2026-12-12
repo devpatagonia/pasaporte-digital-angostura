@@ -9,7 +9,7 @@ ajustes del emulador como estaban.
 |---|---|
 | `01-bienvenida-letra-1.0.png` | Bienvenida con letra normal: cabe sin desplazar, mascota asomada, logo de Colbún visible |
 | `01-bienvenida-orden-accesible.txt` | Orden de los elementos con texto o etiqueta según uiautomator |
-| `02a`, `02b-bienvenida-letra-2.0*.png` | Letra al 200 %: la mascota se oculta, el contenido se desplaza y el botón queda fijo al pie |
+| `02a`, `02b-bienvenida-letra-2.0*.png` | **No muestran la Bienvenida** (auditoría visual de la etapa 6, I5): el guion capturó la carga de Expo Go al cambiar la escala de letra y «Preparando tu pasaporte…». La Bienvenida al 200 % queda por capturar de nuevo |
 | `03-bienvenida-reducir-movimiento.png` | Animaciones del sistema en 0: la mascota aparece sin la animación de entrada |
 | `04a`, `04b-estaciones-letra-1.0*.png` | Mapa › Estaciones con letra normal: fila compacta con los cuatro estados (Sello obtenido, Siguiente, Pendiente, Completada) |
 | `04-estaciones-orden-accesible.txt` | Orden accesible de la lista: una etiqueta por fila, «Estación N, nombre, estado» |
