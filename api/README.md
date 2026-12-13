@@ -217,9 +217,9 @@ que fijar `tzdata` en `requirements.txt`.
 
 No cambian `/api/v1` ni `openapi.json`: son pantallas y una descarga del panel.
 
-- **Ruta para la app (P4):** `https://<DIRECCION_SITIO>/admin/` (en la demostración, `https://192.168.137.1/admin/`).
-  Sin sesión lleva a `/admin/login`; la app solo abre esa URL en el navegador, sin credenciales. Entrar por otra
-  dirección distinta de `DIRECCION_SITIO` da 403 al enviar el ingreso (verificación de Origin).
+- **Ruta para la app (P4)**. La app abre `<EXPO_PUBLIC_URL_API>/admin/` en el navegador. Con el túnel de
+  Expo Go, `http://127.0.0.1:8000/admin/` redirige a `https://<DIRECCION_SITIO>/admin/`. El navegador
+  debe confiar en la autoridad local de Caddy. Sin sesión se muestra el ingreso en el origen HTTPS.
 - **Imagen (P2) y celular (P4):** tema con la paleta de Colbún y su logo autorizado (`app/panel/estaticos/`: `panel.css`,
   `panel.js` y `logo-colbun.png`, la misma copia reducida de `docs/fuentes/marca/COLBUN_logo.png` que usa `/e`). Texto
   blanco solo sobre azul o gris (contraste ≥ 4,5:1, comprobado en `pruebas/test_panel_imagen.py`). Bajo 768 px el menú

@@ -168,6 +168,16 @@ def test_ruta_del_panel_para_la_app(panel: TestClient) -> None:
     assert respuesta.headers["location"] == f"{ORIGEN_PANEL}/admin/login"
 
 
+def test_acceso_del_personal_por_tunel_abre_el_panel_https() -> None:
+    with TestClient(app, base_url="http://127.0.0.1:8000", follow_redirects=False) as local:
+        respuesta = local.get("/admin/?destino=externo")
+        assert respuesta.status_code == 302
+        assert respuesta.headers["location"] == f"{ORIGEN_PANEL}/admin/"
+        assert respuesta.headers["cache-control"] == "no-store"
+        ingreso = local.post("/admin/login", headers={"Origin": "http://127.0.0.1:8000"})
+        assert ingreso.status_code == 403
+
+
 @pytest.mark.parametrize(
     "ruta",
     [

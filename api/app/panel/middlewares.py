@@ -29,6 +29,7 @@ from urllib.parse import parse_qsl, urlencode
 
 import anyio.to_thread
 from starlette.datastructures import Headers, MutableHeaders
+from starlette.responses import RedirectResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.errores import solicitud_para_registro
@@ -181,6 +182,18 @@ class OrigenPanel:
         return sitio is None or sitio == "same-origin"
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        # Expo Go sincroniza por el túnel HTTP de desarrollo. El navegador necesita el
+        # origen HTTPS configurado antes del ingreso y para reutilizar la cookie Secure.
+        if (
+            scope["type"] == "http"
+            and scope["method"] in {"GET", "HEAD"}
+            and scope["scheme"] == "http"
+            and scope["path"] == "/admin/"
+            and Headers(scope=scope).get("host", "").endswith(":8000")
+        ):
+            respuesta = RedirectResponse(f"{self.origen}/admin/", status_code=302)
+            await respuesta(scope, receive, send)
+            return
         if (
             scope["type"] == "http"
             and scope["method"] not in METODOS_SEGUROS
