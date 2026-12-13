@@ -191,9 +191,9 @@ propios, con pruebas en verde y verificada en el emulador; si no queda bien a ti
 informes (el panel sigue siendo web, HU15); en el informe final se presentan como mejoras.
 
 App del visitante (Expo Go, sin datos personales):
-- [ ] **M1 Fotos en todo.** Miniatura con foto en la Colección y foto con licencia libre en cada estación.
-- [ ] **M2 Diploma final.** Al completar el recorrido, diploma con sellos e insignias que se comparte como imagen.
-- [ ] **M3 Animaciones y vibración.** Celebración al ganar insignias, vibración suave, transiciones pulidas; respeta
+- [x] **M1 Fotos en todo.** Miniatura con foto en la Colección y foto con licencia libre en cada estación.
+- [x] **M2 Diploma final.** Al completar el recorrido, diploma con sellos e insignias que se comparte como imagen.
+- [x] **M3 Animaciones y vibración.** Celebración al ganar insignias, vibración suave, transiciones pulidas; respeta
   reducir movimiento.
 
 Panel de administración (web):
@@ -206,8 +206,16 @@ y la prueba manual del acceso desde la app hasta el panel con sesión.
   insignias. Sin CDN: todo se sirve desde el servidor (la demo va sin internet).
 - [ ] **P2 Imagen profesional:** tema con colores y logo de Colbún, login cuidado, textos claros.
 - [ ] **P3 QR imprimibles:** PDF con los QR de las 8 estaciones desde el panel.
-- [ ] **P4 Panel en el celular:** panel cómodo en el navegador del teléfono y botón «Acceso del personal» en la app,
+- [x] **P4 Panel en el celular:** panel cómodo en el navegador del teléfono y botón «Acceso del personal» en la app,
   tras el PIN existente (HU20), que lo abre en el navegador. Sin credenciales en la app.
+Estado al 12/12: M1–M3 hechos (contenido v103, 1338 pruebas de la app en verde); P1–P3 implementados con ruff y
+mypy en verde, **falta correr pytest** (contra `pasaporte_pruebas`). Capturas en `docs/capturas/etapa-7/fase-4b/`.
+Defectos visuales pendientes:
+- confeti del diploma descentrado;
+- al 200 %, la insignia de EST-03 queda bajo el pie;
+- al 200 %, el contenido pasa bajo la barra de estado (no ocurre con letra normal);
+- Enter en «Ingresar código» deja el foco de teclado;
+- vista previa del diploma recortada al compartir con letra al 200 %.
 
 ## Fase 5 · APK y prueba en teléfono real (14–15 dic)
 
