@@ -723,6 +723,13 @@ describe('Reiniciar dispositivo (HU20, CU-12, CP-19, CP-20)', () => {
   it('M2: doble toque en «Actualizar configuración» ejecuta una sola consulta y bloquea «Validar PIN» mientras actualiza', async () => {
     await instalarPin();
 
+    await render(<ReiniciarDispositivo />);
+    const campo = await screen.findByTestId('reinicio-campo-pin');
+    // Al abrir ya consultó al servidor una vez, en silencio y sin esperar el intervalo.
+    await waitFor(() => expect(mockActualizarCentro).toHaveBeenCalledTimes(1));
+    expect(mockActualizarCentro).toHaveBeenCalledWith({ ignorarIntervalo: true });
+    mockActualizarCentro.mockClear();
+
     let liberarActualizacion: () => void = () => undefined;
     mockActualizarCentro.mockImplementationOnce(
       () =>
@@ -730,9 +737,6 @@ describe('Reiniciar dispositivo (HU20, CU-12, CP-19, CP-20)', () => {
           liberarActualizacion = () => resolver({ estado: 'sin_cambios' });
         }),
     );
-
-    await render(<ReiniciarDispositivo />);
-    const campo = await screen.findByTestId('reinicio-campo-pin');
     await fireEvent.changeText(campo, PIN_CORRECTO);
 
     const botonActualizar = screen.getByTestId('boton-refrescar-config-centro');

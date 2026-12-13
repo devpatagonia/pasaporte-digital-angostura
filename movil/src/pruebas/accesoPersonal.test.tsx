@@ -46,6 +46,10 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/datos/expo/ProveedorDatos', () => ({ useDatos: () => mockDatos }));
+const mockActualizarCentro = jest.fn();
+jest.mock('@/actualizacion/useActualizacionContenido', () => ({
+  useActualizacionContenido: () => ({ actualizarConfiguracionCentro: mockActualizarCentro }),
+}));
 jest.mock('@/datos/expo/dependenciasPinExpo', () => ({
   dependenciasPinExpo: {
     sha256Hex: async (texto: string) => mockSha256Node(texto),
@@ -87,6 +91,7 @@ describe('Acceso del personal (fase 4b, P4)', () => {
       oyenteAppState = oyente as (estado: string) => void;
       return { remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>;
     });
+    mockActualizarCentro.mockReset().mockResolvedValue({ estado: 'sin_cambios' });
     abrirUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 
     base = await crearBaseDePrueba();
@@ -123,6 +128,40 @@ describe('Acceso del personal (fase 4b, P4)', () => {
     expect(await screen.findByText(TEXTO_SIN_PIN_PANEL)).toBeTruthy();
     expect(screen.queryByTestId('acceso-campo-pin')).toBeNull();
     expect(screen.queryByText(TEXTO_ABRIR_PANEL)).toBeNull();
+  });
+
+  it('al abrir consulta al servidor sin esperar el intervalo y toma un PIN recién cambiado', async () => {
+    mockActualizarCentro.mockImplementationOnce(async () => {
+      await instalarPin(); // el centro acaba de definir el PIN en el panel
+      return { estado: 'actualizado', cambiado: true, bloqueoConservado: false };
+    });
+    await render(<AccesoPersonal />);
+    expect(await screen.findByTestId('acceso-campo-pin')).toBeTruthy();
+    expect(mockActualizarCentro).toHaveBeenCalledWith({ ignorarIntervalo: true });
+    expect(screen.queryByText(TEXTO_SIN_PIN_PANEL)).toBeNull();
+  });
+
+  it('sin conexión con el servidor sigue con el PIN guardado', async () => {
+    mockActualizarCentro.mockRejectedValueOnce(new Error('sin red'));
+    await instalarPin();
+    await render(<AccesoPersonal />);
+    await ingresar(PIN_CORRECTO);
+    expect(await screen.findByText(TEXTO_ABRIR_PANEL)).toBeTruthy();
+  });
+
+  it('una respuesta tardía del servidor no vuelve a pedir el PIN ya validado', async () => {
+    let responder: (v: unknown) => void = () => {};
+    mockActualizarCentro.mockImplementationOnce(
+      () => new Promise((resolver) => (responder = resolver)),
+    );
+    await instalarPin();
+    await render(<AccesoPersonal />);
+    await ingresar(PIN_CORRECTO);
+    expect(await screen.findByText(TEXTO_ABRIR_PANEL)).toBeTruthy();
+    await act(async () =>
+      responder({ estado: 'actualizado', cambiado: true, bloqueoConservado: false }),
+    );
+    expect(screen.getByText(TEXTO_ABRIR_PANEL)).toBeTruthy();
   });
 
   it('PIN incorrecto: avisa los intentos y no muestra el panel', async () => {

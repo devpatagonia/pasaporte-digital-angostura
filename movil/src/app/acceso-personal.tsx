@@ -3,6 +3,7 @@ import { AppState, Linking, StyleSheet, TextInput, View } from 'react-native';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+import { useActualizacionContenido } from '@/actualizacion/useActualizacionContenido';
 import { dependenciasPinExpo } from '@/datos/expo/dependenciasPinExpo';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { consultarEstadoPin, verificarPinLocal } from '@/datos/repoPin';
@@ -60,6 +61,7 @@ export default function AccesoPersonal() {
   const [verificando, setVerificando] = useState(false);
   const [errorApertura, setErrorApertura] = useState(false);
   const generacion = useRef(0);
+  const { actualizarConfiguracionCentro } = useActualizacionContenido();
 
   // Consulta si hay PIN y si está bloqueado (sin evaluar ningún intento).
   const consultar = useCallback(async () => {
@@ -89,20 +91,33 @@ export default function AccesoPersonal() {
     setEstado({ tipo: 'pin', error: null, bloqueado: false });
   }, []);
 
+  // Muestra de inmediato el PIN guardado y, en paralelo, pregunta al servidor si el centro lo cambió (sin
+  // esperar el intervalo automático; con ETag, si no cambió no baja nada). Sin conexión queda el guardado.
+  const refrescar = useCallback(async () => {
+    const gen = generacion.current;
+    void consultar();
+    try {
+      const resultado = await actualizarConfiguracionCentro({ ignorarIntervalo: true });
+      if (resultado.estado === 'actualizado' && gen === generacion.current) await consultar();
+    } catch {
+      // Sin red o sin servidor: se usa el PIN guardado en el equipo.
+    }
+  }, [actualizarConfiguracionCentro, consultar]);
+
   useFocusEffect(
     useCallback(() => {
-      void consultar();
+      void refrescar();
       return olvidar;
-    }, [consultar, olvidar]),
+    }, [refrescar, olvidar]),
   );
 
   useEffect(() => {
     const suscripcion = AppState.addEventListener('change', (siguiente) => {
       if (siguiente !== 'active') olvidar();
-      else void consultar();
+      else void refrescar();
     });
     return () => suscripcion.remove();
-  }, [consultar, olvidar]);
+  }, [refrescar, olvidar]);
 
   if (sesion === null) return <Redirect href="/bienvenida" />;
   if (!modoEquipoCentro) return <Redirect href="/ajustes" />;
@@ -117,6 +132,9 @@ export default function AccesoPersonal() {
       setPin('');
       switch (resultado.estado) {
         case 'valido':
+          // Nueva generación: una consulta al servidor que llegue tarde no vuelve a pedir el PIN.
+          setVerificando(false);
+          generacion.current += 1;
           setEstado({ tipo: 'habilitado' });
           break;
         case 'sin_pin':

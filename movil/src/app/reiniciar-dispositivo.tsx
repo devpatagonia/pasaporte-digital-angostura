@@ -60,6 +60,8 @@ export default function ReiniciarDispositivo() {
   const uuidSesion = sesion?.uuid_sesion ?? null;
   const sincronizacion = useSincronizacion();
   const actualizacion = useActualizacionContenido();
+  // Referencia estable (useCallback del proveedor): no relanza los efectos de foco.
+  const actualizarCentro = actualizacion.actualizarConfiguracionCentro;
   const router = useRouter();
   const { notificar } = useNotificacion();
   const modoEquipoCentro = esModoEquipoCentro(process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO);
@@ -126,14 +128,36 @@ export default function ReiniciarDispositivo() {
     }
   }, [db, modoEquipoCentro, uuidSesion]);
 
+  // Al abrir la pantalla (o volver a primer plano) pregunta en silencio si el centro cambió el PIN, sin
+  // esperar el intervalo automático (ETag: si no cambió, no baja nada). Sin conexión queda el guardado.
+  const refrescarDesdeServidor = useCallback(async () => {
+    if (reiniciandoRef.current) return;
+    const gen = generacionSeguridad.current;
+    try {
+      const resultado = await actualizarCentro({ ignorarIntervalo: true });
+      if (resultado.estado === 'actualizado' && generacionSeguridad.current === gen) {
+        await cargarEstadoPin();
+      }
+    } catch {
+      // Sin red: se usa el PIN guardado en el equipo.
+    }
+  }, [actualizarCentro, cargarEstadoPin]);
+
   useFocusEffect(
     useCallback(() => {
       if (!modoEquipoCentro || uuidSesion === null) return undefined;
       void cargarEstadoPin();
+      void refrescarDesdeServidor();
       return () => {
         limpiarEstadoSensible();
       };
-    }, [cargarEstadoPin, limpiarEstadoSensible, modoEquipoCentro, uuidSesion]),
+    }, [
+      cargarEstadoPin,
+      limpiarEstadoSensible,
+      modoEquipoCentro,
+      refrescarDesdeServidor,
+      uuidSesion,
+    ]),
   );
 
   useEffect(() => {
@@ -143,10 +167,17 @@ export default function ReiniciarDispositivo() {
         limpiarEstadoSensible();
       } else if (!reiniciandoRef.current) {
         void cargarEstadoPin();
+        void refrescarDesdeServidor();
       }
     });
     return () => suscripcion.remove();
-  }, [cargarEstadoPin, limpiarEstadoSensible, modoEquipoCentro, uuidSesion]);
+  }, [
+    cargarEstadoPin,
+    limpiarEstadoSensible,
+    modoEquipoCentro,
+    refrescarDesdeServidor,
+    uuidSesion,
+  ]);
 
   // Al vencer el plazo de bloqueo en primer plano, reconsulta SQLite para habilitar el ingreso.
   useEffect(() => {

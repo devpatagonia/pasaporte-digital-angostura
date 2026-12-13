@@ -266,6 +266,9 @@ src/app/
 - Equipo del centro → «Reiniciar dispositivo» (HU20, CU-12, CP-19, CP-20). Se muestra **únicamente** cuando la
   bandera `EXPO_PUBLIC_MODO_EQUIPO_CENTRO` es exactamente `'1'` (en teléfonos propios de visitantes no se renderiza
   nada y la app no consulta el PIN). Navega a la pantalla dedicada `/reiniciar-dispositivo`:
+  - Al abrir la pantalla (y al volver a primer plano) consulta en silencio `/api/v1/configuracion-centro` sin esperar
+    el intervalo de una hora, con ETag (si no cambió, 304 sin datos): un PIN recién cambiado en el panel se toma solo,
+    sin botón. Sin conexión sigue con el PIN guardado. «Acceso del personal» hace lo mismo.
   - Sin PIN recibido en `configuracion_local`, falla cerrado con un aviso claro y el botón «Actualizar configuración
     ahora» (consulta `/api/v1/configuracion-centro` ignorando el intervalo).
   - Ingreso del PIN numérico enmascarado (`secureTextEntry`, máximo 8 dígitos, sin autocompletar ni autocorrección).
