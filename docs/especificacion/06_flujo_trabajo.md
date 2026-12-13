@@ -83,8 +83,17 @@ React ni de SQLite.
   de recorrido completo con un error seguido de un acierto muestra 6 de 7. Jest aprobó 1.338
   pruebas en 86 suites. También pasaron TypeScript, ESLint y Prettier.
 - Ruff aprobó los 131 archivos. Mypy 1.20.2 pasó en los 45 módulos de `app` con la configuración
-  de 6h. La suite de integración recrea `pasaporte_pruebas` al iniciar y requiere autorización
-  para esa operación cuando se prohíbe el borrado.
+  de 6h. Con autorización para recrear `pasaporte_pruebas`, pytest aprobó 1.213 pruebas con las
+  mediciones de indicadores y Argon2 activadas. Hubo una advertencia de obsolescencia de OpenTelemetry.
+  En una ejecución previa el máximo de HU18 superó la meta de 1 s (1.517 ms). Al repetir la medición
+  aislada, la mediana fue 594 ms y el máximo 622 ms. La suite completa volvió a pasar con la misma meta.
+- En una prueba adicional por HTTP con TestClient y la v103 en `pasaporte_pruebas`, el encargado vio
+  subir de 5 a 6 las visitas de EST-01 al enviar una visita simulada. El editor descargó el PDF A4 y
+  se verificaron las ocho matrices QR. El tablero oculta los grupos de menos de cinco sesiones.
+- En Expo Go con `EXPO_PUBLIC_MODO_EQUIPO_CENTRO=1`, la consulta por el túnel HTTP funcionó y se llegó
+  al PIN de «Acceso del personal». La app tiene la v103 y desarrollo aún publica la v101. La visita
+  previa rechazó el envío y se conservó. Quedan pendientes una visita nueva con consentimiento y el
+  ingreso desde el emulador para verificar el tablero y descargar el PDF.
 
 ## Pendientes registrados
 - **HU03, decisión aprobada por Gerald el 27-11-2026.** La pantalla del recorrido abre en Mapa.

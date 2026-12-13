@@ -382,6 +382,11 @@ parte del contrato `/api/v1`**: `api/openapi.json` no cambia. Decisiones del gu�
 responde 404, el registro de la API deja una advertencia **sin valores** y el resto de la API funciona igual.
 `verificar_stack.ps1` falla si el panel no está activo.
 
+**Acceso desde Expo Go.** Con el túnel de desarrollo, las solicitudes GET y HEAD a
+`http://127.0.0.1:8000/admin/` reciben un 302 a `https://<DIRECCION_SITIO>/admin/` sin parámetros.
+El navegador inicia la sesión en el origen HTTPS configurado. Se mantienen la verificación de
+`Origin` y la cookie `Secure`.
+
 **Rutas** (inventario probado en `api/pruebas/test_panel_rutas.py`; toda ruta nueva se agrega ahí a propósito):
 
 | Método y ruta | Quién | Qué hace |

@@ -199,17 +199,21 @@ App del visitante (Expo Go, sin datos personales):
 Panel de administración (web):
 
 Implementación de P1 a P4 en `etapa-7-entrega`. Se verificaron ingreso, inicio, indicadores y roles a 360 px
-en Chrome de escritorio y del emulador Android con datos simulados. Quedan pendientes la suite de integración
-y la prueba manual del acceso desde la app hasta el panel con sesión.
+en Chrome de escritorio y del emulador Android con datos simulados. La suite de integración pasó.
+En Android se llegó al PIN de «Acceso del personal». Queda pendiente repetir el recorrido con una visita
+nueva, consentimiento y envío, iniciar sesión en el navegador y comprobar el tablero y la descarga del PDF.
 
-- [ ] **P1 Tablero con gráficos** (HU18): visitas por estación, embudo del recorrido, aciertos por desafío,
+- [x] **P1 Tablero con gráficos** (HU18): visitas por estación, embudo del recorrido, aciertos por desafío,
   insignias. Sin CDN: todo se sirve desde el servidor (la demo va sin internet).
-- [ ] **P2 Imagen profesional:** tema con colores y logo de Colbún, login cuidado, textos claros.
-- [ ] **P3 QR imprimibles:** PDF con los QR de las 8 estaciones desde el panel.
+- [x] **P2 Imagen profesional:** tema con colores y logo de Colbún, login cuidado, textos claros.
+- [ ] **P3 QR imprimibles:** PDF A4 implementado y probado con los QR de las 8 estaciones. Falta descargarlo
+  desde el panel autenticado en el emulador.
 - [x] **P4 Panel en el celular:** panel cómodo en el navegador del teléfono y botón «Acceso del personal» en la app,
   tras el PIN existente (HU20), que lo abre en el navegador. Sin credenciales en la app.
-Estado al 12/12: M1–M3 hechos (contenido v103, 1338 pruebas de la app en verde); P1–P3 implementados con ruff y
-mypy en verde, **falta correr pytest** (contra `pasaporte_pruebas`). Capturas en `docs/capturas/etapa-7/fase-4b/`.
+
+Al 12/12, Jest aprobó 1.338 pruebas y pytest aprobó 1.213 en `pasaporte_pruebas`, incluidas las dos
+mediciones opcionales. También pasaron Ruff y mypy. Capturas en `docs/capturas/etapa-7/fase-4b/`.
+
 Defectos visuales pendientes:
 - confeti del diploma descentrado;
 - al 200 %, la insignia de EST-03 queda bajo el pie;
