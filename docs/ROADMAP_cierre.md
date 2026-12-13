@@ -200,8 +200,9 @@ Panel de administración (web):
 
 Implementación de P1 a P4 en `etapa-7-entrega`. Se verificaron ingreso, inicio, indicadores y roles a 360 px
 en Chrome de escritorio y del emulador Android con datos simulados. La suite de integración pasó.
-En Android se llegó al PIN de «Acceso del personal». Queda pendiente repetir el recorrido con una visita
-nueva, consentimiento y envío, iniciar sesión en el navegador y comprobar el tablero y la descarga del PDF.
+En Android se registró una visita a EST-01 con la v103, consentimiento y envío aceptado. El cálculo
+del tablero la incluye y oculta los resultados del mes por tener menos de cinco sesiones. Se llegó al
+PIN de «Acceso del personal». Falta verificar el tablero y descargar el PDF en el navegador con sesión.
 
 - [x] **P1 Tablero con gráficos** (HU18): visitas por estación, embudo del recorrido, aciertos por desafío,
   insignias. Sin CDN: todo se sirve desde el servidor (la demo va sin internet).

@@ -90,10 +90,16 @@ React ni de SQLite.
 - En una prueba adicional por HTTP con TestClient y la v103 en `pasaporte_pruebas`, el encargado vio
   subir de 5 a 6 las visitas de EST-01 al enviar una visita simulada. El editor descargó el PDF A4 y
   se verificaron las ocho matrices QR. El tablero oculta los grupos de menos de cinco sesiones.
-- En Expo Go con `EXPO_PUBLIC_MODO_EQUIPO_CENTRO=1`, la consulta por el túnel HTTP funcionó y se llegó
-  al PIN de «Acceso del personal». La app tiene la v103 y desarrollo aún publica la v101. La visita
-  previa rechazó el envío y se conservó. Quedan pendientes una visita nueva con consentimiento y el
-  ingreso desde el emulador para verificar el tablero y descargar el PDF.
+- Tras respaldar desarrollo, `app.cargar_contenido` publicó la v103 de `contenido/contenido_real.json`.
+  La v101 quedó retirada y se conservaron todas las versiones anteriores. Se restableció el arranque
+  normal de la API con `docker compose up -d api` desde `infra/`. Docker informó `healthy` y
+  `GET /api/v1/salud` respondió 200.
+- En Expo Go con `EXPO_PUBLIC_MODO_EQUIPO_CENTRO=1` se cerró la visita previa de tres sellos conservando
+  el avance local. En la nueva visita se aceptó el envío anónimo y se ingresó el código de EST-01.
+  Ajustes mostró un envío, cero pendientes y cero rechazos. El servidor aceptó la visita de Android
+  con la v103. El cálculo mensual de HU18 incluye el evento y oculta las cifras por el umbral de
+  cinco sesiones. Se llegó al PIN de «Acceso del personal». Queda pendiente verificar el tablero y
+  la descarga del PDF con sesión en el navegador del emulador.
 
 ## Pendientes registrados
 - **HU03, decisión aprobada por Gerald el 27-11-2026.** La pantalla del recorrido abre en Mapa.
