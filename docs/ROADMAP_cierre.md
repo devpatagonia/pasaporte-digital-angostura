@@ -207,8 +207,9 @@ PIN de «Acceso del personal». Falta verificar el tablero y descargar el PDF en
 - [x] **P1 Tablero con gráficos** (HU18): visitas por estación, embudo del recorrido, aciertos por desafío,
   insignias. Sin CDN: todo se sirve desde el servidor (la demo va sin internet).
 - [x] **P2 Imagen profesional:** tema con colores y logo de Colbún, login cuidado, textos claros.
-- [ ] **P3 QR imprimibles:** PDF A4 implementado y probado con los QR de las 8 estaciones. Falta descargarlo
-  desde el panel autenticado en el emulador.
+- [x] **P3 QR imprimibles:** PDF A4 con los QR de las 8 estaciones. Verificado el 17/12: `pytest
+  pruebas/test_panel_qr.py` (6 pruebas, descarga con sesión) y los 8 QR de la versión 103 leídos con un lector
+  independiente (zxing-cpp). No se probó el clic de descarga en el navegador del emulador.
 - [x] **P4 Panel en el celular:** panel cómodo en el navegador del teléfono y botón «Acceso del personal» en la app,
   tras el PIN existente (HU20), que lo abre en el navegador. Sin credenciales en la app.
 
