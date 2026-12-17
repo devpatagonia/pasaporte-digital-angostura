@@ -181,7 +181,41 @@ describe('Confeti', () => {
     expect(capa.props.pointerEvents).toBe('none');
     expect(capa.props.importantForAccessibility).toBe('no-hide-descendants');
     expect(capa.props.accessibilityElementsHidden).toBe(true);
-    expect(capa.children).toHaveLength(confeti.piezas);
+    expect(screen.getByTestId('confeti-origen', oculto).children).toHaveLength(confeti.piezas);
+    jest.useRealTimers();
+  });
+
+  it('sale del centro del padre: capa con bordes en 0 que centra un origen sin tamaño, sin porcentajes', async () => {
+    // Con `left`/`top: '50%'` Yoga usaba el ancho disponible del padre y no su ancho final: la ráfaga del
+    // diploma salía a la derecha del trofeo (docs/capturas/etapa-7/fase-4b/13b-diploma-confeti-letra-1.0.png).
+    jest.useFakeTimers();
+    await render(<Confeti activo />);
+    const capa = StyleSheet.flatten(screen.getByTestId('confeti', oculto).props.style);
+    expect(capa).toMatchObject({
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      top: 0,
+      bottom: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
+    });
+    const origen = screen.getByTestId('confeti-origen', oculto);
+    expect(StyleSheet.flatten(origen.props.style)).toMatchObject({ width: 0, height: 0 });
+    expect(StyleSheet.flatten(origen.props.style).position).toBeUndefined();
+    // Ningún estilo del confeti (capa, origen ni piezas) se posiciona con porcentajes.
+    const estilos = [
+      capa,
+      StyleSheet.flatten(origen.props.style),
+      ...origen.children.map((pieza) =>
+        typeof pieza === 'string' ? {} : StyleSheet.flatten(pieza.props.style),
+      ),
+    ];
+    for (const estilo of estilos) {
+      for (const valor of Object.values(estilo ?? {})) {
+        expect(typeof valor === 'string' && valor.endsWith('%')).toBe(false);
+      }
+    }
     jest.useRealTimers();
   });
 

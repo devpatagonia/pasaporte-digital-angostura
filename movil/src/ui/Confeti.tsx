@@ -52,8 +52,13 @@ export type PropsConfeti = {
  * Confeti ligero (Fase 4b, M3): `confeti.piezas` hexágonos pequeños de la paleta que salen del centro de
  * su contenedor, giran y se apagan en `duracion.celebracion`. Un solo `Animated.Value` (driver nativo)
  * mueve todas las piezas; al terminar se desmonta. Es decorativo: no recibe toques, el lector de pantalla
- * no lo ve y no ocupa lugar (capa absoluta sobre el centro del padre). Nada se anuncia con él: el logro
- * ya está escrito al lado.
+ * no lo ve y no ocupa lugar (capa absoluta del tamaño del padre). Nada se anuncia con él: el logro ya está
+ * escrito al lado.
+ *
+ * El origen se centra con flexbox dentro de una capa `absoluteFill`, nunca con `left`/`top` en porcentaje:
+ * Yoga resuelve el porcentaje de una vista absoluta contra el ancho *disponible* del padre, no contra su
+ * ancho final, y en un padre que se ajusta a su contenido (el trofeo del diploma, centrado en la tarjeta)
+ * la ráfaga salía corrida a la derecha. Los bordes en 0 sí toman el tamaño final del padre.
  */
 export function Confeti({ activo, retraso = 0, testID = 'confeti' }: PropsConfeti) {
   const [avance] = useState(() => new Animated.Value(0));
@@ -89,44 +94,51 @@ export function Confeti({ activo, retraso = 0, testID = 'confeti' }: PropsConfet
       accessible={false}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={estilos.centro}
+      style={estilos.capa}
     >
-      {Array.from({ length: confeti.piezas }, (_, i) => {
-        const { x, y, giro, color } = trayectoriaPieza(i, confeti.piezas);
-        const estilo = {
-          opacity: avance.interpolate({ inputRange: [0, 0.1, 0.7, 1], outputRange: [0, 1, 1, 0] }),
-          transform: [
-            { translateX: avance.interpolate({ inputRange: [0, 1], outputRange: [0, x] }) },
-            {
-              // Cae un poco al final, como papel.
-              translateY: avance.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0, y + lado],
-              }),
-            },
-            {
-              rotate: avance.interpolate({
-                inputRange: [0, 1],
-                outputRange: ['0deg', `${giro}deg`],
-              }),
-            },
-          ],
-        };
-        return (
-          <Animated.View key={i} style={[estilos.pieza, estilo]}>
-            <Svg width={lado} height={lado * proporcionHexagono}>
-              <Polygon points={puntosHexagono(lado)} fill={colores[color]} />
-            </Svg>
-          </Animated.View>
-        );
-      })}
+      <View testID={`${testID}-origen`} style={estilos.origen}>
+        {Array.from({ length: confeti.piezas }, (_, i) => {
+          const { x, y, giro, color } = trayectoriaPieza(i, confeti.piezas);
+          const estilo = {
+            opacity: avance.interpolate({
+              inputRange: [0, 0.1, 0.7, 1],
+              outputRange: [0, 1, 1, 0],
+            }),
+            transform: [
+              { translateX: avance.interpolate({ inputRange: [0, 1], outputRange: [0, x] }) },
+              {
+                // Cae un poco al final, como papel.
+                translateY: avance.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, y + lado],
+                }),
+              },
+              {
+                rotate: avance.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ['0deg', `${giro}deg`],
+                }),
+              },
+            ],
+          };
+          return (
+            <Animated.View key={i} style={[estilos.pieza, estilo]}>
+              <Svg width={lado} height={lado * proporcionHexagono}>
+                <Polygon points={puntosHexagono(lado)} fill={colores[color]} />
+              </Svg>
+            </Animated.View>
+          );
+        })}
+      </View>
     </View>
   );
 }
 
 const estilos = StyleSheet.create({
-  // Punto de origen en el centro del padre; sin tamaño propio (no cambia el diseño de nadie).
-  centro: { position: 'absolute', left: '50%', top: '50%', width: 0, height: 0 },
+  // Capa del tamaño del padre (no cambia el diseño de nadie) que centra el origen con flexbox.
+  capa: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  // Punto de origen, sin tamaño propio: las piezas salen de aquí.
+  origen: { width: 0, height: 0 },
   pieza: {
     position: 'absolute',
     left: -confeti.tamanoPieza / 2,
