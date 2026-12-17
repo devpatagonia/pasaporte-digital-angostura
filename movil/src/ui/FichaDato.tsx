@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { colores, espaciado, tipografia } from '@/tema';
 import { Texto } from './Texto';
+import { useEscalaTextoImagen } from './textoImagen';
 
 export type PropsFichaDato = {
   etiqueta: string;
@@ -20,6 +21,8 @@ export type PropsFichaDato = {
 /** Par «etiqueta / valor» (Especies · 3, Sello · Obtenido). El valor va en Oswald salvo si es largo. */
 export function FichaDato({ etiqueta, valor, largo = false, testID }: PropsFichaDato) {
   const lineas = typeof valor === 'object' ? valor : [String(valor)];
+  // Solo en una copia para imagen (ContextoTextoImagen); en pantalla, undefined (sin tope).
+  const escalaImagen = useEscalaTextoImagen();
   return (
     <View
       testID={testID}
@@ -38,6 +41,7 @@ export function FichaDato({ etiqueta, valor, largo = false, testID }: PropsFicha
         ) : (
           <Text
             key={`${i}-${linea}`}
+            maxFontSizeMultiplier={escalaImagen}
             style={[tipografia.display.pequeno, { color: colores.texto }]}
           >
             {linea}

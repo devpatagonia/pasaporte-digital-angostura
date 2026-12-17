@@ -7,6 +7,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { colores, escalaMaximaDisplay, holguraDisplay, tipografia } from '@/tema';
+import { useEscalaTextoImagen } from './textoImagen';
 
 export type TamanoDisplay = keyof typeof tipografia.display;
 
@@ -33,11 +34,13 @@ export type PropsTitulo = {
  */
 export function useHolguraDisplay(tamano: TamanoDisplay | undefined): TextStyle | null {
   const { fontScale } = useWindowDimensions();
+  // En una copia para imagen el título no pasa de `escalaTextoImagen`; la holgura lo sigue.
+  const escalaImagen = useEscalaTextoImagen();
   if (!tamano) return null;
   const holgura = Math.ceil(
     tipografia.display[tamano].fontSize *
       holguraDisplay *
-      Math.min(fontScale || 1, escalaMaximaDisplay),
+      Math.min(fontScale || 1, escalaImagen ?? escalaMaximaDisplay),
   );
   return { paddingTop: holgura, paddingBottom: holgura };
 }
@@ -52,12 +55,13 @@ export function Titulo({
   ref,
 }: PropsTitulo) {
   const holgura = useHolguraDisplay(display);
+  const escalaImagen = useEscalaTextoImagen();
   return (
     <Text
       ref={ref}
       accessibilityRole={encabezado ? 'header' : undefined}
       accessibilityLabel={accessibilityLabel}
-      maxFontSizeMultiplier={display ? escalaMaximaDisplay : undefined}
+      maxFontSizeMultiplier={escalaImagen ?? (display ? escalaMaximaDisplay : undefined)}
       style={[
         display ? tipografia.display[display] : tipografia.titulo,
         holgura,

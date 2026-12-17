@@ -357,7 +357,10 @@ Componentes nuevos de la versión 2:
   primer intento · N de M», donde M cuenta una respuesta por desafío de la sesión y N cuenta los aciertos (RN05)); las
   insignias obtenidas con hexágono mini naranja e ícono oscuro; y al pie, sobre blanco con línea `borde`, el **logo
   de Colbún**. Bajo la tarjeta, ícono de candado + «Tu diploma no lleva tu nombre ni datos personales.». Al pie fijo,
-  `BotonHex` «Compartir» (ocupado mientras captura); si no se puede, el motivo queda escrito sobre el botón con
+  `BotonHex` «Compartir» (ocupado mientras captura). La imagen no es la tarjeta visible sino una copia fuera de la
+  pantalla, oculta al lector, de ancho `anchoImagenDiploma` y con el texto a `escalaTextoImagen`
+  (`ContextoTextoImagen`): sale igual con cualquier letra, mientras la tarjeta visible crece con la letra (RNF06).
+  Si no se puede compartir, el motivo queda escrito sobre el botón con
   ícono + texto `error` y rol `alert` («Este teléfono no permite compartir imágenes desde la app. Puedes mostrar el
   diploma en pantalla.» / «No pudimos compartir el diploma. Intenta de nuevo.»). Sin el recorrido completo (entrada
   directa a la ruta) no hay diploma: `EstadoVacio` «Tu diploma te espera» con lo que falta y «Ver mi pasaporte».

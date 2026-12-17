@@ -1,10 +1,11 @@
 import type { Ref } from 'react';
-import { StyleSheet, View, type HostInstance } from 'react-native';
+import { StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import {
   altoLogoCentro,
   altoLogoCompacto,
+  anchoImagenDiploma,
   anchoLogoCentro,
   anchoLogoCompacto,
   anchoMaximoLogoCentro,
@@ -26,6 +27,7 @@ import { fechaLarga } from './ModalInsignia';
 import { Pantalla } from './Pantalla';
 import { SelloPasaporte, type SelloVista } from './SelloPasaporte';
 import { Texto } from './Texto';
+import { ContextoTextoImagen } from './textoImagen';
 import { Titulo } from './Titulo';
 
 /**
@@ -261,7 +263,10 @@ export type PropsVistaDiploma = {
   onIrAlPasaporte: () => void;
   /** «Reducir movimiento» ya consultado: el confeti solo sale con false. */
   reducirMovimiento?: boolean | null;
-  /** Vista que se captura al compartir (la tarjeta). */
+  /**
+   * Vista que se captura al compartir: una copia de la tarjeta fuera de la pantalla, de ancho
+   * `anchoImagenDiploma` y con el texto sin ampliar, para que la imagen sea igual con cualquier letra.
+   */
   refTarjeta?: Ref<HostInstance>;
   testID?: string;
 };
@@ -282,6 +287,7 @@ export function VistaDiploma({
   refTarjeta,
   testID,
 }: PropsVistaDiploma) {
+  const { width: anchoVentana } = useWindowDimensions();
   const completo = recorridoCompleto(diploma.sellos);
   const motivo =
     estadoCompartir === 'no_disponible'
@@ -319,6 +325,22 @@ export function VistaDiploma({
         accessibilityHint="Comparte el diploma como imagen"
         onPress={onCompartir}
       />
+      {/* Copia de la tarjeta que se captura al compartir (defecto 5 de la Fase 4b: con letra al 200 % la
+        imagen salía muy alta). Ancho fijo y texto sin ampliar: la imagen es igual con cualquier letra. Va
+        en el pie (fuera del área desplazable) y a la izquierda de la ventana: no se ve, no recibe toques
+        y el lector no la encuentra; la tarjeta visible sigue creciendo con la letra (RNF06). */}
+      <View
+        testID="diploma-copia-imagen"
+        pointerEvents="none"
+        accessible={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={[estilos.copiaImagen, { right: anchoVentana }]}
+      >
+        <ContextoTextoImagen.Provider value>
+          <TarjetaDiploma ref={refTarjeta} diploma={diploma} testID="diploma-imagen" />
+        </ContextoTextoImagen.Provider>
+      </View>
     </View>
   ) : undefined;
 
@@ -333,11 +355,7 @@ export function VistaDiploma({
 
       {completo ? (
         <>
-          <TarjetaDiploma
-            ref={refTarjeta}
-            diploma={diploma}
-            celebrar={reducirMovimiento === false}
-          />
+          <TarjetaDiploma diploma={diploma} celebrar={reducirMovimiento === false} />
           <View style={estilos.privacidad}>
             <Ionicons
               name="lock-closed-outline"
@@ -419,6 +437,8 @@ const estilos = StyleSheet.create({
   },
   privacidad: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
   pieAcciones: { gap: espaciado.sm },
+  // Fuera de la ventana: `right` (= ancho de la ventana, en línea) la deja entera a la izquierda del borde.
+  copiaImagen: { position: 'absolute', top: 0, width: anchoImagenDiploma },
   motivo: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
   flexible: { flex: 1 },
 });

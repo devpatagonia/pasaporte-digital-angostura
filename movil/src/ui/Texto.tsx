@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Text, type StyleProp, type TextStyle } from 'react-native';
 import { colores, tipografia } from '@/tema';
+import { useEscalaTextoImagen } from './textoImagen';
 
 const ESCALA_MINIMA_AJUSTE = 0.8;
 
@@ -43,13 +44,15 @@ export function Texto({
   escalaMaxima,
   accessibilityLabel,
 }: PropsTexto) {
+  // Solo en una copia para imagen (ContextoTextoImagen); en pantalla, undefined.
+  const escalaImagen = useEscalaTextoImagen();
   return (
     <Text
       accessibilityLabel={accessibilityLabel}
       numberOfLines={numberOfLines}
       adjustsFontSizeToFit={ajustarAlAncho || undefined}
       minimumFontScale={ajustarAlAncho ? ESCALA_MINIMA_AJUSTE : undefined}
-      maxFontSizeMultiplier={escalaMaxima}
+      maxFontSizeMultiplier={escalaImagen ?? escalaMaxima}
       style={[
         tipografia[variante],
         { color: colorPorTono[tono] },

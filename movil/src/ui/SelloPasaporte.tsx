@@ -16,6 +16,7 @@ import type { EstadoChip } from './ChipEstado';
 import { Hexagono } from './Hexagono';
 import { Texto, type TonoTexto } from './Texto';
 import { etiquetaEstacion, pistaEstacion, type EstadoMapa } from './estadoMapa';
+import { useEscalaTextoImagen } from './textoImagen';
 import { useEstampado } from './useEstampado';
 
 // Se sigue exportando desde aquí (lo usan el índice y las pruebas del Pasaporte).
@@ -139,6 +140,8 @@ export function SelloPasaporte({
       : 'normal';
   const cifra = ancho >= hexagono.grande ? tipografia.display.mediano : tipografia.display.pequeno;
   const estampado = useEstampado(estampar);
+  // Solo en una copia para imagen (ContextoTextoImagen, el diploma al compartir).
+  const escalaImagen = useEscalaTextoImagen();
 
   const numeroVisible = (
     // Cifra en Oswald hasta el tope de los títulos display (cabe en el hexágono).
@@ -146,7 +149,8 @@ export function SelloPasaporte({
       testID={testID ? `${testID}-numero` : undefined}
       accessible={false}
       maxFontSizeMultiplier={
-        ancho >= hexagono.mediano ? escalaMaximaDisplay : escalaMaximaCifraSelloPequeno
+        escalaImagen ??
+        (ancho >= hexagono.mediano ? escalaMaximaDisplay : escalaMaximaCifraSelloPequeno)
       }
       style={[cifra, estilos.numero, { color: colores[colorNumero] }]}
     >

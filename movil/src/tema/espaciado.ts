@@ -137,6 +137,12 @@ export const altoBarraProgreso = 12;
 // la tercera, para que se note que hay más. El alto crece con el texto; con letra grande es una lista.
 export const anchoTarjetaInsignia = 148;
 
+// Imagen del diploma al compartir (Fase 4b, defecto 5): se captura una copia de la tarjeta fuera de la pantalla,
+// con este ancho fijo (pt) y con el texto a `escalaTextoImagen` (sin la ampliación del sistema), para que la
+// imagen tenga la misma proporción con cualquier letra. La tarjeta visible sigue creciendo con la letra (RNF06).
+export const anchoImagenDiploma = 360;
+export const escalaTextoImagen = 1;
+
 // Plano del mapa (03 Mapa). Conserva la proporción de su ilustración y no se estira: en tablet se centra
 // con este ancho máximo. Con un plano de al menos `anchoPlanoSellosMedianos` los sellos son `mediano`;
 // por debajo (teléfono) son `pequeno` para que no se toquen entre sí (siguen siendo ≥ 44 × 44).

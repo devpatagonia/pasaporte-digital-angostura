@@ -33,6 +33,8 @@ export {
   altoBotonHex,
   altoBarraProgreso,
   anchoTarjetaInsignia,
+  anchoImagenDiploma,
+  escalaTextoImagen,
   anchoMaximoPlano,
   anchoPlanoSellosMedianos,
   sendero,

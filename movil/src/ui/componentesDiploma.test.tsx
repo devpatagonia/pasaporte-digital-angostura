@@ -1,11 +1,17 @@
 // Fase 4b, M2: diploma del recorrido (VistaDiploma, TarjetaVerDiploma, compartirVistaComoImagen).
 import { createRef } from 'react';
-import type { HostInstance } from 'react-native';
+import { StyleSheet, type HostInstance } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 
-import { duracion } from '@/tema';
+import {
+  anchoImagenDiploma,
+  duracion,
+  escalaTextoImagen,
+  holguraDisplay,
+  tipografia,
+} from '@/tema';
 import { compartirVistaComoImagen } from './compartirImagen';
 import {
   TarjetaVerDiploma,
@@ -245,6 +251,75 @@ describe('VistaDiploma', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  describe('imagen al compartir (defecto 5 de la Fase 4b: al 200 % salía muy alta)', () => {
+    it('se captura una copia fuera de la pantalla, oculta al lector y sin toques, de ancho fijo', async () => {
+      const ref = createRef<HostInstance>();
+      await montar(COMPLETO, 'libre', { refTarjeta: ref });
+      const copia = screen.getByTestId('diploma-copia-imagen', oculto);
+      expect(copia.props.pointerEvents).toBe('none');
+      expect(copia.props.accessibilityElementsHidden).toBe(true);
+      expect(copia.props.importantForAccessibility).toBe('no-hide-descendants');
+      // A la izquierda de la ventana (el borde derecho de la copia queda antes del borde de la pantalla).
+      expect(StyleSheet.flatten(copia.props.style)).toMatchObject({
+        position: 'absolute',
+        width: anchoImagenDiploma,
+        right: mockDimensiones.width,
+      });
+      const imagen = within(copia).getByTestId('diploma-imagen', oculto);
+      expect(imagen.props.collapsable).toBe(false);
+      // La referencia que se captura es la copia, no la tarjeta visible. (Se compara solo el testID: si
+      // falla, Jest no intenta imprimir la instancia, que es enorme y circular.)
+      const instancia = ref.current as unknown as { props?: { testID?: string } } | null;
+      expect(instancia?.props?.testID).toBe('diploma-imagen');
+      // El lector solo encuentra la tarjeta visible (una sola vez cada dato).
+      expect(screen.getAllByText(TITULO_DIPLOMA)).toHaveLength(1);
+      expect(screen.getAllByLabelText('Sellos: 8 de 8 estaciones completadas')).toHaveLength(1);
+    });
+
+    it('con letra al 200 % la copia no amplía su texto y la tarjeta visible sí (RNF06)', async () => {
+      mockDimensiones = { ...mockDimensiones, fontScale: 2 };
+      await montar();
+      const copia = screen.getByTestId('diploma-imagen', oculto);
+      const textosCopia = within(copia).getAllByText(/.+/, oculto);
+      expect(textosCopia.length).toBeGreaterThan(10);
+      for (const texto of textosCopia) {
+        expect(texto.props.maxFontSizeMultiplier).toBe(escalaTextoImagen);
+        expect(texto.props.allowFontScaling).not.toBe(false);
+      }
+      // La holgura del título Oswald es la de letra normal (no crece con la escala del sistema).
+      const titulo = within(copia).getByText(TITULO_DIPLOMA, oculto);
+      const holguraNormal = Math.ceil(
+        tipografia.display.mediano.fontSize * holguraDisplay * escalaTextoImagen,
+      );
+      expect(StyleSheet.flatten(titulo.props.style).paddingTop).toBe(holguraNormal);
+
+      const visible = screen.getByTestId('diploma-tarjeta');
+      for (const texto of within(visible).getAllByText(/.+/, oculto)) {
+        expect(texto.props.maxFontSizeMultiplier).not.toBe(escalaTextoImagen);
+      }
+      expect(
+        StyleSheet.flatten(within(visible).getByText(TITULO_DIPLOMA).props.style).paddingTop,
+      ).toBeGreaterThan(holguraNormal);
+    });
+
+    it('la copia es igual con cualquier letra: mismas props de texto con letra 1 y 2', async () => {
+      const textos = () =>
+        within(screen.getByTestId('diploma-imagen', oculto))
+          .getAllByText(/.+/, oculto)
+          .map((t) => ({
+            texto: t.props.children,
+            tope: t.props.maxFontSizeMultiplier,
+            estilo: StyleSheet.flatten(t.props.style),
+          }));
+      const vista = await montar();
+      const conLetraNormal = textos();
+      await vista.vista.unmount();
+      mockDimensiones = { ...mockDimensiones, fontScale: 2 };
+      await montar();
+      expect(textos()).toEqual(conLetraNormal);
+    });
   });
 
   it('texto al 200 %: nada se recorta (sin numberOfLines en la tarjeta)', async () => {
