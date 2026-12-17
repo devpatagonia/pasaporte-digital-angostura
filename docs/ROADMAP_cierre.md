@@ -215,12 +215,13 @@ PIN de «Acceso del personal». Falta verificar el tablero y descargar el PDF en
 Al 12/12, Jest aprobó 1.338 pruebas y pytest aprobó 1.213 en `pasaporte_pruebas`, incluidas las dos
 mediciones opcionales. También pasaron Ruff y mypy. Capturas en `docs/capturas/etapa-7/fase-4b/`.
 
-Defectos visuales pendientes:
-- confeti del diploma descentrado;
-- al 200 %, la insignia de EST-03 queda bajo el pie;
-- al 200 %, el contenido pasa bajo la barra de estado (no ocurre con letra normal);
-- Enter en «Ingresar código» deja el foco de teclado;
-- vista previa del diploma recortada al compartir con letra al 200 %.
+Defectos visuales, revisados el 17/12 en el emulador (capturas en `docs/capturas/etapa-7/defectos/`):
+- [x] confeti descentrado: corregido; pasa las pruebas, falta verlo en pantalla (la captura no alcanza la ráfaga);
+- [x] insignia de EST-03 bajo el pie al 200 %: corregido;
+- [x] vista previa del diploma al 200 %: la imagen ya no cambia con la letra; Android recorta la miniatura de una
+  imagen alta con cualquier tamaño;
+- [x] contenido bajo la barra de estado al 200 %: no es de la app (el reloj de Android se corta igual en el escritorio);
+- [x] foco de teclado tras Enter: solo con tecla física; con «Ir» del teclado en pantalla no ocurre. Sin cambios.
 
 ## Fase 5 · APK y prueba en teléfono real (14–15 dic)
 
