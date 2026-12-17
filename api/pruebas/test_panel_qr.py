@@ -179,3 +179,18 @@ def test_enlaces_al_pdf(entorno: Entorno, clientes: dict[str, TestClient]) -> No
         assert f'href="{ORIGEN_PANEL}{RUTA}"' in lista and "Descargar QR (PDF)" in lista
     for actor in ("encargado", "administrador"):
         assert "QR imprimibles" not in clientes[actor].get("/admin/").text
+
+
+def test_la_lista_oculta_las_versiones_retiradas_de_ensayo(
+    entorno: Entorno, clientes: dict[str, TestClient]
+) -> None:
+    exigir_base_de_pruebas(entorno.bd)
+    # La v3 del entorno lleva la marca: publicada se ve; retirada se oculta, sin borrarse.
+    assert "3</a>" in clientes["editor"].get("/admin/contenido/list").text
+    entorno.bd.execute(
+        text("UPDATE version_recorrido SET estado = 'retirada' WHERE estado = 'publicada'")
+    )
+    entorno.bd.commit()
+    assert "3</a>" not in clientes["editor"].get("/admin/contenido/list").text
+    total = entorno.bd.execute(text("SELECT count(*) FROM version_recorrido")).scalar_one()
+    assert total == 1

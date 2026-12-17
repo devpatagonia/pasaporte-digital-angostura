@@ -37,6 +37,7 @@ from typing import Any
 
 from sqladmin import ModelView, expose
 from sqladmin.authorization import Action
+from sqlalchemy import ColumnElement, Select, or_, select, union
 from starlette.datastructures import UploadFile
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
@@ -74,7 +75,7 @@ from app.imagenes import (
     ImagenSaneada,
     validar_y_sanear,
 )
-from app.modelos import VersionRecorrido
+from app.modelos import Especie, Estacion, VersionRecorrido
 from app.panel import autorizacion, hilos
 from app.panel.vistas import (
     MENSAJE_INTERNO,
@@ -300,6 +301,29 @@ def _leer_contenido(bd: Any, id_version: int) -> tuple[ContenidoVersion | None, 
     return leer_version(bd, id_version), borrador_actual(bd)
 
 
+MARCA_DE_ENSAYO = "[PRUEBA"
+
+
+def _version_visible() -> ColumnElement[bool]:
+    """Oculta de la lista las versiones retiradas de ensayo (con la marca en sus estaciones o
+    especies). No borra nada: la version, sus visitas y su detalle se conservan."""
+    ensayo = union(
+        select(Estacion.id_version).where(
+            or_(
+                Estacion.nombre.contains(MARCA_DE_ENSAYO, autoescape=True),
+                Estacion.texto.contains(MARCA_DE_ENSAYO, autoescape=True),
+            )
+        ),
+        select(Especie.id_version).where(
+            or_(
+                Especie.nombre_comun.contains(MARCA_DE_ENSAYO, autoescape=True),
+                Especie.descripcion.contains(MARCA_DE_ENSAYO, autoescape=True),
+            )
+        ),
+    )
+    return or_(VersionRecorrido.estado != "retirada", VersionRecorrido.id_version.not_in(ensayo))
+
+
 class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=VersionRecorrido):
     name = "Contenido"
     name_plural = "Contenido"
@@ -322,6 +346,12 @@ class VistaContenido(_RechazosAuditados, _SoloIdNumerico, ModelView, model=Versi
     column_default_sort = [(VersionRecorrido.numero, True)]
     list_template = "panel/contenido/lista.html"
     details_template = "panel/contenido/detalle.html"
+
+    def list_query(self, request: Request) -> Select:
+        return super().list_query(request).where(_version_visible())
+
+    def count_query(self, request: Request) -> Select:
+        return super().count_query(request).where(_version_visible())
 
     # ------------------------------------------------------------------ lectura
     async def list_context(self, request: Request) -> dict[str, Any]:
