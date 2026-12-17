@@ -200,7 +200,7 @@ src/app/
 - Datos: `pasaporteSesion(db, sesion)` en `src/datos/consultas.ts`; insignias con `insigniasSesion(db, sesion)` en
   `src/datos/insignias.ts` (`obtenidas` de `total`; cada una con `condicion`, `progreso`/`umbral`, `obtenida` y
   `obtenida_en`).
-- Al final, después de las insignias, la tarjeta del quiz («Pon a prueba lo que aprendiste», «Es solo práctica: no
+- Al final, después de las insignias, la tarjeta del quiz («Demuestra lo que aprendiste», «Es solo práctica: no
   cambia tus sellos.» y el botón «Jugar quiz»), que abre `/quiz`.
 
 ### Quiz de práctica (ampliación de HU08) — `/quiz`

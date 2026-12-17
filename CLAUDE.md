@@ -27,7 +27,9 @@ de la visita son **anónimos** y se sincronizan con un servicio central solo si 
   transversales de reglas o documentación que no pertenecen a una historia usan el prefijo `Documentación:`.
 - Nunca usar `git add -A` ni `git add .`; agregar archivos por nombre y revisar `git status` antes de cada commit.
 - Antes de cada commit ejecutar `npm run format:check`; los subagentes también.
-- No inventes contenido real del centro. Todo texto provisional va marcado `[PRUEBA]`. Excepción:
+- La app y el panel no muestran textos que digan «prueba» (decisión del usuario del 17/12/2026): ni la marca
+  `[PRUEBA]` ni frases con esa palabra. La marca sigue valiendo solo en datos de pruebas automáticas.
+- No inventes contenido real del centro. Excepción:
   `contenido/contenido_real.json` y el banco del quiz (`contenido/banco_preguntas.csv`, con sus copias
   `banco_preguntas.json` generadas por `npm run banco:cargar`) van sin marca, porque cada dato sale de fuentes web
   citadas (`docs/fuentes/README.md`; en el banco, una fuente por pregunta) o de confirmaciones del equipo, y la app

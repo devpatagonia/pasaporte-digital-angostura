@@ -7,7 +7,7 @@ import { Tarjeta } from './Tarjeta';
 import { Texto } from './Texto';
 import { Titulo } from './Titulo';
 
-export const TITULO_TARJETA_QUIZ = 'Pon a prueba lo que aprendiste';
+export const TITULO_TARJETA_QUIZ = 'Demuestra lo que aprendiste';
 export const TEXTO_TARJETA_QUIZ =
   'Responde preguntas del recorrido. Es solo práctica: no cambia tus sellos.';
 export const TEXTO_JUGAR_QUIZ = 'Jugar quiz';

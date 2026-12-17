@@ -194,7 +194,7 @@ describe('Ajustes', () => {
     expect(
       screen.getByRole('button', { name: 'Simular visita a la siguiente estación' }),
     ).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Cerrar sesión de prueba' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cerrar sesión (desarrollo)' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Borrar base y recargar contenido' })).toBeTruthy();
   });
 
@@ -204,7 +204,7 @@ describe('Ajustes', () => {
     expect(screen.getByRole('header', { name: 'AJUSTES' })).toBeTruthy();
     expect(screen.queryByTestId('seccion-desarrollo')).toBeNull();
     expect(screen.queryByText('Desarrollo')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Cerrar sesión de prueba' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Cerrar sesión (desarrollo)' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Borrar base y recargar contenido' })).toBeNull();
     expect(
       screen.queryByRole('button', { name: 'Simular visita a la siguiente estación' }),
@@ -231,7 +231,7 @@ describe('Ajustes', () => {
       );
       // Confirmación → notificación flotante (toast) con el mismo texto; no queda en línea.
       const toast = await screen.findByRole('alert');
-      expect(toast.props.accessibilityLabel).toBe('[PRUEBA] Visita registrada: EST-03.');
+      expect(toast.props.accessibilityLabel).toBe('Visita registrada: EST-03.');
       expect(screen.queryByTestId('mensaje-simulacion')).toBeNull();
     });
 
@@ -239,7 +239,7 @@ describe('Ajustes', () => {
       mockEstadoRecorrido.mockResolvedValue({ siguiente: null });
       await render(<Ajustes />);
       await fireEvent.press(boton());
-      expect(await screen.findByText('[PRUEBA] No quedan estaciones pendientes.')).toBeTruthy();
+      expect(await screen.findByText('No quedan estaciones pendientes.')).toBeTruthy();
       expect(mockRegistrarVisita).not.toHaveBeenCalled();
     });
 
@@ -247,7 +247,7 @@ describe('Ajustes', () => {
       mockRegistrarVisita.mockRejectedValue(new Error('fallo'));
       await render(<Ajustes />);
       await fireEvent.press(boton());
-      expect(await screen.findByText('[PRUEBA] No se pudo simular la visita.')).toBeTruthy();
+      expect(await screen.findByText('No se pudo simular la visita.')).toBeTruthy();
     });
 
     it('un doble toque (con la primera visita aún en curso) registra una sola visita', async () => {
@@ -296,17 +296,17 @@ describe('Ajustes', () => {
     expect(screen.getByTestId('redireccion')).toHaveTextContent('/bienvenida');
   });
 
-  describe('Cerrar sesión de prueba', () => {
+  describe('Cerrar sesión (desarrollo)', () => {
     it('pide confirmación y no cierra nada hasta confirmar', async () => {
       await render(<Ajustes />);
-      fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión de prueba' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión (desarrollo)' }));
       expect(alerta).toHaveBeenCalledTimes(1);
       expect(mockCerrarSesion).not.toHaveBeenCalled();
     });
 
     it('Cancelar no cierra la sesión', async () => {
       await render(<Ajustes />);
-      fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión de prueba' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión (desarrollo)' }));
       pulsarEnAlerta('Cancelar');
       expect(mockCerrarSesion).not.toHaveBeenCalled();
       expect(mockReplace).not.toHaveBeenCalled();
@@ -314,7 +314,7 @@ describe('Ajustes', () => {
 
     it('confirmar usa cerrarSesion (con su evento), refresca y vuelve a /bienvenida', async () => {
       await render(<Ajustes />);
-      await fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión de prueba' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión (desarrollo)' }));
       await act(async () => pulsarEnAlerta('Cerrar sesión'));
       await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/bienvenida'));
       expect(mockCerrarSesion).toHaveBeenCalledWith(db, 'uuid-1', dependencias);
@@ -328,7 +328,7 @@ describe('Ajustes', () => {
     it('si falla el cierre muestra el error y no navega', async () => {
       mockCerrarSesion.mockRejectedValue(new Error('fallo'));
       await render(<Ajustes />);
-      await fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión de prueba' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Cerrar sesión (desarrollo)' }));
       await act(async () => pulsarEnAlerta('Cerrar sesión'));
       expect(await screen.findByText(/No pudimos cerrar la sesión/)).toBeTruthy();
       expect(mockReplace).not.toHaveBeenCalled();

@@ -134,7 +134,7 @@ export default function Ajustes() {
     try {
       const { siguiente } = await estadoRecorrido(db, sesion);
       if (siguiente === null) {
-        setMensajeSimulacion('[PRUEBA] No quedan estaciones pendientes.');
+        setMensajeSimulacion('No quedan estaciones pendientes.');
         return;
       }
       const resultado = await registrarVisita(
@@ -144,12 +144,12 @@ export default function Ajustes() {
       );
       // Confirmación → toast; si no se registró, el aviso queda en su lugar, bajo el botón.
       if (resultado.estado === 'registrada') {
-        notificar(`[PRUEBA] Visita registrada: ${siguiente.codigo}.`);
+        notificar(`Visita registrada: ${siguiente.codigo}.`);
       } else {
-        setMensajeSimulacion(`[PRUEBA] No se registró la visita de ${siguiente.codigo}.`);
+        setMensajeSimulacion(`No se registró la visita de ${siguiente.codigo}.`);
       }
     } catch {
-      setMensajeSimulacion('[PRUEBA] No se pudo simular la visita.');
+      setMensajeSimulacion('No se pudo simular la visita.');
     } finally {
       enCurso.current = false;
     }
@@ -157,7 +157,7 @@ export default function Ajustes() {
 
   const confirmarCierre = () =>
     Alert.alert(
-      'Cerrar sesión de prueba',
+      'Cerrar sesión (desarrollo)',
       'Se cierra la sesión actual y vuelves a la bienvenida. El avance queda guardado en la base.',
       [
         { text: 'Cancelar', style: 'cancel' },
@@ -168,7 +168,7 @@ export default function Ajustes() {
   const confirmarReinicio = () =>
     Alert.alert(
       'Borrar base y recargar contenido',
-      'Se borra TODO el avance de este teléfono y se vuelve a cargar el contenido de prueba. No se puede deshacer.',
+      'Se borra TODO el avance de este teléfono y se vuelve a cargar el contenido de la app. No se puede deshacer.',
       [
         { text: 'Cancelar', style: 'cancel' },
         // La app queda en «cargando» y, al volver, esta pantalla redirige a la bienvenida (sin sesión).
@@ -270,7 +270,7 @@ export default function Ajustes() {
         <View testID="seccion-desarrollo" style={estilos.seccion}>
           <Titulo style={tipografia.subtitulo}>Desarrollo</Titulo>
           <Texto variante="pequeno" tono="suave">
-            [PRUEBA] Solo se ve en modo desarrollo.
+            Solo se ve en modo desarrollo.
           </Texto>
           <View
             testID="escala-letra"
@@ -278,7 +278,7 @@ export default function Ajustes() {
             accessibilityLabel={`Escala de letra: ${fontScale.toFixed(4)}`}
           >
             <Texto variante="pequeno">
-              {`[PRUEBA] Escala de letra: ${fontScale.toFixed(4)} (Colección usa 1 columna desde ${escalaTextoUnaColumna.toFixed(2)})`}
+              {`Escala de letra: ${fontScale.toFixed(4)} (Colección usa 1 columna desde ${escalaTextoUnaColumna.toFixed(2)})`}
             </Texto>
           </View>
           <BloqueActualizacionContenido
@@ -302,7 +302,7 @@ export default function Ajustes() {
             </View>
           ) : null}
           <Boton
-            titulo="Cerrar sesión de prueba"
+            titulo="Cerrar sesión (desarrollo)"
             variante="secundario"
             onPress={confirmarCierre}
             testID="boton-cerrar-sesion"

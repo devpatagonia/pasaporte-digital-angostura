@@ -139,7 +139,7 @@ def test_pdf_con_un_qr_por_estacion(entorno: Entorno, clientes: dict[str, TestCl
         url = f"https://pasaporte.ejemplo.cl/e/{codigo}"
         assert f"({url}) Tj" in contenido
         assert f"({codigo}) Tj" in contenido
-        assert "[PRUEBA] Dominio de ejemplo" in contenido
+        assert "PRUEBA" not in contenido.upper()
         matriz = matriz_qr(url)
         assert _qr_de_la_pagina(contenido, len(matriz)) == [list(f) for f in matriz]
     # La estacion 8 (guiada) lo dice; las demas no.

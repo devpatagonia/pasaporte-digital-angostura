@@ -219,7 +219,6 @@ def _pagina(pdf: FPDF, estacion: EstacionQR, numero_version: int) -> None:
     pdf.cell(ANCHO_PAGINA - 30, 5, _texto(url), align="C")
     pdf.set_xy(15, ALTO_PAGINA - 17)
     pie = f"Versión {numero_version} del recorrido · estación {estacion.orden}"
-    pie = "[PRUEBA] Dominio de ejemplo · " + pie
     pdf.cell(ANCHO_PAGINA - 30, 5, _texto(pie), align="C")
 
 
