@@ -1,0 +1,11 @@
+# Ingresa CODIGO desde la pestaña Escanear.
+appId: ${APP_ID}
+---
+- runFlow: ir-escanear.yaml
+- tapOn: 'Ingresar código'
+- tapOn:
+    id: 'ingresar-campo'
+- inputText: ${CODIGO}
+- hideKeyboard
+- tapOn:
+    id: 'ingresar-abrir'

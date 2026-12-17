@@ -1,0 +1,7 @@
+# Abre la app desde cero. APP_ID: paquete; APP_URL: enlace de Expo Go (vacío con el APK).
+appId: ${APP_ID}
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    file: abrir.yaml

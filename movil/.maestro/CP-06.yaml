@@ -1,0 +1,19 @@
+# CP-06: las dos especies de EST-01 entran una sola vez a la colección (se visita dos veces).
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- runFlow:
+    file: comunes/visitar.yaml
+    env: { CODIGO: 'EST-01', NUMERO: '1' }
+- runFlow:
+    file: comunes/visitar.yaml
+    env: { CODIGO: 'EST-01', NUMERO: '1' }
+- tapOn: 'Colección'
+- assertVisible: '.*Pitra.*'
+- assertVisible: '.*Huala.*'
+- assertVisible: '2 de 14 especies descubiertas'
+- takeScreenshot: CP-06_coleccion
+- tapOn: '.*Pitra.*'
+- scrollUntilVisible:
+    element: '.*Myrceugenia exsucca.*'
+- takeScreenshot: CP-06_ficha

@@ -1,0 +1,5 @@
+# Pestaña Mapa, vista de lista de estaciones.
+appId: ${APP_ID}
+---
+- tapOn: 'Mapa'
+- tapOn: 'Estaciones'

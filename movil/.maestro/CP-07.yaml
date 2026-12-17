@@ -1,0 +1,39 @@
+# CP-07: mal y luego bien; retroalimentación en ambos. Tras reabrir queda en modo práctica.
+# Que el indicador cuente solo el primer intento (RN05) lo cubren las pruebas de Jest, no la interfaz.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- runFlow:
+    file: comunes/ingresar.yaml
+    env: { CODIGO: 'EST-01' }
+- tapOn:
+    id: 'estacion-desafio'
+- scrollUntilVisible:
+    element: { id: 'opcion-B' }
+    centerElement: true
+- tapOn:
+    id: 'opcion-B'
+- tapOn:
+    id: 'desafio-confirmar'
+- assertVisible: '.*No es la correcta.*'
+- takeScreenshot: CP-07_incorrecta
+- tapOn:
+    id: 'desafio-resultado-hoja-reintentar|desafio-hoja-reintentar|desafio-reintentar'
+- scrollUntilVisible:
+    element: { id: 'opcion-A' }
+    centerElement: true
+- tapOn:
+    id: 'opcion-A'
+- tapOn:
+    id: 'desafio-confirmar'
+- assertVisible: '.*Correcto.*'
+- takeScreenshot: CP-07_correcta
+- stopApp
+- runFlow: comunes/abrir.yaml
+- runFlow:
+    file: comunes/ingresar.yaml
+    env: { CODIGO: 'EST-01' }
+- tapOn:
+    id: 'estacion-desafio'
+- assertVisible: 'Práctica: solo cuenta tu primer intento'
+- takeScreenshot: CP-07_primer_intento

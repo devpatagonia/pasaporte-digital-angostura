@@ -1,0 +1,22 @@
+# Abre (o reabre) la app sin borrar datos y cierra el menú de desarrollo de Expo Go si aparece.
+appId: ${APP_ID}
+---
+- launchApp:
+    stopApp: false
+- runFlow:
+    when:
+      true: ${APP_URL != ""}
+    commands:
+      - openLink: ${APP_URL}
+- extendedWaitUntil:
+    visible: 'Comenzar recorrido|.*de 8 sellos.*|Continue'
+    timeout: 180000
+- runFlow:
+    when:
+      visible: 'Continue'
+    commands:
+      - tapOn: 'Continue'
+      - back
+- extendedWaitUntil:
+    visible: 'Comenzar recorrido|.*de 8 sellos.*'
+    timeout: 60000

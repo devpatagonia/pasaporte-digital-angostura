@@ -1,0 +1,27 @@
+# CP-08: la tercera estación otorga «Primeros pasos» una vez, con notificación.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- runFlow:
+    file: comunes/visitar.yaml
+    env: { CODIGO: 'EST-01', NUMERO: '1' }
+- runFlow:
+    file: comunes/visitar.yaml
+    env: { CODIGO: 'EST-02', NUMERO: '2' }
+- assertNotVisible: '.*Primeros pasos.*'
+- runFlow:
+    file: comunes/ingresar.yaml
+    env: { CODIGO: 'EST-03' }
+- extendedWaitUntil:
+    visible: '.*Primeros pasos.*'
+    timeout: 10000
+- takeScreenshot: CP-08_notificacion
+- back
+- runFlow:
+    file: comunes/ingresar.yaml
+    env: { CODIGO: 'EST-04' }
+- extendedWaitUntil:
+    visible: '.*Sello obtenido.*'
+    timeout: 15000
+- assertNotVisible: '.*[Nn]ueva insignia.*Primeros pasos.*'
+- takeScreenshot: CP-08_sin_repetir

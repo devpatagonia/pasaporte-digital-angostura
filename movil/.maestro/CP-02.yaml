@@ -1,0 +1,13 @@
+# CP-02 (parcial): EST-01 registra el sello. Con ingreso manual: la lectura con cámara y los 2 s no se cubren aquí.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- runFlow:
+    file: comunes/ingresar.yaml
+    env:
+      CODIGO: 'EST-01'
+- extendedWaitUntil:
+    visible: 'Estación 1'
+    timeout: 15000
+- assertVisible: '.*Sello obtenido.*|Obtenido'
+- takeScreenshot: CP-02_estacion

@@ -1,0 +1,11 @@
+# Ingresa CODIGO, comprueba la estación NUMERO y vuelve a las pestañas.
+appId: ${APP_ID}
+---
+- runFlow: ingresar.yaml
+- extendedWaitUntil:
+    visible: 'Estación ${NUMERO}'
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: 'Escanear'
+    timeout: 10000

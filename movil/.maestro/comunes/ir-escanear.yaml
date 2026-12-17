@@ -1,0 +1,12 @@
+# Abre la pestaña Escanear y responde «No permitir» si el sistema pide la cámara.
+appId: ${APP_ID}
+---
+- tapOn: 'Escanear'
+- runFlow:
+    when:
+      visible: 'Permitir cámara'
+    commands:
+      - tapOn: 'Permitir cámara'
+      - tapOn:
+          text: '(?i)no permitir|don.t allow|deny'
+          optional: true

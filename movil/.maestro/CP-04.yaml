@@ -1,0 +1,18 @@
+# CP-04: cámara denegada -> ingreso manual de la estación 2.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- runFlow: comunes/ir-escanear.yaml
+- assertVisible: 'Permitir cámara|Abrir ajustes'
+- takeScreenshot: CP-04_camara_denegada
+- tapOn: 'Ingresar código'
+- tapOn:
+    id: 'ingresar-campo'
+- inputText: '2'
+- hideKeyboard
+- tapOn:
+    id: 'ingresar-abrir'
+- extendedWaitUntil:
+    visible: 'Estación 2'
+    timeout: 15000
+- takeScreenshot: CP-04_estacion_2

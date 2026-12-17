@@ -1,0 +1,36 @@
+# CP-09: cuatro estaciones -> cierre forzado -> avance recuperado.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- runFlow:
+    file: comunes/visitar.yaml
+    env: { CODIGO: 'EST-01', NUMERO: '1' }
+- runFlow:
+    file: comunes/visitar.yaml
+    env: { CODIGO: 'EST-02', NUMERO: '2' }
+- runFlow:
+    file: comunes/visitar.yaml
+    env: { CODIGO: 'EST-03', NUMERO: '3' }
+- runFlow:
+    file: comunes/visitar.yaml
+    env: { CODIGO: 'EST-04', NUMERO: '4' }
+- killApp
+- stopApp
+- runFlow: comunes/abrir.yaml
+- runFlow: comunes/lista.yaml
+- scrollUntilVisible:
+    element: 'Estación 1, .*(Sello obtenido).*'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 2, .*(Sello obtenido).*'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 3, .*(Sello obtenido).*'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 4, .*(Sello obtenido).*'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 5, .*(Siguiente|Pendiente)'
+    timeout: 30000
+- takeScreenshot: CP-09_recuperado

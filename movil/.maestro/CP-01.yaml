@@ -1,0 +1,31 @@
+# CP-01: modo avión (lo activa el guion) -> comenzar -> 8 estaciones disponibles.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- takeScreenshot: CP-01_mapa
+- runFlow: comunes/lista.yaml
+- scrollUntilVisible:
+    element: 'Estación 1, .*(Siguiente|Pendiente)'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 2, .*(Siguiente|Pendiente)'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 3, .*(Siguiente|Pendiente)'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 4, .*(Siguiente|Pendiente)'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 5, .*(Siguiente|Pendiente)'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 6, .*(Siguiente|Pendiente)'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 7, .*(Siguiente|Pendiente)'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 8, .*(Siguiente|Pendiente)'
+    timeout: 30000
+- takeScreenshot: CP-01_lista_final

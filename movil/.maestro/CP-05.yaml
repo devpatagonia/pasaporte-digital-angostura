@@ -1,0 +1,36 @@
+# CP-05: dos visitadas y seis pendientes, distinguibles por texto.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- runFlow:
+    file: comunes/visitar.yaml
+    env: { CODIGO: 'EST-01', NUMERO: '1' }
+- runFlow:
+    file: comunes/visitar.yaml
+    env: { CODIGO: 'EST-02', NUMERO: '2' }
+- runFlow: comunes/lista.yaml
+- takeScreenshot: CP-05_lista
+- scrollUntilVisible:
+    element: 'Estación 1, .*(Sello obtenido).*'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 2, .*(Sello obtenido).*'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 3, .*(Siguiente|Pendiente)'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 4, .*(Siguiente|Pendiente)'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 5, .*(Siguiente|Pendiente)'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 6, .*(Siguiente|Pendiente)'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 7, .*(Siguiente|Pendiente)'
+    timeout: 30000
+- scrollUntilVisible:
+    element: 'Estación 8, .*(Siguiente|Pendiente)'
+    timeout: 30000

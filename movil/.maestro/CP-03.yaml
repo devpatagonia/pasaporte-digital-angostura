@@ -1,0 +1,15 @@
+# CP-03: código inexistente -> mensaje y ninguna visita registrada.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- runFlow:
+    file: comunes/ingresar.yaml
+    env:
+      CODIGO: 'EST-99'
+- assertVisible: 'Ese código no corresponde a una estación del recorrido'
+- takeScreenshot: CP-03_error
+- tapOn:
+    id: 'ingresar-atras'
+- runFlow: comunes/lista.yaml
+- assertNotVisible: '.*Sello obtenido.*'
+- takeScreenshot: CP-03_sin_visita

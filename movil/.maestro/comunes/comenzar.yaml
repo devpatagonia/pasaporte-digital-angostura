@@ -1,0 +1,12 @@
+# Desde cero hasta el mapa, sin enviar datos.
+appId: ${APP_ID}
+---
+- runFlow: iniciar.yaml
+- tapOn: 'Comenzar recorrido'
+- scrollUntilVisible:
+    element: 'Prefiero no enviar'
+    centerElement: true
+- tapOn: 'Prefiero no enviar'
+- extendedWaitUntil:
+    visible: '.*de 8 sellos.*'
+    timeout: 30000
