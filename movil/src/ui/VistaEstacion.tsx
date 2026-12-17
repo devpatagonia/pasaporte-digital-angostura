@@ -165,6 +165,8 @@ export function VistaEstacion({
         variante="estacion"
         onAtras={onAtras}
         etiquetaIlustracion={imagen !== null ? 'ninguna' : 'dentro'}
+        // Con letra grande la ilustración cede alto: el aviso de logros queda a la vista al abrir.
+        cedeConLetra
       >
         <View style={estilos.cabecera}>
           <Texto variante="etiqueta" accessibilityLabel={`Estación ${numero}`}>

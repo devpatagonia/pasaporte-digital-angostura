@@ -15,6 +15,7 @@ export {
   anchoLogoCompacto,
   altoLogoCompacto,
   altoMinimoIlustracion,
+  escalaTextoSinIlustracion,
   anchoLogoCentro,
   altoLogoCentro,
   anchoMaximoLogoCentro,

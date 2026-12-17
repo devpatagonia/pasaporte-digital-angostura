@@ -58,6 +58,12 @@ export const proporcionMascota = 457 / 323;
 // que cede espacio), para no mostrar un dibujo ilegible ni recortar su etiqueta.
 export const altoMinimoIlustracion = 64;
 
+// Escala de texto del sistema en la que la ilustración de un encabezado que cede con la letra
+// (`EncabezadoIlustrado cedeConLetra`, Estación) ya no se dibuja. Entre 1 y este valor pierde alto en
+// proporción a lo que crece la letra (con letra normal no cambia): así, al 200 %, el aviso de una insignia
+// nueva cabe al abrir la estación sobre el botón fijo del pie (Fase 4b, defecto 2).
+export const escalaTextoSinIlustracion = 1.75;
+
 // Tope de ampliación del texto del sistema para títulos Oswald (display): 1,5×. El texto de lectura
 // no se limita (RNF06); los títulos en mayúsculas condensadas ya son grandes y se parten a mitad de palabra.
 export const escalaMaximaDisplay = 1.5;

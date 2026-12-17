@@ -1,6 +1,12 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { colores, espaciado } from '@/tema';
+import { useState, type ReactNode } from 'react';
+import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import {
+  altoMinimoIlustracion,
+  anchoMaximoContenido,
+  colores,
+  escalaTextoSinIlustracion,
+  espaciado,
+} from '@/tema';
 import { BandaElastica } from './BandaElastica';
 import { BotonCircular, type PropsBotonCircular } from './BotonCircular';
 import { Ilustracion, proporcionIlustracion, type VarianteIlustracion } from './Ilustracion';
@@ -39,8 +45,27 @@ export type PropsEncabezadoIlustrado = {
    * pantalla ya muestra una foto real con su crédito y la etiqueta confundiría.
    */
   etiquetaIlustracion?: 'dentro' | 'pie' | 'ninguna';
+  /**
+   * Con true (y sin `elastico`), la ilustración cede alto cuando crece la letra del sistema: con letra
+   * normal se ve igual; entre 1 y `escalaTextoSinIlustracion` pierde alto en proporción (se recorta el
+   * cielo de arriba y quedan los cerros y el agua) y desde ahí, o bajo `altoMinimoIlustracion`, no se
+   * dibuja. Así lo que va debajo del encabezado (p. ej. el aviso de una insignia en Estación) queda a la
+   * vista al abrir con letra al 200 %. Reducida, la etiqueta `dentro` pasa al pie.
+   */
+  cedeConLetra?: boolean;
   testID?: string;
 };
+
+/**
+ * Fracción del alto natural de la ilustración que se dibuja con la escala de texto `fontScale` en un
+ * encabezado que cede con la letra: 1 con letra normal (o menor) y baja en línea recta hasta 0 en
+ * `escalaTextoSinIlustracion`.
+ */
+export function fraccionIlustracionConLetra(fontScale: number): number {
+  const escala = fontScale || 1;
+  if (escala <= 1) return 1;
+  return Math.max(0, (escalaTextoSinIlustracion - escala) / (escalaTextoSinIlustracion - 1));
+}
 
 /**
  * Encabezado de pantalla: bloque de cielo claro con botón atrás circular, acción opcional a la derecha y
@@ -54,10 +79,25 @@ export function EncabezadoIlustrado({
   flotante,
   elastico = false,
   etiquetaIlustracion = 'dentro',
+  cedeConLetra = false,
   testID,
 }: PropsEncabezadoIlustrado) {
-  const etiquetaAlPie = etiquetaIlustracion === 'pie';
-  const etiquetaDentro = etiquetaIlustracion === 'dentro';
+  const { width: anchoVentana, fontScale } = useWindowDimensions();
+  const [anchoMedido, setAnchoMedido] = useState(0);
+  const fraccion = cedeConLetra && !elastico ? fraccionIlustracionConLetra(fontScale) : 1;
+  const reducida = fraccion < 1;
+  // Antes de medir, el ancho de la columna de `Pantalla` (la banda nunca es más ancha).
+  const anchoBanda = anchoMedido > 0 ? anchoMedido : Math.min(anchoVentana, anchoMaximoContenido);
+  const altoBanda = anchoBanda * proporcionIlustracion(variante) * fraccion;
+  // Decorativa: lo primero que cede. Bajo el alto mínimo no se dibuja (nada de un dibujo ilegible).
+  const conIlustracion = !reducida || (fraccion > 0 && altoBanda >= altoMinimoIlustracion);
+  const alMedir = (e: LayoutChangeEvent) => setAnchoMedido(e.nativeEvent.layout.width);
+
+  const etiquetaDentro = etiquetaIlustracion === 'dentro' && !reducida;
+  // Con la banda reducida el cielo de arriba ya no está: la etiqueta `dentro` va al pie, sobre blanco.
+  const etiquetaAlPie =
+    conIlustracion &&
+    (etiquetaIlustracion === 'pie' || (etiquetaIlustracion === 'dentro' && reducida));
   const hayBotones = Boolean(onAtras || accionDerecha);
   const hayContenido = hayBotones || children !== undefined;
   return (
@@ -82,13 +122,22 @@ export function EncabezadoIlustrado({
           {() => <Ilustracion variante={variante} relleno testID="encabezado-ilustracion" />}
         </BandaElastica>
       ) : (
-        <View>
-          <Ilustracion
-            variante={variante}
-            etiqueta={etiquetaDentro}
-            testID="encabezado-ilustracion"
-          />
-          {flotante !== undefined ? (
+        <View testID="encabezado-zona-ilustracion" onLayout={cedeConLetra ? alMedir : undefined}>
+          {conIlustracion ? (
+            <Ilustracion
+              variante={variante}
+              etiqueta={etiquetaDentro}
+              testID="encabezado-ilustracion"
+              // Reducida: más ancha que alta en la misma medida; el dibujo se apoya abajo (xMidYMax) y
+              // pierde el cielo de arriba.
+              style={
+                reducida
+                  ? { aspectRatio: 1 / (proporcionIlustracion(variante) * fraccion) }
+                  : undefined
+              }
+            />
+          ) : null}
+          {flotante !== undefined && conIlustracion ? (
             <View testID="encabezado-flotante" pointerEvents="box-none" style={estilos.flotante}>
               {flotante}
             </View>
