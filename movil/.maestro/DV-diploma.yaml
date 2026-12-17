@@ -1,0 +1,56 @@
+# Defectos visuales del diploma: confeti y vista previa al compartir.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- runFlow:
+    file: comunes/completar.yaml
+    env:
+      CODIGO: 'EST-01'
+- runFlow:
+    file: comunes/completar.yaml
+    env:
+      CODIGO: 'EST-02'
+- runFlow:
+    file: comunes/completar.yaml
+    env:
+      CODIGO: 'EST-03'
+- runFlow:
+    file: comunes/completar.yaml
+    env:
+      CODIGO: 'EST-04'
+- runFlow:
+    file: comunes/completar.yaml
+    env:
+      CODIGO: 'EST-05'
+- runFlow:
+    file: comunes/completar.yaml
+    env:
+      CODIGO: 'EST-06'
+- runFlow:
+    file: comunes/completar.yaml
+    env:
+      CODIGO: 'EST-07'
+- runFlow:
+    file: comunes/visitar.yaml
+    env:
+      CODIGO: 'EST-08'
+      NUMERO: '8'
+- tapOn: 'Pasaporte'
+- scrollUntilVisible:
+    element: 'Ver mi diploma'
+    visibilityPercentage: 60
+    timeout: 60000
+- tapOn: 'Ver mi diploma'
+- extendedWaitUntil:
+    visible: 'Compartir'
+    timeout: 30000
+- takeScreenshot: DV-diploma_1_confeti
+- waitForAnimationToEnd
+- takeScreenshot: DV-diploma_2_reposo
+- tapOn: 'Compartir'
+- extendedWaitUntil:
+    visible: '(?i).*compartir la imagen.*|.*Quick Share.*'
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: DV-diploma_3_compartir
+- back

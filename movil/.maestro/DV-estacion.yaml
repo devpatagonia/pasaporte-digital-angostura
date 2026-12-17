@@ -1,0 +1,23 @@
+# Defectos visuales: aviso de insignia en EST-03 y contenido bajo la barra de estado.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- runFlow:
+    file: comunes/visitar.yaml
+    env: { CODIGO: 'EST-01', NUMERO: '1' }
+- runFlow:
+    file: comunes/visitar.yaml
+    env: { CODIGO: 'EST-02', NUMERO: '2' }
+- runFlow:
+    file: comunes/ingresar.yaml
+    env: { CODIGO: 'EST-03' }
+- extendedWaitUntil:
+    visible: '.*Primeros pasos.*'
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: DV-estacion_1_insignia
+- swipe:
+    start: '50%, 70%'
+    end: '50%, 30%'
+- waitForAnimationToEnd
+- takeScreenshot: DV-estacion_2_desplazada

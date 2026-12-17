@@ -5,7 +5,8 @@ appId: ${APP_ID}
 - tapOn: 'Comenzar recorrido'
 - scrollUntilVisible:
     element: 'Prefiero no enviar'
-    centerElement: true
+    visibilityPercentage: 60
+    timeout: 60000
 - tapOn: 'Prefiero no enviar'
 - extendedWaitUntil:
     visible: '.*de 8 sellos.*'

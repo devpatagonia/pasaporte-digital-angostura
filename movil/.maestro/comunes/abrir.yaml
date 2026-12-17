@@ -15,8 +15,27 @@ appId: ${APP_ID}
     when:
       visible: 'Continue'
     commands:
-      - tapOn: 'Continue'
-      - back
+      # Toque en el borde superior del botón: con letra grande su centro cae sobre la barra de navegación.
+      - tapOn:
+          text: 'Continue'
+          point: '50%,8%'
+      - runFlow:
+          when:
+            visible: '(?i).*reload.*'
+          commands:
+            - back
+# Con letra grande, cerrar el menú puede sacar de la app: se vuelve a abrir.
+- runFlow:
+    when:
+      notVisible: 'Comenzar recorrido|.*de 8 sellos.*'
+    commands:
+      - launchApp:
+          stopApp: false
+      - runFlow:
+          when:
+            true: ${APP_URL != ""}
+          commands:
+            - openLink: ${APP_URL}
 - extendedWaitUntil:
     visible: 'Comenzar recorrido|.*de 8 sellos.*'
     timeout: 60000

@@ -1,0 +1,22 @@
+# Defecto visual: Enter en «Ingresar código».
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- runFlow: comunes/ir-escanear.yaml
+- tapOn: 'Ingresar código'
+- tapOn:
+    id: 'ingresar-campo'
+- inputText: 'EST-03'
+- pressKey: Enter
+- waitForAnimationToEnd
+- takeScreenshot: DV-enter_1_tecla_fisica
+# Mismo ingreso con el botón «Ir» del teclado en pantalla (lo que usa una persona).
+- tapOn: '(?i)volver|atrás|back'
+- tapOn: 'Ingresar código'
+- tapOn:
+    id: 'ingresar-campo'
+- inputText: 'EST-04'
+- tapOn:
+    point: '91%,89%'
+- waitForAnimationToEnd
+- takeScreenshot: DV-enter_2_teclado_en_pantalla

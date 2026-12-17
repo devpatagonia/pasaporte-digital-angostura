@@ -1,0 +1,21 @@
+# Visita CODIGO, responde su desafío (opción A) y vuelve a las pestañas.
+appId: ${APP_ID}
+---
+- runFlow: ingresar.yaml
+- tapOn:
+    id: 'estacion-desafio'
+- scrollUntilVisible:
+    element:
+      id: 'opcion-A'
+    visibilityPercentage: 60
+- tapOn:
+    id: 'opcion-A'
+- tapOn:
+    id: 'desafio-confirmar'
+- tapOn:
+    id: '.*continuar'
+- back
+- back
+- extendedWaitUntil:
+    visible: 'Escanear'
+    timeout: 10000
