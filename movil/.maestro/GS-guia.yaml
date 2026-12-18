@@ -1,0 +1,47 @@
+# Guía de servicios del destino: se abre desde Mapa, se busca, se filtra y trae las oficinas; sin conexión.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- tapOn: 'Mapa'
+- scrollUntilVisible:
+    element: 'Guía de servicios'
+    timeout: 30000
+- tapOn:
+    id: 'mapa-guia-servicios'
+- extendedWaitUntil:
+    visible: 'GUÍA DE SERVICIOS'
+    timeout: 30000
+- assertVisible: '84 resultados'
+- takeScreenshot: GS-guia
+# La búsqueda ignora tildes: «aranguiz» encuentra a Aránguiz.
+- tapOn:
+    id: 'guia-busqueda'
+- inputText: 'aranguiz'
+- hideKeyboard
+- assertVisible: '1 resultado'
+- assertVisible: 'Aránguiz'
+- takeScreenshot: GS-busqueda
+# Filtro por comuna.
+- tapOn:
+    id: 'guia-busqueda'
+- eraseText: 8
+- hideKeyboard
+- tapOn:
+    id: 'filtro-comuna-quilaco'
+- assertVisible: '24 resultados'
+# Sin resultados se avisa, y las oficinas de información quedan justo debajo.
+- tapOn:
+    id: 'guia-busqueda'
+- inputText: 'zzzz'
+- hideKeyboard
+- assertVisible: '0 resultados'
+- assertVisible: 'No hay servicios con esa búsqueda.*'
+- scrollUntilVisible:
+    element: '43 2524767'
+    timeout: 30000
+- assertVisible: 'Información turística en el Centro de Visitantes'
+- takeScreenshot: GS-oficinas
+- back
+- extendedWaitUntil:
+    visible: 'Guía de servicios'
+    timeout: 30000

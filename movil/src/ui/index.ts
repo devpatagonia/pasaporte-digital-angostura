@@ -330,3 +330,5 @@ export {
 export type { PropsTarjetaVerDiploma } from './TarjetaVerDiploma';
 export { compartirVistaComoImagen } from './compartirImagen';
 export type { ResultadoCompartir, OpcionesCompartir } from './compartirImagen';
+export { VistaGuiaServicios } from './VistaGuiaServicios';
+export type { PropsVistaGuiaServicios } from './VistaGuiaServicios';

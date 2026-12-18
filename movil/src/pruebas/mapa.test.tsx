@@ -343,6 +343,12 @@ describe('Mapa: recarga y errores', () => {
 describe('Mapa: plano oficial del destino', () => {
   const puntos = () => screen.getAllByTestId(/^punto-/);
 
+  it('ofrece la guía de servicios y la abre al tocar el botón', async () => {
+    await montar(recorrido({}));
+    fireEvent.press(screen.getByTestId('mapa-guia-servicios'));
+    expect(mockPush).toHaveBeenCalledWith('/guia-servicios');
+  });
+
   it('muestra los 24 números del plano como botones (12 por comuna) y ya no la ilustración anterior', async () => {
     await montar(recorrido({}));
     expect(puntos()).toHaveLength(24);

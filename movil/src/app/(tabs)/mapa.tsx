@@ -11,6 +11,7 @@ import { colores, espaciado, tamanoIcono } from '@/tema';
 import {
   AvisoEstacionPendiente,
   BarraProgreso,
+  Boton,
   Cargando,
   estadoEnMapa,
   FilaEstacion,
@@ -187,6 +188,14 @@ export default function Mapa() {
             puntos={PUNTOS_MAPA}
             seleccionadoId={ficha?.id ?? null}
             onSeleccionar={(punto) => setFicha(fichaDePunto(punto))}
+          />
+          <Boton
+            testID="mapa-guia-servicios"
+            titulo="Guía de servicios"
+            variante="secundario"
+            icono="call"
+            accessibilityHint="Abre la lista de alojamientos, restaurantes, guías y transporte con su teléfono"
+            onPress={() => router.push('/guia-servicios')}
           />
           <GuiaDestino testID="mapa-guia" onAbrir={setFicha} />
         </>
