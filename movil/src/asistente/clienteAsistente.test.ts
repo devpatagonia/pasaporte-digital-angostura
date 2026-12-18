@@ -6,7 +6,7 @@ import {
   type DependenciasAsistente,
   type MensajeAsistente,
 } from './clienteAsistente';
-import { rutaConAsistente, rutaConBarraInferior } from './visibilidad';
+import { rutaConAsistente, rutaConBarraInferior, rutaConPieFijo } from './visibilidad';
 
 const ID = '5f1b6c0e-3b1c-4c6e-9b5e-2f6f6f6f6f6f';
 
@@ -170,6 +170,12 @@ describe('visibilidad de la burbuja', () => {
     ]) {
       expect(rutaConAsistente(r)).toBe(false);
     }
+  });
+
+  it('en la estación la burbuja se sube porque hay un pie fijo con el botón principal', () => {
+    expect(rutaConPieFijo('/estacion/EST-03')).toBe(true);
+    expect(rutaConPieFijo('/mapa')).toBe(false);
+    expect(rutaConPieFijo('/especie/ESP-01')).toBe(false);
   });
 
   it('solo las pestañas tienen barra inferior', () => {

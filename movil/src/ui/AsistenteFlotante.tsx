@@ -10,13 +10,15 @@ import {
   type DependenciasAsistente,
   type MensajeAsistente,
 } from '@/asistente/clienteAsistente';
-import { rutaConAsistente, rutaConBarraInferior } from '@/asistente/visibilidad';
+import { rutaConAsistente, rutaConBarraInferior, rutaConPieFijo } from '@/asistente/visibilidad';
 import { espaciado } from '@/tema';
 import { BurbujaAsistente } from './BurbujaAsistente';
 import { HojaAsistente, type FaseAsistente } from './HojaAsistente';
 
 /** Altura aproximada de la barra de pestañas: en esas rutas la burbuja se sube para no taparla. */
 const ALTO_BARRA_INFERIOR = 88;
+/** Altura aproximada del pie fijo de la estación (botón principal con su margen). */
+const ALTO_PIE_FIJO = 112;
 
 // El visitante acepta el aviso una vez por ejecución: no se guarda nada en el teléfono (ni en SQLite).
 let avisoAceptado = false;
@@ -104,8 +106,12 @@ export function AsistenteFlotante({ activo, dependencias, ruta }: PropsAsistente
   // Con la hoja abierta se sigue dibujando aunque la ruta cambie: nunca se corta una conversación a medias.
   if (!habilitado || (!abierta && !rutaConAsistente(rutaEvaluada))) return null;
 
-  const abajo =
-    insets.bottom + (rutaConBarraInferior(rutaEvaluada) ? ALTO_BARRA_INFERIOR : espaciado.md);
+  const margen = rutaConBarraInferior(rutaEvaluada)
+    ? ALTO_BARRA_INFERIOR
+    : rutaConPieFijo(rutaEvaluada)
+      ? ALTO_PIE_FIJO
+      : espaciado.md;
+  const abajo = insets.bottom + margen;
 
   return (
     <>

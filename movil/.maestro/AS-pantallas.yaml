@@ -1,0 +1,110 @@
+# Revisión visual de la burbuja del asistente en cada pantalla: capturas arriba y al final del desplazamiento,
+# para ver que no deja contenido inalcanzable, y comprobación de que no aparece donde estorbaría.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- runFlow:
+    file: comunes/visitar.yaml
+    env: { CODIGO: 'EST-01', NUMERO: '1' }
+# Mapa (vista Mapa)
+- tapOn: 'Mapa'
+- extendedWaitUntil:
+    visible:
+      id: 'burbuja-asistente'
+    timeout: 30000
+- takeScreenshot: AS-pantallas-1-mapa
+- repeat:
+    times: 14
+    commands:
+      - scroll
+- takeScreenshot: AS-pantallas-2-mapa-final
+# Mapa (vista Estaciones)
+- scrollUntilVisible:
+    element: 'Estaciones'
+    direction: UP
+    timeout: 30000
+- tapOn: 'Estaciones'
+- extendedWaitUntil:
+    visible:
+      id: 'burbuja-asistente'
+    timeout: 30000
+- scroll
+- takeScreenshot: AS-pantallas-3-estaciones
+- repeat:
+    times: 6
+    commands:
+      - scroll
+- takeScreenshot: AS-pantallas-4-estaciones-final
+# Colección
+- tapOn: 'Colección'
+- extendedWaitUntil:
+    visible:
+      id: 'burbuja-asistente'
+    timeout: 30000
+- takeScreenshot: AS-pantallas-5-coleccion
+- repeat:
+    times: 10
+    commands:
+      - scroll
+- takeScreenshot: AS-pantallas-6-coleccion-final
+# Ficha de especie
+- scrollUntilVisible:
+    element: '.*Pitra.*'
+    direction: UP
+    timeout: 30000
+- tapOn: '.*Pitra.*'
+- extendedWaitUntil:
+    visible:
+      id: 'burbuja-asistente'
+    timeout: 30000
+- takeScreenshot: AS-pantallas-7-especie
+- repeat:
+    times: 6
+    commands:
+      - scroll
+- takeScreenshot: AS-pantallas-8-especie-final
+- back
+# Pasaporte
+- tapOn: 'Pasaporte'
+- extendedWaitUntil:
+    visible:
+      id: 'burbuja-asistente'
+    timeout: 30000
+- takeScreenshot: AS-pantallas-9-pasaporte
+- repeat:
+    times: 10
+    commands:
+      - scroll
+- takeScreenshot: AS-pantallas-10-pasaporte-final
+# Donde no debe aparecer
+- tapOn: 'Escanear'
+- extendedWaitUntil:
+    visible: 'Ingresar código'
+    timeout: 30000
+- assertNotVisible:
+    id: 'burbuja-asistente'
+- takeScreenshot: AS-pantallas-11-escanear
+- tapOn: 'Ajustes'
+- extendedWaitUntil:
+    visible: 'Ajustes'
+    timeout: 30000
+- assertNotVisible:
+    id: 'burbuja-asistente'
+- takeScreenshot: AS-pantallas-12-ajustes
+# Estación
+- runFlow:
+    file: comunes/ingresar.yaml
+    env: { CODIGO: 'EST-01' }
+- extendedWaitUntil:
+    visible: 'Estación 1'
+    timeout: 30000
+- extendedWaitUntil:
+    visible:
+      id: 'burbuja-asistente'
+    timeout: 30000
+- takeScreenshot: AS-pantallas-13-estacion
+- repeat:
+    times: 10
+    commands:
+      - scroll
+- takeScreenshot: AS-pantallas-14-estacion-final

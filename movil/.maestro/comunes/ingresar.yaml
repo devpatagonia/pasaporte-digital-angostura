@@ -1,4 +1,5 @@
-# Ingresa CODIGO desde la pestaña Escanear.
+# Ingresa CODIGO desde la pestaña Escanear. Sin «hideKeyboard»: «Abrir» queda visible sobre el teclado y, si el
+# teclado del emulador está flotante, ocultarlo con Atrás saldría de la pantalla.
 appId: ${APP_ID}
 ---
 - runFlow: ir-escanear.yaml
@@ -6,6 +7,5 @@ appId: ${APP_ID}
 - tapOn:
     id: 'ingresar-campo'
 - inputText: ${CODIGO}
-- hideKeyboard
 - tapOn:
     id: 'ingresar-abrir'

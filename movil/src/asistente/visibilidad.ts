@@ -9,6 +9,11 @@ export function rutaConBarraInferior(ruta: string): boolean {
   return (PESTANAS_CON_ASISTENTE as readonly string[]).includes(quitarBarraFinal(ruta));
 }
 
+/** Estación: tiene un pie fijo con la acción principal («Responder desafío»); la burbuja se sube para no taparlo. */
+export function rutaConPieFijo(ruta: string): boolean {
+  return quitarBarraFinal(ruta).startsWith('/estacion/');
+}
+
 export function rutaConAsistente(ruta: string): boolean {
   const limpia = quitarBarraFinal(ruta);
   return (

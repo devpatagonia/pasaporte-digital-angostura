@@ -36,11 +36,14 @@ New-Item -ItemType Directory -Force $destino | Out-Null
 
 $letraPrevia = (adb shell settings get system font_scale).Trim()
 $avionPrevio = (adb shell settings get global airplane_mode_on).Trim()
+# Sin el teclado en pantalla, «hideKeyboard» de Maestro pulsa Atras y sale de la pantalla: se fija y se restaura.
+$tecladoPrevio = (adb shell settings get secure show_ime_with_hard_keyboard).Trim()
 $resultados = @()
 try {
     adb reverse tcp:$puertoMetro tcp:$puertoMetro | Out-Null
     if ($SinServidor) { adb reverse --remove tcp:8000 | Out-Null } else { adb reverse tcp:8000 tcp:8000 | Out-Null }
     if ($ConInternet) { adb shell cmd connectivity airplane-mode disable } else { adb shell cmd connectivity airplane-mode enable }
+    adb shell settings put secure show_ime_with_hard_keyboard 1
     adb shell settings put system font_scale $Letra.ToString([Globalization.CultureInfo]::InvariantCulture)
 
     Push-Location $destino
@@ -60,6 +63,7 @@ try {
 }
 finally {
     adb reverse tcp:8000 tcp:8000 | Out-Null
+    if ($tecladoPrevio -in @('0', '1')) { adb shell settings put secure show_ime_with_hard_keyboard $tecladoPrevio }
     if ($avionPrevio -ne '1') { adb shell cmd connectivity airplane-mode disable }
     if ($letraPrevia -and $letraPrevia -ne 'null') { adb shell settings put system font_scale $letraPrevia }
 }
