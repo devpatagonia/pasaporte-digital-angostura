@@ -1,7 +1,7 @@
 # Ficha 2: botón «Escuchar» en las respuestas del asistente
 
-Agente sugerido: Codex. Solo `movil/`; no toca `api/` ni `infra/`. Va **después** de la ficha 1 (ambas tocan
-`HojaAsistente.tsx`): empieza solo cuando la ficha 1 esté revisada y confirmada en un commit.
+Agente sugerido: Codex. Solo `movil/`; no toca `api/` ni `infra/`. Va **después** de las fichas 1, 3 y 4 (todas tocan
+`HojaAsistente.tsx` o su contenedor): empieza solo cuando la ficha 4 esté revisada y confirmada en un commit.
 
 ## Antes de entregarla (lo confirma Gerald)
 
