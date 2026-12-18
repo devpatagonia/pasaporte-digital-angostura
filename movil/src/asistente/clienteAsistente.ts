@@ -4,10 +4,13 @@ import { normalizarUrlBase } from '@/sincronizacion/configuracion';
 
 /** Página web consultada por el asistente (solo con «Buscar en la web»). */
 export type FuenteAsistente = { titulo: string; url: string };
+export type ImagenAsistente = { tipo: 'image/jpeg'; datos: string };
 
 export type MensajeAsistente = {
   rol: 'usuario' | 'asistente';
   texto: string;
+  /** Solo en memoria, para mostrar lo que envió el visitante. */
+  miniatura?: string;
   /** Solo respuestas del asistente: la pregunta se hizo con la búsqueda en la web encendida. */
   web?: boolean;
   fuentes?: readonly FuenteAsistente[];
@@ -18,6 +21,7 @@ export type ResultadoAsistente =
   | { tipo: 'sin_conexion' }
   | { tipo: 'limite'; esperaSegundos: number | null }
   | { tipo: 'no_disponible' }
+  | { tipo: 'imagen_no_disponible' }
   /** Se pidió buscar en la web y el servidor no pudo (apagada o sin proveedor). */
   | { tipo: 'web_no_disponible' };
 
@@ -84,7 +88,7 @@ export async function servidorAlcanzable(deps: DependenciasAsistente): Promise<b
 
 /** Ultimos mensajes que caben en el contrato; el ultimo siempre es la pregunta del visitante. */
 export function recortarConversacion(mensajes: readonly MensajeAsistente[]): MensajeAsistente[] {
-  // Solo rol y texto: el contrato rechaza campos extra (fuentes, marca de web).
+  // Solo rol y texto. Las miniaturas, fuentes y marcas de web quedan en el teléfono.
   const recientes = mensajes
     .slice(-MAXIMO_MENSAJES_ENVIADOS)
     .map((m): MensajeAsistente => ({ rol: m.rol, texto: m.texto }));
@@ -97,6 +101,7 @@ export async function preguntar(
   deps: DependenciasAsistente,
   mensajes: readonly MensajeAsistente[],
   busquedaWeb = false,
+  imagen?: ImagenAsistente,
 ): Promise<ResultadoAsistente> {
   if (deps.urlBase === null) return { tipo: 'sin_conexion' };
   const cuerpo = JSON.stringify({
@@ -104,6 +109,7 @@ export async function preguntar(
     mensajes: recortarConversacion(mensajes),
     // Solo se envía cuando el visitante la encendió para esta pregunta.
     ...(busquedaWeb ? { busqueda_web: true } : {}),
+    ...(imagen ? { imagen: { tipo: imagen.tipo, datos: imagen.datos } } : {}),
   });
   let respuesta: Response | 'vencido';
   try {
@@ -127,6 +133,7 @@ export async function preguntar(
     };
   }
   if (!respuesta.ok) {
+    if (respuesta.status === 503 && imagen) return { tipo: 'imagen_no_disponible' };
     return respuesta.status === 503 && busquedaWeb
       ? { tipo: 'web_no_disponible' }
       : { tipo: 'no_disponible' };

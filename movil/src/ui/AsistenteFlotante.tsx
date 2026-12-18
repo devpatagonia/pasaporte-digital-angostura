@@ -3,6 +3,9 @@ import { Linking } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Crypto from 'expo-crypto';
+import { File, Paths } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as Selector from 'expo-image-picker';
 import {
   asistenteActivo,
   preguntar,
@@ -10,6 +13,7 @@ import {
   urlBaseAsistente,
   type DependenciasAsistente,
   type FuenteAsistente,
+  type ImagenAsistente,
   type MensajeAsistente,
   type ResultadoAsistente,
 } from '@/asistente/clienteAsistente';
@@ -23,6 +27,48 @@ const ALTO_BARRA_INFERIOR = 88;
 /** Altura aproximada del pie fijo de la estación (botón principal con su margen). */
 const ALTO_PIE_FIJO = 112;
 const MAXIMO_CHATS = 10;
+const MAXIMO_BASE64 = 600_000;
+
+// Solo las copias de trabajo devueltas por Expo dentro de la caché privada.
+function eliminarTemporal(uri: string) {
+  if (!uri.startsWith('file:')) return;
+  const archivo = new File(uri);
+  const raiz = Paths.cache.uri.replace(/\/+$/, '') + '/';
+  if (archivo.uri.startsWith(raiz) && archivo.exists) archivo.delete();
+}
+
+async function reducirImagen(uri: string): Promise<ImagenAsistente | null> {
+  try {
+    for (const [lado, calidad] of [
+      [1024, 0.6],
+      [768, 0.4],
+    ]) {
+      // SDK 58 limita ambos ejes al decodificar, respetando la proporción original.
+      const contexto = ImageManipulator.manipulate(uri, { maxWidth: lado, maxHeight: lado });
+      try {
+        const foto = await contexto.renderAsync();
+        try {
+          const jpeg = await foto.saveAsync({
+            format: SaveFormat.JPEG,
+            compress: calidad,
+            base64: true,
+          });
+          eliminarTemporal(jpeg.uri);
+          if (!jpeg.base64) throw new Error('Falta el contenido de la imagen');
+          if (jpeg.base64.length <= MAXIMO_BASE64)
+            return { tipo: 'image/jpeg', datos: jpeg.base64 };
+        } finally {
+          foto.release();
+        }
+      } finally {
+        contexto.release();
+      }
+    }
+    return null;
+  } finally {
+    eliminarTemporal(uri);
+  }
+}
 
 function chatVacio(id: number) {
   return {
@@ -60,6 +106,12 @@ function conResultado(chat: Chat, resultado: ResultadoAsistente, usarWeb: boolea
           resultado.esperaSegundos === null
             ? 'Hiciste muchas preguntas seguidas. Espera un momento e intenta de nuevo.'
             : `Hiciste muchas preguntas seguidas. Espera ${resultado.esperaSegundos} segundos e intenta de nuevo.`,
+      };
+    case 'imagen_no_disponible':
+      return {
+        ...listo,
+        aviso:
+          'El análisis de imágenes no está disponible ahora. Puedes volver a preguntar sin imagen.',
       };
     case 'web_no_disponible':
       return {
@@ -122,6 +174,16 @@ export function AsistenteFlotante({
   const actual = chats.find((chat) => chat.id === idActivo)!;
   // «Buscar en la web»: un solo uso. Se apaga al preguntar y al cerrar; el visitante la enciende a propósito.
   const [busquedaWeb, setBusquedaWeb] = useState(false);
+  const [imagen, setImagen] = useState<ImagenAsistente>();
+  const [preparando, setPreparando] = useState(false);
+  const seleccion = useRef(0);
+
+  const descartarImagen = () => {
+    // Una operación que termine después de cerrar o cambiar de chat ya no puede adjuntar nada.
+    seleccion.current++;
+    setImagen(undefined);
+    setPreparando(false);
+  };
 
   const setFase = useCallback((fase: FaseAsistente) => {
     setEstado((previo) => ({ ...previo, fase }));
@@ -134,8 +196,57 @@ export function AsistenteFlotante({
     }));
   };
 
+  const elegirImagen = async (origen: 'camara' | 'galeria') => {
+    if (actual.escribiendo || preparando) return;
+    const turno = ++seleccion.current;
+    setPreparando(true);
+    try {
+      const opciones: Selector.ImagePickerOptions = {
+        mediaTypes: ['images'],
+        allowsMultipleSelection: false,
+        exif: false,
+        quality: 1,
+      };
+      if (origen === 'camara') {
+        const permiso = await Selector.requestCameraPermissionsAsync();
+        if (turno !== seleccion.current) return;
+        if (!permiso.granted) {
+          actualizarActual({
+            aviso: 'No hay permiso para usar la cámara. Puedes elegir una foto de la galería.',
+          });
+          return;
+        }
+      }
+      const resultado =
+        origen === 'camara'
+          ? await Selector.launchCameraAsync(opciones)
+          : await Selector.launchImageLibraryAsync(opciones);
+      if (resultado.canceled) return;
+      const uri = resultado.assets[0].uri;
+      if (turno !== seleccion.current) {
+        eliminarTemporal(uri);
+        return;
+      }
+      const reducida = await reducirImagen(uri);
+      if (turno !== seleccion.current) return;
+      if (!reducida) {
+        actualizarActual({ aviso: 'La imagen es demasiado grande. Intenta con otra.' });
+        return;
+      }
+      setImagen(reducida);
+      actualizarActual({ aviso: null });
+    } catch {
+      if (turno === seleccion.current) {
+        actualizarActual({ aviso: 'No se pudo preparar la imagen. Intenta de nuevo.' });
+      }
+    } finally {
+      if (turno === seleccion.current) setPreparando(false);
+    }
+  };
+
   const nuevoChat = () => {
     if (actual.mensajes.length === 0) return;
+    descartarImagen();
     setBusquedaWeb(false);
     setEstado((previo) => {
       // En orden de creación, del más reciente al más antiguo. Los id no se reutilizan.
@@ -167,11 +278,19 @@ export function AsistenteFlotante({
   };
 
   const enviar = async (texto: string) => {
-    const conversacion: MensajeAsistente[] = [...actual.mensajes, { rol: 'usuario', texto }];
+    const conversacion: MensajeAsistente[] = [
+      ...actual.mensajes,
+      {
+        rol: 'usuario',
+        texto,
+        ...(imagen ? { miniatura: `data:image/jpeg;base64,${imagen.datos}` } : {}),
+      },
+    ];
+    descartarImagen();
     const usarWeb = busquedaWeb;
     setBusquedaWeb(false);
     actualizarActual({ mensajes: conversacion, aviso: null, escribiendo: true, borrador: '' });
-    const resultado = await preguntar(deps(), conversacion, usarWeb);
+    const resultado = await preguntar(deps(), conversacion, usarWeb, imagen);
     setEstado((previo) => {
       // Limpiar reemplaza el arreglo, incluso si se vuelve a hacer la misma pregunta.
       const origen = previo.chats.find((chat) => chat.id === idActivo);
@@ -223,16 +342,25 @@ export function AsistenteFlotante({
         onNuevoChat={nuevoChat}
         onElegirChat={(id) => {
           if (id === idActivo) return;
+          descartarImagen();
           setBusquedaWeb(false);
           setEstado((previo) => ({ ...previo, idActivo: id }));
         }}
-        onLimpiar={() => actualizarActual(chatVacio(idActivo))}
+        onLimpiar={() => {
+          descartarImagen();
+          actualizarActual(chatVacio(idActivo));
+        }}
+        imagen={imagen}
+        preparando={preparando}
+        onElegirImagen={elegirImagen}
+        onQuitarImagen={descartarImagen}
         texto={actual.borrador}
         onCambiarTexto={(borrador) => actualizarActual({ borrador })}
         mensajes={actual.mensajes}
         escribiendo={actual.escribiendo}
         aviso={actual.aviso}
         onCerrar={() => {
+          descartarImagen();
           setAbierta(false);
           setBusquedaWeb(false);
         }}

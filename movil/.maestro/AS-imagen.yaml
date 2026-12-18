@@ -1,0 +1,40 @@
+# Solo abre los controles de imagen. Requiere -ConInternet para llegar al chat.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'burbuja-asistente'
+    timeout: 30000
+- tapOn:
+    id: 'burbuja-asistente'
+- tapOn:
+    id: 'asistente-aceptar'
+- extendedWaitUntil:
+    visible:
+      id: 'asistente-campo'
+    timeout: 30000
+- tapOn:
+    id: 'asistente-imagen'
+- assertVisible:
+    id: 'asistente-imagen-aviso'
+- assertNotVisible: 'Tomar foto'
+- assertNotVisible: 'Elegir de la galería'
+- takeScreenshot: AS-imagen-aviso
+- tapOn:
+    id: 'asistente-imagen-ahora-no'
+- assertVisible:
+    id: 'asistente-campo'
+- assertNotVisible:
+    id: 'asistente-imagen-vista'
+- takeScreenshot: AS-imagen-ahora-no
+- tapOn:
+    id: 'asistente-imagen'
+- tapOn:
+    id: 'asistente-imagen-aceptar'
+- assertVisible: 'Tomar foto'
+- assertVisible: 'Elegir de la galería'
+- takeScreenshot: AS-imagen-menu
+- tapOn: 'Cancelar'
+- assertVisible:
+    id: 'asistente-campo'

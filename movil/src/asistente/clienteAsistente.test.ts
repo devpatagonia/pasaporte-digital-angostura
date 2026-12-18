@@ -68,6 +68,42 @@ describe('servidorAlcanzable', () => {
 });
 
 describe('preguntar', () => {
+  const imagen = { tipo: 'image/jpeg', datos: 'YWJj' } as const;
+
+  it('envía solo la imagen actual y nunca incluye miniaturas en el historial', async () => {
+    const f = jest.fn().mockResolvedValue(respuesta(200, { respuesta: 'Una especie.' }));
+    const mensajes = [{ ...PREGUNTA[0], miniatura: 'data:image/jpeg;base64,anterior' }];
+    await preguntar(deps(f), mensajes, true, imagen);
+    await preguntar(deps(f), mensajes);
+    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({
+      cliente: ID,
+      mensajes: PREGUNTA,
+      busqueda_web: true,
+      imagen,
+    });
+    expect(JSON.parse(f.mock.calls[1][1].body)).toEqual({ cliente: ID, mensajes: PREGUNTA });
+  });
+
+  it.each([false, true])('503 da prioridad al aviso de imagen (web %s)', async (web) => {
+    const f = jest.fn().mockResolvedValue(respuesta(503, {}));
+    expect(await preguntar(deps(f), PREGUNTA, web, imagen)).toEqual({
+      tipo: 'imagen_no_disponible',
+    });
+  });
+
+  it('con imagen conserva la espera, el rechazo por tema y los demás fallos', async () => {
+    const rechazo = 'Eso no está disponible en este asistente';
+    const f = jest
+      .fn()
+      .mockResolvedValueOnce(respuesta(429, {}, { 'Retry-After': '20' }))
+      .mockResolvedValueOnce(respuesta(200, { respuesta: rechazo }))
+      .mockResolvedValueOnce(respuesta(500, {}));
+    const consultar = () => preguntar(deps(f), PREGUNTA, false, imagen);
+    expect(await consultar()).toEqual({ tipo: 'limite', esperaSegundos: 20 });
+    expect(await consultar()).toEqual({ tipo: 'ok', respuesta: rechazo, fuentes: [] });
+    expect(await consultar()).toEqual({ tipo: 'no_disponible' });
+  });
+
   it('envía el id del chat y la conversación, y devuelve la respuesta', async () => {
     const f = jest.fn().mockResolvedValue(respuesta(200, { respuesta: '  Hay 8 estaciones. ' }));
     expect(await preguntar(deps(f), PREGUNTA)).toEqual({

@@ -335,10 +335,12 @@ export type { PropsVistaGuiaServicios } from './VistaGuiaServicios';
 export { BurbujaAsistente, LADO_BURBUJA } from './BurbujaAsistente';
 export {
   HojaAsistente,
+  reiniciarAvisoImagenAsistente,
   SUGERENCIAS_ASISTENTE,
   TEXTO_AVISO_WEB,
   TEXTO_SIN_CONEXION,
 } from './HojaAsistente';
 export type { FaseAsistente, PropsHojaAsistente } from './HojaAsistente';
 export { PanelChatsAsistente, type PropsPanelChatsAsistente } from './PanelChatsAsistente';
+export { MiniaturaAsistente } from './MiniaturaAsistente';
 export { AsistenteFlotante, reiniciarAvisoAsistente } from './AsistenteFlotante';

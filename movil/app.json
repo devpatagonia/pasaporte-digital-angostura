@@ -36,9 +36,17 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "La cámara se usa solo para leer los códigos QR de las estaciones.",
+          "cameraPermission": "La cámara se usa para leer los códigos QR de las estaciones y, si lo eliges, para tomar una foto que envías al asistente.",
           "microphonePermission": false,
           "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "La cámara se usa para leer los códigos QR de las estaciones y, si lo eliges, para tomar una foto que envías al asistente.",
+          "photosPermission": "Puedes elegir una foto de la galería para enviarla al asistente.",
+          "microphonePermission": false
         }
       ],
       "expo-secure-store",

@@ -1,0 +1,43 @@
+# Pixel_4 en español. En Pictures/ASImagenFicha4 solo debe estar Angostura.png (assets/images/icon.png).
+# Nunca se elige una imagen de la lista general ni se envía la pregunta.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'burbuja-asistente'
+    timeout: 30000
+- tapOn:
+    id: 'burbuja-asistente'
+- tapOn:
+    id: 'asistente-aceptar'
+- extendedWaitUntil:
+    visible:
+      id: 'asistente-campo'
+    timeout: 30000
+- tapOn:
+    id: 'asistente-imagen'
+- tapOn:
+    id: 'asistente-imagen-aceptar'
+- tapOn:
+    id: 'asistente-imagen-galeria'
+- tapOn: 'Colecciones'
+- tapOn: 'De este dispositivo'
+- tapOn: 'ASImagenFicha4'
+- assertNotVisible: 'De este dispositivo'
+- assertVisible: 'ASImagenFicha4'
+- tapOn: 'Foto tomado el .*'
+- tapOn: 'Listo'
+- extendedWaitUntil:
+    visible:
+      id: 'asistente-imagen-vista'
+    timeout: 30000
+- assertVisible: 'Quitar imagen'
+- takeScreenshot: AS-imagen-galeria-vista
+- tapOn:
+    id: 'asistente-imagen-quitar'
+- assertNotVisible:
+    id: 'asistente-imagen-vista'
+- assertVisible:
+    id: 'asistente-campo'
+- takeScreenshot: AS-imagen-galeria-quitada

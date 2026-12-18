@@ -31,11 +31,13 @@ import {
 import {
   MAXIMO_PREGUNTA,
   type FuenteAsistente,
+  type ImagenAsistente,
   type MensajeAsistente,
 } from '@/asistente/clienteAsistente';
 import { Boton } from './Boton';
 import { BotonCircular } from './BotonCircular';
 import { Chip } from './Chip';
+import { MiniaturaAsistente } from './MiniaturaAsistente';
 import { PanelChatsAsistente, type PropsPanelChatsAsistente } from './PanelChatsAsistente';
 import { Texto } from './Texto';
 import { Titulo } from './Titulo';
@@ -56,6 +58,13 @@ export const SUGERENCIAS_ASISTENTE = [
 export const TEXTO_AVISO_WEB =
   'La próxima pregunta también se enviará a la búsqueda de Google y el interruptor se apagará solo después. Lo que venga de la web no está validado por el Centro.';
 
+let avisoImagenAceptado = false;
+
+/** Solo para pruebas. */
+export function reiniciarAvisoImagenAsistente() {
+  avisoImagenAceptado = false;
+}
+
 export type PropsHojaAsistente = Pick<
   PropsPanelChatsAsistente,
   'chats' | 'idActivo' | 'onElegirChat' | 'onNuevoChat'
@@ -74,6 +83,10 @@ export type PropsHojaAsistente = Pick<
   onAceptar: () => void;
   onReintentar: () => void;
   onEnviar: (texto: string) => void;
+  imagen?: ImagenAsistente;
+  preparando: boolean;
+  onElegirImagen: (origen: 'camara' | 'galeria') => void;
+  onQuitarImagen: () => void;
   /** «Buscar en la web» está encendido para la próxima pregunta (un solo uso). */
   busquedaWeb: boolean;
   onCambiarBusquedaWeb: (encendida: boolean) => void;
@@ -105,6 +118,10 @@ export function HojaAsistente({
   onAceptar,
   onReintentar,
   onEnviar,
+  imagen,
+  preparando,
+  onElegirImagen,
+  onQuitarImagen,
   busquedaWeb,
   onCambiarBusquedaWeb,
   onAbrirFuente,
@@ -114,16 +131,18 @@ export function HojaAsistente({
   const confirmacion = useRef<HostInstance>(null);
   const lista = useRef<ScrollViewInstance>(null);
   const reducir = useReducirMovimiento();
-  const [capa, setCapa] = useState<'panel' | 'limpiar' | null>(null);
+  const [capa, setCapa] = useState<'panel' | 'limpiar' | 'avisoImagen' | 'imagen' | null>(null);
   const cerrarCapa = () => setCapa(null);
   const cerrar = capa ? cerrarCapa : onCerrar;
   const vacio = mensajes.length === 0;
+  const ocupado = escribiendo || preparando;
+  const envioInactivo = ocupado || (!imagen && texto.trim() === '');
 
   if (capa && (!abierta || fase !== 'chat')) setCapa(null);
 
   useEffect(() => {
     if (!abierta || capa === 'panel') return undefined;
-    const destino = capa === 'limpiar' ? confirmacion : titulo;
+    const destino = capa ? confirmacion : titulo;
     const espera = setTimeout(() => {
       if (destino.current) AccessibilityInfo.sendAccessibilityEvent(destino.current, 'focus');
     }, duracion.media);
@@ -131,9 +150,15 @@ export function HojaAsistente({
   }, [abierta, capa]);
 
   const enviar = (contenido: string) => {
-    const limpio = contenido.trim();
-    if (limpio === '' || escribiendo) return;
-    onEnviar(limpio);
+    if (ocupado) return;
+    const pregunta =
+      contenido.trim() || (imagen ? 'Describe esta imagen en relación con el destino.' : '');
+    if (pregunta) onEnviar(pregunta);
+  };
+
+  const elegirImagen = (origen: 'camara' | 'galeria') => {
+    cerrarCapa();
+    onElegirImagen(origen);
   };
 
   return (
@@ -318,12 +343,15 @@ export function HojaAsistente({
                       <View
                         testID={`asistente-mensaje-${m.rol}`}
                         accessible
-                        accessibilityLabel={`${m.rol === 'usuario' ? 'Tú' : 'Asistente'}: ${m.texto}`}
+                        accessibilityLabel={`${m.rol === 'usuario' ? 'Tú' : 'Asistente'}: ${m.miniatura ? 'Imagen adjunta. ' : ''}${m.texto}`}
                         style={[
                           estilos.mensaje,
                           m.rol === 'usuario' ? estilos.deUsuario : estilos.deAsistente,
                         ]}
                       >
+                        {m.miniatura ? (
+                          <MiniaturaAsistente testID="asistente-imagen-enviada" uri={m.miniatura} />
+                        ) : null}
                         {m.web === true ? (
                           <Texto variante="pequeno" tono="suave">
                             Respuesta con búsqueda en la web
@@ -382,6 +410,29 @@ export function HojaAsistente({
                       <Texto tono="error">{aviso}</Texto>
                     </View>
                   ) : null}
+                  {busquedaWeb ? (
+                    <View testID="asistente-aviso-web" accessible accessibilityLiveRegion="polite">
+                      <Texto variante="pequeno" tono="suave">
+                        {TEXTO_AVISO_WEB}
+                      </Texto>
+                    </View>
+                  ) : null}
+                  {imagen ? (
+                    <View style={estilos.vista}>
+                      <MiniaturaAsistente
+                        testID="asistente-imagen-vista"
+                        uri={`data:image/jpeg;base64,${imagen.datos}`}
+                      />
+                      <View style={estilos.quitar}>
+                        <Boton
+                          testID="asistente-imagen-quitar"
+                          titulo="Quitar imagen"
+                          variante="secundario"
+                          onPress={onQuitarImagen}
+                        />
+                      </View>
+                    </View>
+                  ) : null}
                 </ScrollView>
 
                 <View style={estilos.barraWeb}>
@@ -397,16 +448,36 @@ export function HojaAsistente({
                     }
                     onPress={() => onCambiarBusquedaWeb(!busquedaWeb)}
                   />
-                  {busquedaWeb ? (
-                    <View testID="asistente-aviso-web" accessible accessibilityLiveRegion="polite">
-                      <Texto variante="pequeno" tono="suave">
-                        {TEXTO_AVISO_WEB}
-                      </Texto>
-                    </View>
-                  ) : null}
                 </View>
 
                 <View style={estilos.entrada}>
+                  <Pressable
+                    testID="asistente-imagen"
+                    accessibilityRole="button"
+                    accessibilityLabel="Imagen"
+                    accessibilityState={{ disabled: ocupado, busy: preparando }}
+                    disabled={ocupado}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      setCapa(avisoImagenAceptado ? 'imagen' : 'avisoImagen');
+                    }}
+                    style={({ pressed }) => [
+                      estilos.cerrar,
+                      ocupado && estilos.inactivo,
+                      pressed && { opacity: opacidad.presionado },
+                    ]}
+                  >
+                    {preparando ? (
+                      <ActivityIndicator color={colores.primario} />
+                    ) : (
+                      <Ionicons
+                        name="image-outline"
+                        size={tamanoIcono.normal}
+                        color={colores.primario}
+                        accessible={false}
+                      />
+                    )}
+                  </Pressable>
                   <TextInput
                     testID="asistente-campo"
                     value={texto}
@@ -428,12 +499,12 @@ export function HojaAsistente({
                     testID="asistente-enviar"
                     accessibilityRole="button"
                     accessibilityLabel="Enviar pregunta"
-                    accessibilityState={{ disabled: texto.trim() === '' || escribiendo }}
-                    disabled={texto.trim() === '' || escribiendo}
+                    accessibilityState={{ disabled: envioInactivo }}
+                    disabled={envioInactivo}
                     onPress={() => enviar(texto)}
                     style={({ pressed }) => [
                       estilos.enviar,
-                      (texto.trim() === '' || escribiendo) && estilos.inactivo,
+                      envioInactivo && estilos.inactivo,
                       pressed && { opacity: opacidad.presionado },
                     ]}
                   >
@@ -464,33 +535,85 @@ export function HojaAsistente({
               }}
             />
           ) : null}
-          {capa === 'limpiar' ? (
+          {capa && capa !== 'panel' ? (
             <View
               style={StyleSheet.absoluteFill}
               accessibilityViewIsModal
               onAccessibilityEscape={cerrarCapa}
             >
               <View style={[StyleSheet.absoluteFill, estilos.velo]} />
-              <ScrollView contentContainerStyle={estilos.confirmacion}>
+              <ScrollView key={capa} contentContainerStyle={estilos.confirmacion}>
                 <View style={estilos.dialogo}>
-                  <Titulo ref={confirmacion} style={tipografia.subtitulo}>
-                    ¿Borrar los mensajes de este chat?
-                  </Titulo>
-                  <Boton
-                    testID="asistente-limpiar-confirmar"
-                    titulo="Borrar"
-                    icono="trash-outline"
-                    onPress={() => {
-                      onLimpiar();
-                      cerrarCapa();
-                    }}
-                  />
-                  <Boton
-                    testID="asistente-limpiar-cancelar"
-                    titulo="Cancelar"
-                    variante="secundario"
-                    onPress={cerrarCapa}
-                  />
+                  {capa === 'avisoImagen' ? (
+                    <>
+                      <Titulo ref={confirmacion} style={tipografia.subtitulo}>
+                        Antes de enviar una imagen
+                      </Titulo>
+                      <View testID="asistente-imagen-aviso">
+                        <Texto>
+                          La imagen se envía por internet a nuestro servidor y a un servicio de
+                          inteligencia artificial de Google para analizarla. No la guardamos. Evita
+                          fotos con personas, rostros, documentos o datos personales. Para reconocer
+                          especies, las respuestas son solo orientativas y pueden tener errores.
+                        </Texto>
+                      </View>
+                      <Boton
+                        testID="asistente-imagen-aceptar"
+                        titulo="Aceptar y continuar"
+                        onPress={() => {
+                          avisoImagenAceptado = true;
+                          setCapa('imagen');
+                        }}
+                      />
+                      <Boton
+                        testID="asistente-imagen-ahora-no"
+                        titulo="Ahora no"
+                        variante="secundario"
+                        onPress={cerrarCapa}
+                      />
+                    </>
+                  ) : capa === 'imagen' ? (
+                    <>
+                      <Titulo ref={confirmacion} style={tipografia.subtitulo}>
+                        Adjuntar imagen
+                      </Titulo>
+                      <Boton
+                        testID="asistente-imagen-camara"
+                        titulo="Tomar foto"
+                        icono="camera-outline"
+                        onPress={() => elegirImagen('camara')}
+                      />
+                      <Boton
+                        testID="asistente-imagen-galeria"
+                        titulo="Elegir de la galería"
+                        icono="image-outline"
+                        variante="secundario"
+                        onPress={() => elegirImagen('galeria')}
+                      />
+                      <Boton titulo="Cancelar" variante="texto" onPress={cerrarCapa} />
+                    </>
+                  ) : (
+                    <>
+                      <Titulo ref={confirmacion} style={tipografia.subtitulo}>
+                        ¿Borrar los mensajes de este chat?
+                      </Titulo>
+                      <Boton
+                        testID="asistente-limpiar-confirmar"
+                        titulo="Borrar"
+                        icono="trash-outline"
+                        onPress={() => {
+                          onLimpiar();
+                          cerrarCapa();
+                        }}
+                      />
+                      <Boton
+                        testID="asistente-limpiar-cancelar"
+                        titulo="Cancelar"
+                        variante="secundario"
+                        onPress={cerrarCapa}
+                      />
+                    </>
+                  )}
                 </View>
               </ScrollView>
             </View>
@@ -564,6 +687,8 @@ const estilos = StyleSheet.create({
   },
   textoFuente: { flexShrink: 1, textDecorationLine: 'underline' },
   barraWeb: { gap: espaciado.xs, alignItems: 'flex-start', paddingHorizontal: espaciado.lg },
+  vista: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
+  quitar: { flexShrink: 1 },
   entrada: {
     flexDirection: 'row',
     alignItems: 'flex-end',

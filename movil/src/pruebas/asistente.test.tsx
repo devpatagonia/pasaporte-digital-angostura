@@ -4,6 +4,7 @@ import type { DependenciasAsistente } from '@/asistente/clienteAsistente';
 import {
   AsistenteFlotante,
   reiniciarAvisoAsistente,
+  reiniciarAvisoImagenAsistente,
   TEXTO_AVISO_WEB,
   TEXTO_SIN_CONEXION,
 } from '@/ui';
@@ -11,6 +12,36 @@ import {
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => '5f1b6c0e-3b1c-4c6e-9b5e-2f6f6f6f6f6f' }));
 jest.mock('expo-router', () => ({ usePathname: () => '/mapa' }));
+jest.mock('expo-image', () => ({ Image: jest.requireActual('react-native').View }));
+const mockPermiso = jest.fn();
+const mockCamara = jest.fn();
+const mockGaleria = jest.fn();
+const mockGuardar = jest.fn();
+const mockLiberar = jest.fn();
+const mockManipular = jest.fn();
+const mockBorrar = jest.fn();
+jest.mock('expo-image-picker', () => ({
+  requestCameraPermissionsAsync: () => mockPermiso(),
+  launchCameraAsync: (opciones: unknown) => mockCamara(opciones),
+  launchImageLibraryAsync: (opciones: unknown) => mockGaleria(opciones),
+}));
+jest.mock('expo-image-manipulator', () => ({
+  ImageManipulator: { manipulate: (...args: unknown[]) => mockManipular(...args) },
+  SaveFormat: { JPEG: 'jpeg' },
+}));
+jest.mock('expo-file-system', () => ({
+  Paths: { cache: { uri: 'file:///cache/' } },
+  File: class {
+    exists = true;
+    uri: string;
+    constructor(uri: string) {
+      this.uri = uri;
+    }
+    delete() {
+      mockBorrar(this.uri);
+    }
+  },
+}));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual('react-native');
   return {
@@ -79,6 +110,236 @@ function pendiente() {
   });
   return { promesa, resolver };
 }
+
+describe('Imagen en el asistente', () => {
+  const original = 'file:///cache/ImagePicker/foto.jpg';
+  const jpeg = 'file:///cache/ImageManipulator/reducida.jpg';
+  const datos = '/9j/AA==';
+  const grande = 'a'.repeat(600_004);
+  const foto = (uri: string) => ({ canceled: false, assets: [{ uri }] });
+  const vista = () => screen.queryByTestId('asistente-imagen-vista');
+  const enviada = () => screen.queryByTestId('asistente-imagen-enviada');
+
+  beforeEach(() => {
+    reiniciarAvisoImagenAsistente();
+    jest.clearAllMocks();
+    mockPermiso.mockResolvedValue({ granted: true });
+    mockCamara.mockResolvedValue(foto(original));
+    mockGaleria.mockResolvedValue(foto(original));
+    mockManipular.mockReturnValue({
+      renderAsync: async () => ({ saveAsync: mockGuardar, release: mockLiberar }),
+      release: mockLiberar,
+    });
+    mockGuardar.mockResolvedValue({ uri: jpeg, base64: datos });
+  });
+
+  async function elegir(origen = 'galeria') {
+    await tocar('asistente-imagen');
+    if (screen.queryByTestId('asistente-imagen-aviso')) await tocar('asistente-imagen-aceptar');
+    await tocar('asistente-imagen-' + origen);
+  }
+
+  it('pide consentimiento aparte, respeta «Ahora no» y recuerda la aceptación al reabrir', async () => {
+    await abrirChat(enLinea());
+    await fireEvent.press(screen.getByLabelText('Imagen'));
+    expect(screen.getByText(/Evita fotos con personas/)).toBeTruthy();
+    expect(screen.queryByText('Tomar foto')).toBeNull();
+    expect(screen.queryByText('Elegir de la galería')).toBeNull();
+    await tocar('asistente-imagen-ahora-no');
+    expect(screen.getByTestId('asistente-campo')).toBeTruthy();
+    await tocar('asistente-imagen');
+    await tocar('asistente-imagen-aceptar');
+    expect(screen.getByText('Tomar foto')).toBeTruthy();
+    expect(screen.getByText('Elegir de la galería')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Cancelar'));
+    await tocar('asistente-cerrar');
+    await tocar('burbuja-asistente');
+    await tocar('asistente-imagen');
+    expect(screen.queryByTestId('asistente-imagen-aviso')).toBeNull();
+    expect(screen.getByTestId('asistente-imagen-galeria')).toBeTruthy();
+    expect(mockPermiso).not.toHaveBeenCalled();
+    expect(mockCamara).not.toHaveBeenCalled();
+    expect(mockGaleria).not.toHaveBeenCalled();
+  });
+
+  it('respeta la denegación de cámara y la cancelación de ambos selectores', async () => {
+    mockPermiso.mockResolvedValueOnce({ granted: false });
+    await abrirChat(enLinea());
+    await elegir('camara');
+    expect(
+      screen.getByText('No hay permiso para usar la cámara. Puedes elegir una foto de la galería.'),
+    ).toBeTruthy();
+    expect(mockCamara).not.toHaveBeenCalled();
+    mockCamara.mockResolvedValueOnce({ canceled: true });
+    mockGaleria.mockResolvedValueOnce({ canceled: true });
+    await elegir('camara');
+    await elegir();
+    expect(mockCamara).toHaveBeenCalledTimes(1);
+    expect(mockPermiso).toHaveBeenCalledTimes(2);
+    expect(mockManipular).not.toHaveBeenCalled();
+    expect(vista()).toBeNull();
+  });
+
+  it('reduce una sola foto, elimina las dos copias temporales y permite quitarla', async () => {
+    await abrirChat(enLinea());
+    await elegir();
+    expect(mockPermiso).not.toHaveBeenCalled();
+    expect(mockGaleria).toHaveBeenCalledWith(
+      expect.objectContaining({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: false,
+        exif: false,
+      }),
+    );
+    expect(mockManipular).toHaveBeenCalledWith(original, { maxWidth: 1024, maxHeight: 1024 });
+    expect(mockGuardar).toHaveBeenCalledWith({ format: 'jpeg', compress: 0.6, base64: true });
+    expect(mockBorrar.mock.calls).toEqual([[jpeg], [original]]);
+    expect(mockLiberar).toHaveBeenCalledTimes(2);
+    expect(vista()?.props.source.uri).toBe('data:image/jpeg;base64,' + datos);
+    expect(screen.getByLabelText('Imagen adjunta')).toBeTruthy();
+    expect(screen.getByTestId('asistente-enviar')).toBeEnabled();
+    await tocar('asistente-imagen-quitar');
+    expect(vista()).toBeNull();
+    expect(screen.getByTestId('asistente-enviar')).toBeDisabled();
+  });
+
+  it('reintenta solo una vez y descarta ambas copias si superan el límite', async () => {
+    mockGuardar
+      .mockResolvedValueOnce({ uri: jpeg, base64: grande })
+      .mockResolvedValueOnce({ uri: jpeg + '2', base64: grande });
+    await abrirChat(enLinea());
+    await elegir();
+    expect(mockManipular).toHaveBeenNthCalledWith(2, original, { maxWidth: 768, maxHeight: 768 });
+    expect(mockGuardar).toHaveBeenNthCalledWith(2, { format: 'jpeg', compress: 0.4, base64: true });
+    expect(mockGuardar).toHaveBeenCalledTimes(2);
+    expect(mockBorrar.mock.calls).toEqual([[jpeg], [jpeg + '2'], [original]]);
+    expect(screen.getByText('La imagen es demasiado grande. Intenta con otra.')).toBeTruthy();
+    expect(vista()).toBeNull();
+  });
+
+  it('acepta exactamente 600.000 caracteres en el segundo intento y respeta el original externo', async () => {
+    mockGaleria.mockResolvedValueOnce(foto('file:///cache-externa/imagen.jpg'));
+    mockGuardar
+      .mockResolvedValueOnce({ uri: jpeg, base64: grande })
+      .mockResolvedValueOnce({ uri: jpeg + '2', base64: 'a'.repeat(600_000) });
+    await abrirChat(enLinea());
+    await elegir();
+    expect(vista()).toBeTruthy();
+    expect(mockBorrar.mock.calls).toEqual([[jpeg], [jpeg + '2']]);
+  });
+
+  it('libera los recursos y elimina el temporal del selector si falla la conversión', async () => {
+    mockGuardar.mockRejectedValueOnce(new Error());
+    await abrirChat(enLinea());
+    await elegir();
+    expect(mockLiberar).toHaveBeenCalledTimes(2);
+    expect(mockBorrar.mock.calls).toEqual([[original]]);
+    expect(vista()).toBeNull();
+    expect(screen.getByTestId('asistente-imagen')).toBeEnabled();
+  });
+
+  it('envía solo una vez la foto de cámara con el texto predeterminado y conserva la miniatura local', async () => {
+    const f = enLinea();
+    await abrirChat(f);
+    await elegir('camara');
+    await tocar('asistente-enviar');
+    const pregunta = { rol: 'usuario', texto: 'Describe esta imagen en relación con el destino.' };
+    expect(cuerpos(f)[0].mensajes).toEqual([pregunta]);
+    expect(cuerpos(f)[0].imagen).toEqual({ tipo: 'image/jpeg', datos });
+    expect(cuerpos(f)[0].busqueda_web).toBeUndefined();
+    expect(vista()).toBeNull();
+    expect(enviada()?.props.source.uri).toBe('data:image/jpeg;base64,' + datos);
+    await preguntarTexto('¿Y dónde está?');
+    expect(cuerpos(f)[1].imagen).toBeUndefined();
+    expect(cuerpos(f)[1].mensajes[0]).toEqual(pregunta);
+    expect(JSON.stringify(cuerpos(f)[1])).not.toContain(datos);
+    await tocar('asistente-limpiar');
+    await tocar('asistente-limpiar-confirmar');
+    expect(enviada()).toBeNull();
+  });
+
+  it('combina web e imagen, prioriza el aviso 503 de imagen y consume ambas opciones', async () => {
+    const f = enLinea();
+    await abrirChat(f);
+    f.mockResolvedValueOnce(respuesta(503, {}));
+    await tocar('asistente-web');
+    await elegir();
+    await preguntarTexto('¿Qué especie es?');
+    expect(cuerpos(f)[0]).toMatchObject({
+      busqueda_web: true,
+      imagen: { tipo: 'image/jpeg', datos },
+      mensajes: [{ rol: 'usuario', texto: '¿Qué especie es?' }],
+    });
+    expect(
+      screen.getByText(
+        'El análisis de imágenes no está disponible ahora. Puedes volver a preguntar sin imagen.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('asistente-aviso-web')).toBeNull();
+    expect(vista()).toBeNull();
+  });
+
+  it('descarta el adjunto al crear, cambiar, limpiar o cerrar', async () => {
+    await abrirChat(enLinea());
+    await preguntarTexto('Destino');
+    await elegir();
+    await tocar('asistente-menu');
+    await tocar('asistente-nuevo-chat');
+    expect(vista()).toBeNull();
+    await elegir();
+    await tocar('asistente-menu');
+    await tocar('asistente-chat-1');
+    expect(vista()).toBeNull();
+    await elegir();
+    await tocar('asistente-limpiar');
+    await tocar('asistente-limpiar-confirmar');
+    expect(vista()).toBeNull();
+    await elegir();
+    await tocar('asistente-cerrar');
+    await tocar('burbuja-asistente');
+    expect(screen.getByTestId('asistente-campo')).toBeTruthy();
+    expect(vista()).toBeNull();
+  });
+
+  it('ignora la selección que termina con la hoja cerrada y elimina solo su copia', async () => {
+    let terminar!: (valor: ReturnType<typeof foto>) => void;
+    mockGaleria.mockReturnValueOnce(
+      new Promise((resolver) => {
+        terminar = resolver;
+      }),
+    );
+    await abrirChat(enLinea());
+    await elegir();
+    expect(screen.getByTestId('asistente-imagen')).toBeDisabled();
+    await tocar('asistente-cerrar');
+    await act(async () => terminar(foto(original)));
+    await tocar('burbuja-asistente');
+    expect(vista()).toBeNull();
+    expect(mockBorrar.mock.calls).toEqual([[original]]);
+  });
+
+  it('bloquea Imagen durante la respuesta y no mezcla las fotos de dos chats', async () => {
+    const f = enLinea();
+    const demora = pendiente();
+    await abrirChat(f);
+    f.mockReturnValueOnce(demora.promesa);
+    await elegir();
+    await preguntarTexto('¿Qué lugar es?');
+    expect(screen.getByTestId('asistente-imagen')).toBeDisabled();
+    await tocar('asistente-menu');
+    await tocar('asistente-nuevo-chat');
+    mockGuardar.mockResolvedValueOnce({ uri: jpeg, base64: 'b3RyYQ==' });
+    await elegir();
+    await act(async () => demora.resolver(respuesta(200, { respuesta: 'Quilaco' })));
+    expect(screen.queryByText('Quilaco')).toBeNull();
+    expect(enviada()).toBeNull();
+    expect(vista()?.props.source.uri).toBe('data:image/jpeg;base64,b3RyYQ==');
+    await tocar('asistente-menu');
+    await tocar('asistente-chat-1');
+    expect(screen.getByText('Quilaco')).toBeTruthy();
+    expect(enviada()?.props.source.uri).toBe('data:image/jpeg;base64,' + datos);
+  });
+});
 
 describe('Panel de chats del asistente', () => {
   async function elegir(id: string) {
