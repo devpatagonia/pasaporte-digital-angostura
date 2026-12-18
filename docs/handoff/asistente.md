@@ -1,0 +1,170 @@
+# Traspaso técnico: Asistente del Centro
+
+Estado al 18/12/2026, rama `etapa-7-entrega`. Para ver el historial completo: `git log --oneline --grep=Asistente`.
+El contrato HTTP vigente está en `docs/especificacion/05_api.md` (sección «Asistente del Centro»); la pantalla en
+`01_pantallas.md` (sección «Asistente del Centro»); los componentes en `07_diseno_ui.md`. Este documento explica lo
+que esos archivos no dicen: por qué está hecho así y qué trampas hay.
+
+## 1. Qué es y qué no es
+
+- Un chat con inteligencia artificial sobre el Centro de Visitantes, el recorrido, la aplicación y el destino
+  (Angostura del Biobío: Santa Bárbara y Quilaco). **Solo funciona con internet.** Sin internet la burbuja se ve y
+  al abrirla dice que no está disponible; el resto de la app sigue igual.
+- **Está fuera de las historias HU01 a HU20** del Informe 1. No participa en sellos, progreso, insignias, eventos ni
+  sincronización, y no toca SQLite. No debe afectar nunca a la demostración sin conexión.
+- Se activa con la variable `EXPO_PUBLIC_CHAT_ACTIVO=1` (se fija al arrancar Metro o al compilar el APK). Sin ella
+  la burbuja no se dibuja.
+
+## 2. Decisiones ya tomadas por Gerald
+
+- Acceso por una **burbuja flotante** que abre una hoja de chat.
+- Modelo `gemini-3.5-flash-lite` (Google AI Studio) con **OpenRouter como respaldo**. Las claves viven solo en
+  `infra/.env`.
+- **Alcance acotado al destino.** Todo lo que no tenga relación (recetas, programación, tareas, etc.) se rechaza con
+  un mensaje fijo, también con la búsqueda web encendida. Si falta un dato (por ejemplo «clima» sin lugar), el
+  asistente pregunta el lugar antes de responder.
+- **Búsqueda en la web:** interruptor «Buscar en la web», apagado por defecto y **de un solo uso** (se apaga solo
+  tras enviar la pregunta y al cerrar la hoja).
+- **Privacidad (RNF09):** no se guarda el texto de las preguntas ni de las respuestas, ni IP. El aviso de
+  consentimiento se muestra una vez por ejecución de la app y no se guarda en el teléfono.
+- No se inventa contenido del Centro: los datos del Centro salen solo de la base de conocimiento; lo que viene de la
+  web se marca «Según la web:» y se avisa que no está validado por el Centro.
+
+## 3. Flujo de una pregunta
+
+```
+App (AsistenteFlotante)
+  -> GET /api/v1/salud (5 s)                   comprueba que el servidor responde
+  -> POST /api/v1/chat {cliente, mensajes, busqueda_web?}
+Servidor (api/app/rutas.py -> servicio_chat.py)
+  1. limitar_chat(cliente) y, si hay web, limitar_busqueda_web(cliente)   -> 429 con Retry-After
+  2. esta_en_el_ambito(mensajes): llamada corta que debe contestar exactamente DENTRO
+       si no -> respuesta fija «Eso no está disponible en este asistente...», FIN (sin modelo ni búsqueda)
+  3. responder(): Gemini (con google_search si hay web) y, si falla, OpenRouter (plugin web)
+  4. limpiar_formato(): quita Markdown; fuentes solo si el texto dice «según la web»
+```
+
+- `cliente` es un UUID v4 que la app genera solo para el chat; sirve para las cuotas y no se relaciona con la sesión
+  del pasaporte.
+- Cuotas en memoria: por dispositivo 8 por minuto y 80 por día; del servicio 60 por minuto y `CHAT_TOPE_DIARIO`
+  (1.500) por día. Con web, además: 3 por minuto y 15 por día por dispositivo y `CHAT_TOPE_WEB_DIARIO` (300).
+- Límites de entrada: 1 a 12 mensajes, pregunta del usuario de hasta 500 caracteres, cada texto de hasta 2.000.
+- El contrato no admite campos extra (422). Por eso la app envía solo `rol` y `texto` de cada mensaje, nunca las
+  fuentes ni la marca de web (`recortarConversacion`).
+
+## 4. Por qué existe cada defensa (no las quites)
+
+| Defensa | Problema real que resolvió |
+|---|---|
+| Filtro previo `esta_en_el_ambito` | Con la web encendida, el modelo entregó una receta de panqueques: las instrucciones solas no bastan |
+| El veredicto debe ser exactamente `DENTRO` | «dentro de lo posible» pasaba como aprobado con `startswith` |
+| Contexto «Biobío, Chile» agregado solo hacia el proveedor | «Santa Bárbara» se buscaba en California |
+| Instrucción de no completar con lo que «sabe» el modelo | Inventó rutas y buses que no venían de la base ni de la web |
+| `limpiar_formato` en el servidor | Salían enlaces Markdown y asteriscos que la app no interpreta |
+| Fuentes solo si el texto cita la web | Una pregunta aclaratoria («clima») traía fuentes irrelevantes |
+| Solo enlaces `https` en las fuentes, en servidor y en la app | Lo que viene de la web no es de fiar |
+| 503 si el filtro no puede ejecutarse | Nunca se responde sin filtro |
+
+## 5. La app
+
+Archivos (todos en `movil/src/`):
+
+| Archivo | Rol |
+|---|---|
+| `asistente/clienteAsistente.ts` | Cliente HTTP: `asistenteActivo`, `urlBaseAsistente`, `servidorAlcanzable`, `preguntar`, `recortarConversacion`, tipos |
+| `asistente/visibilidad.ts` | En qué rutas aparece la burbuja y dónde se sube |
+| `ui/BurbujaAsistente.tsx` | Círculo azul de 56 pt, etiqueta «Asistente del Centro» |
+| `ui/HojaAsistente.tsx` | Modal al 85 % de alto, **solo presentación**: recibe todo por props |
+| `ui/AsistenteFlotante.tsx` | Contenedor: **todo el estado** (fase, mensajes, escribiendo, aviso, búsqueda web), llama a `preguntar` |
+| `app/_layout.tsx` | Dibuja `<AsistenteFlotante />` después del `<Stack>` |
+| `pruebas/asistente.test.tsx`, `asistente/clienteAsistente.test.ts` | Pruebas Jest |
+| `.maestro/AS-*.yaml` | Flujos Maestro |
+
+- Fases de la hoja: `consentimiento`, `comprobando`, `sin_conexion`, `chat`.
+- La conversación vive en el estado de `AsistenteFlotante`: se conserva al cerrar y volver a abrir la hoja mientras la
+  app siga abierta, y se pierde al cerrar la app. El aviso aceptado vive en una variable de módulo
+  (`avisoAceptado`, `reiniciarAvisoAsistente()` solo para pruebas).
+- La burbuja aparece en `/mapa`, `/coleccion`, `/pasaporte` y en las rutas que empiezan con `/estacion/` y
+  `/especie/`. No aparece en el lector, el desafío, el quiz, el diploma, ajustes ni la bienvenida. En las pestañas se
+  sube sobre la barra inferior; en estación se sube sobre el botón «Responder desafío».
+- `testID` existentes: `burbuja-asistente`, `asistente-velo`, `asistente-hoja`, `asistente-cerrar`,
+  `asistente-aceptar`, `asistente-ahora-no`, `asistente-comprobando`, `asistente-sin-conexion`,
+  `asistente-reintentar`, `asistente-conversacion`, `asistente-sugerencias`, `asistente-campo`, `asistente-enviar`,
+  `asistente-escribiendo`, `asistente-web`, `asistente-aviso-web`, `asistente-fuentes`,
+  `asistente-mensaje-usuario`, `asistente-mensaje-asistente`. No se renombran: los usan las pruebas.
+- Sistema de diseño: `docs/especificacion/07_diseno_ui.md` y tokens en `movil/src/tema/`. Todo color sale de ahí.
+  Táctiles de al menos 44 pt, estado nunca solo por color (texto o ícono), etiquetas de accesibilidad, animaciones con
+  `Animated` y `useReducirMovimiento` (no `react-native-reanimated`).
+
+## 6. Entorno de prueba
+
+- **Emulador:** `emulator-5554` (Pixel 4, AVD `Pixel_4`), con Expo Go. Letra al 115 %: no la cambies.
+- **Metro:** Gerald usa el suyo en el puerto 8081 y **no se toca**. Para pruebas con el asistente, levanta uno propio
+  y detenlo al terminar, **por su PID**:
+
+  ```powershell
+  cd C:\proyecto_titulo\movil
+  $env:EXPO_PUBLIC_CHAT_ACTIVO = '1'; $env:EXPO_PUBLIC_URL_API = 'http://127.0.0.1:8000'
+  npx expo start --port 8082 --offline
+  adb reverse tcp:8082 tcp:8082; adb reverse tcp:8000 tcp:8000
+  ```
+
+- **API:** contenedor `pasaporte-api-1` en `http://127.0.0.1:8000`, con el código montado. Un cambio de Python pide
+  `docker compose restart api`; una variable nueva de `infra/.env` pide `docker compose up -d api`. Desde `infra/`.
+- **Claves:** están en `infra/.env`. No lo abras, no lo imprimas, no lo copies. Para probar con el proveedor real
+  basta con que el contenedor esté levantado; las pruebas automáticas usan un proveedor simulado.
+- **Maestro:** desde `movil/`:
+
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\e2e_maestro.ps1 -AppUrl exp://127.0.0.1:8082 `
+    -ConInternet -Casos AS-asistente -Salida '..\docs\capturas\etapa-7\asistente\<carpeta>'
+  ```
+
+  Sin `-ConInternet` el emulador queda en modo avión. `-SinServidor` además quita el túnel al API. El guion
+  restaura el emulador al terminar. Si falla, deja `<caso>_FALLA.png` en la carpeta de salida.
+
+## 7. Trampas conocidas
+
+- **No uses `hideKeyboard` en los flujos de Maestro.** El teclado del emulador (Gboard) está en modo flotante y esa
+  orden equivale a «Atrás» y cierra la pantalla. `comunes/ingresar.yaml` ya no la usa.
+- `inputText` con tildes es poco fiable en el emulador: en los flujos, escribe sin tildes.
+- La conversación **baja sola hasta el final** al llegar una respuesta. En los flujos, usa `scrollUntilVisible` y no
+  supongas qué parte del mensaje se ve.
+- Con el teclado abierto, el espacio de la conversación es pequeño: es normal, se desplaza.
+- Memoria de la máquina limitada (unos 3,5 GB libres): corre las pruebas de a una cosa por vez y evita tener varios
+  Metro, emuladores o contenedores extra. Si el emulador se cierra solo, vuelve a abrirlo con
+  `emulator -avd Pixel_4 -no-snapshot-save`.
+- Maestro deja capturas sueltas en el directorio actual si la ruta de `-Salida` está mal. Revisa `git status`.
+- Los flujos AS-asistente y AS-web llaman al proveedor real y gastan cuota; no los repitas sin necesidad. AS-web
+  consume búsquedas web (límite de 3 por minuto).
+
+## 8. Verificación
+
+Desde `movil/`:
+
+```powershell
+npx tsc --noEmit
+npm run lint
+npm run format:check
+npx jest --maxWorkers=2            # suite completa, unos 90 s
+npx jest src/asistente src/pruebas/asistente   # solo el asistente
+```
+
+Desde `infra/`, si se tocó `api/` (corre contra la base `pasaporte_pruebas`, la conftest lo exige):
+
+```powershell
+docker compose exec -T api sh -c "ruff format app pruebas; ruff check app pruebas; mypy app; python -m pytest pruebas -q -p no:cacheprovider"
+```
+
+Línea base al 18/12/2026: Jest 92 suites y 1.419 pruebas en verde; pytest 1.258 en verde y 2 omitidas.
+
+## 9. Qué no hacer
+
+- No guardes preguntas, respuestas, fotos ni audio, ni en SQLite, ni en archivos, ni en registros del servidor.
+- No pongas claves en la app, en el repositorio ni en la salida de un comando.
+- No agregues módulos que no corran en Expo Go. No actualices el SDK ni dependencias mayores. Una dependencia nueva
+  solo si la ficha la autoriza por nombre.
+- No cambies el contrato de `/chat` ni `api/` salvo que la ficha lo pida.
+- No toques la vista «Estaciones» del Mapa (regla de Gerald).
+- No escribas textos que digan «prueba» en la app ni en el panel.
+- No hagas commit ni push: el árbol queda con los cambios y Claude los revisa y confirma.

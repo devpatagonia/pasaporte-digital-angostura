@@ -13,7 +13,8 @@ No dupliques reglas ni especificaciones; consulta siempre los documentos origina
    - `especialista-api.md`: solo `api/` e `infra/` (FastAPI, contrato `05_api.md`/`openapi.json`, SQLAlchemy, Alembic, panel, Caddy, Docker). No toca `movil/`.
    - `disenador-ui.md`: `movil/src/ui/`, pantallas, tokens de `movil/src/tema/` y RNF06 (usar `Animated` + `useReducirMovimiento` según `07_diseno_ui.md`, no `react-native-reanimated`).
    - `revisor.md` / `auditor-visual.md`: revisión independiente en solo lectura (sesión nueva sin historial de implementación; clasificar hallazgos sin corregirlos).
-4. Si un cambio cruza `api/` y `movil/`, hazlo en dos pasos: primero el contrato (`05_api.md` y `api/openapi.json`), luego el cliente móvil.
+4. Si Gerald te entrega una ficha de `docs/handoff/` (con su «Prompt para copiar»), lee antes `docs/handoff/README.md` y `docs/handoff/asistente.md`. Esa ficha, entregada así, es la autorización de esa tarea concreta y de nada más.
+5. Si un cambio cruza `api/` y `movil/`, hazlo en dos pasos: primero el contrato (`05_api.md` y `api/openapi.json`), luego el cliente móvil.
 
 ## 2. Jerarquía de autoridad
 
