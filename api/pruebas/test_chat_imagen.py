@@ -1,0 +1,370 @@
+"""Imágenes de una sola pregunta. El transporte se reemplaza antes de cada consulta."""
+
+import base64
+import gc
+import hashlib
+import logging
+import re
+import weakref
+from uuid import uuid4
+
+import pytest
+from pydantic import ValidationError
+
+from app import limite_chat, servicio_chat
+from app.errores import MENSAJES_HTTP
+from app.esquemas import ConsultaChat
+from app.rutas import preguntar_al_asistente
+
+RUTA = "/api/v1/chat"
+FIRMA = b"\xff\xd8\xff"
+# Solo bytes sintéticos en memoria, con una marca reconocible incluso si se trunca el registro.
+MARCA = b"marca-privada-para-el-chat-123456789"
+DATOS = base64.b64encode(FIRMA + MARCA * 10).decode("ascii")
+PREGUNTA = "¿Qué especie parece?"
+
+
+def consulta(identificador=None, *, imagen=True, web=False):
+    cuerpo = {
+        "cliente": str(identificador or uuid4()),
+        "mensajes": [
+            {"rol": "usuario", "texto": "Hola"},
+            {"rol": "asistente", "texto": "Hola, ¿en qué te ayudo?"},
+            {"rol": "usuario", "texto": PREGUNTA},
+        ],
+        "busqueda_web": web,
+    }
+    if imagen:
+        cuerpo["imagen"] = {"tipo": "image/jpeg", "datos": DATOS}
+    return cuerpo
+
+
+def gemini(texto):
+    return {"candidates": [{"content": {"parts": [{"text": texto}]}}]}
+
+
+def sin_rastros(texto):
+    # Ventanas solapadas para detectar también fragmentos del comienzo, medio o final.
+    assert all(DATOS[i : i + 12] not in texto for i in range(len(DATOS) - 11))
+    assert "A" * 20 not in texto
+    assert MARCA.decode() not in texto
+    assert "data:image/jpeg;base64," not in texto
+    for datos in (DATOS.encode(), base64.b64decode(DATOS)):
+        assert hashlib.sha256(datos).hexdigest() not in texto
+
+
+@pytest.fixture(autouse=True)
+def entorno(monkeypatch, caplog):
+    limite_chat.reiniciar()
+    caplog.set_level(logging.NOTSET)
+    monkeypatch.setenv("GEMINI_API_KEY", "simulada")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "simulada")
+    monkeypatch.delenv("CHAT_IMAGENES", raising=False)
+    monkeypatch.delenv("CHAT_TOPE_IMAGEN_DIARIO", raising=False)
+    monkeypatch.setenv("CHAT_BUSQUEDA_WEB", "1")
+    monkeypatch.setattr(servicio_chat, "base_conocimiento", lambda: "Base del Centro")
+    llamadas = []
+
+    def simulado(url, cuerpo, cabeceras):
+        llamadas.append(cuerpo)
+        return gemini("DENTRO" if cuerpo["generationConfig"]["temperature"] == 0 else "Respuesta.")
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", simulado)
+    yield llamadas
+    limite_chat.reiniciar()
+    for registro in caplog.get_records("call"):
+        sin_rastros(logging.Formatter().format(registro))
+        sin_rastros(repr(registro.args))
+        if registro.name == "pasaporte.api":
+            for largo in (len(DATOS), len(base64.b64decode(DATOS)), 450_000, 600_000):
+                assert not re.search(rf"\b{largo}\b", registro.getMessage())
+
+
+def test_modelo_oculta_datos_en_representaciones_y_errores():
+    cuerpo = consulta()
+    modelo = ConsultaChat.model_validate(cuerpo)
+    sin_rastros(repr(modelo))
+    sin_rastros(repr(modelo.imagen))
+    sin_rastros(modelo.model_dump_json())
+    cuerpo["imagen"]["datos"] += "!"
+    with pytest.raises(ValidationError) as error:
+        ConsultaChat.model_validate(cuerpo)
+    sin_rastros(str(error.value))
+
+
+def test_ruta_sin_archivos_ni_bd_y_sin_retener_imagen(monkeypatch):
+    def prohibido(*args, **kwargs):
+        pytest.fail("La ruta intentó abrir un archivo o una conexión a la base")
+
+    def procesar():
+        modelo = ConsultaChat.model_validate(consulta())
+        referencia = weakref.ref(modelo.imagen)
+        resultado = preguntar_al_asistente(modelo)
+        return referencia, resultado
+
+    # La base de conocimiento está simulada. El transporte tampoco conserva los cuerpos.
+    with monkeypatch.context() as cambios:
+        cambios.setattr(servicio_chat, "enviar_http", lambda *args: gemini("DENTRO"))
+        for destino in ("builtins.open", "io.open", "os.open", "sqlalchemy.engine.Engine.connect"):
+            cambios.setattr(destino, prohibido)
+        referencia, resultado = procesar()
+    gc.collect()
+    assert referencia() is None
+    sin_rastros(resultado.model_dump_json())
+
+
+def test_excepcion_inesperada_no_registra_el_adjunto(cliente, monkeypatch):
+    def fallo(*args):
+        raise RuntimeError(DATOS)
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", fallo)
+    r = cliente.post(RUTA, json=consulta())
+    assert r.status_code == 500
+    sin_rastros(r.text)
+
+
+@pytest.mark.parametrize(
+    "cambio",
+    [
+        {"tipo": "image/png"},
+        {"datos": DATOS + "!"},
+        {"datos": DATOS + "\n"},
+        {"datos": DATOS + "ñ"},
+        {"datos": "A" * 600_001},
+        {"datos": base64.b64encode(b"abc" + MARCA * 10).decode()},
+        {"datos": base64.b64encode(b"\xff\xd8\x00" + MARCA * 10).decode()},
+        {"datos": ""},
+        {"datos": 123},
+        {"extra": DATOS},
+        {DATOS: "extra"},
+    ],
+    ids=[
+        "tipo",
+        "base64",
+        "salto",
+        "unicode",
+        "largo",
+        "firma",
+        "tercer-byte",
+        "vacio",
+        "numero",
+        "extra",
+        "clave-extra",
+    ],
+)
+def test_imagen_invalida_sin_eco(cliente, entorno, cambio):
+    cuerpo = consulta()
+    cuerpo["imagen"].update(cambio)
+    r = cliente.post(RUTA, json=cuerpo)
+    assert r.status_code == 422
+    assert r.json()["detalle"] == MENSAJES_HTTP[422]
+    sin_rastros(r.text)
+    assert not entorno
+
+
+@pytest.mark.parametrize("caso", ["falta", "vacio", "asistente", "historial", "lista"])
+def test_imagen_solo_con_ultima_pregunta_de_texto(cliente, entorno, caso):
+    cuerpo = consulta()
+    ultima = cuerpo["mensajes"][-1]
+    if caso == "falta":
+        del ultima["texto"]
+    elif caso == "vacio":
+        ultima["texto"] = ""
+    elif caso == "asistente":
+        ultima["rol"] = "asistente"
+    elif caso == "historial":
+        cuerpo["mensajes"][0]["imagen"] = cuerpo.pop("imagen")
+    else:
+        cuerpo["imagen"] = [cuerpo["imagen"]]
+    r = cliente.post(RUTA, json=cuerpo)
+    assert r.status_code == 422
+    sin_rastros(r.text)
+    assert not entorno
+
+
+def test_admite_exactamente_el_maximo(cliente, entorno):
+    cuerpo = consulta()
+    cuerpo["imagen"]["datos"] = base64.b64encode(FIRMA + bytes(450_000 - len(FIRMA))).decode()
+    assert len(cuerpo["imagen"]["datos"]) == 600_000
+    assert cliente.post(RUTA, json=cuerpo).status_code == 200
+    assert len(entorno) == 2
+
+
+def test_rechaza_un_byte_sobre_el_maximo(cliente, entorno):
+    cuerpo = consulta()
+    cuerpo["imagen"]["datos"] = base64.b64encode(FIRMA + bytes(450_001 - len(FIRMA))).decode()
+    r = cliente.post(RUTA, json=cuerpo)
+    assert r.status_code == 422
+    sin_rastros(r.text)
+    assert not entorno
+
+
+def test_imagen_nula_equivale_a_omitirla(cliente, entorno):
+    cuerpo = consulta()
+    cuerpo["imagen"] = None
+    assert cliente.post(RUTA, json=cuerpo).status_code == 200
+    filtro, respuesta = entorno
+    assert len(filtro["contents"][0]["parts"]) == 1
+    assert respuesta["contents"][-1]["parts"] == [{"text": PREGUNTA}]
+
+
+@pytest.mark.parametrize("web", [False, True])
+def test_gemini_filtro_y_ultima_pregunta_sin_reenvio(cliente, entorno, web):
+    cuerpo = consulta(web=web)
+    r = cliente.post(RUTA, json=cuerpo)
+    assert r.status_code == 200
+    assert r.json() == {"respuesta": "Respuesta.", "fuentes": []}
+    filtro, respuesta = entorno
+    adjunto = {"inline_data": {"mime_type": "image/jpeg", "data": DATOS}}
+    assert filtro["contents"][0]["parts"][1] == adjunto
+    assert "tools" not in filtro
+    assert "rostro" in filtro["systemInstruction"]["parts"][0]["text"]
+    assert respuesta["contents"][:-1] == [
+        {"role": "user", "parts": [{"text": "Hola"}]},
+        {"role": "model", "parts": [{"text": "Hola, ¿en qué te ayudo?"}]},
+    ]
+    texto = PREGUNTA + (servicio_chat.CONTEXTO_WEB if web else "")
+    assert respuesta["contents"][-1]["parts"] == [{"text": texto}, adjunto]
+    assert respuesta.get("tools") == ([{"google_search": {}}] if web else None)
+    sistema = respuesta["systemInstruction"]["parts"][0]["text"]
+    assert servicio_chat.MODO_CON_IMAGEN in sistema
+    assert "parece" in sistema and "Base del Centro" in sistema
+    assert cliente.post(RUTA, json=consulta(cuerpo["cliente"], imagen=False)).status_code == 200
+    assert len(entorno) == 4
+    sin_rastros(str(entorno[2:]))
+    assert servicio_chat.MODO_CON_IMAGEN not in entorno[-1]["systemInstruction"]["parts"][0]["text"]
+    assert entorno[-1]["contents"][-1]["parts"] == [{"text": PREGUNTA}]
+
+
+@pytest.mark.parametrize("imagen", [False, True])
+@pytest.mark.parametrize(
+    ("veredicto", "aceptar"),
+    [
+        ("¡dentro!", True),
+        ("Dentro.", True),
+        ("dentro de lo posible", False),
+        ("FUERA", False),
+        ("", False),
+    ],
+)
+def test_veredicto_unica_palabra(cliente, monkeypatch, imagen, veredicto, aceptar):
+    llamadas = []
+
+    def falso(url, cuerpo, cabeceras):
+        llamadas.append(cuerpo)
+        return gemini(veredicto if len(llamadas) == 1 else "Respuesta.")
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    r = cliente.post(RUTA, json=consulta(imagen=imagen, web=True))
+    assert r.status_code == 200
+    assert "tools" not in llamadas[0]
+    assert len(llamadas) == (2 if aceptar else 1)
+    texto = "Respuesta." if aceptar else servicio_chat.RESPUESTA_FUERA_DE_ALCANCE
+    assert r.json() == {"respuesta": texto, "fuentes": []}
+
+
+@pytest.mark.parametrize("web", [False, True])
+def test_respaldo_de_filtro_y_respuesta_con_imagen(cliente, monkeypatch, web):
+    llamadas = []
+
+    def falso(url, cuerpo, cabeceras):
+        llamadas.append(cuerpo)
+        if "googleapis" in url:
+            raise servicio_chat.ErrorProveedor(DATOS)
+        texto = "DENTRO" if cuerpo["temperature"] == 0 else "Respuesta."
+        return {"choices": [{"message": {"content": texto}}]}
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    r = cliente.post(RUTA, json=consulta(web=web))
+    assert r.json() == {"respuesta": "Respuesta.", "fuentes": []}
+    _, filtro, _, respuesta = llamadas
+    adjunto = {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + DATOS}}
+    assert "plugins" not in filtro
+    assert filtro["messages"][-1]["content"][1] == adjunto
+    assert servicio_chat.CONTEXTO_WEB not in filtro["messages"][-1]["content"][0]["text"]
+    assert respuesta["messages"][1:-1] == [
+        {"role": "user", "content": "Hola"},
+        {"role": "assistant", "content": "Hola, ¿en qué te ayudo?"},
+    ]
+    texto = PREGUNTA + (servicio_chat.CONTEXTO_WEB if web else "")
+    assert respuesta["messages"][-1]["content"] == [{"type": "text", "text": texto}, adjunto]
+    assert respuesta.get("plugins") == ([{"id": "web", "max_results": 5}] if web else None)
+    assert servicio_chat.MODO_CON_IMAGEN in respuesta["messages"][0]["content"]
+
+
+@pytest.mark.parametrize("falla_filtro", [True, False])
+def test_errores_de_proveedores_sin_eco(cliente, monkeypatch, falla_filtro):
+    llamadas = []
+
+    def fallo(url, cuerpo, cabeceras):
+        llamadas.append(url)
+        if not falla_filtro and len(llamadas) == 1:
+            return gemini("DENTRO")
+        raise servicio_chat.ErrorProveedor(DATOS)
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", fallo)
+    r = cliente.post(RUTA, json=consulta())
+    assert r.status_code == 503
+    assert len(llamadas) == (2 if falla_filtro else 3)
+    sin_rastros(r.text)
+
+
+def test_apagado_despues_de_cuotas_sin_proveedor(cliente, entorno, monkeypatch):
+    monkeypatch.setenv("CHAT_IMAGENES", "0")
+    identificador = uuid4()
+    for _ in range(3):
+        r = cliente.post(RUTA, json=consulta(identificador, web=True))
+        assert r.status_code == 503
+        assert r.json()["detalle"] == (
+            "El análisis de imágenes no está disponible ahora. Intenta sin imagen."
+        )
+        sin_rastros(r.text)
+    assert cliente.post(RUTA, json=consulta(identificador)).status_code == 429
+    assert (
+        cliente.post(RUTA, json=consulta(identificador, imagen=False, web=True)).status_code == 429
+    )
+    assert not entorno
+    assert cliente.post(RUTA, json=consulta(identificador, imagen=False)).status_code == 200
+
+
+def test_cuotas_del_dispositivo_y_vencimiento(cliente, monkeypatch, entorno):
+    ahora = 0
+    monkeypatch.setattr(limite_chat, "monotonic", lambda: ahora)
+    identificador = uuid4()
+    for minuto in range(5):
+        ahora = minuto * 60
+        for _ in range(3):
+            assert cliente.post(RUTA, json=consulta(identificador)).status_code == 200
+        r = cliente.post(RUTA, json=consulta(identificador))
+        assert r.status_code == 429
+        assert int(r.headers["Retry-After"]) == (60 if minuto < 4 else 86400 - ahora)
+        sin_rastros(r.text)
+    assert len(entorno) == 30
+    assert cliente.post(RUTA, json=consulta(identificador, imagen=False)).status_code == 200
+    assert cliente.post(RUTA, json=consulta()).status_code == 200
+    ahora = 86400
+    assert cliente.post(RUTA, json=consulta(identificador)).status_code == 200
+
+
+def test_tope_global_de_imagenes(cliente, monkeypatch, entorno):
+    monkeypatch.setenv("CHAT_TOPE_IMAGEN_DIARIO", "2")
+    assert cliente.post(RUTA, json=consulta()).status_code == 200
+    assert cliente.post(RUTA, json=consulta()).status_code == 200
+    r = cliente.post(RUTA, json=consulta())
+    assert r.status_code == 429 and int(r.headers["Retry-After"]) > 0
+    assert len(entorno) == 4
+    assert cliente.post(RUTA, json=consulta(imagen=False)).status_code == 200
+
+
+def test_cuotas_en_orden_general_web_imagen(cliente, entorno):
+    identificador = uuid4()
+    for _ in range(3):
+        solo_web = consulta(identificador, imagen=False, web=True)
+        assert cliente.post(RUTA, json=solo_web).status_code == 200
+    # El rechazo de la web debe consumir cuota general, pero ninguna imagen.
+    assert cliente.post(RUTA, json=consulta(identificador, web=True)).status_code == 429
+    for _ in range(3):
+        assert cliente.post(RUTA, json=consulta(identificador)).status_code == 200
+    assert cliente.post(RUTA, json=consulta(identificador, imagen=False)).status_code == 200
+    assert cliente.post(RUTA, json=consulta(identificador, imagen=False)).status_code == 429
+    assert len(entorno) == 14

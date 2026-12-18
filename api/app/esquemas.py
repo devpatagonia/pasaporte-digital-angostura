@@ -201,6 +201,40 @@ class ResultadoLote(BaseModel):
 MAXIMO_MENSAJES_CHAT = 12
 MAXIMO_TEXTO_PREGUNTA = 500
 MAXIMO_TEXTO_CHAT = 2000
+MAXIMO_BASE64_CHAT = 600_000
+MAXIMO_BYTES_IMAGEN_CHAT = 450_000
+
+
+class ImagenChat(Estricto):
+    model_config = ConfigDict(hide_input_in_errors=True)
+
+    tipo: Literal["image/jpeg"]
+    datos: str = Field(
+        repr=False,
+        exclude=True,
+        max_length=MAXIMO_BASE64_CHAT,
+        description="JPEG de hasta 450.000 bytes en base64 estándar, sin prefijo de URL.",
+        json_schema_extra={"contentEncoding": "base64", "contentMediaType": "image/jpeg"},
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _campos_imagen(cls, valor: object) -> object:
+        # Un campo extra se reflejaría en la ubicación del error, incluso si su nombre es la foto.
+        if isinstance(valor, dict) and valor.keys() - cls.model_fields.keys():
+            raise ValueError("campo no permitido")
+        return valor
+
+    @field_validator("datos")
+    @classmethod
+    def _validar_jpeg(cls, valor: str) -> str:
+        try:
+            imagen = base64.b64decode(valor, validate=True)
+        except ValueError:
+            raise ValueError("imagen en base64 no válida") from None
+        if len(imagen) > MAXIMO_BYTES_IMAGEN_CHAT or not imagen.startswith(b"\xff\xd8\xff"):
+            raise ValueError("imagen JPEG no válida")
+        return valor
 
 
 class MensajeChat(Estricto):
@@ -209,6 +243,8 @@ class MensajeChat(Estricto):
 
 
 class ConsultaChat(Estricto):
+    model_config = ConfigDict(hide_input_in_errors=True)
+
     cliente: UUID4 = Field(
         description=(
             "UUID v4 aleatorio que la app genera solo para el chat (límite de uso). "
@@ -226,6 +262,11 @@ class ConsultaChat(Estricto):
             "true solo si el visitante encendió «Buscar en la web» para ESTA pregunta (un uso). "
             "Con false el asistente responde únicamente con la base de conocimiento del Centro."
         ),
+    )
+    imagen: ImagenChat | None = Field(
+        default=None,
+        repr=False,
+        description="Un JPEG opcional para la última pregunta. El texto sigue siendo obligatorio.",
     )
 
     @model_validator(mode="after")

@@ -26,7 +26,7 @@ from app.esquemas import (
     VersionVigente,
 )
 from app.limite_borrado import limitar_borrado
-from app.limite_chat import limitar_busqueda_web, limitar_chat
+from app.limite_chat import limitar_busqueda_web, limitar_chat, limitar_imagen
 from app.modelos import SesionVisita
 from app.seguridad import CabeceraSesion, huella_bearer, no_autorizado, sesion_autenticada
 from app.servicio_chat import responder
@@ -315,13 +315,16 @@ def recibir_eventos(
     summary="Asistente del Centro de Visitantes (requiere internet en el servidor)",
     description=(
         "Responde preguntas sobre el Centro, el recorrido, los atractivos y los servicios del "
-        "destino usando solo la base de conocimiento del contenido. No guarda ni registra el texto "
-        "de las preguntas ni de las respuestas. Límite de uso por dispositivo y global (429 con "
-        "Retry-After). 503 si el servicio de IA no está configurado o no responde. Con "
+        "destino. El filtro de alcance evalúa el texto y la imagen opcional de la última pregunta. "
+        "No guarda ni registra imágenes, preguntas ni respuestas. Límite de uso global y por "
+        "dispositivo (429 con Retry-After). 503 si el servicio de IA no está configurado o no "
+        "responde. Con "
         "`busqueda_web: true` (el visitante la enciende para una sola pregunta) el asistente puede "
-        "consultar la web y devuelve `fuentes`; tiene cuotas propias más estrictas y 503 si "
-        "está apagada en el servidor (CHAT_BUSQUEDA_WEB=0). Sin autenticación: no usa datos "
-        "de la sesión."
+        "consultar la web y devuelve `fuentes`. Tiene cuotas propias más estrictas y 503 si "
+        "está apagada en el servidor (CHAT_BUSQUEDA_WEB=0). La imagen se puede combinar con la "
+        "web. Admite 3 por minuto y 15 por día por dispositivo y 300 por día en total por defecto. "
+        "Con CHAT_IMAGENES=0, las consultas con imagen reciben 503. La ruta no requiere "
+        "autenticación ni usa datos de la sesión."
     ),
     responses={**_errores(422, 429, 503)},
     openapi_extra={
@@ -336,8 +339,10 @@ def preguntar_al_asistente(consulta: ConsultaChat) -> RespuestaChat:
     limitar_chat(cliente)
     if consulta.busqueda_web:
         limitar_busqueda_web(cliente)
+    if consulta.imagen is not None:
+        limitar_imagen(cliente)
     mensajes = [{"rol": m.rol, "texto": m.texto} for m in consulta.mensajes]
-    respuesta = responder(mensajes, consulta.busqueda_web)
+    respuesta = responder(mensajes, consulta.busqueda_web, consulta.imagen)
     return RespuestaChat(
         respuesta=respuesta.texto,
         fuentes=[FuenteChat(titulo=t, url=u) for t, u in respuesta.fuentes],

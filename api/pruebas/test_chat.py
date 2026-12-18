@@ -23,7 +23,7 @@ def entorno(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "clave-gemini-simulada")
     monkeypatch.setenv("OPENROUTER_API_KEY", "clave-openrouter-simulada")
     monkeypatch.setenv("CHAT_RUTA_BASE", str(BASE))
-    monkeypatch.setattr(servicio_chat, "esta_en_el_ambito", lambda mensajes: True)
+    monkeypatch.setattr(servicio_chat, "esta_en_el_ambito", lambda mensajes, imagen=None: True)
     yield
     limite_chat.reiniciar()
 

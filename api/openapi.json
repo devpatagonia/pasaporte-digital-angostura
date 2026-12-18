@@ -535,7 +535,7 @@
           "asistente"
         ],
         "summary": "Asistente del Centro de Visitantes (requiere internet en el servidor)",
-        "description": "Responde preguntas sobre el Centro, el recorrido, los atractivos y los servicios del destino usando solo la base de conocimiento del contenido. No guarda ni registra el texto de las preguntas ni de las respuestas. Límite de uso por dispositivo y global (429 con Retry-After). 503 si el servicio de IA no está configurado o no responde. Con `busqueda_web: true` (el visitante la enciende para una sola pregunta) el asistente puede consultar la web y devuelve `fuentes`; tiene cuotas propias más estrictas y 503 si está apagada en el servidor (CHAT_BUSQUEDA_WEB=0). Sin autenticación: no usa datos de la sesión.",
+        "description": "Responde preguntas sobre el Centro, el recorrido, los atractivos y los servicios del destino. El filtro de alcance evalúa el texto y la imagen opcional de la última pregunta. No guarda ni registra imágenes, preguntas ni respuestas. Límite de uso global y por dispositivo (429 con Retry-After). 503 si el servicio de IA no está configurado o no responde. Con `busqueda_web: true` (el visitante la enciende para una sola pregunta) el asistente puede consultar la web y devuelve `fuentes`. Tiene cuotas propias más estrictas y 503 si está apagada en el servidor (CHAT_BUSQUEDA_WEB=0). La imagen se puede combinar con la web. Admite 3 por minuto y 15 por día por dispositivo y 300 por día en total por defecto. Con CHAT_IMAGENES=0, las consultas con imagen reciben 503. La ruta no requiere autenticación ni usa datos de la sesión.",
         "operationId": "preguntar_al_asistente_api_v1_chat_post",
         "requestBody": {
           "content": {
@@ -648,6 +648,17 @@
             "title": "Busqueda Web",
             "description": "true solo si el visitante encendió «Buscar en la web» para ESTA pregunta (un uso). Con false el asistente responde únicamente con la base de conocimiento del Centro.",
             "default": false
+          },
+          "imagen": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImagenChat"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Un JPEG opcional para la última pregunta. El texto sigue siendo obligatorio."
           }
         },
         "additionalProperties": false,
@@ -709,6 +720,30 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "ImagenChat": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "const": "image/jpeg",
+            "title": "Tipo"
+          },
+          "datos": {
+            "type": "string",
+            "maxLength": 600000,
+            "contentEncoding": "base64",
+            "contentMediaType": "image/jpeg",
+            "title": "Datos",
+            "description": "JPEG de hasta 450.000 bytes en base64 estándar, sin prefijo de URL."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tipo",
+          "datos"
+        ],
+        "title": "ImagenChat"
       },
       "MensajeChat": {
         "properties": {

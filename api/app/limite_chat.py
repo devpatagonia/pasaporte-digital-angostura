@@ -23,12 +23,17 @@ TOPE_DIARIO_PREDETERMINADO = 1500
 MAXIMO_WEB_CLIENTE_DIA = 15
 MAXIMO_WEB_CLIENTE_MINUTO = 3
 TOPE_WEB_DIARIO_PREDETERMINADO = 300
+MAXIMO_IMAGEN_CLIENTE_DIA = 15
+MAXIMO_IMAGEN_CLIENTE_MINUTO = 3
+TOPE_IMAGEN_DIARIO_PREDETERMINADO = 300
 
 _candado = Lock()
 _globales: deque[float] = deque()
 _por_cliente: dict[str, deque[float]] = {}
 _web_globales: deque[float] = deque()
 _web_por_cliente: dict[str, deque[float]] = {}
+_imagen_globales: deque[float] = deque()
+_imagen_por_cliente: dict[str, deque[float]] = {}
 
 
 def _tope_diario() -> int:
@@ -38,11 +43,11 @@ def _tope_diario() -> int:
         return TOPE_DIARIO_PREDETERMINADO
 
 
-def _tope_web_diario() -> int:
+def _tope_adicional(variable: str, predeterminado: int) -> int:
     try:
-        return max(1, int(os.environ.get("CHAT_TOPE_WEB_DIARIO", TOPE_WEB_DIARIO_PREDETERMINADO)))
+        return max(1, int(os.environ.get(variable, predeterminado)))
     except ValueError:
-        return TOPE_WEB_DIARIO_PREDETERMINADO
+        return predeterminado
 
 
 def _podar(cola: deque[float], ahora: float, ventana: int) -> None:
@@ -84,25 +89,53 @@ def limitar_chat(cliente: str) -> None:
         propias.append(ahora)
 
 
-def limitar_busqueda_web(cliente: str) -> None:
-    """Cuota adicional de las preguntas con busqueda en la web (se suma a limitar_chat)."""
+def _limitar_adicional(
+    cliente: str,
+    globales: deque[float],
+    por_cliente: dict[str, deque[float]],
+    tope_diario: int,
+    maximo_dia: int,
+    maximo_minuto: int,
+) -> None:
     with _candado:
         ahora = monotonic()
-        _podar(_web_globales, ahora, DIA)
-        propias = _web_por_cliente.setdefault(cliente, deque())
+        _podar(globales, ahora, DIA)
+        for clave in [c for c, cola in por_cliente.items() if ahora - cola[-1] >= DIA]:
+            del por_cliente[clave]
+        if len(globales) >= tope_diario:
+            raise _rechazar(DIA - (ahora - globales[0]))
+        propias = por_cliente.setdefault(cliente, deque())
         _podar(propias, ahora, DIA)
-        for clave in [c for c, cola in _web_por_cliente.items() if not cola and c != cliente]:
-            del _web_por_cliente[clave]
-
-        if len(_web_globales) >= _tope_web_diario():
-            raise _rechazar(DIA - (ahora - _web_globales[0]))
-        if len(propias) >= MAXIMO_WEB_CLIENTE_DIA:
+        if len(propias) >= maximo_dia:
             raise _rechazar(DIA - (ahora - propias[0]))
         propias_minuto = _en_ventana(propias, ahora, MINUTO)
-        if len(propias_minuto) >= MAXIMO_WEB_CLIENTE_MINUTO:
+        if len(propias_minuto) >= maximo_minuto:
             raise _rechazar(MINUTO - (ahora - propias_minuto[0]))
-        _web_globales.append(ahora)
+        globales.append(ahora)
         propias.append(ahora)
+
+
+def limitar_busqueda_web(cliente: str) -> None:
+    _limitar_adicional(
+        cliente,
+        _web_globales,
+        _web_por_cliente,
+        _tope_adicional("CHAT_TOPE_WEB_DIARIO", TOPE_WEB_DIARIO_PREDETERMINADO),
+        MAXIMO_WEB_CLIENTE_DIA,
+        MAXIMO_WEB_CLIENTE_MINUTO,
+    )
+
+
+def limitar_imagen(cliente: str) -> None:
+    """Cuota de imágenes independiente de la web. Solo recibe el UUID del cliente."""
+    _limitar_adicional(
+        cliente,
+        _imagen_globales,
+        _imagen_por_cliente,
+        _tope_adicional("CHAT_TOPE_IMAGEN_DIARIO", TOPE_IMAGEN_DIARIO_PREDETERMINADO),
+        MAXIMO_IMAGEN_CLIENTE_DIA,
+        MAXIMO_IMAGEN_CLIENTE_MINUTO,
+    )
 
 
 def reiniciar() -> None:
@@ -112,3 +145,5 @@ def reiniciar() -> None:
         _por_cliente.clear()
         _web_globales.clear()
         _web_por_cliente.clear()
+        _imagen_globales.clear()
+        _imagen_por_cliente.clear()
