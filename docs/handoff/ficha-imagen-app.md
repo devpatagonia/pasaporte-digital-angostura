@@ -68,7 +68,7 @@ muestra una capa como la de «Limpiar chat» (misma técnica que ya usa la hoja)
 **Reducir antes de enviar.** Con `expo-image-manipulator`, redimensiona a un máximo de 1.024 px en el lado mayor,
 guarda como JPEG con compresión alrededor de 0,6 y pide el resultado en base64. Si el base64 supera 600.000
 caracteres, reintenta una vez con menos tamaño y más compresión; si aun así supera el tope, avisa («La imagen es
-demasiado grande. Prueba con otra.») y no la adjunta.
+demasiado grande. Intenta con otra.») y no la adjunta.
 
 **Vista previa.** Debajo de los mensajes y sobre el campo: una miniatura (con etiqueta accesible «Imagen adjunta») y un
 botón «Quitar imagen» de al menos 44 pt. Con una imagen adjunta se puede enviar aunque el campo de texto esté vacío:
@@ -135,7 +135,9 @@ verifica que aparece la vista previa; **sin llamar al proveedor real**. Si no es
 análisis real de una foto funcione y que se vea bien en un teléfono físico o en un iPad. Eso lo comprueban Claude y
 Gerald. No lo des por aprobado.
 
-Regresión que debe seguir pasando: `AS-asistente`, `AS-web`, `AS-chats`, `AS-oculta` y toda la suite Jest.
+Regresión: corre solo los flujos que no envían preguntas (`AS-imagen`, el de galería si lo hiciste y `AS-oculta`) y toda
+la suite Jest. `AS-asistente`, `AS-web` y `AS-chats` consumen cuota del proveedor real: decláralos pendientes y Claude los
+corre al revisar. No crees servidores simulados ni scripts fuera del alcance.
 
 ## Prompt para copiar
 
