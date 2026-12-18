@@ -334,6 +334,31 @@ no escribe en la base ni en los registros de aplicación (RNF09).
   el cambio (con `id_entidad = str(id_config)` en éxito y `-` en fallo/bloqueo/rechazo); si falla la auditoría, se
   revierte todo y responde `500` sin traza. Nunca guarda ni muestra PIN, hash, sal ni contraseña.
 
+## Asistente del Centro (chat con internet, 18/12/2026)
+
+Funcionalidad adicional, fuera de las historias HU01–HU20 del Informe 1: no afecta a ninguna historia ni al
+funcionamiento sin conexión. Solo existe con internet; sin él la app dice que no está disponible.
+
+`POST /api/v1/chat` · sin autenticación (no usa datos de la sesión) · tag `asistente`.
+
+- **Entrada:** `{ "cliente": <UUID v4>, "mensajes": [{ "rol": "usuario" | "asistente", "texto": str }] }`. De 1 a 12
+  mensajes; el último es del usuario; cada pregunta del usuario ≤ 500 caracteres y cada texto ≤ 2000. `cliente` es un
+  UUID aleatorio que la app genera solo para el chat: sirve para limitar el uso, no se relaciona con la sesión del
+  pasaporte ni con datos personales. Sin campos extra (422).
+- **Salida 200:** `{ "respuesta": str }`.
+- **429** (`Retry-After`): más de 8 consultas por minuto o 80 por día de un mismo `cliente`, más de 60 por minuto del
+  servicio o `CHAT_TOPE_DIARIO` (1.500 por defecto) por día en total. Cuotas en memoria, como las del borrado.
+- **503:** sin claves configuradas, sin base de conocimiento o ningún proveedor responde. Mensaje fijo, sin detalles.
+- **Proveedores:** Gemini (Google AI Studio) primero y OpenRouter como respaldo (`app/servicio_chat.py`, solo
+  biblioteca estándar). Variables en `infra/.env`: `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `CHAT_MODELO`,
+  `CHAT_MODELO_OPENROUTER`, `CHAT_TOPE_DIARIO`. Las claves nunca van en la app ni en el repositorio.
+- **Fuente de las respuestas:** `contenido/asistente/base_conocimiento.md` (montada en `/contenido`), generada con
+  `npm run asistente:base` desde `contenido_real.json`, el plano oficial y la guía de servicios. El asistente solo
+  responde con ella y dice que no sabe cuando falta el dato.
+- **Privacidad (RNF09):** no se guarda ni se registra el texto de las preguntas ni de las respuestas (los registros
+  solo dicen qué proveedor falló y con qué código HTTP). No se guarda IP. El proveedor de IA puede tratar el texto
+  según sus condiciones: por eso la app pide aceptar un aviso antes del primer mensaje.
+
 ## Proxy inverso y HTTPS (parte 5d)
 
 Caddy (`caddy:2.11.9-alpine`, `infra/Caddyfile`) termina TLS y enruta, como piden la Tabla 25 y la sección 3.4 del

@@ -107,6 +107,23 @@ src/app/
   mismo orden, incluida la distinción de «Completada». Desde el 17/12/2026 el CP-05 se verifica en esa lista y no
   sobre el plano (`movil/.maestro/CP-05.yaml`); el plano oficial se verifica con `movil/.maestro/PL-plano.yaml`.
 
+### Asistente del Centro (función con internet, 18/12/2026)
+- **No es una pantalla de la barra de pestañas**: es una burbuja flotante (`BurbujaAsistente`, esquina inferior derecha,
+  sobre la barra) que abre una hoja inferior de chat (`HojaAsistente`). Se activa solo con `EXPO_PUBLIC_CHAT_ACTIVO=1`
+  al iniciar Metro o construir el APK; sin él no se dibuja nada y la app queda como antes.
+- **Dónde aparece:** Mapa, Colección, Pasaporte, Estación y Ficha de especie. **Nunca** en Escanear, Ingresar código,
+  Desafío, Quiz, Diploma, Ajustes, Bienvenida, Aviso de datos, Guía de servicios ni los accesos del personal.
+- **Primer uso (por ejecución de la app):** aviso de que lo que se escribe viaja a nuestro servidor y a un servicio de IA
+  de Google, que no se escriban datos personales y que las respuestas pueden tener errores (con el teléfono del Centro).
+  «Aceptar y continuar» o «Ahora no». La aceptación no se guarda en el teléfono (no toca SQLite).
+- **Sin conexión o sin servidor:** la burbuja se ve igual; al abrirla (tras aceptar) se comprueba el servidor (`/salud`,
+  5 s) y, si no responde, dice «El asistente necesita conexión a internet y ahora no está disponible. El resto de la
+  aplicación funciona igual, también sin conexión.» con «Reintentar». Lo mismo ocurre si la conexión cae a mitad.
+- **Conversación:** sugerencias de preguntas, burbujas de usuario y asistente (etiqueta accesible «Tú:»/«Asistente:»),
+  indicador «Escribiendo…» (región en vivo), límite de 500 caracteres, aviso en rojo ante 429 o fallo del servicio. El
+  historial vive en memoria mientras la app esté abierta; no se guarda. Contrato: `05_api.md`.
+- No participa en sellos, progreso, insignias, eventos ni sincronización.
+
 ### Escanear (HU04, CU-04)
 - **Sin desplazamiento** (en Android la vista de la cámara se corta al desplazar): título arriba; la cámara ocupa
   todo el espacio disponible hasta la barra de pestañas, con marco hexagonal grande; el estado y la linterna van
