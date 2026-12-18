@@ -19,7 +19,8 @@ moderna, profesional, atractiva y fácil de usar para visitantes de todas las ed
 - Primero los componentes de `src/ui/`, después las pantallas que los usan. No dupliques estilos.
 - Nunca texto blanco sobre verde, naranja, celeste, lima o amarillo. Estados siempre con ícono + texto.
 - Objetivos táctiles ≥ 44 × 44 pt; no desactives `allowFontScaling`; sin alturas fijas con texto.
-- Animaciones con `react-native-reanimated`, respetando `useReducedMotion`.
+- Animaciones con `Animated` de React Native, respetando `useReducirMovimiento` (`movil/src/ui/useReducirMovimiento.ts`); no
+  uses `react-native-reanimated` (ver `docs/especificacion/07_diseno_ui.md`).
 - Solo módulos que funcionan en Expo Go con SDK 58. Pide autorización antes de instalar cualquier paquete
   y usa `npx expo install`.
 - No cambies lógica de datos, consultas SQLite ni la cola de eventos: si una pantalla necesita datos nuevos,
