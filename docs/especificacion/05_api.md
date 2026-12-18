@@ -363,6 +363,11 @@ funcionamiento sin conexión. Solo existe con internet; sin él la app dice que 
   `CHAT_BUSQUEDA_WEB=0` la apaga sin tocar la app. Los datos del Centro salen siempre de la base; lo de la web va
   precedido de «Según la web:» y termina avisando que el Centro no lo valida. La pregunta enviada al proveedor agrega
   el contexto «Biobío, Chile» para evitar homónimos de otros países.
+- **Filtro de alcance (previo):** antes de responder o buscar, una llamada corta sin herramientas (`esta_en_el_ambito`,
+  temperatura 0, 8 tokens) recibe las últimas 4 intervenciones y debe contestar exactamente `DENTRO`; cualquier otra
+  salida cuenta como `FUERA` y se devuelve el mensaje fijo sin llamar al modelo ni a la búsqueda. Si ningún proveedor
+  puede ejecutar el filtro, responde 503 (no se contesta sin filtro). Aplica con y sin `busqueda_web`; cuesta una
+  llamada adicional por pregunta. Las instrucciones del modelo siguen siendo una segunda barrera.
 - **Alcance:** el asistente solo habla del Centro, el recorrido, la aplicación y el destino (Santa Bárbara, Quilaco,
   cómo llegar, clima, eventos, servicios). Programación, tareas y cualquier otro tema reciben «Eso no está disponible en
   este asistente…», con o sin web. Si la pregunta es del ámbito pero le falta un dato (p. ej. «clima»), pregunta primero
