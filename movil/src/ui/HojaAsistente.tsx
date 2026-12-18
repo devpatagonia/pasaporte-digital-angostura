@@ -27,7 +27,11 @@ import {
   tamanoIcono,
   tipografia,
 } from '@/tema';
-import { MAXIMO_PREGUNTA, type MensajeAsistente } from '@/asistente/clienteAsistente';
+import {
+  MAXIMO_PREGUNTA,
+  type FuenteAsistente,
+  type MensajeAsistente,
+} from '@/asistente/clienteAsistente';
 import { Boton } from './Boton';
 import { Chip } from './Chip';
 import { Texto } from './Texto';
@@ -43,7 +47,11 @@ export const SUGERENCIAS_ASISTENTE = [
   '¿Cuántas estaciones tiene el recorrido?',
   '¿Qué especies puedo ver?',
   '¿Dónde puedo alojar en Quilaco?',
+  'Quiero saber el clima',
 ] as const;
+
+export const TEXTO_AVISO_WEB =
+  'La próxima pregunta también se enviará a la búsqueda de Google y el interruptor se apagará solo después. Lo que venga de la web no está validado por el Centro.';
 
 export type PropsHojaAsistente = {
   abierta: boolean;
@@ -57,6 +65,11 @@ export type PropsHojaAsistente = {
   onAceptar: () => void;
   onReintentar: () => void;
   onEnviar: (texto: string) => void;
+  /** «Buscar en la web» está encendido para la próxima pregunta (un solo uso). */
+  busquedaWeb: boolean;
+  onCambiarBusquedaWeb: (encendida: boolean) => void;
+  /** Abre una fuente de la web en el navegador. */
+  onAbrirFuente: (fuente: FuenteAsistente) => void;
   testID?: string;
 };
 
@@ -76,6 +89,9 @@ export function HojaAsistente({
   onAceptar,
   onReintentar,
   onEnviar,
+  busquedaWeb,
+  onCambiarBusquedaWeb,
+  onAbrirFuente,
   testID,
 }: PropsHojaAsistente) {
   const titulo = useRef<HostInstance>(null);
@@ -154,6 +170,10 @@ export function HojaAsistente({
                 guardamos tus preguntas; el servicio de inteligencia artificial puede tratarlas
                 según sus propias condiciones.
               </Texto>
+              <Texto>
+                Si enciendes «Buscar en la web», esa pregunta también se envía a la búsqueda de
+                Google. Está apagada por defecto y se apaga sola después de cada pregunta.
+              </Texto>
               <Texto tono="suave">
                 Las respuestas pueden tener errores. Para confirmar un dato importante, llama al
                 Centro de Visitantes: 43 2524767.
@@ -222,17 +242,55 @@ export function HojaAsistente({
                   </View>
                 ) : null}
                 {mensajes.map((m, i) => (
-                  <View
-                    key={`${i}-${m.rol}`}
-                    testID={`asistente-mensaje-${m.rol}`}
-                    accessible
-                    accessibilityLabel={`${m.rol === 'usuario' ? 'Tú' : 'Asistente'}: ${m.texto}`}
-                    style={[
-                      estilos.mensaje,
-                      m.rol === 'usuario' ? estilos.deUsuario : estilos.deAsistente,
-                    ]}
-                  >
-                    <Texto tono={m.rol === 'usuario' ? 'sobrePrimario' : 'normal'}>{m.texto}</Texto>
+                  <View key={`${i}-${m.rol}`} style={estilos.columnaMensaje}>
+                    <View
+                      testID={`asistente-mensaje-${m.rol}`}
+                      accessible
+                      accessibilityLabel={`${m.rol === 'usuario' ? 'Tú' : 'Asistente'}: ${m.texto}`}
+                      style={[
+                        estilos.mensaje,
+                        m.rol === 'usuario' ? estilos.deUsuario : estilos.deAsistente,
+                      ]}
+                    >
+                      {m.web === true ? (
+                        <Texto variante="pequeno" tono="suave">
+                          Respuesta con búsqueda en la web
+                        </Texto>
+                      ) : null}
+                      <Texto tono={m.rol === 'usuario' ? 'sobrePrimario' : 'normal'}>
+                        {m.texto}
+                      </Texto>
+                    </View>
+                    {m.fuentes !== undefined && m.fuentes.length > 0 ? (
+                      <View testID="asistente-fuentes" style={estilos.fuentes}>
+                        <Texto variante="pequeno" tono="suave">
+                          Fuentes (no validadas por el Centro)
+                        </Texto>
+                        {m.fuentes.map((fuente) => (
+                          <Pressable
+                            key={fuente.url}
+                            accessibilityRole="link"
+                            accessibilityLabel={`Fuente: ${fuente.titulo}`}
+                            accessibilityHint="Abre la página en el navegador"
+                            onPress={() => onAbrirFuente(fuente)}
+                            style={({ pressed }) => [
+                              estilos.fuente,
+                              pressed && { opacity: opacidad.presionado },
+                            ]}
+                          >
+                            <Ionicons
+                              name="open-outline"
+                              size={tamanoIcono.normal}
+                              color={colores.primario}
+                              accessible={false}
+                            />
+                            <Texto tono="primario" style={estilos.textoFuente}>
+                              {fuente.titulo}
+                            </Texto>
+                          </Pressable>
+                        ))}
+                      </View>
+                    ) : null}
                   </View>
                 ))}
                 {escribiendo ? (
@@ -254,12 +312,36 @@ export function HojaAsistente({
                 ) : null}
               </ScrollView>
 
+              <View style={estilos.barraWeb}>
+                <Chip
+                  testID="asistente-web"
+                  texto="Buscar en la web"
+                  seleccionado={busquedaWeb}
+                  accessibilityLabel="Buscar en la web, solo para la próxima pregunta"
+                  accessibilityHint={
+                    busquedaWeb
+                      ? 'Encendido. Toca para apagarlo'
+                      : 'Apagado. Enciéndelo para que la próxima pregunta se busque también en internet'
+                  }
+                  onPress={() => onCambiarBusquedaWeb(!busquedaWeb)}
+                />
+                {busquedaWeb ? (
+                  <View testID="asistente-aviso-web" accessible accessibilityLiveRegion="polite">
+                    <Texto variante="pequeno" tono="suave">
+                      {TEXTO_AVISO_WEB}
+                    </Texto>
+                  </View>
+                ) : null}
+              </View>
+
               <View style={estilos.entrada}>
                 <TextInput
                   testID="asistente-campo"
                   value={texto}
                   onChangeText={setTexto}
-                  placeholder="Escribe tu pregunta"
+                  placeholder={
+                    busquedaWeb ? '¿Qué quieres buscar en la web?' : 'Escribe tu pregunta'
+                  }
                   placeholderTextColor={colores.textoSuave}
                   accessibilityLabel="Pregunta para el asistente"
                   maxLength={MAXIMO_PREGUNTA}
@@ -342,6 +424,16 @@ const estilos = StyleSheet.create({
   deUsuario: { alignSelf: 'flex-end', backgroundColor: colores.primario },
   deAsistente: { alignSelf: 'flex-start', backgroundColor: colores.superficie },
   filaEscribiendo: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
+  columnaMensaje: { gap: espaciado.xs },
+  fuentes: { gap: espaciado.xs, maxWidth: '88%', alignSelf: 'flex-start' },
+  fuente: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaciado.xs,
+    minHeight: tactilMinimo,
+  },
+  textoFuente: { flexShrink: 1, textDecorationLine: 'underline' },
+  barraWeb: { gap: espaciado.xs, alignItems: 'flex-start', paddingHorizontal: espaciado.lg },
   entrada: {
     flexDirection: 'row',
     alignItems: 'flex-end',

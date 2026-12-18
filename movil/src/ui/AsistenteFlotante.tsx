@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { Linking } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Crypto from 'expo-crypto';
@@ -8,6 +9,7 @@ import {
   servidorAlcanzable,
   urlBaseAsistente,
   type DependenciasAsistente,
+  type FuenteAsistente,
   type MensajeAsistente,
 } from '@/asistente/clienteAsistente';
 import { rutaConAsistente, rutaConBarraInferior, rutaConPieFijo } from '@/asistente/visibilidad';
@@ -35,6 +37,8 @@ export type PropsAsistenteFlotante = {
   dependencias?: DependenciasAsistente;
   /** Ruta actual; por defecto la de expo-router. */
   ruta?: string;
+  /** Abre una fuente de la web; por defecto, el navegador del teléfono. */
+  abrirFuente?: (fuente: FuenteAsistente) => void;
 };
 
 function dependenciasPorDefecto(idCliente: string): DependenciasAsistente {
@@ -46,7 +50,12 @@ function dependenciasPorDefecto(idCliente: string): DependenciasAsistente {
  * el layout raíz, pero no se dibuja si la función está apagada ni en las rutas que no la admiten (lector, desafío,
  * quiz, diploma, ajustes…). Sin conexión la burbuja se ve igual y la hoja explica que no está disponible.
  */
-export function AsistenteFlotante({ activo, dependencias, ruta }: PropsAsistenteFlotante) {
+export function AsistenteFlotante({
+  activo,
+  dependencias,
+  ruta,
+  abrirFuente,
+}: PropsAsistenteFlotante) {
   const rutaActual = usePathname();
   const insets = useSafeAreaInsets();
   const idCliente = useRef<string | null>(null);
@@ -55,6 +64,8 @@ export function AsistenteFlotante({ activo, dependencias, ruta }: PropsAsistente
   const [mensajes, setMensajes] = useState<MensajeAsistente[]>([]);
   const [escribiendo, setEscribiendo] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
+  // «Buscar en la web»: un solo uso. Se apaga al preguntar y al cerrar; el visitante la enciende a propósito.
+  const [busquedaWeb, setBusquedaWeb] = useState(false);
 
   const deps = useCallback((): DependenciasAsistente => {
     if (dependencias) return dependencias;
@@ -76,14 +87,23 @@ export function AsistenteFlotante({ activo, dependencias, ruta }: PropsAsistente
 
   const enviar = async (texto: string) => {
     const conversacion: MensajeAsistente[] = [...mensajes, { rol: 'usuario', texto }];
+    const usarWeb = busquedaWeb;
+    setBusquedaWeb(false);
     setMensajes(conversacion);
     setAviso(null);
     setEscribiendo(true);
-    const resultado = await preguntar(deps(), conversacion);
+    const resultado = await preguntar(deps(), conversacion, usarWeb);
     setEscribiendo(false);
     switch (resultado.tipo) {
       case 'ok':
-        setMensajes([...conversacion, { rol: 'asistente', texto: resultado.respuesta }]);
+        setMensajes([
+          ...conversacion,
+          {
+            rol: 'asistente',
+            texto: resultado.respuesta,
+            ...(usarWeb ? { web: true, fuentes: resultado.fuentes } : {}),
+          },
+        ]);
         break;
       case 'sin_conexion':
         setFase('sin_conexion');
@@ -93,6 +113,11 @@ export function AsistenteFlotante({ activo, dependencias, ruta }: PropsAsistente
           resultado.esperaSegundos === null
             ? 'Hiciste muchas preguntas seguidas. Espera un momento e intenta de nuevo.'
             : `Hiciste muchas preguntas seguidas. Espera ${resultado.esperaSegundos} segundos e intenta de nuevo.`,
+        );
+        break;
+      case 'web_no_disponible':
+        setAviso(
+          'La búsqueda en la web no está disponible ahora. Puedes volver a preguntar sin ella.',
         );
         break;
       case 'no_disponible':
@@ -128,13 +153,22 @@ export function AsistenteFlotante({ activo, dependencias, ruta }: PropsAsistente
         mensajes={mensajes}
         escribiendo={escribiendo}
         aviso={aviso}
-        onCerrar={() => setAbierta(false)}
+        onCerrar={() => {
+          setAbierta(false);
+          setBusquedaWeb(false);
+        }}
         onAceptar={() => {
           avisoAceptado = true;
           void comprobar();
         }}
         onReintentar={() => void comprobar()}
         onEnviar={(texto) => void enviar(texto)}
+        busquedaWeb={busquedaWeb}
+        onCambiarBusquedaWeb={setBusquedaWeb}
+        onAbrirFuente={(fuente) => {
+          if (abrirFuente) abrirFuente(fuente);
+          else Linking.openURL(fuente.url).catch(() => undefined);
+        }}
       />
     </>
   );

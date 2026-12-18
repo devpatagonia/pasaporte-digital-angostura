@@ -333,6 +333,11 @@ export type { ResultadoCompartir, OpcionesCompartir } from './compartirImagen';
 export { VistaGuiaServicios } from './VistaGuiaServicios';
 export type { PropsVistaGuiaServicios } from './VistaGuiaServicios';
 export { BurbujaAsistente, LADO_BURBUJA } from './BurbujaAsistente';
-export { HojaAsistente, SUGERENCIAS_ASISTENTE, TEXTO_SIN_CONEXION } from './HojaAsistente';
+export {
+  HojaAsistente,
+  SUGERENCIAS_ASISTENTE,
+  TEXTO_AVISO_WEB,
+  TEXTO_SIN_CONEXION,
+} from './HojaAsistente';
 export type { FaseAsistente, PropsHojaAsistente } from './HojaAsistente';
 export { AsistenteFlotante, reiniciarAvisoAsistente } from './AsistenteFlotante';

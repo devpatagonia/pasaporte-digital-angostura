@@ -2,13 +2,24 @@
 // a nadie y la app muestra que no esta disponible. No toca SQLite ni la cola de eventos: nada de esto se guarda.
 import { normalizarUrlBase } from '@/sincronizacion/configuracion';
 
-export type MensajeAsistente = { rol: 'usuario' | 'asistente'; texto: string };
+/** Página web consultada por el asistente (solo con «Buscar en la web»). */
+export type FuenteAsistente = { titulo: string; url: string };
+
+export type MensajeAsistente = {
+  rol: 'usuario' | 'asistente';
+  texto: string;
+  /** Solo respuestas del asistente: la pregunta se hizo con la búsqueda en la web encendida. */
+  web?: boolean;
+  fuentes?: readonly FuenteAsistente[];
+};
 
 export type ResultadoAsistente =
-  | { tipo: 'ok'; respuesta: string }
+  | { tipo: 'ok'; respuesta: string; fuentes: FuenteAsistente[] }
   | { tipo: 'sin_conexion' }
   | { tipo: 'limite'; esperaSegundos: number | null }
-  | { tipo: 'no_disponible' };
+  | { tipo: 'no_disponible' }
+  /** Se pidió buscar en la web y el servidor no pudo (apagada o sin proveedor). */
+  | { tipo: 'web_no_disponible' };
 
 /** Contrato del servidor (docs/especificacion/05_api.md): pregunta de hasta 500 caracteres, 12 mensajes. */
 export const MAXIMO_PREGUNTA = 500;
@@ -73,20 +84,26 @@ export async function servidorAlcanzable(deps: DependenciasAsistente): Promise<b
 
 /** Ultimos mensajes que caben en el contrato; el ultimo siempre es la pregunta del visitante. */
 export function recortarConversacion(mensajes: readonly MensajeAsistente[]): MensajeAsistente[] {
-  const recientes = mensajes.slice(-MAXIMO_MENSAJES_ENVIADOS);
+  // Solo rol y texto: el contrato rechaza campos extra (fuentes, marca de web).
+  const recientes = mensajes
+    .slice(-MAXIMO_MENSAJES_ENVIADOS)
+    .map((m): MensajeAsistente => ({ rol: m.rol, texto: m.texto }));
   // La conversacion enviada empieza con un mensaje del usuario (el proveedor lo exige).
   const primero = recientes.findIndex((m) => m.rol === 'usuario');
-  return primero <= 0 ? [...recientes] : recientes.slice(primero);
+  return primero <= 0 ? recientes : recientes.slice(primero);
 }
 
 export async function preguntar(
   deps: DependenciasAsistente,
   mensajes: readonly MensajeAsistente[],
+  busquedaWeb = false,
 ): Promise<ResultadoAsistente> {
   if (deps.urlBase === null) return { tipo: 'sin_conexion' };
   const cuerpo = JSON.stringify({
     cliente: deps.idCliente,
     mensajes: recortarConversacion(mensajes),
+    // Solo se envía cuando el visitante la encendió para esta pregunta.
+    ...(busquedaWeb ? { busqueda_web: true } : {}),
   });
   let respuesta: Response | 'vencido';
   try {
@@ -109,14 +126,32 @@ export async function preguntar(
       esperaSegundos: Number.isFinite(espera) && espera > 0 ? espera : null,
     };
   }
-  if (!respuesta.ok) return { tipo: 'no_disponible' };
+  if (!respuesta.ok) {
+    return respuesta.status === 503 && busquedaWeb
+      ? { tipo: 'web_no_disponible' }
+      : { tipo: 'no_disponible' };
+  }
   try {
     const datos: unknown = await respuesta.json();
-    const texto = (datos as { respuesta?: unknown } | null)?.respuesta;
-    return typeof texto === 'string' && texto.trim() !== ''
-      ? { tipo: 'ok', respuesta: texto.trim() }
-      : { tipo: 'no_disponible' };
+    const cuerpoJson = datos as { respuesta?: unknown; fuentes?: unknown } | null;
+    const texto = cuerpoJson?.respuesta;
+    if (typeof texto !== 'string' || texto.trim() === '') return { tipo: 'no_disponible' };
+    return { tipo: 'ok', respuesta: texto.trim(), fuentes: leerFuentes(cuerpoJson?.fuentes) };
   } catch {
     return { tipo: 'no_disponible' };
   }
+}
+
+/** Solo enlaces https con título; lo demás se descarta (lo que viene de la web no es de fiar). */
+function leerFuentes(valor: unknown): FuenteAsistente[] {
+  if (!Array.isArray(valor)) return [];
+  const fuentes: FuenteAsistente[] = [];
+  for (const item of valor) {
+    const { titulo, url } = (item ?? {}) as { titulo?: unknown; url?: unknown };
+    if (typeof url === 'string' && url.startsWith('https://')) {
+      const nombre = typeof titulo === 'string' && titulo.trim() !== '' ? titulo.trim() : url;
+      fuentes.push({ titulo: nombre, url });
+    }
+  }
+  return fuentes.slice(0, 5);
 }

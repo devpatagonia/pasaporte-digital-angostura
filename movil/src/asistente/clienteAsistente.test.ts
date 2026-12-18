@@ -73,6 +73,7 @@ describe('preguntar', () => {
     expect(await preguntar(deps(f), PREGUNTA)).toEqual({
       tipo: 'ok',
       respuesta: 'Hay 8 estaciones.',
+      fuentes: [],
     });
     const [url, init] = f.mock.calls[0] as [string, { method: string; body: string }];
     expect(url).toBe('https://servidor.local/api/v1/chat');
@@ -122,6 +123,71 @@ describe('preguntar', () => {
     expect(
       await preguntar(deps(jest.fn().mockResolvedValue(respuesta(200, null))), PREGUNTA),
     ).toEqual({ tipo: 'no_disponible' });
+  });
+});
+
+describe('preguntar con búsqueda en la web', () => {
+  const cuerpoEnviado = (f: jest.Mock) => JSON.parse(f.mock.calls[0][1].body);
+
+  it('por defecto no envía busqueda_web', async () => {
+    const f = jest.fn().mockResolvedValue(respuesta(200, { respuesta: 'Hola' }));
+    const r = await preguntar(deps(f), PREGUNTA);
+    expect(cuerpoEnviado(f)).not.toHaveProperty('busqueda_web');
+    expect(r).toEqual({ tipo: 'ok', respuesta: 'Hola', fuentes: [] });
+  });
+
+  it('con la búsqueda encendida envía busqueda_web y devuelve solo fuentes https', async () => {
+    const f = jest.fn().mockResolvedValue(
+      respuesta(200, {
+        respuesta: 'Según la web: sol.',
+        fuentes: [
+          { titulo: 'Clima', url: 'https://a.cl/x' },
+          { titulo: 'Sin https', url: 'http://b.cl' },
+          { titulo: '', url: 'https://c.cl' },
+          { url: 'javascript:alert(1)' },
+          null,
+        ],
+      }),
+    );
+    const r = await preguntar(deps(f), PREGUNTA, true);
+    expect(cuerpoEnviado(f).busqueda_web).toBe(true);
+    expect(r).toEqual({
+      tipo: 'ok',
+      respuesta: 'Según la web: sol.',
+      fuentes: [
+        { titulo: 'Clima', url: 'https://a.cl/x' },
+        { titulo: 'https://c.cl', url: 'https://c.cl' },
+      ],
+    });
+  });
+
+  it('un 503 con la búsqueda encendida es «web_no_disponible»; sin ella, «no_disponible»', async () => {
+    const f = jest.fn().mockResolvedValue(respuesta(503, {}));
+    expect(await preguntar(deps(f), PREGUNTA, true)).toEqual({ tipo: 'web_no_disponible' });
+    expect(await preguntar(deps(f), PREGUNTA, false)).toEqual({ tipo: 'no_disponible' });
+  });
+
+  it('no reenvía las fuentes ni la marca de web en los mensajes anteriores', async () => {
+    const f = jest.fn().mockResolvedValue(respuesta(200, { respuesta: 'ok' }));
+    await preguntar(
+      deps(f),
+      [
+        { rol: 'usuario', texto: 'clima' },
+        {
+          rol: 'asistente',
+          texto: 'Según la web',
+          web: true,
+          fuentes: [{ titulo: 'A', url: 'https://a.cl' }],
+        },
+        { rol: 'usuario', texto: 'gracias' },
+      ],
+      false,
+    );
+    expect(cuerpoEnviado(f).mensajes).toEqual([
+      { rol: 'usuario', texto: 'clima' },
+      { rol: 'asistente', texto: 'Según la web' },
+      { rol: 'usuario', texto: 'gracias' },
+    ]);
   });
 });
 

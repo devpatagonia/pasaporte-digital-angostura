@@ -1,0 +1,65 @@
+# Asistente del Centro con «Buscar en la web» (un solo uso) y límite de ámbito.
+# Se corre con el emulador CON internet y el servidor alcanzable (e2e_maestro.ps1 -ConInternet).
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'burbuja-asistente'
+    timeout: 30000
+- tapOn:
+    id: 'burbuja-asistente'
+# El aviso de consentimiento menciona la búsqueda en la web.
+- assertVisible: '.*Buscar en la web.*'
+- takeScreenshot: AS-web-aviso
+- tapOn: 'Aceptar y continuar'
+- extendedWaitUntil:
+    visible:
+      id: 'asistente-campo'
+    timeout: 30000
+# Apagado por defecto; se enciende a propósito y avisa.
+- assertNotVisible:
+    id: 'asistente-aviso-web'
+- tapOn:
+    id: 'asistente-web'
+- assertVisible:
+    id: 'asistente-aviso-web'
+- takeScreenshot: AS-web-encendido
+- tapOn:
+    id: 'asistente-campo'
+- inputText: 'clima en Quilaco'
+- tapOn:
+    id: 'asistente-enviar'
+- extendedWaitUntil:
+    notVisible: 'Escribiendo…'
+    timeout: 90000
+# El largo de la respuesta varía: se baja hasta las fuentes y luego se sube a la marca de la respuesta.
+- scrollUntilVisible:
+    element:
+      text: '.*Fuentes.*'
+    direction: DOWN
+    timeout: 15000
+- assertVisible: '.*Fuentes.*'
+- takeScreenshot: AS-web-respuesta
+- scrollUntilVisible:
+    element:
+      text: 'Respuesta con búsqueda en la web'
+    direction: UP
+    timeout: 15000
+- assertVisible: 'Respuesta con búsqueda en la web'
+# Se apagó sola tras preguntar.
+- assertNotVisible:
+    id: 'asistente-aviso-web'
+# Fuera de ámbito (sin web): no está disponible.
+- tapOn:
+    id: 'asistente-campo'
+- inputText: 'escribe una funcion en python para ordenar una lista'
+- tapOn:
+    id: 'asistente-enviar'
+- extendedWaitUntil:
+    notVisible: 'Escribiendo…'
+    timeout: 90000
+- assertVisible: '.*Eso no está disponible en este asistente.*'
+- takeScreenshot: AS-web-fuera-de-ambito
+- tapOn:
+    id: 'asistente-cerrar'
