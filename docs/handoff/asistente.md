@@ -74,16 +74,25 @@ Archivos (todos en `movil/src/`):
 | `asistente/clienteAsistente.ts` | Cliente HTTP: `asistenteActivo`, `urlBaseAsistente`, `servidorAlcanzable`, `preguntar`, `recortarConversacion`, tipos |
 | `asistente/visibilidad.ts` | En qué rutas aparece la burbuja y dónde se sube |
 | `ui/BurbujaAsistente.tsx` | Círculo azul de 56 pt, etiqueta «Asistente del Centro» |
-| `ui/HojaAsistente.tsx` | Modal al 85 % de alto, **solo presentación**: recibe todo por props |
-| `ui/AsistenteFlotante.tsx` | Contenedor: **todo el estado** (fase, mensajes, escribiendo, aviso, búsqueda web), llama a `preguntar` |
+| `ui/HojaAsistente.tsx` | Modal al 85 % de alto. Controla la apertura del menú y de la confirmación de limpieza. |
+| `ui/PanelChatsAsistente.tsx` | Menú lateral con «Nuevo chat», lista de títulos, selección accesible y nota de privacidad. |
+| `ui/AsistenteFlotante.tsx` | Contenedor de los chats, selección, fase y búsqueda web. Llama a `preguntar` solo con los mensajes del chat activo. |
 | `app/_layout.tsx` | Dibuja `<AsistenteFlotante />` después del `<Stack>` |
 | `pruebas/asistente.test.tsx`, `asistente/clienteAsistente.test.ts` | Pruebas Jest |
 | `.maestro/AS-*.yaml` | Flujos Maestro |
 
 - Fases de la hoja: `consentimiento`, `comprobando`, `sin_conexion`, `chat`.
-- La conversación vive en el estado de `AsistenteFlotante`: se conserva al cerrar y volver a abrir la hoja mientras la
-  app siga abierta, y se pierde al cerrar la app. El aviso aceptado vive en una variable de módulo
-  (`avisoAceptado`, `reiniciarAvisoAsistente()` solo para pruebas).
+- `AsistenteFlotante` mantiene en memoria de 1 a 10 chats y el id activo. Los chats se conservan al cerrar la hoja
+  y se pierden al cerrar la app. El aviso aceptado sigue en una variable de módulo (`avisoAceptado`,
+  `reiniciarAvisoAsistente()` solo para pruebas). La fase, la comprobación y el UUID de cliente son comunes.
+- Cada chat tiene id local, mensajes, borrador, espera y aviso. El título sale de los primeros 40 caracteres de
+  la primera pregunta o es «Chat nuevo». Se muestran del más reciente al más antiguo por creación. «Nuevo chat»
+  evita duplicar el activo si está vacío y al superar diez descarta el más antiguo. Crear o cambiar apaga la web.
+- La respuesta vuelve al id de origen solo si conserva el mismo arreglo de mensajes que se envió. «Limpiar chat»
+  pide confirmación y reemplaza ese arreglo. Así se descartan las respuestas pendientes de chats limpiados o
+  descartados aunque el visitante repita la pregunta. Solo el chat que espera muestra «Escribiendo…».
+- El menú y la limpieza aparecen solo en `chat`. Atrás cierra primero el panel o la confirmación. El flujo
+  `AS-chats.yaml` usa una sola pregunta y comprueba la creación, el cambio de chat y la limpieza.
 - La burbuja aparece en `/mapa`, `/coleccion`, `/pasaporte` y en las rutas que empiezan con `/estacion/` y
   `/especie/`. No aparece en el lector, el desafío, el quiz, el diploma, ajustes ni la bienvenida. En las pestañas se
   sube sobre la barra inferior; en estación se sube sobre el botón «Responder desafío».
@@ -91,7 +100,9 @@ Archivos (todos en `movil/src/`):
   `asistente-aceptar`, `asistente-ahora-no`, `asistente-comprobando`, `asistente-sin-conexion`,
   `asistente-reintentar`, `asistente-conversacion`, `asistente-sugerencias`, `asistente-campo`, `asistente-enviar`,
   `asistente-escribiendo`, `asistente-web`, `asistente-aviso-web`, `asistente-fuentes`,
-  `asistente-mensaje-usuario`, `asistente-mensaje-asistente`. No se renombran: los usan las pruebas.
+  `asistente-mensaje-usuario`, `asistente-mensaje-asistente`, `asistente-menu`, `asistente-panel`, `asistente-panel-velo`,
+  `asistente-nuevo-chat`, `asistente-chat-<id>`, `asistente-limpiar`, `asistente-limpiar-confirmar` y
+  `asistente-limpiar-cancelar`. No se renombran porque los usan las pruebas.
 - Sistema de diseño: `docs/especificacion/07_diseno_ui.md` y tokens en `movil/src/tema/`. Todo color sale de ahí.
   Táctiles de al menos 44 pt, estado nunca solo por color (texto o ícono), etiquetas de accesibilidad, animaciones con
   `Animated` y `useReducirMovimiento` (no `react-native-reanimated`).

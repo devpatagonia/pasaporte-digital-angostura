@@ -121,10 +121,20 @@ src/app/
   aplicación funciona igual, también sin conexión.» con «Reintentar». Lo mismo ocurre si la conexión cae a mitad.
 - **Conversación:** sugerencias de preguntas, burbujas de usuario y asistente (etiqueta accesible «Tú:»/«Asistente:»),
   indicador «Escribiendo…» (región en vivo), límite de 500 caracteres, aviso en rojo ante 429 o fallo del servicio. El
-  historial vive en memoria mientras la app esté abierta; no se guarda. Contrato: `05_api.md`.
+  historial vive en memoria mientras la app esté abierta. Solo se envía la conversación activa (`05_api.md`).
+- **Chats:** solo al conversar, el botón a la izquierda del título abre la lista de chats. Se empieza con uno
+  vacío. Cada título muestra los primeros 40 caracteres de la primera pregunta o «Chat nuevo». «Nuevo chat» abre
+  uno vacío o solo cierra el menú si el actual ya está vacío. Al crear el undécimo se descarta el más antiguo.
+  Tocar una fila activa ese chat y cierra el menú. El velo y Atrás cierran primero el menú.
+- **Limpiar chat:** en el encabezado, deshabilitado si no hay mensajes. Pregunta «¿Borrar los mensajes de este
+  chat?». «Cancelar» conserva la conversación. «Borrar» vacía solo el chat activo y vuelven las sugerencias.
+  Los chats no se eliminan individualmente de la lista.
+- **Preguntas pendientes:** «Escribiendo…» y la respuesta corresponden al chat donde se hizo la pregunta.
+  Si se limpió o descartó ese chat, se ignora la respuesta. Cerrar la hoja conserva los chats y la selección
+  hasta cerrar la aplicación.
 - **Buscar en la web (un solo uso):** sobre el campo hay un interruptor «Buscar en la web», apagado por defecto. Al
   encenderlo se avisa que la próxima pregunta también va a la búsqueda de Google y que el interruptor se apaga solo
-  después de enviarla (también al cerrar la hoja). La respuesta se marca «Respuesta con búsqueda en la web» y lista sus
+  después de enviarla, al cerrar la hoja y al crear o cambiar de chat. La respuesta se marca «Respuesta con búsqueda en la web» y lista sus
   fuentes («no validadas por el Centro»), que se abren en el navegador. Si la web no está disponible, avisa y deja
   seguir sin ella. Sugerencia «Quiero saber el clima»: el asistente pregunta el lugar antes de buscar. Temas ajenos al
   destino reciben «Eso no está disponible en este asistente».
