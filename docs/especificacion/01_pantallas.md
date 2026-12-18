@@ -59,16 +59,32 @@ src/app/
   corresponden a las estaciones con sello y al total de la versión de la sesión.
 - Bajo el avance, el selector local **Mapa / Estaciones** muestra una vista a la vez. La barra inferior
   mantiene Mapa seleccionado al alternar.
-- **Mapa** muestra la leyenda, el plano y, mientras queden pendientes, la tarjeta de la siguiente estación.
-  «Ver estación» tiene la misma acción que su sello en el plano.
-- **Estaciones** muestra la lista accesible en el orden del recorrido, con nombre, número y estado.
+- **Mapa** muestra el **plano oficial del destino Angostura del Biobío** (decisión del usuario del 17/12/2026,
+  `docs/fuentes/mapa/plano-angostura-original.png`, optimizado en `movil/assets/mapa/plano-angostura.jpg`),
+  con los 24 números de atractivos del plano como botones tocables (12 de Santa Bárbara y 12 de Quilaco), y bajo
+  él las listas **Atractivos de Santa Bárbara**, **Atractivos de Quilaco**, **Servicios** (los siete de la leyenda
+  del plano) y **Principales festividades** (diez, con su mes). Todo funciona sin conexión: la imagen y los
+  textos van dentro de la app (`src/dominio/puntosMapa.ts`), no pasan por la API ni por el paquete de contenido.
+- Tocar un número del plano, un atractivo o un servicio de las listas abre una **hoja inferior** con el nombre,
+  la comuna y el número, la descripción, datos útiles (dónde, horarios, acceso) y la fuente. Los textos salen de
+  las fichas del sitio oficial angosturadelbiobio.cl (`docs/fuentes/README.md`); los seis lugares que el sitio
+  no describe (Cerro El Calvario de Los Notros, Balneario Los Llanos, Parque Recreativo, Oficina de Turismo,
+  Mirador Quilaco y Mirador Presa) lo dicen y citan solo el plano. Las festividades solo tienen nombre y mes:
+  el sitio oficial no publica más datos de ellas.
+- El plano se acerca con los botones «+» y «−» (cuatro niveles) y se recorre arrastrando; no hay gestos de
+  pellizco, para que funcione igual con lector de pantalla. Cada número es un botón con etiqueta «Santa Bárbara,
+  atractivo 3: Parque Apícola»; las listas de abajo son la vía accesible completa (objetivos de 44 pt, letra
+  grande). Los anillos sobre los números miden poco con el plano completo: ahí la zona tocable es algo mayor que
+  el anillo, y con zoom llega a 44 pt.
+- El plano ya no muestra los hexágonos de las estaciones ni la tarjeta «Siguiente estación»: el estado de los
+  sellos se ve en la tarjeta de avance y en la vista **Estaciones**. Los números del plano son atractivos
+  turísticos del destino; no son las estaciones del pasaporte.
+- **Estaciones** muestra la lista accesible en el orden del recorrido, con nombre, número y estado. Esta vista y
+  su lógica no cambian con el plano oficial.
 - La estación **guiada** (la 8, `autoguiada: false`) lleva bajo su nombre «Estación guiada» (ícono de personas +
-  texto) en la lista, y su etiqueta accesible lo dice tras el nombre, también en el plano: «Estación 8, Tour de la
-  Energía, Estación guiada, Pendiente».
-- Plano **esquemático en SVG** (react-native-svg) con las estaciones en el orden del recorrido,
-  ubicadas con `pos_x` y `pos_y` (porcentajes) del contenido.
-- Las estaciones rodean el embalse y se unen con un sendero punteado en orden (`pos_x`/`pos_y` del contenido).
-- **El mapa tiene tres estados**, cada uno con forma **y** texto, no solo color (RNF06, HU09):
+  texto) en la lista, y su etiqueta accesible lo dice tras el nombre: «Estación 8, Tour de la Energía, Estación
+  guiada, Pendiente».
+- **La lista tiene tres estados**, cada uno con forma **y** texto, no solo color (RNF06, HU09):
   «Pendiente», «Siguiente» (la pendiente de menor `orden`; es una sugerencia, el orden es libre) y
   «Sello obtenido» (estación visitada o completada).
 - En **Estación**, en **Pasaporte** y en la **vista Estaciones** se distingue además la estación
@@ -76,9 +92,10 @@ src/app/
   «Sello obtenido y completada».
 - Tocar una estación con sello abre su contenido; tocar una pendiente muestra «Escanea el código de esta
   estación para abrirla» y un botón a Escanear.
-- Para verificar CP-05 con dos sellos entre ocho estaciones, abrir Mapa y comprobar «2 de 8 sellos»,
-  dos estaciones con sello y seis sin sello (una «Siguiente» y cinco «Pendiente»). Tocar «Estaciones»
-  para comprobar el mismo avance, orden y estados en la lista, incluida la distinción de «Completada».
+- Para verificar CP-05 con dos sellos entre ocho estaciones, abrir Mapa y comprobar «2 de 8 sellos»; tocar
+  «Estaciones» y comprobar dos estaciones con sello y seis sin sello (una «Siguiente» y cinco «Pendiente»), en el
+  mismo orden, incluida la distinción de «Completada». Desde el 17/12/2026 el CP-05 se verifica en esa lista y no
+  sobre el plano (`movil/.maestro/CP-05.yaml`); el plano oficial se verifica con `movil/.maestro/PL-plano.yaml`.
 
 ### Escanear (HU04, CU-04)
 - **Sin desplazamiento** (en Android la vista de la cámara se corta al desplazar): título arriba; la cámara ocupa

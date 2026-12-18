@@ -103,6 +103,43 @@ incluye pinos y eucaliptos (lo dice su texto alternativo).
 | `contenido/imagenes/EST-07.jpg` | Destino turístico: río Biobío desde el puente de Quilaco (2022) (1600 × 900 px, 305.914 bytes, SHA-256 `ea035f5993cb5b61ade68522d3481bcd5ecb05290ff94a6a7e9760c60548a532`) | LuisCG11, https://commons.wikimedia.org/wiki/File:Quilaco_-_Puente_sobre_r%C3%ADo_Biob%C3%ADo.jpg | 12/12/2026 | CC BY-SA 4.0 |
 | `contenido/imagenes/EST-08.jpg` | Tour de la Energía: presa Angostura en construcción (2013) (1600 × 900 px, 224.748 bytes, SHA-256 `ad09168485a200da340869382b167abafdab4447df7cfabb475805f58a9c58e7`) | Marcelo A Contreras (Panoramio), https://commons.wikimedia.org/wiki/File:Construcci%C3%B3n_Presa_Angostura_-_panoramio.jpg | 12/12/2026 | CC BY-SA 3.0 |
 
+### Plano oficial del destino y fichas de la pestaña Mapa (17/12/2026)
+
+Plano ilustrado del destino Angostura del Biobío que entregó el usuario, tomado de la web oficial del destino
+(angosturadelbiobio.cl; el plano trae al pie la lista de atractivos, servicios y festividades). Se guardó el original en
+`docs/fuentes/mapa/plano-angostura-original.png` (1012 × 757 px) y se optimizó a JPEG en
+`movil/assets/mapa/plano-angostura.jpg` (209 KB, bajo el límite de 300 KB de RNF12). **Pendiente:** confirmar con el
+Centro de Visitantes el permiso de uso del plano; no se conoce su licencia. La posición de cada número sobre la imagen
+se midió a mano y se comprobó dibujándola encima.
+
+Las descripciones de `movil/src/dominio/puntosMapa.ts` se redactaron con lo que publica el sitio oficial (leído el
+17/12/2026; los datos de horarios y estados pueden cambiar):
+
+| Punto del plano | Página consultada |
+|---|---|
+| Santuario Santa Bárbara | https://angosturadelbiobio.cl/?p=4941 |
+| Plaza de Armas Isabel Riquelme | https://angosturadelbiobio.cl/?p=4932 |
+| Parque Apícola | https://angosturadelbiobio.cl/?p=5662 |
+| Laguna Danubio Azul | https://angosturadelbiobio.cl/?p=5675 |
+| Costanera Mirador Biobío | https://angosturadelbiobio.cl/?p=5654 |
+| Centro Histórico Cultural | https://angosturadelbiobio.cl/?p=4909 |
+| Mirador Parque Angostura (Mirador Central Angostura y Mirador Huequecura) | https://angosturadelbiobio.cl/?p=4385 y https://angosturadelbiobio.cl/?p=4381 |
+| Playa Pública Santa Bárbara y Playa Pública Quilaco | https://angosturadelbiobio.cl/?p=4387 |
+| Cordillera Siete Picos, Trikauco | https://angosturadelbiobio.cl/?p=5366 |
+| Santuario Santa Teresa Aguas Blancas | https://angosturadelbiobio.cl/?p=4936 |
+| Cordillera Pepa (Cerro La Pepa) | https://angosturadelbiobio.cl/?p=5640 |
+| La Higuera (Balneario Higuera) | https://angosturadelbiobio.cl/?p=5609 |
+| Centro de Visitantes | https://angosturadelbiobio.cl/?p=4383 |
+| Reserva Pemehue (Reserva Nacional Altos de Pemehue) | https://angosturadelbiobio.cl/?p=5670 |
+| Balsadero Callaqui | https://angosturadelbiobio.cl/?p=5628 |
+| Arboretum | https://angosturadelbiobio.cl/?p=4126 |
+| Puente Quilaco | https://angosturadelbiobio.cl/?p=4934 y https://angosturadelbiobio.cl/?page_id=3204 |
+| Servicios: cabañas, campings, restaurantes, aventura, spa | https://angosturadelbiobio.cl/?page_id=5190, ?page_id=6151, ?page_id=6184 y ?page_id=6196 |
+
+Sin ficha en el sitio oficial (la app lo dice y cita solo el plano): Cerro El Calvario de Los Notros, Balneario Los
+Llanos, Parque Recreativo, Oficina de Turismo, Mirador Quilaco y Mirador Presa. Las diez festividades solo tienen el
+nombre y el mes que trae el plano: no aparecen en el sitio oficial ni en las búsquedas hechas.
+
 ### Banco de preguntas del quiz (`contenido/banco_preguntas.csv`, 12/12/2026)
 
 Cada una de las 120 preguntas cita su fuente en la columna `fuente`. Además de las fuentes de arriba, se usaron:
