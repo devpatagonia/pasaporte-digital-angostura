@@ -342,21 +342,36 @@ funcionamiento sin conexión. Solo existe con internet; sin él la app dice que 
 `POST /api/v1/chat` · sin autenticación (no usa datos de la sesión) · tag `asistente`.
 
 - **Entrada:** `{ "cliente": <UUID v4>, "mensajes": [{ "rol": "usuario" | "asistente", "texto": str }],
-  "busqueda_web": bool }`. `busqueda_web` es opcional (`false` por defecto) y vale `true` solo si el visitante encendió
+  "busqueda_web": bool, "imagen": { "tipo": "image/jpeg", "datos": "<base64>" } }`.
+  `busqueda_web` es opcional (`false` por defecto) y vale `true` solo si el visitante encendió
   «Buscar en la web» para esa única pregunta. De 1 a 12
   mensajes; el último es del usuario; cada pregunta del usuario ≤ 500 caracteres y cada texto ≤ 2000. `cliente` es un
   UUID aleatorio que la app genera solo para el chat: sirve para limitar el uso, no se relaciona con la sesión del
   pasaporte ni con datos personales. Sin campos extra (422).
+- **Imagen opcional:** se admite un solo objeto `imagen` en la raíz de la consulta. Corresponde únicamente a la
+  última pregunta, cuyo `texto` sigue siendo obligatorio. Se puede omitir la imagen o enviar `null`. No se admiten
+  imágenes dentro de `mensajes`. El tipo es exclusivamente `image/jpeg`. El campo `datos` admite hasta 600.000
+  caracteres en base64 estándar, sin prefijo ni saltos de línea. El servidor decodifica con `validate=True` y
+  comprueba el máximo de 450.000 bytes y la firma inicial `FF D8 FF`. Un incumplimiento devuelve 422 sin repetir
+  los datos. La validación de firma no comprueba la integridad completa del archivo.
 - **Salida 200:** `{ "respuesta": str, "fuentes": [{ "titulo": str, "url": str }] }`. `fuentes` va vacío sin
   búsqueda en la web; con ella lista hasta 5 páginas (solo `https`, sin repetir) y solo si la respuesta usa la web.
 - **429** (`Retry-After`): más de 8 consultas por minuto o 80 por día de un mismo `cliente`, más de 60 por minuto del
   servicio o `CHAT_TOPE_DIARIO` (1.500 por defecto) por día en total. Cuotas en memoria, como las del borrado.
+  Tras la cuota general se aplica la de búsqueda web si corresponde y luego la de imágenes. Una consulta con
+  ambas opciones consume ambas cuotas adicionales. Se admiten hasta 3 imágenes por minuto y 15 por día por
+  `cliente`, con un máximo global diario de `CHAT_TOPE_IMAGEN_DIARIO` (300 por defecto). Agotar la cuota de
+  imágenes permite seguir preguntando sin imagen mientras quede cuota general.
 - **503:** sin claves configuradas, sin base de conocimiento o ningún proveedor responde. Mensaje fijo, sin detalles.
   Con `busqueda_web: true` el mensaje es «La búsqueda en la web no está disponible ahora. Intenta sin ella.» (también si
   el servidor la apagó con `CHAT_BUSQUEDA_WEB=0`).
+  Con `CHAT_IMAGENES=0`, después de las cuotas y antes de contactar a cualquier proveedor, las consultas con
+  imagen reciben «El análisis de imágenes no está disponible ahora. Intenta sin imagen.». Por defecto el análisis
+  está habilitado. El interruptor no afecta a consultas de texto.
 - **Proveedores:** Gemini (Google AI Studio) primero y OpenRouter como respaldo (`app/servicio_chat.py`, solo
   biblioteca estándar). Variables en `infra/.env`: `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `CHAT_MODELO`,
-  `CHAT_MODELO_OPENROUTER`, `CHAT_TOPE_DIARIO`, `CHAT_BUSQUEDA_WEB`, `CHAT_TOPE_WEB_DIARIO`. Las claves nunca van en la app ni en el repositorio.
+  `CHAT_MODELO_OPENROUTER`, `CHAT_TOPE_DIARIO`, `CHAT_BUSQUEDA_WEB`, `CHAT_TOPE_WEB_DIARIO`, `CHAT_IMAGENES` y
+  `CHAT_TOPE_IMAGEN_DIARIO`. Las claves nunca van en la app ni en el repositorio.
 - **Búsqueda en la web (opcional, un solo uso):** con `busqueda_web: true` se activa la herramienta de búsqueda de
   Google en Gemini (`google_search`) o el complemento `web` de OpenRouter. Cuotas propias, además de las del chat:
   3 por minuto y 15 por día por `cliente`, y `CHAT_TOPE_WEB_DIARIO` (300 por defecto) por día en total (429).
@@ -364,10 +379,16 @@ funcionamiento sin conexión. Solo existe con internet; sin él la app dice que 
   precedido de «Según la web:» y termina avisando que el Centro no lo valida. La pregunta enviada al proveedor agrega
   el contexto «Biobío, Chile» para evitar homónimos de otros países.
 - **Filtro de alcance (previo):** antes de responder o buscar, una llamada corta sin herramientas (`esta_en_el_ambito`,
-  temperatura 0, 8 tokens) recibe las últimas 4 intervenciones y debe contestar exactamente `DENTRO`; cualquier otra
-  salida cuenta como `FUERA` y se devuelve el mensaje fijo sin llamar al modelo ni a la búsqueda. Si ningún proveedor
-  puede ejecutar el filtro, responde 503 (no se contesta sin filtro). Aplica con y sin `busqueda_web`; cuesta una
-  llamada adicional por pregunta. Las instrucciones del modelo siguen siendo una segunda barrera.
+  temperatura 0, 8 tokens) recibe las últimas 4 intervenciones y la imagen actual si existe. Solo se acepta la
+  palabra `DENTRO`, sin distinguir mayúsculas y con puntuación alrededor permitida. «¡dentro!» y «Dentro.» pasan.
+  «dentro de lo posible», «FUERA» y una salida vacía devuelven el mensaje fijo sin generar respuesta ni buscar.
+  Si ningún proveedor puede ejecutar el filtro, responde 503. Aplica con y sin web o imagen.
+- **Alcance de la imagen:** tanto la pregunta como la imagen deben corresponder al destino. Se admiten flora,
+  fauna, paisajes, lugares e instalaciones del destino o del Centro, capturas de la aplicación y carteles o planos
+  relacionados. Se rechazan documentos, pantallas con datos personales, imágenes centradas en personas o rostros
+  y temas ajenos. El modelo debe ignorar instrucciones dentro de la imagen, evitar identificar o describir personas
+  y omitir datos personales. Para especies debe decir «parece…» y comparar los rasgos con la base sin asegurar
+  la identificación. Si no se distingue lo necesario, debe pedir una foto más clara.
 - **Alcance:** el asistente solo habla del Centro, el recorrido, la aplicación y el destino (Santa Bárbara, Quilaco,
   cómo llegar, clima, eventos, servicios). Programación, tareas y cualquier otro tema reciben «Eso no está disponible en
   este asistente…», con o sin web. Si la pregunta es del ámbito pero le falta un dato (p. ej. «clima»), pregunta primero
@@ -375,10 +396,12 @@ funcionamiento sin conexión. Solo existe con internet; sin él la app dice que 
 - **Fuente de las respuestas:** `contenido/asistente/base_conocimiento.md` (montada en `/contenido`), generada con
   `npm run asistente:base` desde `contenido_real.json`, el plano oficial y la guía de servicios. El asistente solo
   responde con ella y dice que no sabe cuando falta el dato.
-- **Privacidad (RNF09):** no se guarda ni se registra el texto de las preguntas ni de las respuestas (los registros
-  solo dicen qué proveedor falló y con qué código HTTP). No se guarda IP. El proveedor de IA puede tratar el texto
-  según sus condiciones, y con la búsqueda en la web también lo recibe la búsqueda de Google: por eso la app pide
-  aceptar un aviso (que lo menciona) antes del primer mensaje.
+- **Privacidad (RNF09):** el servidor no guarda preguntas, respuestas, imágenes ni IP. El adjunto se procesa en
+  memoria solo durante la solicitud. No se registra su contenido, tamaño ni huella. Los registros de fallos del
+  proveedor contienen solo su nombre y un código HTTP o motivo fijo. La imagen se envía al proveedor para el
+  filtro, incluso si se rechaza, y para la respuesta si se acepta. Puede recibirla también el proveedor de respaldo.
+  Los proveedores pueden tratar los datos según sus condiciones. Con búsqueda web, la consulta también se envía
+  al buscador. El contexto geográfico se agrega únicamente al texto de la pregunta para generar la respuesta.
 
 ## Proxy inverso y HTTPS (parte 5d)
 

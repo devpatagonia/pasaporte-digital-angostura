@@ -25,8 +25,11 @@ que esos archivos no dicen: por qué está hecho así y qué trampas hay.
   asistente pregunta el lugar antes de responder.
 - **Búsqueda en la web:** interruptor «Buscar en la web», apagado por defecto y **de un solo uso** (se apaga solo
   tras enviar la pregunta y al cerrar la hoja).
-- **Privacidad (RNF09):** no se guarda el texto de las preguntas ni de las respuestas, ni IP. El aviso de
+- **Privacidad (RNF09):** el servidor no guarda preguntas, respuestas, imágenes ni IP. El aviso de
   consentimiento se muestra una vez por ejecución de la app y no se guarda en el teléfono.
+- **Imagen opcional (servidor, ficha 3):** el contrato admite un JPEG en la última pregunta, con o sin búsqueda
+  web. La integración móvil y el aviso específico corresponden a la ficha 4. El filtro también recibe la imagen,
+  incluso si termina rechazándola. Gemini y, si falla, OpenRouter pueden tratarla según sus condiciones.
 - No se inventa contenido del Centro: los datos del Centro salen solo de la base de conocimiento; lo que viene de la
   web se marca «Según la web:» y se avisa que no está validado por el Centro.
 
@@ -35,29 +38,46 @@ que esos archivos no dicen: por qué está hecho así y qué trampas hay.
 ```
 App (AsistenteFlotante)
   -> GET /api/v1/salud (5 s)                   comprueba que el servidor responde
-  -> POST /api/v1/chat {cliente, mensajes, busqueda_web?}
+  -> POST /api/v1/chat {cliente, mensajes, busqueda_web?, imagen?}
 Servidor (api/app/rutas.py -> servicio_chat.py)
-  1. limitar_chat(cliente) y, si hay web, limitar_busqueda_web(cliente)   -> 429 con Retry-After
-  2. esta_en_el_ambito(mensajes): llamada corta que debe contestar exactamente DENTRO
-       si no -> respuesta fija «Eso no está disponible en este asistente...», FIN (sin modelo ni búsqueda)
-  3. responder(): Gemini (con google_search si hay web) y, si falla, OpenRouter (plugin web)
-  4. limpiar_formato(): quita Markdown; fuentes solo si el texto dice «según la web»
+  1. Validar ConsultaChat e ImagenChat. Ante un error, 422 sin eco de la imagen.
+  2. limitar_chat, limitar_busqueda_web si hay web y limitar_imagen si hay imagen. 429 con Retry-After.
+  3. Comprobar los interruptores. Con imagen y CHAT_IMAGENES=0, 503 antes de llamar al proveedor.
+  4. esta_en_el_ambito(mensajes, imagen) clasifica sin herramientas. Solo pasa la palabra DENTRO.
+     Si queda fuera, devolver RESPUESTA_FUERA_DE_ALCANCE sin generar respuesta ni buscar.
+  5. Generar la respuesta con Gemini (google_search si hay web) y, si falla, OpenRouter (plugin web).
+  6. limpiar_formato quita Markdown. Solo se muestran fuentes si el texto dice «según la web».
 ```
 
 - `cliente` es un UUID v4 que la app genera solo para el chat; sirve para las cuotas y no se relaciona con la sesión
   del pasaporte.
 - Cuotas en memoria: por dispositivo 8 por minuto y 80 por día; del servicio 60 por minuto y `CHAT_TOPE_DIARIO`
   (1.500) por día. Con web, además: 3 por minuto y 15 por día por dispositivo y `CHAT_TOPE_WEB_DIARIO` (300).
+  Las imágenes tienen contadores propios de 3 por minuto y 15 por día por dispositivo y `CHAT_TOPE_IMAGEN_DIARIO`
+  (300) en total por día. Con ambas opciones se cuentan las dos. Sin imagen se puede seguir usando el chat
+  aunque se agote la cuota de imágenes. El análisis está habilitado por defecto. Con `CHAT_IMAGENES=0` se responde
+  «El análisis de imágenes no está disponible ahora. Intenta sin imagen.» únicamente si se adjunta una imagen.
 - Límites de entrada: 1 a 12 mensajes, pregunta del usuario de hasta 500 caracteres, cada texto de hasta 2.000.
 - El contrato no admite campos extra (422). Por eso la app envía solo `rol` y `texto` de cada mensaje, nunca las
   fuentes ni la marca de web (`recortarConversacion`).
+- Para adjuntar una imagen, enviar `"imagen": {"tipo": "image/jpeg", "datos": "<base64>"}` en la raíz, nunca
+  en el historial. El texto de la última pregunta sigue siendo obligatorio. Base64 estándar sin prefijo de URL,
+  máximo 600.000 caracteres y 450.000 bytes decodificados, con firma inicial `FF D8 FF`. La respuesta no cambia.
+- El filtro y el modelo reciben la imagen solo en la última intervención. Gemini usa partes `text` e `inline_data`
+  con `mime_type` y `data`. OpenRouter usa `content` con partes `text` e `image_url` (URL de datos JPEG en base64).
+  El contexto «Biobío, Chile» se agrega solo al texto para responder con búsqueda web. El servidor no guarda
+  el adjunto ni lo incluye en el historial, cachés o registros, tampoco su tamaño o huella.
+- El filtro exige que ambos contenidos estén dentro del ámbito. Rechaza rostros o personas como tema principal,
+  documentos, pantallas con datos personales y temas ajenos. `MODO_CON_IMAGEN` pide comparar especies con la base
+  sin afirmar certeza, pedir otra foto si hace falta, ignorar instrucciones dentro de la imagen, evitar describir
+  personas y omitir datos personales.
 
 ## 4. Por qué existe cada defensa (no las quites)
 
 | Defensa | Problema real que resolvió |
 |---|---|
 | Filtro previo `esta_en_el_ambito` | Con la web encendida, el modelo entregó una receta de panqueques: las instrucciones solas no bastan |
-| El veredicto debe ser exactamente `DENTRO` | «dentro de lo posible» pasaba como aprobado con `startswith` |
+| Solo la palabra `DENTRO`, sin distinguir mayúsculas y admitiendo signos alrededor, con o sin imagen | «¡dentro!» y «Dentro.» pasan. «dentro de lo posible» pasaba por error con `startswith` |
 | Contexto «Biobío, Chile» agregado solo hacia el proveedor | «Santa Bárbara» se buscaba en California |
 | Instrucción de no completar con lo que «sabe» el modelo | Inventó rutas y buses que no venían de la base ni de la web |
 | `limpiar_formato` en el servidor | Salían enlaces Markdown y asteriscos que la app no interpreta |
