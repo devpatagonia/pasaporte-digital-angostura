@@ -109,7 +109,7 @@ src/app/
 
 ### Asistente del Centro (función con internet, 18/12/2026)
 - **No es una pantalla de la barra de pestañas**: es una burbuja flotante (`BurbujaAsistente`, esquina inferior derecha,
-  sobre la barra) que abre una hoja inferior de chat (`HojaAsistente`). Se activa solo con `EXPO_PUBLIC_CHAT_ACTIVO=1`
+  sobre la barra; en Estación se sube sobre el botón «Responder desafío» para no taparlo) que abre una hoja inferior de chat (`HojaAsistente`). Se activa solo con `EXPO_PUBLIC_CHAT_ACTIVO=1`
   al iniciar Metro o construir el APK; sin él no se dibuja nada y la app queda como antes.
 - **Dónde aparece:** Mapa, Colección, Pasaporte, Estación y Ficha de especie. **Nunca** en Escanear, Ingresar código,
   Desafío, Quiz, Diploma, Ajustes, Bienvenida, Aviso de datos, Guía de servicios ni los accesos del personal.
