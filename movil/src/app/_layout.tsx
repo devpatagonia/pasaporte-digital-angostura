@@ -7,7 +7,7 @@ import { Oswald_600SemiBold, Oswald_700Bold } from '@expo-google-fonts/oswald';
 
 import { ProveedorDatos } from '@/datos/expo/ProveedorDatos';
 import { colores, familiaOswald } from '@/tema';
-import { ProveedorNotificaciones, useReducirMovimiento } from '@/ui';
+import { AsistenteFlotante, ProveedorNotificaciones, useReducirMovimiento } from '@/ui';
 
 // El splash sigue visible hasta que Oswald termine de cargar (o falle).
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -49,6 +49,8 @@ export default function LayoutRaiz() {
             options={{ animation: conMovimiento ? 'fade_from_bottom' : 'fade' }}
           />
         </Stack>
+        {/* Asistente del Centro (chat con internet): burbuja flotante solo si EXPO_PUBLIC_CHAT_ACTIVO=1. */}
+        <AsistenteFlotante />
       </ProveedorNotificaciones>
     </ProveedorDatos>
   );

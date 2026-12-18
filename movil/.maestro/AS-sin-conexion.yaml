@@ -1,0 +1,27 @@
+# Asistente sin conexión: la burbuja se ve igual y la hoja dice que no está disponible; el resto de la app sigue.
+# Se corre con e2e_maestro.ps1 -ConInternet -SinServidor (la app no alcanza el servidor).
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'burbuja-asistente'
+    timeout: 30000
+- tapOn:
+    id: 'burbuja-asistente'
+- tapOn: 'Aceptar y continuar'
+- extendedWaitUntil:
+    visible: '.*necesita conexión a internet.*'
+    timeout: 30000
+- assertVisible: 'Reintentar'
+- assertNotVisible:
+    id: 'asistente-campo'
+- takeScreenshot: AS-sin-conexion
+- tapOn:
+    id: 'asistente-cerrar'
+# El resto de la app funciona igual.
+- assertVisible: '.*de 8 sellos.*'
+- tapOn: 'Pasaporte'
+- extendedWaitUntil:
+    visible: '.*sellos.*'
+    timeout: 30000

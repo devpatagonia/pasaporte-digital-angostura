@@ -7,7 +7,12 @@ param(
     [string]$AppUrl = 'exp://127.0.0.1:8081',
     [string]$Salida = '..\docs\capturas\etapa-7\e2e',
     [string[]]$Casos = @('CP-01', 'CP-02', 'CP-03', 'CP-04', 'CP-05', 'CP-06', 'CP-07', 'CP-08', 'CP-09'),
-    [double]$Letra = 1.0
+    [double]$Letra = 1.0,
+    # Asistente (chat con internet): el emulador queda CON conexion (sin modo avion). Con -SinServidor ademas se
+    # quita el tunel al servidor (adb reverse del puerto 8000): la app no lo alcanza y el chat debe decir que no
+    # esta disponible. El resto de los casos siguen corriendo en modo avion.
+    [switch]$ConInternet,
+    [switch]$SinServidor
 )
 
 $movil = Split-Path -Parent $PSScriptRoot
@@ -17,8 +22,9 @@ if ($serial.Count -ne 1 -or $serial[0] -notlike 'emulator-*') {
     Write-Error "Se necesita exactamente un emulador conectado y ningun otro dispositivo. Encontrado: $($serial -join ', ')"
     exit 2
 }
-if ($AppUrl -and -not (Get-NetTCPConnection -LocalPort 8081 -State Listen -ErrorAction SilentlyContinue)) {
-    Write-Error 'Metro no esta escuchando en el puerto 8081.'
+$puertoMetro = if ($AppUrl -match ':(\d+)$') { [int]$Matches[1] } else { 8081 }
+if ($AppUrl -and -not (Get-NetTCPConnection -LocalPort $puertoMetro -State Listen -ErrorAction SilentlyContinue)) {
+    Write-Error "Metro no esta escuchando en el puerto $puertoMetro."
     exit 2
 }
 
@@ -32,8 +38,9 @@ $letraPrevia = (adb shell settings get system font_scale).Trim()
 $avionPrevio = (adb shell settings get global airplane_mode_on).Trim()
 $resultados = @()
 try {
-    adb reverse tcp:8081 tcp:8081 | Out-Null
-    adb shell cmd connectivity airplane-mode enable
+    adb reverse tcp:$puertoMetro tcp:$puertoMetro | Out-Null
+    if ($SinServidor) { adb reverse --remove tcp:8000 | Out-Null } else { adb reverse tcp:8000 tcp:8000 | Out-Null }
+    if ($ConInternet) { adb shell cmd connectivity airplane-mode disable } else { adb shell cmd connectivity airplane-mode enable }
     adb shell settings put system font_scale $Letra.ToString([Globalization.CultureInfo]::InvariantCulture)
 
     Push-Location $destino
@@ -52,11 +59,12 @@ try {
     Pop-Location
 }
 finally {
+    adb reverse tcp:8000 tcp:8000 | Out-Null
     if ($avionPrevio -ne '1') { adb shell cmd connectivity airplane-mode disable }
     if ($letraPrevia -and $letraPrevia -ne 'null') { adb shell settings put system font_scale $letraPrevia }
 }
 
-$lineas = @("# Resultados Maestro ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))", '', "App: ``$AppId``. Letra: $Letra. Emulador en modo avion.", '', '| Caso | Resultado | Detalle |', '|---|---|---|')
+$lineas = @("# Resultados Maestro ($(Get-Date -Format 'yyyy-MM-dd HH:mm'))", '', "App: ``$AppId``. Letra: $Letra. Emulador $(if ($ConInternet) { 'con internet' } else { 'en modo avion' })$(if ($SinServidor) { ' y sin servidor' }).", '', '| Caso | Resultado | Detalle |', '|---|---|---|')
 $lineas += $resultados | ForEach-Object { "| $($_.Caso) | $($_.Resultado) | $($_.Detalle) |" }
 $lineas | Out-File -Encoding utf8 (Join-Path $destino 'resumen.md')
 if ($resultados.Resultado -contains 'FALLA') { exit 1 }

@@ -1,0 +1,35 @@
+# Asistente del Centro (función con internet): la burbuja aparece en Mapa, pide aceptar el aviso y deja preguntar.
+# Se corre con el emulador CON internet y el servidor alcanzable (e2e_maestro.ps1 -ConInternet).
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'burbuja-asistente'
+    timeout: 30000
+- takeScreenshot: AS-asistente-burbuja
+- tapOn:
+    id: 'burbuja-asistente'
+- assertVisible: 'Aceptar y continuar'
+- assertVisible: '.*No escribas datos personales.*'
+- takeScreenshot: AS-asistente-aviso
+- tapOn: 'Aceptar y continuar'
+- extendedWaitUntil:
+    visible:
+      id: 'asistente-campo'
+    timeout: 30000
+- takeScreenshot: AS-asistente-chat
+- tapOn:
+    id: 'asistente-campo'
+- inputText: 'Cuantas estaciones tiene el recorrido'
+- tapOn:
+    id: 'asistente-enviar'
+- assertVisible: '.*Cuantas estaciones tiene el recorrido.*'
+# Termina de escribir (respuesta del asistente o aviso de que no pudo responder).
+- extendedWaitUntil:
+    notVisible: 'Escribiendo…'
+    timeout: 90000
+- takeScreenshot: AS-asistente-respuesta
+- tapOn:
+    id: 'asistente-cerrar'
+- assertVisible: '.*de 8 sellos.*'

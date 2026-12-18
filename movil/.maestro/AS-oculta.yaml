@@ -1,0 +1,19 @@
+# La burbuja del asistente no aparece donde estorbaría (Ajustes) y sí en las pestañas de consulta.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'burbuja-asistente'
+    timeout: 30000
+- tapOn: 'Pasaporte'
+- extendedWaitUntil:
+    visible:
+      id: 'burbuja-asistente'
+    timeout: 30000
+- tapOn: 'Ajustes'
+- extendedWaitUntil:
+    visible: 'Ajustes'
+    timeout: 30000
+- assertNotVisible:
+    id: 'burbuja-asistente'
