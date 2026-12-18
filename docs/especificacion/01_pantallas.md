@@ -122,6 +122,12 @@ src/app/
 - **Conversación:** sugerencias de preguntas, burbujas de usuario y asistente (etiqueta accesible «Tú:»/«Asistente:»),
   indicador «Escribiendo…» (región en vivo), límite de 500 caracteres, aviso en rojo ante 429 o fallo del servicio. El
   historial vive en memoria mientras la app esté abierta; no se guarda. Contrato: `05_api.md`.
+- **Buscar en la web (un solo uso):** sobre el campo hay un interruptor «Buscar en la web», apagado por defecto. Al
+  encenderlo se avisa que la próxima pregunta también va a la búsqueda de Google y que el interruptor se apaga solo
+  después de enviarla (también al cerrar la hoja). La respuesta se marca «Respuesta con búsqueda en la web» y lista sus
+  fuentes («no validadas por el Centro»), que se abren en el navegador. Si la web no está disponible, avisa y deja
+  seguir sin ella. Sugerencia «Quiero saber el clima»: el asistente pregunta el lugar antes de buscar. Temas ajenos al
+  destino reciben «Eso no está disponible en este asistente».
 - No participa en sellos, progreso, insignias, eventos ni sincronización.
 
 ### Escanear (HU04, CU-04)
