@@ -27,8 +27,8 @@ que esos archivos no dicen: por qué está hecho así y qué trampas hay.
   tras enviar la pregunta y al cerrar la hoja).
 - **Privacidad (RNF09):** el servidor no guarda preguntas, respuestas, imágenes ni IP. El aviso de
   consentimiento se muestra una vez por ejecución de la app y no se guarda en el teléfono.
-- **Imagen opcional (servidor, ficha 3):** el contrato admite un JPEG en la última pregunta, con o sin búsqueda
-  web. La integración móvil y el aviso específico corresponden a la ficha 4. El filtro también recibe la imagen,
+- **Imagen opcional (fichas 3 y 4).** El visitante puede enviar un JPEG en la última pregunta, con o sin búsqueda
+  web. La app pide una aceptación aparte por ejecución. El filtro también recibe la imagen,
   incluso si termina rechazándola. Gemini y, si falla, OpenRouter pueden tratarla según sus condiciones.
 - No se inventa contenido del Centro: los datos del Centro salen solo de la base de conocimiento; lo que viene de la
   web se marca «Según la web:» y se avisa que no está validado por el Centro.
@@ -59,7 +59,7 @@ Servidor (api/app/rutas.py -> servicio_chat.py)
   «El análisis de imágenes no está disponible ahora. Intenta sin imagen.» únicamente si se adjunta una imagen.
 - Límites de entrada: 1 a 12 mensajes, pregunta del usuario de hasta 500 caracteres, cada texto de hasta 2.000.
 - El contrato no admite campos extra (422). Por eso la app envía solo `rol` y `texto` de cada mensaje, nunca las
-  fuentes ni la marca de web (`recortarConversacion`).
+  fuentes, miniaturas ni la marca de web (`recortarConversacion`).
 - Para adjuntar una imagen, enviar `"imagen": {"tipo": "image/jpeg", "datos": "<base64>"}` en la raíz, nunca
   en el historial. El texto de la última pregunta sigue siendo obligatorio. Base64 estándar sin prefijo de URL,
   máximo 600.000 caracteres y 450.000 bytes decodificados, con firma inicial `FF D8 FF`. La respuesta no cambia.
@@ -95,6 +95,7 @@ Archivos (todos en `movil/src/`):
 | `asistente/visibilidad.ts` | En qué rutas aparece la burbuja y dónde se sube |
 | `ui/BurbujaAsistente.tsx` | Círculo azul de 56 pt, etiqueta «Asistente del Centro» |
 | `ui/HojaAsistente.tsx` | Modal al 85 % de alto. Controla la apertura del menú y de la confirmación de limpieza. |
+| `ui/MiniaturaAsistente.tsx` | Muestra el JPEG en memoria, con la caché de `expo-image` desactivada. |
 | `ui/PanelChatsAsistente.tsx` | Menú lateral con «Nuevo chat», lista de títulos, selección accesible y nota de privacidad. |
 | `ui/AsistenteFlotante.tsx` | Contenedor de los chats, selección, fase y búsqueda web. Llama a `preguntar` solo con los mensajes del chat activo. |
 | `app/_layout.tsx` | Dibuja `<AsistenteFlotante />` después del `<Stack>` |
@@ -102,6 +103,16 @@ Archivos (todos en `movil/src/`):
 | `.maestro/AS-*.yaml` | Flujos Maestro |
 
 - Fases de la hoja: `consentimiento`, `comprobando`, `sin_conexion`, `chat`.
+- Solo en el chat, `HojaAsistente` recuerda la aceptación para imágenes en `avisoImagenAceptado`.
+  `reiniciarAvisoImagenAsistente()` se usa solo en pruebas. `expo-image-picker` abre el selector del sistema
+  o pide permiso para la cámara. No se guarda la captura en la galería.
+- `AsistenteFlotante` usa `expo-image-manipulator` de SDK 58 para limitar ambos ejes al decodificar
+  y generar un JPEG sin los metadatos de origen. Primero usa 1.024 px y calidad 0,6. Si el base64 supera
+  600.000 caracteres, intenta una vez con 768 px y calidad 0,4. Solo elimina los temporales devueltos por
+  ambos módulos en la caché privada mediante `expo-file-system`.
+- Enviar, quitar, cambiar o crear un chat, limpiar y cerrar la hoja invalidan también las selecciones en curso.
+  Sin texto se envía «Describe esta imagen en relación con el destino.». Un 503 con imagen tiene prioridad sobre
+  el aviso de búsqueda web. Solo queda la miniatura en el mensaje de origen.
 - `AsistenteFlotante` mantiene en memoria de 1 a 10 chats y el id activo. Los chats se conservan al cerrar la hoja
   y se pierden al cerrar la app. El aviso aceptado sigue en una variable de módulo (`avisoAceptado`,
   `reiniciarAvisoAsistente()` solo para pruebas). La fase, la comprobación y el UUID de cliente son comunes.
@@ -123,6 +134,10 @@ Archivos (todos en `movil/src/`):
   `asistente-mensaje-usuario`, `asistente-mensaje-asistente`, `asistente-menu`, `asistente-panel`, `asistente-panel-velo`,
   `asistente-nuevo-chat`, `asistente-chat-<id>`, `asistente-limpiar`, `asistente-limpiar-confirmar` y
   `asistente-limpiar-cancelar`. No se renombran porque los usan las pruebas.
+- Imagen usa `asistente-imagen` y los sufijos `-aviso`, `-aceptar`, `-ahora-no`, `-camara`, `-galeria`,
+  `-vista`, `-quitar` y `-enviada`. `AS-imagen` verifica el aviso y el menú sin enviar preguntas.
+  `AS-imagen-galeria` requiere en el Pixel_4 en español el álbum `Pictures/ASImagenFicha4` con una sola
+  imagen, `Angostura.png` (copia de `movil/assets/images/icon.png`). Comprueba la vista previa y «Quitar imagen».
 - Sistema de diseño: `docs/especificacion/07_diseno_ui.md` y tokens en `movil/src/tema/`. Todo color sale de ahí.
   Táctiles de al menos 44 pt, estado nunca solo por color (texto o ícono), etiquetas de accesibilidad, animaciones con
   `Animated` y `useReducirMovimiento` (no `react-native-reanimated`).
@@ -166,7 +181,7 @@ Archivos (todos en `movil/src/`):
   Metro, emuladores o contenedores extra. Si el emulador se cierra solo, vuelve a abrirlo con
   `emulator -avd Pixel_4 -no-snapshot-save`.
 - Maestro deja capturas sueltas en el directorio actual si la ruta de `-Salida` está mal. Revisa `git status`.
-- Los flujos AS-asistente y AS-web llaman al proveedor real y gastan cuota; no los repitas sin necesidad. AS-web
+- Los flujos AS-asistente, AS-chats y AS-web llaman al proveedor real y gastan cuota. AS-web
   consume búsquedas web (límite de 3 por minuto).
 
 ## 8. Verificación

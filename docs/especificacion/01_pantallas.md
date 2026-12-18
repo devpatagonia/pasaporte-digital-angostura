@@ -138,6 +138,13 @@ src/app/
   fuentes («no validadas por el Centro»), que se abren en el navegador. Si la web no está disponible, avisa y deja
   seguir sin ella. Sugerencia «Quiero saber el clima»: el asistente pregunta el lugar antes de buscar. Temas ajenos al
   destino reciben «Eso no está disponible en este asistente».
+- **Imagen (una por pregunta).** Junto al campo, «Imagen» pide una aceptación aparte por ejecución antes de
+  ofrecer «Tomar foto» o «Elegir de la galería». «Ahora no» vuelve al chat. Solo la cámara pide permiso. Si se
+  deniega, se puede elegir una imagen de la galería. El botón se deshabilita mientras llega la respuesta.
+- La vista previa incluye «Quitar imagen». Si falta texto se envía «Describe esta imagen en relación con el
+  destino.». Se puede activar también la búsqueda web. Si el análisis no está disponible, la hoja avisa que se
+  puede preguntar sin imagen. El adjunto pendiente se descarta al enviar, quitar, crear o cambiar de chat,
+  limpiar o cerrar la hoja. La miniatura enviada dura en memoria lo mismo que el mensaje.
 - No participa en sellos, progreso, insignias, eventos ni sincronización.
 
 ### Escanear (HU04, CU-04)
