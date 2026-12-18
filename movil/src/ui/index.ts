@@ -340,4 +340,5 @@ export {
   TEXTO_SIN_CONEXION,
 } from './HojaAsistente';
 export type { FaseAsistente, PropsHojaAsistente } from './HojaAsistente';
+export { PanelChatsAsistente, type PropsPanelChatsAsistente } from './PanelChatsAsistente';
 export { AsistenteFlotante, reiniciarAvisoAsistente } from './AsistenteFlotante';

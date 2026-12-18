@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import type { DependenciasAsistente } from '@/asistente/clienteAsistente';
 import {
@@ -54,6 +54,189 @@ const enLinea = () =>
     );
 
 beforeEach(() => reiniciarAvisoAsistente());
+
+const tocar = (id: string) => fireEvent.press(screen.getByTestId(id));
+
+async function abrirChat(f: jest.Mock, props = {}) {
+  await montar(f, props);
+  await tocar('burbuja-asistente');
+  await tocar('asistente-aceptar');
+  await screen.findByTestId('asistente-campo');
+}
+
+async function preguntarTexto(texto: string) {
+  await fireEvent.changeText(screen.getByTestId('asistente-campo'), texto);
+  await tocar('asistente-enviar');
+}
+
+const cuerpos = (f: jest.Mock) =>
+  f.mock.calls.filter((c) => String(c[0]).endsWith('/chat')).map((c) => JSON.parse(c[1].body));
+
+function pendiente() {
+  let resolver!: (valor: ReturnType<typeof respuesta>) => void;
+  const promesa = new Promise<ReturnType<typeof respuesta>>((aceptar) => {
+    resolver = aceptar;
+  });
+  return { promesa, resolver };
+}
+
+describe('Panel de chats del asistente', () => {
+  async function elegir(id: string) {
+    await tocar('asistente-menu');
+    await tocar(id);
+    expect(screen.queryByTestId('asistente-panel')).toBeNull();
+  }
+
+  it('reserva el menú y la limpieza para la fase de chat', async () => {
+    const salud = pendiente();
+    await montar(jest.fn().mockReturnValue(salud.promesa));
+    await tocar('burbuja-asistente');
+    const sinControles = () => {
+      expect(screen.queryByTestId('asistente-menu')).toBeNull();
+      expect(screen.queryByTestId('asistente-limpiar')).toBeNull();
+    };
+    sinControles();
+    await tocar('asistente-aceptar');
+    expect(screen.getByTestId('asistente-comprobando')).toBeTruthy();
+    sinControles();
+    await act(async () => salud.resolver(respuesta(503, {})));
+    expect(screen.getByTestId('asistente-sin-conexion')).toBeTruthy();
+    sinControles();
+  });
+
+  it('muestra el chat activo, aísla el panel y lo cierra con el velo o Atrás antes que la hoja', async () => {
+    await abrirChat(enLinea());
+    await fireEvent.press(screen.getByLabelText('Abrir menú de chats'));
+    expect(screen.getByRole('header', { name: 'Chats' })).toBeTruthy();
+    expect(
+      screen.getByText('Los chats se guardan solo mientras la aplicación está abierta.'),
+    ).toBeTruthy();
+    expect(screen.getByTestId('asistente-chat-1').props.accessibilityState.selected).toBe(true);
+    expect(screen.getByText('Chat nuevo')).toBeTruthy();
+    expect(screen.queryByTestId('asistente-campo')).toBeNull();
+    await tocar('asistente-panel-velo');
+    expect(screen.queryByTestId('asistente-panel')).toBeNull();
+    await tocar('asistente-menu');
+    await fireEvent(screen.getByTestId('hoja-asistente'), 'requestClose');
+    expect(screen.queryByTestId('asistente-panel')).toBeNull();
+    expect(screen.getByTestId('asistente-campo')).toBeTruthy();
+    await fireEvent(screen.getByTestId('hoja-asistente'), 'requestClose');
+    expect(screen.queryByTestId('asistente-campo')).toBeNull();
+  });
+
+  it('no duplica un chat vacío y deshabilita Limpiar chat', async () => {
+    await abrirChat(enLinea());
+    expect(screen.getByLabelText('Limpiar chat')).toBeDisabled();
+    await tocar('asistente-limpiar');
+    expect(screen.queryByTestId('asistente-limpiar-confirmar')).toBeNull();
+    await elegir('asistente-nuevo-chat');
+    await tocar('asistente-menu');
+    expect(screen.getAllByTestId(/^asistente-chat-/)).toHaveLength(1);
+  });
+
+  it('usa los primeros 40 caracteres de la primera pregunta y envía solo el historial activo', async () => {
+    const f = enLinea();
+    await abrirChat(f);
+    const titulo = 'a'.repeat(39) + '\u{20bb7}';
+    await preguntarTexto(titulo + ' más');
+    await tocar('asistente-web');
+    await elegir('asistente-nuevo-chat');
+    expect(screen.getByTestId('asistente-sugerencias')).toBeTruthy();
+    expect(screen.queryByTestId('asistente-aviso-web')).toBeNull();
+    await preguntarTexto('Quilaco');
+    await tocar('asistente-web');
+    await elegir('asistente-chat-1');
+    expect(screen.queryByTestId('asistente-aviso-web')).toBeNull();
+    expect(screen.queryByText('Quilaco')).toBeNull();
+    await preguntarTexto('Otra');
+    expect(cuerpos(f)[1].mensajes).toEqual([{ rol: 'usuario', texto: 'Quilaco' }]);
+    expect(cuerpos(f)[2].mensajes).toEqual([
+      { rol: 'usuario', texto: titulo + ' más' },
+      { rol: 'asistente', texto: 'Tiene 8 estaciones.' },
+      { rol: 'usuario', texto: 'Otra' },
+    ]);
+    await tocar('asistente-menu');
+    expect(screen.getByText(titulo)).toBeTruthy();
+    await tocar('asistente-chat-2');
+    expect(screen.getByText('Quilaco')).toBeTruthy();
+    expect(screen.queryByText('Otra')).toBeNull();
+  });
+
+  it('cancelar conserva los mensajes y confirmar vacía solo el chat actual', async () => {
+    await abrirChat(enLinea());
+    await preguntarTexto('Primero');
+    await elegir('asistente-nuevo-chat');
+    await preguntarTexto('Segundo');
+    await tocar('asistente-limpiar');
+    expect(screen.getByText('¿Borrar los mensajes de este chat?')).toBeTruthy();
+    await tocar('asistente-limpiar-cancelar');
+    expect(screen.getByText('Segundo')).toBeTruthy();
+    await tocar('asistente-limpiar');
+    await tocar('asistente-limpiar-confirmar');
+    expect(screen.getByTestId('asistente-sugerencias')).toBeTruthy();
+    expect(screen.queryByText('Segundo')).toBeNull();
+    expect(screen.queryByTestId('asistente-mensaje-asistente')).toBeNull();
+    expect(screen.getByTestId('asistente-limpiar')).toBeDisabled();
+    await elegir('asistente-chat-1');
+    expect(screen.getByText('Primero')).toBeTruthy();
+    expect(screen.getByText('Tiene 8 estaciones.')).toBeTruthy();
+  });
+
+  it('al crear el undécimo descarta el más antiguo aunque se haya vuelto a abrir', async () => {
+    await abrirChat(enLinea());
+    for (let i = 1; i <= 10; i++) {
+      await preguntarTexto(`Pregunta ${i}`);
+      if (i < 10) await elegir('asistente-nuevo-chat');
+    }
+    await elegir('asistente-chat-1');
+    await elegir('asistente-nuevo-chat');
+    await tocar('asistente-menu');
+    expect(screen.getAllByTestId(/^asistente-chat-/)).toHaveLength(10);
+    expect(screen.queryByTestId('asistente-chat-1')).toBeNull();
+    expect(screen.getByTestId('asistente-chat-11').props.accessibilityState.selected).toBe(true);
+  });
+
+  it('mantiene la espera y la respuesta en el chat de origen con dos preguntas en curso', async () => {
+    const primera = pendiente();
+    const segunda = pendiente();
+    const f = enLinea();
+    await abrirChat(f);
+    f.mockReturnValueOnce(primera.promesa).mockReturnValueOnce(segunda.promesa);
+    await preguntarTexto('Primero');
+    expect(screen.getByTestId('asistente-escribiendo')).toBeTruthy();
+    await elegir('asistente-nuevo-chat');
+    expect(screen.queryByTestId('asistente-escribiendo')).toBeNull();
+    await preguntarTexto('Segundo');
+    await act(async () => primera.resolver(respuesta(200, { respuesta: 'Uno' })));
+    expect(screen.queryByText('Uno')).toBeNull();
+    expect(screen.getByTestId('asistente-escribiendo')).toBeTruthy();
+    await elegir('asistente-chat-1');
+    expect(screen.getByText('Uno')).toBeTruthy();
+    expect(screen.queryByTestId('asistente-escribiendo')).toBeNull();
+    await act(async () => segunda.resolver(respuesta(200, { respuesta: 'Dos' })));
+    await elegir('asistente-chat-2');
+    expect(screen.getByText('Dos')).toBeTruthy();
+  });
+
+  it('descarta una respuesta tras limpiar aunque se vuelva a enviar la misma pregunta', async () => {
+    const anterior = pendiente();
+    const actual = pendiente();
+    const f = enLinea();
+    await abrirChat(f);
+    f.mockReturnValueOnce(anterior.promesa).mockReturnValueOnce(actual.promesa);
+    await preguntarTexto('Hola');
+    await tocar('asistente-limpiar');
+    await tocar('asistente-limpiar-confirmar');
+    expect(screen.queryByTestId('asistente-escribiendo')).toBeNull();
+    await preguntarTexto('Hola');
+    await act(async () => anterior.resolver(respuesta(200, { respuesta: 'Anterior' })));
+    expect(screen.getByTestId('asistente-escribiendo')).toBeTruthy();
+    await act(async () => actual.resolver(respuesta(200, { respuesta: 'Actual' })));
+    expect(screen.getByText('Actual')).toBeTruthy();
+    expect(screen.queryByText('Anterior')).toBeNull();
+    expect(cuerpos(f)[1].mensajes).toEqual([{ rol: 'usuario', texto: 'Hola' }]);
+  });
+});
 
 describe('Asistente del Centro (burbuja y chat)', () => {
   it('no se dibuja con la función apagada ni en rutas que no la admiten', async () => {
@@ -178,19 +361,6 @@ describe('Asistente del Centro (burbuja y chat)', () => {
             : { respuesta: 'Tiene 8 estaciones.' },
         );
       });
-
-    const abrirChat = async (f: jest.Mock, props = {}) => {
-      await montar(f, props);
-      await fireEvent.press(screen.getByTestId('burbuja-asistente'));
-      await fireEvent.press(screen.getByTestId('asistente-aceptar'));
-      await screen.findByTestId('asistente-campo');
-    };
-    const preguntarTexto = async (texto: string) => {
-      await fireEvent.changeText(screen.getByTestId('asistente-campo'), texto);
-      await fireEvent.press(screen.getByTestId('asistente-enviar'));
-    };
-    const cuerpos = (f: jest.Mock) =>
-      f.mock.calls.filter((c) => String(c[0]).endsWith('/chat')).map((c) => JSON.parse(c[1].body));
 
     it('el aviso de consentimiento menciona la búsqueda en la web', async () => {
       await montar(conWeb());

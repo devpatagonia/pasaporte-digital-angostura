@@ -11,6 +11,7 @@ import {
   type DependenciasAsistente,
   type FuenteAsistente,
   type MensajeAsistente,
+  type ResultadoAsistente,
 } from '@/asistente/clienteAsistente';
 import { rutaConAsistente, rutaConBarraInferior, rutaConPieFijo } from '@/asistente/visibilidad';
 import { espaciado } from '@/tema';
@@ -21,6 +22,58 @@ import { HojaAsistente, type FaseAsistente } from './HojaAsistente';
 const ALTO_BARRA_INFERIOR = 88;
 /** Altura aproximada del pie fijo de la estación (botón principal con su margen). */
 const ALTO_PIE_FIJO = 112;
+const MAXIMO_CHATS = 10;
+
+function chatVacio(id: number) {
+  return {
+    id,
+    mensajes: [] as MensajeAsistente[],
+    escribiendo: false,
+    aviso: null as string | null,
+    borrador: '',
+  };
+}
+
+type Chat = ReturnType<typeof chatVacio>;
+
+function conResultado(chat: Chat, resultado: ResultadoAsistente, usarWeb: boolean): Chat {
+  const listo = { ...chat, escribiendo: false };
+  switch (resultado.tipo) {
+    case 'ok':
+      return {
+        ...listo,
+        mensajes: [
+          ...chat.mensajes,
+          {
+            rol: 'asistente',
+            texto: resultado.respuesta,
+            ...(usarWeb ? { web: true, fuentes: resultado.fuentes } : {}),
+          },
+        ],
+      };
+    case 'sin_conexion':
+      return listo;
+    case 'limite':
+      return {
+        ...listo,
+        aviso:
+          resultado.esperaSegundos === null
+            ? 'Hiciste muchas preguntas seguidas. Espera un momento e intenta de nuevo.'
+            : `Hiciste muchas preguntas seguidas. Espera ${resultado.esperaSegundos} segundos e intenta de nuevo.`,
+      };
+    case 'web_no_disponible':
+      return {
+        ...listo,
+        aviso:
+          'La búsqueda en la web no está disponible ahora. Puedes volver a preguntar sin ella.',
+      };
+    case 'no_disponible':
+      return {
+        ...listo,
+        aviso: 'El asistente no pudo responder ahora. Intenta de nuevo en un momento.',
+      };
+  }
+}
 
 // El visitante acepta el aviso una vez por ejecución: no se guarda nada en el teléfono (ni en SQLite).
 let avisoAceptado = false;
@@ -60,12 +113,40 @@ export function AsistenteFlotante({
   const insets = useSafeAreaInsets();
   const idCliente = useRef<string | null>(null);
   const [abierta, setAbierta] = useState(false);
-  const [fase, setFase] = useState<FaseAsistente>('consentimiento');
-  const [mensajes, setMensajes] = useState<MensajeAsistente[]>([]);
-  const [escribiendo, setEscribiendo] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
+  const [estado, setEstado] = useState(() => ({
+    fase: 'consentimiento' as FaseAsistente,
+    chats: [chatVacio(1)],
+    idActivo: 1,
+  }));
+  const { fase, chats, idActivo } = estado;
+  const actual = chats.find((chat) => chat.id === idActivo)!;
   // «Buscar en la web»: un solo uso. Se apaga al preguntar y al cerrar; el visitante la enciende a propósito.
   const [busquedaWeb, setBusquedaWeb] = useState(false);
+
+  const setFase = useCallback((fase: FaseAsistente) => {
+    setEstado((previo) => ({ ...previo, fase }));
+  }, []);
+
+  const actualizarActual = (cambios: Partial<Chat>) => {
+    setEstado((previo) => ({
+      ...previo,
+      chats: previo.chats.map((chat) => (chat.id === idActivo ? { ...chat, ...cambios } : chat)),
+    }));
+  };
+
+  const nuevoChat = () => {
+    if (actual.mensajes.length === 0) return;
+    setBusquedaWeb(false);
+    setEstado((previo) => {
+      // En orden de creación, del más reciente al más antiguo. Los id no se reutilizan.
+      const nuevo = chatVacio(previo.chats[0].id + 1);
+      return {
+        ...previo,
+        idActivo: nuevo.id,
+        chats: [nuevo, ...previo.chats].slice(0, MAXIMO_CHATS),
+      };
+    });
+  };
 
   const deps = useCallback((): DependenciasAsistente => {
     if (dependencias) return dependencias;
@@ -76,54 +157,36 @@ export function AsistenteFlotante({
   const comprobar = useCallback(async () => {
     setFase('comprobando');
     setFase((await servidorAlcanzable(deps())) ? 'chat' : 'sin_conexion');
-  }, [deps]);
+  }, [deps, setFase]);
 
   const abrir = () => {
     setAbierta(true);
-    setAviso(null);
+    actualizarActual({ aviso: null });
     if (avisoAceptado) void comprobar();
     else setFase('consentimiento');
   };
 
   const enviar = async (texto: string) => {
-    const conversacion: MensajeAsistente[] = [...mensajes, { rol: 'usuario', texto }];
+    const conversacion: MensajeAsistente[] = [...actual.mensajes, { rol: 'usuario', texto }];
     const usarWeb = busquedaWeb;
     setBusquedaWeb(false);
-    setMensajes(conversacion);
-    setAviso(null);
-    setEscribiendo(true);
+    actualizarActual({ mensajes: conversacion, aviso: null, escribiendo: true, borrador: '' });
     const resultado = await preguntar(deps(), conversacion, usarWeb);
-    setEscribiendo(false);
-    switch (resultado.tipo) {
-      case 'ok':
-        setMensajes([
-          ...conversacion,
-          {
-            rol: 'asistente',
-            texto: resultado.respuesta,
-            ...(usarWeb ? { web: true, fuentes: resultado.fuentes } : {}),
-          },
-        ]);
-        break;
-      case 'sin_conexion':
-        setFase('sin_conexion');
-        break;
-      case 'limite':
-        setAviso(
-          resultado.esperaSegundos === null
-            ? 'Hiciste muchas preguntas seguidas. Espera un momento e intenta de nuevo.'
-            : `Hiciste muchas preguntas seguidas. Espera ${resultado.esperaSegundos} segundos e intenta de nuevo.`,
-        );
-        break;
-      case 'web_no_disponible':
-        setAviso(
-          'La búsqueda en la web no está disponible ahora. Puedes volver a preguntar sin ella.',
-        );
-        break;
-      case 'no_disponible':
-        setAviso('El asistente no pudo responder ahora. Intenta de nuevo en un momento.');
-        break;
-    }
+    setEstado((previo) => {
+      // Limpiar reemplaza el arreglo, incluso si se vuelve a hacer la misma pregunta.
+      const origen = previo.chats.find((chat) => chat.id === idActivo);
+      if (origen?.mensajes !== conversacion) return previo;
+      return {
+        ...previo,
+        fase:
+          resultado.tipo === 'sin_conexion' && previo.idActivo === idActivo
+            ? 'sin_conexion'
+            : previo.fase,
+        chats: previo.chats.map((chat) =>
+          chat === origen ? conResultado(chat, resultado, usarWeb) : chat,
+        ),
+      };
+    });
   };
 
   const habilitado = activo ?? asistenteActivo();
@@ -150,9 +213,25 @@ export function AsistenteFlotante({
         testID="hoja-asistente"
         abierta={abierta}
         fase={fase}
-        mensajes={mensajes}
-        escribiendo={escribiendo}
-        aviso={aviso}
+        chats={chats.map(({ id, mensajes }) => ({
+          id,
+          titulo: mensajes.length
+            ? Array.from(mensajes[0].texto).slice(0, 40).join('')
+            : 'Chat nuevo',
+        }))}
+        idActivo={idActivo}
+        onNuevoChat={nuevoChat}
+        onElegirChat={(id) => {
+          if (id === idActivo) return;
+          setBusquedaWeb(false);
+          setEstado((previo) => ({ ...previo, idActivo: id }));
+        }}
+        onLimpiar={() => actualizarActual(chatVacio(idActivo))}
+        texto={actual.borrador}
+        onCambiarTexto={(borrador) => actualizarActual({ borrador })}
+        mensajes={actual.mensajes}
+        escribiendo={actual.escribiendo}
+        aviso={actual.aviso}
         onCerrar={() => {
           setAbierta(false);
           setBusquedaWeb(false);

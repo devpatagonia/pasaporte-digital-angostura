@@ -1,0 +1,65 @@
+# Con internet. Solo una pregunta, incluso si la respuesta llega en otro chat.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- extendedWaitUntil:
+    visible:
+      id: 'burbuja-asistente'
+    timeout: 30000
+- tapOn:
+    id: 'burbuja-asistente'
+- tapOn: 'Aceptar y continuar'
+- extendedWaitUntil:
+    visible:
+      id: 'asistente-campo'
+    timeout: 30000
+- tapOn:
+    id: 'asistente-campo'
+- inputText: 'hola'
+- tapOn:
+    id: 'asistente-enviar'
+- tapOn:
+    id: 'asistente-menu'
+- assertVisible:
+    id: 'asistente-chat-1'
+    text: 'hola'
+- takeScreenshot: AS-chats-1-menu
+- tapOn:
+    id: 'asistente-nuevo-chat'
+- assertVisible:
+    id: 'asistente-sugerencias'
+- assertNotVisible:
+    id: 'asistente-mensaje-usuario'
+- assertNotVisible:
+    id: 'asistente-mensaje-asistente'
+- takeScreenshot: AS-chats-2-nuevo
+- tapOn:
+    id: 'asistente-menu'
+- tapOn:
+    id: 'asistente-chat-1'
+- extendedWaitUntil:
+    notVisible:
+      id: 'asistente-escribiendo'
+    timeout: 90000
+- scrollUntilVisible:
+    element:
+      id: 'asistente-mensaje-usuario'
+    direction: UP
+    timeout: 15000
+- assertVisible: '.*hola.*'
+- takeScreenshot: AS-chats-3-primero
+- tapOn:
+    id: 'asistente-limpiar'
+- assertVisible: '¿Borrar los mensajes de este chat\?'
+- takeScreenshot: AS-chats-4-confirmacion
+- tapOn:
+    id: 'asistente-limpiar-confirmar'
+- assertVisible:
+    id: 'asistente-sugerencias'
+- assertNotVisible:
+    id: 'asistente-mensaje-usuario'
+- assertNotVisible:
+    id: 'asistente-mensaje-asistente'
+- takeScreenshot: AS-chats-5-limpio
+- tapOn:
+    id: 'asistente-cerrar'
