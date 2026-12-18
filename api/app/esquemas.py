@@ -14,6 +14,7 @@ from pydantic import (
     StrictBool,
     StrictInt,
     field_validator,
+    model_validator,
 )
 
 MAXIMO_LOTE = 200
@@ -192,3 +193,42 @@ class Rechazo(BaseModel):
 class ResultadoLote(BaseModel):
     aceptados: list[uuid.UUID]
     rechazados: list[Rechazo]
+
+
+# ---------------------------------------------------------------------------
+# Asistente (chat con conexion)
+# ---------------------------------------------------------------------------
+MAXIMO_MENSAJES_CHAT = 12
+MAXIMO_TEXTO_PREGUNTA = 500
+MAXIMO_TEXTO_CHAT = 2000
+
+
+class MensajeChat(Estricto):
+    rol: Literal["usuario", "asistente"]
+    texto: str = Field(min_length=1, max_length=MAXIMO_TEXTO_CHAT)
+
+
+class ConsultaChat(Estricto):
+    cliente: UUID4 = Field(
+        description=(
+            "UUID v4 aleatorio que la app genera solo para el chat (límite de uso). "
+            "No se relaciona con la sesión del pasaporte ni con datos personales."
+        )
+    )
+    mensajes: list[MensajeChat] = Field(
+        min_length=1,
+        max_length=MAXIMO_MENSAJES_CHAT,
+        description="Conversación reciente; el último mensaje es la pregunta del visitante.",
+    )
+
+    @model_validator(mode="after")
+    def _validar_conversacion(self) -> "ConsultaChat":
+        if self.mensajes[-1].rol != "usuario":
+            raise ValueError("el último mensaje debe ser del usuario")
+        if any(m.rol == "usuario" and len(m.texto) > MAXIMO_TEXTO_PREGUNTA for m in self.mensajes):
+            raise ValueError("pregunta demasiado larga")
+        return self
+
+
+class RespuestaChat(BaseModel):
+    respuesta: str = Field(description="Respuesta del asistente en español")

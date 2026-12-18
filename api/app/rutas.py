@@ -15,6 +15,8 @@ from app.errores import MENSAJES_HTTP, ErrorApi, registro
 from app.esquemas import (
     MAXIMO_LOTE,
     ConfiguracionCentroPublica,
+    ConsultaChat,
+    RespuestaChat,
     RespuestaError,
     RespuestaSalud,
     ResultadoLote,
@@ -23,8 +25,10 @@ from app.esquemas import (
     VersionVigente,
 )
 from app.limite_borrado import limitar_borrado
+from app.limite_chat import limitar_chat
 from app.modelos import SesionVisita
 from app.seguridad import CabeceraSesion, huella_bearer, no_autorizado, sesion_autenticada
+from app.servicio_chat import responder
 from app.servicio_configuracion import configuracion_publica
 from app.servicio_eventos import procesar_lote
 from app.servicio_sesiones import borrar_sesion, registrar_sesion
@@ -302,3 +306,28 @@ def recibir_eventos(
 ) -> ResultadoLote:
     # El cuerpo llega sin validar a proposito: un evento invalido no debe tumbar el lote.
     return procesar_lote(bd, sesion, cuerpo)
+
+
+@router.post(
+    "/chat",
+    response_model=RespuestaChat,
+    summary="Asistente del Centro de Visitantes (requiere internet en el servidor)",
+    description=(
+        "Responde preguntas sobre el Centro, el recorrido, los atractivos y los servicios del "
+        "destino usando solo la base de conocimiento del contenido. No guarda ni registra el texto "
+        "de las preguntas ni de las respuestas. Límite de uso por dispositivo y global (429 con "
+        "Retry-After). 503 si el servicio de IA no está configurado o no responde. Sin "
+        "autenticación: no usa datos de la sesión."
+    ),
+    responses={**_errores(422, 429, 503)},
+    openapi_extra={
+        "responses": {
+            "429": {"headers": {"Retry-After": {"schema": {"type": "integer", "minimum": 1}}}}
+        }
+    },
+    tags=["asistente"],
+)
+def preguntar_al_asistente(consulta: ConsultaChat) -> RespuestaChat:
+    limitar_chat(str(consulta.cliente))
+    mensajes = [{"rol": m.rol, "texto": m.texto} for m in consulta.mensajes]
+    return RespuestaChat(respuesta=responder(mensajes))

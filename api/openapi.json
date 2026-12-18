@@ -528,6 +528,76 @@
           }
         ]
       }
+    },
+    "/api/v1/chat": {
+      "post": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Asistente del Centro de Visitantes (requiere internet en el servidor)",
+        "description": "Responde preguntas sobre el Centro, el recorrido, los atractivos y los servicios del destino usando solo la base de conocimiento del contenido. No guarda ni registra el texto de las preguntas ni de las respuestas. Límite de uso por dispositivo y global (429 con Retry-After). 503 si el servicio de IA no está configurado o no responde. Sin autenticación: no usa datos de la sesión.",
+        "operationId": "preguntar_al_asistente_api_v1_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsultaChat"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaChat"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos de entrada inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes. Intenta más tarde.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1.0
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Servicio no disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -554,6 +624,33 @@
         ],
         "title": "ConfiguracionCentroPublica",
         "description": "Hash con sal del PIN de reinicio para verificación local sin conexión."
+      },
+      "ConsultaChat": {
+        "properties": {
+          "cliente": {
+            "type": "string",
+            "format": "uuid4",
+            "title": "Cliente",
+            "description": "UUID v4 aleatorio que la app genera solo para el chat (límite de uso). No se relaciona con la sesión del pasaporte ni con datos personales."
+          },
+          "mensajes": {
+            "items": {
+              "$ref": "#/components/schemas/MensajeChat"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Mensajes",
+            "description": "Conversación reciente; el último mensaje es la pregunta del visitante."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cliente",
+          "mensajes"
+        ],
+        "title": "ConsultaChat"
       },
       "ErrorCampo": {
         "properties": {
@@ -586,6 +683,31 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "MensajeChat": {
+        "properties": {
+          "rol": {
+            "type": "string",
+            "enum": [
+              "usuario",
+              "asistente"
+            ],
+            "title": "Rol"
+          },
+          "texto": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Texto"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rol",
+          "texto"
+        ],
+        "title": "MensajeChat"
       },
       "Paquete": {
         "properties": {
@@ -1069,6 +1191,20 @@
           "motivo"
         ],
         "title": "Rechazo"
+      },
+      "RespuestaChat": {
+        "properties": {
+          "respuesta": {
+            "type": "string",
+            "title": "Respuesta",
+            "description": "Respuesta del asistente en español"
+          }
+        },
+        "type": "object",
+        "required": [
+          "respuesta"
+        ],
+        "title": "RespuestaChat"
       },
       "RespuestaError": {
         "properties": {
