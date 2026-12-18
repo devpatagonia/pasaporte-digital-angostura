@@ -3,21 +3,22 @@ import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 
+import type { FichaInformacion } from '@/dominio/puntosMapa';
+import { PUNTOS_MAPA, fichaDePunto } from '@/dominio/puntosMapa';
 import { estadoRecorrido, type EstadoEstacion, type EstadoRecorrido } from '@/datos/consultas';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { colores, espaciado, tamanoIcono } from '@/tema';
 import {
   AvisoEstacionPendiente,
   BarraProgreso,
-  Boton,
   Cargando,
   estadoEnMapa,
   FilaEstacion,
-  LeyendaRecorrido,
+  GuiaDestino,
+  HojaInformacion,
+  MapaInteractivo,
   MensajeError,
   Pantalla,
-  pistaEstacion,
-  PlanoRecorrido,
   SelectorVistaRecorrido,
   Tarjeta,
   Texto,
@@ -29,7 +30,10 @@ import {
 type Carga =
   { tipo: 'cargando' } | { tipo: 'error' } | { tipo: 'listo'; recorrido: EstadoRecorrido };
 
-/** Mapa del recorrido (HU03, CU-03, CP-05): plano ilustrado + lista accesible con el estado en texto. */
+/**
+ * Mapa (HU03, CU-03): vista «Mapa» = plano oficial del destino con sus puntos tocables, servicios y festividades;
+ * vista «Estaciones» = lista del recorrido con el estado de cada sello en texto (CP-05).
+ */
 export default function Mapa() {
   const { db, sesion } = useDatos();
   const router = useRouter();
@@ -37,6 +41,8 @@ export default function Mapa() {
   const [carga, setCarga] = useState<Carga>({ tipo: 'cargando' });
   // Estación sin sello que se tocó: muestra el aviso «Escanea el código de esta estación».
   const [pendiente, setPendiente] = useState<EstadoEstacion | null>(null);
+  // Ficha abierta del plano (atractivo o servicio).
+  const [ficha, setFicha] = useState<FichaInformacion | null>(null);
 
   // Lee el estado del recorrido. Devuelve la limpieza: descarta una lectura que llega tarde y cierra el
   // aviso (al salir de la pestaña ya no aplica).
@@ -176,25 +182,13 @@ export default function Mapa() {
       />
       {vista === 'Mapa' ? (
         <>
-          <LeyendaRecorrido testID="mapa-leyenda" />
-
-          <PlanoRecorrido testID="mapa-plano" estaciones={enMapa} onPressEstacion={alTocar} />
-
-          {siguiente && (
-            <Tarjeta testID="mapa-siguiente" style={estilos.tarjeta}>
-              <Texto variante="subtitulo">Siguiente estación</Texto>
-              <Texto>
-                {`Te sugerimos seguir con la estación ${siguiente.orden}, ${siguiente.nombre}. Puedes ir en el orden que quieras.`}
-              </Texto>
-              <Boton
-                titulo="Ver estación"
-                variante="acento"
-                icono="chevron-forward"
-                accessibilityHint={pistaEstacion('siguiente')}
-                onPress={() => alTocar(siguiente.codigo)}
-              />
-            </Tarjeta>
-          )}
+          <MapaInteractivo
+            testID="mapa-plano"
+            puntos={PUNTOS_MAPA}
+            seleccionadoId={ficha?.id ?? null}
+            onSeleccionar={(punto) => setFicha(fichaDePunto(punto))}
+          />
+          <GuiaDestino testID="mapa-guia" onAbrir={setFicha} />
         </>
       ) : (
         <View testID="mapa-lista" style={estilos.lista}>
@@ -212,6 +206,7 @@ export default function Mapa() {
           ))}
         </View>
       )}
+      <HojaInformacion ficha={ficha} onCerrar={() => setFicha(null)} />
     </Pantalla>
   );
 }

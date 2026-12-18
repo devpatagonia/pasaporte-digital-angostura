@@ -1,0 +1,62 @@
+# HU03: el plano oficial del destino abre la ficha de un lugar, de un servicio y se acerca; sin conexión.
+appId: ${APP_ID}
+---
+- runFlow: comunes/comenzar.yaml
+- tapOn: 'Mapa'
+- extendedWaitUntil:
+    visible: 'Acercar el plano'
+    timeout: 30000
+- takeScreenshot: PL-plano
+# Un número del plano (Quilaco 4, Centro de Visitantes) abre su ficha con la fuente.
+- tapOn:
+    id: 'punto-QU-04'
+- assertVisible: 'Quilaco · Atractivo 4'
+- assertVisible: 'Centro de Visitantes'
+- assertVisible: '.*Fuente: Sitio oficial Angostura del Biobío.*'
+- takeScreenshot: PL-ficha
+- tapOn: 'Cerrar'
+- assertNotVisible: 'Quilaco · Atractivo 4'
+# El zoom acerca el plano y sus números siguen tocables.
+- scrollUntilVisible:
+    element: 'Acercar el plano'
+    visibilityPercentage: 100
+    timeout: 30000
+- tapOn: 'Acercar el plano'
+- scrollUntilVisible:
+    element: 'Acercar el plano'
+    visibilityPercentage: 100
+    timeout: 30000
+- tapOn: 'Acercar el plano'
+- takeScreenshot: PL-zoom
+- scrollUntilVisible:
+    element: 'Alejar el plano'
+    visibilityPercentage: 100
+    timeout: 30000
+- tapOn: 'Alejar el plano'
+- scrollUntilVisible:
+    element: 'Alejar el plano'
+    visibilityPercentage: 100
+    timeout: 30000
+- tapOn: 'Alejar el plano'
+- scrollUntilVisible:
+    element: 'Alejar el plano'
+    visibilityPercentage: 100
+    timeout: 30000
+- tapOn: 'Alejar el plano'
+# La lista de atractivos abre la misma ficha; un servicio también.
+- scrollUntilVisible:
+    element: 'Santa Bárbara, atractivo 3: Parque Apícola'
+    timeout: 30000
+- tapOn: 'Santa Bárbara, atractivo 3: Parque Apícola'
+- assertVisible: 'Santa Bárbara · Atractivo 3'
+- tapOn: 'Cerrar'
+- scrollUntilVisible:
+    element: 'Servicio: Spa'
+    timeout: 30000
+- tapOn: 'Servicio: Spa'
+- assertVisible: '.*Relajo y Salud.*'
+- tapOn: 'Cerrar'
+- scrollUntilVisible:
+    element: 'Festival de la Miel, Febrero'
+    timeout: 30000
+- takeScreenshot: PL-festividades
