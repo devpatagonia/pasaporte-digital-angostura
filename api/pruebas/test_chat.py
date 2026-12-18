@@ -47,7 +47,7 @@ def test_responde_con_gemini_y_le_pasa_la_base_de_conocimiento(cliente, monkeypa
     monkeypatch.setattr(servicio_chat, "enviar_http", falso)
     r = cliente.post("/api/v1/chat", json=_consulta())
     assert r.status_code == 200
-    assert r.json() == {"respuesta": "Tiene 8 estaciones."}
+    assert r.json() == {"respuesta": "Tiene 8 estaciones.", "fuentes": []}
     assert "gemini-3.5-flash-lite:generateContent" in recibido["url"]
     assert recibido["cabeceras"] == {"x-goog-api-key": "clave-gemini-simulada"}
     sistema = recibido["cuerpo"]["systemInstruction"]["parts"][0]["text"]
@@ -88,7 +88,7 @@ def test_si_gemini_falla_responde_con_openrouter(cliente, monkeypatch):
 
     monkeypatch.setattr(servicio_chat, "enviar_http", falso)
     r = cliente.post("/api/v1/chat", json=_consulta())
-    assert r.json() == {"respuesta": "Respuesta de respaldo."}
+    assert r.json() == {"respuesta": "Respuesta de respaldo.", "fuentes": []}
     assert len(llamadas) == 2
 
 
@@ -187,6 +187,209 @@ def test_la_base_de_conocimiento_existe_y_no_se_sale_del_alcance():
     assert "prueba" not in texto.lower()
     # Es la fuente de todas las respuestas: debe caber de sobra en el contexto del modelo.
     assert len(texto) < 120_000
+
+
+GEMINI_WEB = {
+    "candidates": [
+        {
+            "content": {"parts": [{"text": "Según la web: 18 °C."}]},
+            "groundingMetadata": {
+                "groundingChunks": [
+                    {"web": {"uri": "https://ejemplo.cl/clima", "title": "Clima Quilaco"}},
+                    {"web": {"uri": "https://ejemplo.cl/clima", "title": "Repetida"}},
+                    {"web": {"uri": "http://inseguro.cl/x", "title": "Sin https"}},
+                    {"web": {"uri": "https://otro.cl/p", "title": ""}},
+                ]
+            },
+        }
+    ]
+}
+
+
+def _web(cliente_id=None, texto="clima en Quilaco"):
+    consulta = _consulta(texto, cliente_id)
+    consulta["busqueda_web"] = True
+    return consulta
+
+
+def test_sin_busqueda_web_no_se_activa_la_herramienta_ni_se_devuelven_fuentes(cliente, monkeypatch):
+    visto = {}
+
+    def falso(url, cuerpo, cabeceras):
+        visto.update(cuerpo)
+        return {"candidates": [{"content": {"parts": [{"text": "ok"}]}}]}
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    r = cliente.post("/api/v1/chat", json=_consulta())
+    assert "tools" not in visto
+    assert r.json() == {"respuesta": "ok", "fuentes": []}
+    assert "BÚSQUEDA EN LA WEB: APAGADA" in visto["systemInstruction"]["parts"][0]["text"]
+
+
+def test_con_busqueda_web_activa_google_search_y_devuelve_fuentes_limpias(cliente, monkeypatch):
+    visto = {}
+
+    def falso(url, cuerpo, cabeceras):
+        visto.update(cuerpo)
+        return GEMINI_WEB
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    r = cliente.post("/api/v1/chat", json=_web())
+    assert r.status_code == 200
+    assert visto["tools"] == [{"google_search": {}}]
+    sistema = visto["systemInstruction"]["parts"][0]["text"]
+    assert "BÚSQUEDA EN LA WEB: ACTIVADA" in sistema and "Según la web:" in sistema
+    assert r.json()["respuesta"] == "Según la web: 18 °C."
+    # Solo https, sin repetidas; el título vacío usa la URL.
+    assert r.json()["fuentes"] == [
+        {"titulo": "Clima Quilaco", "url": "https://ejemplo.cl/clima"},
+        {"titulo": "https://otro.cl/p", "url": "https://otro.cl/p"},
+    ]
+
+
+def test_las_instrucciones_limitan_el_ambito_y_piden_aclarar(cliente):
+    for web in (False, True):
+        sistema = servicio_chat.instrucciones_sistema(web)
+        assert servicio_chat.RESPUESTA_FUERA_DE_ALCANCE in sistema
+        assert "ÁMBITO PERMITIDO" in sistema and "programación" in sistema
+        assert "PREGUNTAS INCOMPLETAS" in sistema and "Quilaco, Santa Bárbara" in sistema
+        assert "BASE DE CONOCIMIENTO" in sistema
+
+
+def test_si_la_respuesta_no_usa_la_web_no_se_devuelven_fuentes(cliente, monkeypatch):
+    datos = {
+        "candidates": [
+            {
+                "content": {"parts": [{"text": "¿De qué lugar quieres saber el clima?"}]},
+                "groundingMetadata": GEMINI_WEB["candidates"][0]["groundingMetadata"],
+            }
+        ]
+    }
+    monkeypatch.setattr(servicio_chat, "enviar_http", lambda *a: datos)
+    r = cliente.post("/api/v1/chat", json=_web())
+    assert r.json() == {"respuesta": "¿De qué lugar quieres saber el clima?", "fuentes": []}
+
+
+def test_la_respuesta_se_entrega_en_texto_plano():
+    sucio = (
+        "**Según la web:** el clima ([es.wikipedia.org](https://es.wikipedia.org/x)) "
+        "es `templado`.\n\n\n## Nota\n* ok"
+    )
+    assert servicio_chat.limpiar_formato(sucio) == (
+        "Según la web: el clima (es.wikipedia.org) es templado.\n\nNota\n ok"
+    )
+
+
+def test_las_instrucciones_fijan_el_lugar_en_chile_y_prohiben_completar_con_conocimiento_propio():
+    sistema = servicio_chat.instrucciones_sistema(True)
+    assert "nunca California" in sistema and "Biobío, Chile" in sistema
+    assert "nunca lo completes con lo que «sabes»" in sistema
+    assert "sin Markdown" in servicio_chat.instrucciones_sistema(False)
+
+
+def test_con_busqueda_web_la_pregunta_lleva_el_contexto_de_chile_solo_hacia_el_proveedor(
+    cliente, monkeypatch
+):
+    visto = {}
+
+    def falso(url, cuerpo, cabeceras):
+        visto.update(cuerpo)
+        return GEMINI_WEB
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    cliente.post("/api/v1/chat", json=_web(texto="cómo llegar desde Los Ángeles"))
+    enviado = visto["contents"][-1]["parts"][0]["text"]
+    assert enviado.startswith("cómo llegar desde Los Ángeles")
+    assert "Biobío, Chile" in enviado
+    # Sin búsqueda, la pregunta viaja tal cual.
+    visto.clear()
+    cliente.post("/api/v1/chat", json=_consulta("hola"))
+    assert visto["contents"][-1]["parts"][0]["text"] == "hola"
+
+
+def test_busqueda_web_con_gemini_caido_usa_el_plugin_web_de_openrouter(cliente, monkeypatch):
+    def falso(url, cuerpo, cabeceras):
+        if "googleapis" in url:
+            raise servicio_chat.ErrorProveedor("HTTP 500")
+        assert cuerpo["plugins"] == [{"id": "web", "max_results": 5}]
+        return {
+            "choices": [
+                {
+                    "message": {
+                        "content": "Según la web: sol.",
+                        "annotations": [
+                            {
+                                "type": "url_citation",
+                                "url_citation": {"url": "https://a.cl/x", "title": "A"},
+                            }
+                        ],
+                    }
+                }
+            ]
+        }
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    r = cliente.post("/api/v1/chat", json=_web())
+    assert r.json() == {
+        "respuesta": "Según la web: sol.",
+        "fuentes": [{"titulo": "A", "url": "https://a.cl/x"}],
+    }
+
+
+def test_busqueda_web_apagada_en_el_servidor_devuelve_503_sin_llamar_al_proveedor(
+    cliente, monkeypatch
+):
+    monkeypatch.setenv("CHAT_BUSQUEDA_WEB", "0")
+
+    def no_debe_llamarse(*a):
+        raise AssertionError("no debe llamar al proveedor")
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", no_debe_llamarse)
+    r = cliente.post("/api/v1/chat", json=_web())
+    assert r.status_code == 503
+    assert r.json()["detalle"] == servicio_chat.MENSAJE_WEB_NO_DISPONIBLE
+    # Las preguntas sin web siguen funcionando.
+    monkeypatch.setattr(
+        servicio_chat,
+        "enviar_http",
+        lambda *a: {"candidates": [{"content": {"parts": [{"text": "ok"}]}}]},
+    )
+    assert cliente.post("/api/v1/chat", json=_consulta()).status_code == 200
+
+
+def test_si_ningun_proveedor_responde_la_busqueda_web_da_su_propio_503(cliente, monkeypatch):
+    def falso(url, cuerpo, cabeceras):
+        raise servicio_chat.ErrorProveedor("HTTP 500")
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    r = cliente.post("/api/v1/chat", json=_web())
+    assert r.status_code == 503
+    assert r.json()["detalle"] == servicio_chat.MENSAJE_WEB_NO_DISPONIBLE
+
+
+def test_cuota_propia_de_busqueda_web_por_dispositivo(cliente, monkeypatch):
+    monkeypatch.setattr(servicio_chat, "enviar_http", lambda *a: GEMINI_WEB)
+    uno = uuid4()
+    for _ in range(limite_chat.MAXIMO_WEB_CLIENTE_MINUTO):
+        assert cliente.post("/api/v1/chat", json=_web(uno)).status_code == 200
+    r = cliente.post("/api/v1/chat", json=_web(uno))
+    assert r.status_code == 429 and int(r.headers["Retry-After"]) >= 1
+    # Las preguntas sin web del mismo dispositivo siguen permitidas.
+    assert cliente.post("/api/v1/chat", json=_consulta(cliente_id=uno)).status_code == 200
+
+
+def test_tope_diario_global_de_busquedas_web(cliente, monkeypatch):
+    monkeypatch.setenv("CHAT_TOPE_WEB_DIARIO", "2")
+    monkeypatch.setattr(servicio_chat, "enviar_http", lambda *a: GEMINI_WEB)
+    assert cliente.post("/api/v1/chat", json=_web()).status_code == 200
+    assert cliente.post("/api/v1/chat", json=_web()).status_code == 200
+    assert cliente.post("/api/v1/chat", json=_web()).status_code == 429
+
+
+def test_busqueda_web_debe_ser_booleano_estricto(cliente):
+    consulta = _consulta()
+    consulta["busqueda_web"] = "si"
+    assert cliente.post("/api/v1/chat", json=consulta).status_code == 422
 
 
 def test_el_contrato_documenta_el_chat():

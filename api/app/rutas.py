@@ -16,6 +16,7 @@ from app.esquemas import (
     MAXIMO_LOTE,
     ConfiguracionCentroPublica,
     ConsultaChat,
+    FuenteChat,
     RespuestaChat,
     RespuestaError,
     RespuestaSalud,
@@ -25,7 +26,7 @@ from app.esquemas import (
     VersionVigente,
 )
 from app.limite_borrado import limitar_borrado
-from app.limite_chat import limitar_chat
+from app.limite_chat import limitar_busqueda_web, limitar_chat
 from app.modelos import SesionVisita
 from app.seguridad import CabeceraSesion, huella_bearer, no_autorizado, sesion_autenticada
 from app.servicio_chat import responder
@@ -316,8 +317,11 @@ def recibir_eventos(
         "Responde preguntas sobre el Centro, el recorrido, los atractivos y los servicios del "
         "destino usando solo la base de conocimiento del contenido. No guarda ni registra el texto "
         "de las preguntas ni de las respuestas. Límite de uso por dispositivo y global (429 con "
-        "Retry-After). 503 si el servicio de IA no está configurado o no responde. Sin "
-        "autenticación: no usa datos de la sesión."
+        "Retry-After). 503 si el servicio de IA no está configurado o no responde. Con "
+        "`busqueda_web: true` (el visitante la enciende para una sola pregunta) el asistente puede "
+        "consultar la web y devuelve `fuentes`; tiene cuotas propias más estrictas y 503 si "
+        "está apagada en el servidor (CHAT_BUSQUEDA_WEB=0). Sin autenticación: no usa datos "
+        "de la sesión."
     ),
     responses={**_errores(422, 429, 503)},
     openapi_extra={
@@ -328,6 +332,13 @@ def recibir_eventos(
     tags=["asistente"],
 )
 def preguntar_al_asistente(consulta: ConsultaChat) -> RespuestaChat:
-    limitar_chat(str(consulta.cliente))
+    cliente = str(consulta.cliente)
+    limitar_chat(cliente)
+    if consulta.busqueda_web:
+        limitar_busqueda_web(cliente)
     mensajes = [{"rol": m.rol, "texto": m.texto} for m in consulta.mensajes]
-    return RespuestaChat(respuesta=responder(mensajes))
+    respuesta = responder(mensajes, consulta.busqueda_web)
+    return RespuestaChat(
+        respuesta=respuesta.texto,
+        fuentes=[FuenteChat(titulo=t, url=u) for t, u in respuesta.fuentes],
+    )

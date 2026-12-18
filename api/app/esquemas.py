@@ -220,6 +220,13 @@ class ConsultaChat(Estricto):
         max_length=MAXIMO_MENSAJES_CHAT,
         description="Conversación reciente; el último mensaje es la pregunta del visitante.",
     )
+    busqueda_web: StrictBool = Field(
+        default=False,
+        description=(
+            "true solo si el visitante encendió «Buscar en la web» para ESTA pregunta (un uso). "
+            "Con false el asistente responde únicamente con la base de conocimiento del Centro."
+        ),
+    )
 
     @model_validator(mode="after")
     def _validar_conversacion(self) -> "ConsultaChat":
@@ -230,5 +237,14 @@ class ConsultaChat(Estricto):
         return self
 
 
+class FuenteChat(BaseModel):
+    titulo: str = Field(description="Nombre de la página o del sitio")
+    url: str = Field(description="Enlace https de la fuente")
+
+
 class RespuestaChat(BaseModel):
     respuesta: str = Field(description="Respuesta del asistente en español")
+    fuentes: list[FuenteChat] = Field(
+        default_factory=list,
+        description="Páginas web consultadas; vacío si no se buscó en la web",
+    )
