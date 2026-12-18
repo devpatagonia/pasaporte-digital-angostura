@@ -65,6 +65,7 @@ src/app/
   él las listas **Atractivos de Santa Bárbara**, **Atractivos de Quilaco**, **Servicios** (los siete de la leyenda
   del plano) y **Principales festividades** (diez, con su mes). Todo funciona sin conexión: la imagen y los
   textos van dentro de la app (`src/dominio/puntosMapa.ts`), no pasan por la API ni por el paquete de contenido.
+- Sobre las listas, el botón **Guía de servicios** abre la ruta `/guia-servicios` (ver abajo).
 - Tocar un número del plano, un atractivo o un servicio de las listas abre una **hoja inferior** con el nombre,
   la comuna y el número, la descripción, datos útiles (dónde, horarios, acceso) y la fuente. Los textos salen de
   las fichas del sitio oficial angosturadelbiobio.cl (`docs/fuentes/README.md`); los seis lugares que el sitio
@@ -79,6 +80,15 @@ src/app/
 - El plano ya no muestra los hexágonos de las estaciones ni la tarjeta «Siguiente estación»: el estado de los
   sellos se ve en la tarjeta de avance y en la vista **Estaciones**. Los números del plano son atractivos
   turísticos del destino; no son las estaciones del pasaporte.
+- **Guía de servicios** (`/guia-servicios`, 17/12/2026): pantalla dedicada con los 84 negocios del folleto oficial
+  del destino (60 de Santa Bárbara y 24 de Quilaco): alojamiento, comida, guías y aventura, transporte, artesanía
+  y otros, agrupados por sector, con su rubro y teléfono, y las marcas del folleto «Registrado en SERNATUR» y
+  «Sello de calidad turística». Se busca por nombre o rubro (sin distinguir tildes) y se filtra por comuna y
+  categoría; al final trae las tres oficinas de información turística (teléfono, correo, web). Tocar un teléfono
+  abre la app de llamadas (`tel:`), un correo la de correo y una web el navegador; nada de eso necesita conexión
+  de la app y no se envía nada. No exige sesión ni registra nada del visitante. Los datos son contenido local
+  (`src/dominio/guiaServicios.ts`), no pasan por la API. Tres números del folleto traen 10 dígitos (El Medio
+  Pollo, Juanita y Santa Sofía de Bajo Mininco) y se marcan tal como están impresos.
 - **Estaciones** muestra la lista accesible en el orden del recorrido, con nombre, número y estado. Esta vista y
   su lógica no cambian con el plano oficial.
 - La estación **guiada** (la 8, `autoguiada: false`) lleva bajo su nombre «Estación guiada» (ícono de personas +

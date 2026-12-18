@@ -140,6 +140,16 @@ Sin ficha en el sitio oficial (la app lo dice y cita solo el plano): Cerro El Ca
 Llanos, Parque Recreativo, Oficina de Turismo, Mirador Quilaco y Mirador Presa. Las diez festividades solo tienen el
 nombre y el mes que trae el plano: no aparecen en el sitio oficial ni en las búsquedas hechas.
 
+### Guía de servicios del destino (17/12/2026)
+
+Folleto oficial del destino Angostura del Biobío con los servicios turísticos de Santa Bárbara y Quilaco y sus «Datos
+prácticos», que entregó el usuario. Original en `docs/fuentes/guia/folleto-servicios-original.png` (1012 × 762 px). Se
+transcribió a mano, ampliando cada zona de la imagen, en `movil/src/dominio/guiaServicios.ts` (84 negocios y 3 oficinas);
+los teléfonos van tal como se imprimen. Son datos de negocios y oficinas públicas, no de visitantes. **Pendiente:**
+confirmar el permiso de uso del folleto y, como los datos del folleto pueden estar desactualizados, que el Centro
+valide teléfonos y marcas. Tres números del folleto traen 10 dígitos (El Medio Pollo, Juanita y Santa Sofía de Bajo
+Mininco, «43 2 197 4198») y no se corrigieron.
+
 ### Banco de preguntas del quiz (`contenido/banco_preguntas.csv`, 12/12/2026)
 
 Cada una de las 120 preguntas cita su fuente en la columna `fuente`. Además de las fuentes de arriba, se usaron:
