@@ -25,12 +25,19 @@ describe('banco_preguntas.json', () => {
     expect(resultado.valido ? [] : resultado.errores).toEqual([]);
   });
 
-  it('cada estación tiene al menos 5 preguntas por dificultad (un quiz de 5 por estación)', () => {
+  it('EST-01 a EST-07 tienen al menos 8 preguntas por dificultad y EST-08 al menos 5', () => {
     for (const codigo of codigos) {
+      const minimo = codigo === 'EST-08' ? 5 : 8;
       for (const dificultad of DIFICULTADES) {
-        expect(preguntasDisponibles(banco, codigo, dificultad).length).toBeGreaterThanOrEqual(5);
+        expect(preguntasDisponibles(banco, codigo, dificultad).length).toBeGreaterThanOrEqual(
+          minimo,
+        );
       }
     }
+  });
+
+  it('suma 183 preguntas (24 por estación autoguiada y 15 en EST-08)', () => {
+    expect(banco.preguntas).toHaveLength(183);
   });
 
   it('cada pregunta cita su fuente y no lleva la marca [PRUEBA]', () => {

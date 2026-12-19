@@ -2640,6 +2640,1392 @@
       ],
       "retroalimentacion": "Puede ajustar su generación para acompañar la variabilidad de la energía solar y eólica.",
       "fuente": "Colbún, 10 años de Central Angostura (2024)"
+    },
+    {
+      "codigo": "PRG-121",
+      "estacion": "EST-01",
+      "dificultad": "facil",
+      "enunciado": "¿Dónde desemboca el río Biobío?",
+      "opciones": [
+        {
+          "texto": "En el océano Pacífico, en el Gran Concepción",
+          "es_correcta": true
+        },
+        {
+          "texto": "En el lago Icalma",
+          "es_correcta": false
+        },
+        {
+          "texto": "En el embalse Angostura",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El Biobío termina su recorrido en el océano Pacífico, entre San Pedro de la Paz y Hualpén, en el Gran Concepción.",
+      "fuente": "Wikipedia, Río Biobío"
+    },
+    {
+      "codigo": "PRG-122",
+      "estacion": "EST-01",
+      "dificultad": "facil",
+      "enunciado": "¿Qué da la energía que mueve el ciclo del agua?",
+      "opciones": [
+        {
+          "texto": "El calor del Sol",
+          "es_correcta": true
+        },
+        {
+          "texto": "La luz de la Luna",
+          "es_correcta": false
+        },
+        {
+          "texto": "El viento de la cordillera",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "La evaporación se debe al calentamiento solar: casi toda la energía del ciclo la aporta el Sol.",
+      "fuente": "Wikipedia, Ciclo hidrológico"
+    },
+    {
+      "codigo": "PRG-123",
+      "estacion": "EST-01",
+      "dificultad": "facil",
+      "enunciado": "¿Dónde está la mayor parte del agua de la Tierra?",
+      "opciones": [
+        {
+          "texto": "En los océanos",
+          "es_correcta": true
+        },
+        {
+          "texto": "En los ríos",
+          "es_correcta": false
+        },
+        {
+          "texto": "En las nubes",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Cerca del 97 % del agua del planeta está en los océanos; el agua dulce de la superficie es solo una pequeña parte.",
+      "fuente": "Wikipedia, Ciclo hidrológico"
+    },
+    {
+      "codigo": "PRG-124",
+      "estacion": "EST-01",
+      "dificultad": "medio",
+      "enunciado": "¿Cuánto tiempo pasa el agua en la atmósfera antes de volver a caer?",
+      "opciones": [
+        {
+          "texto": "Solo unos días",
+          "es_correcta": true
+        },
+        {
+          "texto": "Unos cien años",
+          "es_correcta": false
+        },
+        {
+          "texto": "Unos diez mil años",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El agua de la atmósfera se recicla en solo unos días; en cambio, el agua subterránea profunda puede quedarse miles de años.",
+      "fuente": "Wikipedia, Ciclo hidrológico"
+    },
+    {
+      "codigo": "PRG-125",
+      "estacion": "EST-01",
+      "dificultad": "medio",
+      "enunciado": "Según una explicación, el nombre Biobío se refiere al canto de un pájaro. ¿Cuál?",
+      "opciones": [
+        {
+          "texto": "El fío-fío",
+          "es_correcta": true
+        },
+        {
+          "texto": "La turca",
+          "es_correcta": false
+        },
+        {
+          "texto": "El queltehue",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El fío-fío repite un «fío» al cantar, y por ese pájaro se habría nombrado el río Biobío.",
+      "fuente": "Wikipedia, Río Biobío; Wikipedia, Elaenia albiceps"
+    },
+    {
+      "codigo": "PRG-126",
+      "estacion": "EST-01",
+      "dificultad": "medio",
+      "enunciado": "¿Por qué a la zona del río Biobío se le llamó «La Frontera»?",
+      "opciones": [
+        {
+          "texto": "Porque el río fue por siglos el límite entre españoles y mapuche",
+          "es_correcta": true
+        },
+        {
+          "texto": "Porque separa Chile de Argentina",
+          "es_correcta": false
+        },
+        {
+          "texto": "Porque allí termina el territorio de Chile",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El Biobío fue el límite de hecho entre españoles y mapuche, oficializado en 1647; de ahí el nombre «La Frontera».",
+      "fuente": "Wikipedia, Río Biobío"
+    },
+    {
+      "codigo": "PRG-127",
+      "estacion": "EST-01",
+      "dificultad": "dificil",
+      "enunciado": "¿Qué parte del agua que sube a la atmósfera aportan los seres vivos, sobre todo las plantas?",
+      "opciones": [
+        {
+          "texto": "Cerca del 10 %",
+          "es_correcta": true
+        },
+        {
+          "texto": "Cerca del 90 %",
+          "es_correcta": false
+        },
+        {
+          "texto": "Nada",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Los seres vivos, especialmente las plantas, aportan cerca del 10 % del agua que se incorpora a la atmósfera.",
+      "fuente": "Wikipedia, Ciclo hidrológico"
+    },
+    {
+      "codigo": "PRG-128",
+      "estacion": "EST-01",
+      "dificultad": "dificil",
+      "enunciado": "¿Qué lugar ocupa la cuenca del Biobío entre las más grandes de Chile?",
+      "opciones": [
+        {
+          "texto": "La tercera",
+          "es_correcta": true
+        },
+        {
+          "texto": "La primera",
+          "es_correcta": false
+        },
+        {
+          "texto": "La vigésima",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Con unos 24.262 km², es la tercera cuenca más grande del país, después de las del Loa y el Baker.",
+      "fuente": "Wikipedia, Río Biobío"
+    },
+    {
+      "codigo": "PRG-129",
+      "estacion": "EST-01",
+      "dificultad": "dificil",
+      "enunciado": "¿Cuánta agua lleva en promedio el Biobío en su desembocadura?",
+      "opciones": [
+        {
+          "texto": "Casi 1.000 m³ por segundo",
+          "es_correcta": true
+        },
+        {
+          "texto": "Unos 10 m³ por segundo",
+          "es_correcta": false
+        },
+        {
+          "texto": "Unos 100.000 m³ por segundo",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "En su desembocadura el caudal del Biobío alcanza casi 1.000 metros cúbicos por segundo en promedio anual.",
+      "fuente": "Wikipedia, Río Biobío"
+    },
+    {
+      "codigo": "PRG-130",
+      "estacion": "EST-02",
+      "dificultad": "facil",
+      "enunciado": "¿Cómo es el fruto de la pitra?",
+      "opciones": [
+        {
+          "texto": "Una baya pequeña, dulce y comestible",
+          "es_correcta": true
+        },
+        {
+          "texto": "Una piña grande y dura",
+          "es_correcta": false
+        },
+        {
+          "texto": "Una vaina con porotos",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "La pitra da una baya de 6 a 8 mm, de color amarillo o naranjo con tono café, comestible y de sabor dulce.",
+      "fuente": "Wikipedia, Myrceugenia exsucca"
+    },
+    {
+      "codigo": "PRG-131",
+      "estacion": "EST-02",
+      "dificultad": "facil",
+      "enunciado": "¿Qué le pasa al roble en otoño?",
+      "opciones": [
+        {
+          "texto": "Pierde sus hojas",
+          "es_correcta": true
+        },
+        {
+          "texto": "Se cubre de flores blancas",
+          "es_correcta": false
+        },
+        {
+          "texto": "Nunca cambia",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El roble es caducifolio: pierde sus hojas cada año, a diferencia del coihue, que las conserva todo el año.",
+      "fuente": "Wikipedia, Nothofagus obliqua; Wikipedia, Nothofagus dombeyi"
+    },
+    {
+      "codigo": "PRG-132",
+      "estacion": "EST-02",
+      "dificultad": "facil",
+      "enunciado": "¿Cómo se recorre el Arboretum?",
+      "opciones": [
+        {
+          "texto": "Con visitas autoguiadas, para público general y grupos",
+          "es_correcta": true
+        },
+        {
+          "texto": "Solo en bicicleta",
+          "es_correcta": false
+        },
+        {
+          "texto": "Solo de noche, con linterna",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El Arboretum ofrece visitas autoguiadas para público general y grupos, por un sendero interpretativo de 350 metros.",
+      "fuente": "Angostura del Biobío, Arboretum"
+    },
+    {
+      "codigo": "PRG-133",
+      "estacion": "EST-02",
+      "dificultad": "medio",
+      "enunciado": "¿Qué significa Nothofagus, el nombre del género del roble, el raulí y el coihue?",
+      "opciones": [
+        {
+          "texto": "«Falsa haya»",
+          "es_correcta": true
+        },
+        {
+          "texto": "«Árbol del río»",
+          "es_correcta": false
+        },
+        {
+          "texto": "«Hoja roja»",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Nothofagus significa «falsa haya»; a ese género pertenecen el roble, el raulí y el coihue.",
+      "fuente": "Wikipedia, Nothofagus dombeyi"
+    },
+    {
+      "codigo": "PRG-134",
+      "estacion": "EST-02",
+      "dificultad": "medio",
+      "enunciado": "¿Cuántos árboles nativos se plantaron en el Arboretum?",
+      "opciones": [
+        {
+          "texto": "Cerca de 2.000",
+          "es_correcta": true
+        },
+        {
+          "texto": "Cerca de 20",
+          "es_correcta": false
+        },
+        {
+          "texto": "Cerca de 200.000",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Se plantaron cerca de 2.000 ejemplares de coihue, guindo santo, pitra, roble, raulí, ciprés de la cordillera y corcolén, entre otros.",
+      "fuente": "Diario Concepción, 26/10/2017 (Arboretum del Parque Angostura)"
+    },
+    {
+      "codigo": "PRG-135",
+      "estacion": "EST-02",
+      "dificultad": "medio",
+      "enunciado": "¿De qué idioma viene la palabra coihue (o coigüe)?",
+      "opciones": [
+        {
+          "texto": "Del mapudungun",
+          "es_correcta": true
+        },
+        {
+          "texto": "Del latín",
+          "es_correcta": false
+        },
+        {
+          "texto": "Del inglés",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Coigüe viene de koywe, palabra del mapudungun.",
+      "fuente": "Wikipedia, Nothofagus dombeyi"
+    },
+    {
+      "codigo": "PRG-136",
+      "estacion": "EST-02",
+      "dificultad": "dificil",
+      "enunciado": "¿Qué tiene de especial el ciprés de la cordillera dentro de su género, Austrocedrus?",
+      "opciones": [
+        {
+          "texto": "Es la única especie del género",
+          "es_correcta": true
+        },
+        {
+          "texto": "Es la más pequeña de diez especies",
+          "es_correcta": false
+        },
+        {
+          "texto": "Es la única que pierde sus hojas",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El ciprés de la cordillera es la única especie del género Austrocedrus, de la familia de los cipreses.",
+      "fuente": "Wikipedia, Austrocedrus chilensis"
+    },
+    {
+      "codigo": "PRG-137",
+      "estacion": "EST-02",
+      "dificultad": "dificil",
+      "enunciado": "¿Cómo se llama la parte central y más dura de la madera del coihue?",
+      "opciones": [
+        {
+          "texto": "Cure",
+          "es_correcta": true
+        },
+        {
+          "texto": "Hualle",
+          "es_correcta": false
+        },
+        {
+          "texto": "Pellín",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El duramen del coihue se llama cure: es más duro y resiste mejor la humedad; hualle y pellín son nombres del roble.",
+      "fuente": "Wikipedia, Nothofagus dombeyi; Wikipedia, Nothofagus obliqua"
+    },
+    {
+      "codigo": "PRG-138",
+      "estacion": "EST-02",
+      "dificultad": "dificil",
+      "enunciado": "¿En qué año se inauguró oficialmente el Arboretum del Parque Angostura?",
+      "opciones": [
+        {
+          "texto": "2017",
+          "es_correcta": true
+        },
+        {
+          "texto": "1997",
+          "es_correcta": false
+        },
+        {
+          "texto": "2024",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El Arboretum se inauguró en octubre de 2017, como un compromiso ambiental de la Central Angostura.",
+      "fuente": "Diario Concepción, 26/10/2017 (Arboretum del Parque Angostura)"
+    },
+    {
+      "codigo": "PRG-139",
+      "estacion": "EST-03",
+      "dificultad": "facil",
+      "enunciado": "¿Qué ave de la Guía de aves del embalse aparece en el escudo de Chile?",
+      "opciones": [
+        {
+          "texto": "El cóndor andino",
+          "es_correcta": true
+        },
+        {
+          "texto": "El queltehue",
+          "es_correcta": false
+        },
+        {
+          "texto": "La turca",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El cóndor andino es uno de los animales nacionales de Chile y protagonista de su escudo.",
+      "fuente": "Wikipedia, Vultur gryphus; 1ª Guía de Aves del embalse Angostura"
+    },
+    {
+      "codigo": "PRG-140",
+      "estacion": "EST-03",
+      "dificultad": "facil",
+      "enunciado": "¿De qué color es la cabeza del macho del carpintero negro?",
+      "opciones": [
+        {
+          "texto": "Roja",
+          "es_correcta": true
+        },
+        {
+          "texto": "Amarilla",
+          "es_correcta": false
+        },
+        {
+          "texto": "Blanca",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El macho tiene la cabeza y el copete rojos; la hembra tiene la cabeza casi negra, con algo de rojo junto al pico.",
+      "fuente": "Wikipedia, Campephilus magellanicus; 1ª Guía de Aves del embalse Angostura"
+    },
+    {
+      "codigo": "PRG-141",
+      "estacion": "EST-03",
+      "dificultad": "facil",
+      "enunciado": "¿Qué hace el queltehue cuando algo lo alarma?",
+      "opciones": [
+        {
+          "texto": "Lanza un grito fuerte y repetido",
+          "es_correcta": true
+        },
+        {
+          "texto": "Se queda quieto y en silencio",
+          "es_correcta": false
+        },
+        {
+          "texto": "Se sumerge bajo el agua",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Cuando se alarma, el queltehue da un grito estridente y repetido, muy conocido en los campos del centro y sur de Chile.",
+      "fuente": "Wikipedia, Vanellus chilensis; 1ª Guía de Aves del embalse Angostura"
+    },
+    {
+      "codigo": "PRG-142",
+      "estacion": "EST-03",
+      "dificultad": "medio",
+      "enunciado": "¿De qué se alimenta principalmente el cóndor andino?",
+      "opciones": [
+        {
+          "texto": "De carroña (animales muertos)",
+          "es_correcta": true
+        },
+        {
+          "texto": "De peces que pesca buceando",
+          "es_correcta": false
+        },
+        {
+          "texto": "Del néctar de las flores",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El cóndor andino es carroñero: come sobre todo animales muertos, de preferencia grandes.",
+      "fuente": "Wikipedia, Vultur gryphus"
+    },
+    {
+      "codigo": "PRG-143",
+      "estacion": "EST-03",
+      "dificultad": "medio",
+      "enunciado": "¿Qué récord tiene el picaflor gigante, una de las aves de la Guía del embalse?",
+      "opciones": [
+        {
+          "texto": "Es el colibrí más grande del mundo",
+          "es_correcta": true
+        },
+        {
+          "texto": "Es el colibrí más pequeño del mundo",
+          "es_correcta": false
+        },
+        {
+          "texto": "Es el único picaflor que no toma néctar",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El picaflor gigante mide entre 21 y 24 cm y es el colibrí más grande del mundo; se alimenta del néctar de las flores.",
+      "fuente": "Wikipedia, Patagona gigas; 1ª Guía de Aves del embalse Angostura"
+    },
+    {
+      "codigo": "PRG-144",
+      "estacion": "EST-03",
+      "dificultad": "medio",
+      "enunciado": "¿Qué tiene el queltehue en el codo de sus alas?",
+      "opciones": [
+        {
+          "texto": "Espolones rojizos",
+          "es_correcta": true
+        },
+        {
+          "texto": "Plumas largas azules",
+          "es_correcta": false
+        },
+        {
+          "texto": "Garras para trepar",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Machos y hembras tienen espolones rojizos en los codos de las alas, que pueden rozar al intruso cuando defienden su nido.",
+      "fuente": "Wikipedia, Vanellus chilensis"
+    },
+    {
+      "codigo": "PRG-145",
+      "estacion": "EST-03",
+      "dificultad": "dificil",
+      "enunciado": "¿Cuánto puede medir el cóndor andino con las alas abiertas?",
+      "opciones": [
+        {
+          "texto": "Hasta 3,3 metros",
+          "es_correcta": true
+        },
+        {
+          "texto": "Hasta 33 centímetros",
+          "es_correcta": false
+        },
+        {
+          "texto": "Hasta 33 metros",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Su envergadura máxima es de 3,3 metros: por peso y envergadura es una de las aves voladoras más grandes del mundo.",
+      "fuente": "Wikipedia, Vultur gryphus"
+    },
+    {
+      "codigo": "PRG-146",
+      "estacion": "EST-03",
+      "dificultad": "dificil",
+      "enunciado": "¿De qué planta es el picaflor gigante uno de los principales polinizadores en Chile?",
+      "opciones": [
+        {
+          "texto": "El chagual",
+          "es_correcta": true
+        },
+        {
+          "texto": "El ciprés de la cordillera",
+          "es_correcta": false
+        },
+        {
+          "texto": "El trigo",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Al tomar el néctar de sus flores, el picaflor gigante poliniza el chagual: en Chile es uno de sus principales polinizadores.",
+      "fuente": "Wikipedia, Patagona gigas"
+    },
+    {
+      "codigo": "PRG-147",
+      "estacion": "EST-03",
+      "dificultad": "dificil",
+      "enunciado": "¿Qué tiene de especial el carpintero negro entre los pájaros carpinteros?",
+      "opciones": [
+        {
+          "texto": "Es el más grande de América del Sur",
+          "es_correcta": true
+        },
+        {
+          "texto": "Es el más pequeño del mundo",
+          "es_correcta": false
+        },
+        {
+          "texto": "Es el único que no pica la madera",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Mide entre 35 y 45 cm y es el carpintero más grande de América del Sur; come sobre todo larvas que perforan la madera.",
+      "fuente": "Wikipedia, Campephilus magellanicus"
+    },
+    {
+      "codigo": "PRG-148",
+      "estacion": "EST-04",
+      "dificultad": "facil",
+      "enunciado": "¿De qué está hecha la presa principal de la Central Angostura?",
+      "opciones": [
+        {
+          "texto": "De hormigón compactado con rodillo",
+          "es_correcta": true
+        },
+        {
+          "texto": "De tierra y troncos",
+          "es_correcta": false
+        },
+        {
+          "texto": "De acero y vidrio",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "La presa principal es de hormigón compactado con rodillo, una técnica que permite levantar grandes muros de concreto.",
+      "fuente": "13.cl, Megaproyectos: Central Angostura"
+    },
+    {
+      "codigo": "PRG-149",
+      "estacion": "EST-04",
+      "dificultad": "facil",
+      "enunciado": "¿Para qué sirven las seis compuertas del vertedero de la presa?",
+      "opciones": [
+        {
+          "texto": "Para dejar salir el agua en las crecidas",
+          "es_correcta": true
+        },
+        {
+          "texto": "Para que pasen los barcos",
+          "es_correcta": false
+        },
+        {
+          "texto": "Para guardar peces",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El vertedero, con seis compuertas radiales, deja salir el agua que supera lo que se puede almacenar y turbinar.",
+      "fuente": "13.cl, Megaproyectos: Central Angostura"
+    },
+    {
+      "codigo": "PRG-150",
+      "estacion": "EST-04",
+      "dificultad": "facil",
+      "enunciado": "¿Para qué tiene rejas la bocatoma, por donde entra el agua a la central?",
+      "opciones": [
+        {
+          "texto": "Para retener troncos y materiales que arrastra el río",
+          "es_correcta": true
+        },
+        {
+          "texto": "Para que no pase el viento",
+          "es_correcta": false
+        },
+        {
+          "texto": "Para que no entre la luz",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Las rejas de la bocatoma retienen troncos y otros materiales arrastrados por el río antes de que el agua siga hacia las turbinas.",
+      "fuente": "13.cl, Megaproyectos: Central Angostura"
+    },
+    {
+      "codigo": "PRG-151",
+      "estacion": "EST-04",
+      "dificultad": "medio",
+      "enunciado": "¿Cuántos túneles de conducción llevan el agua a la casa de máquinas?",
+      "opciones": [
+        {
+          "texto": "Tres, uno por cada unidad generadora",
+          "es_correcta": true
+        },
+        {
+          "texto": "Uno solo",
+          "es_correcta": false
+        },
+        {
+          "texto": "Doce",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "La central tiene tres túneles de conducción, uno por cada unidad generadora, que llevan el agua bajo tierra hasta la caverna.",
+      "fuente": "13.cl, Megaproyectos: Central Angostura"
+    },
+    {
+      "codigo": "PRG-152",
+      "estacion": "EST-04",
+      "dificultad": "medio",
+      "enunciado": "¿Qué altura tiene la presa principal de la Central Angostura?",
+      "opciones": [
+        {
+          "texto": "Unos 50 metros",
+          "es_correcta": true
+        },
+        {
+          "texto": "Unos 5 metros",
+          "es_correcta": false
+        },
+        {
+          "texto": "Unos 500 metros",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "La presa principal de hormigón compactado con rodillo tiene unos 50 metros de altura.",
+      "fuente": "13.cl, Megaproyectos: Central Angostura"
+    },
+    {
+      "codigo": "PRG-153",
+      "estacion": "EST-04",
+      "dificultad": "medio",
+      "enunciado": "¿Qué se destacó de la Central Angostura al inaugurarse en 2014?",
+      "opciones": [
+        {
+          "texto": "Que era el mayor proyecto hidroeléctrico construido en Chile desde 2004",
+          "es_correcta": true
+        },
+        {
+          "texto": "Que era la primera central eléctrica de Chile",
+          "es_correcta": false
+        },
+        {
+          "texto": "Que funcionaba con carbón",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Al inaugurarse, en julio de 2014, era el mayor proyecto hidroeléctrico construido en Chile desde 2004.",
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+    },
+    {
+      "codigo": "PRG-154",
+      "estacion": "EST-04",
+      "dificultad": "dificil",
+      "enunciado": "¿Cuánto mide de largo el muro de cierre de la central?",
+      "opciones": [
+        {
+          "texto": "1.600 metros",
+          "es_correcta": true
+        },
+        {
+          "texto": "16 metros",
+          "es_correcta": false
+        },
+        {
+          "texto": "160 kilómetros",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Además de la presa principal, la central tiene un muro de cierre de 1.600 metros de longitud, fundado en roca.",
+      "fuente": "13.cl, Megaproyectos: Central Angostura"
+    },
+    {
+      "codigo": "PRG-155",
+      "estacion": "EST-04",
+      "dificultad": "dificil",
+      "enunciado": "¿Cuántos trabajadores se capacitaron durante la construcción de la central?",
+      "opciones": [
+        {
+          "texto": "900, de los cuales 750 eran locales",
+          "es_correcta": true
+        },
+        {
+          "texto": "9, todos de Santiago",
+          "es_correcta": false
+        },
+        {
+          "texto": "90.000, todos extranjeros",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Durante el proyecto se capacitaron 900 trabajadores, y 750 de ellos eran de la zona.",
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+    },
+    {
+      "codigo": "PRG-156",
+      "estacion": "EST-04",
+      "dificultad": "dificil",
+      "enunciado": "Al inaugurarse, ¿cuánta energía se informó que podía generar la central en un año promedio?",
+      "opciones": [
+        {
+          "texto": "Unos 1.542 GWh",
+          "es_correcta": true
+        },
+        {
+          "texto": "Unos 15 GWh",
+          "es_correcta": false
+        },
+        {
+          "texto": "Unos 154.200 GWh",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Con sus 316 MW de entonces, se informó una generación media anual de 1.542 GWh.",
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+    },
+    {
+      "codigo": "PRG-157",
+      "estacion": "EST-05",
+      "dificultad": "facil",
+      "enunciado": "¿Qué puente une las comunas de Quilaco y Santa Bárbara sobre el Biobío?",
+      "opciones": [
+        {
+          "texto": "El Puente Quilaco",
+          "es_correcta": true
+        },
+        {
+          "texto": "El Puente Llacolén",
+          "es_correcta": false
+        },
+        {
+          "texto": "El Puente Juan Pablo II",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El Puente Quilaco une las dos riberas del Biobío; los puentes Llacolén y Juan Pablo II están en el Gran Concepción.",
+      "fuente": "Angostura del Biobío, Puente Quilaco; Wikipedia, Río Biobío"
+    },
+    {
+      "codigo": "PRG-158",
+      "estacion": "EST-05",
+      "dificultad": "facil",
+      "enunciado": "¿En qué se basa principalmente la economía de Quilaco?",
+      "opciones": [
+        {
+          "texto": "En la agricultura y la ganadería",
+          "es_correcta": true
+        },
+        {
+          "texto": "En la pesca en el mar",
+          "es_correcta": false
+        },
+        {
+          "texto": "En la minería del cobre",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "La economía de Quilaco se basa en la agricultura y la ganadería.",
+      "fuente": "Wikipedia, Quilaco"
+    },
+    {
+      "codigo": "PRG-159",
+      "estacion": "EST-05",
+      "dificultad": "facil",
+      "enunciado": "¿Cómo es el Balneario Higuera, uno de los más visitados de Quilaco?",
+      "opciones": [
+        {
+          "texto": "Parece una laguna natural, de agua cristalina",
+          "es_correcta": true
+        },
+        {
+          "texto": "Es una playa de mar con olas",
+          "es_correcta": false
+        },
+        {
+          "texto": "Es una piscina techada",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El Balneario Higuera parece una laguna natural, con áreas verdes y agua cristalina, y se visita todo el año.",
+      "fuente": "Angostura del Biobío, Balneario Higuera"
+    },
+    {
+      "codigo": "PRG-160",
+      "estacion": "EST-05",
+      "dificultad": "medio",
+      "enunciado": "¿A orillas de qué río está el Balneario Higuera?",
+      "opciones": [
+        {
+          "texto": "El río Lirquén",
+          "es_correcta": true
+        },
+        {
+          "texto": "El río Maipo",
+          "es_correcta": false
+        },
+        {
+          "texto": "El río Loa",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El Balneario Higuera está a orillas del río Lirquén, en la comuna de Quilaco.",
+      "fuente": "Angostura del Biobío, Balneario Higuera"
+    },
+    {
+      "codigo": "PRG-161",
+      "estacion": "EST-05",
+      "dificultad": "medio",
+      "enunciado": "¿Cuántos habitantes tenía Quilaco según el Censo 2017?",
+      "opciones": [
+        {
+          "texto": "Cerca de 4.000",
+          "es_correcta": true
+        },
+        {
+          "texto": "Cerca de 400.000",
+          "es_correcta": false
+        },
+        {
+          "texto": "Cerca de 40",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El Censo 2017 contó 3.988 habitantes en Quilaco; unas 1.700 personas viven en Quilaco urbano.",
+      "fuente": "Wikipedia, Quilaco"
+    },
+    {
+      "codigo": "PRG-162",
+      "estacion": "EST-05",
+      "dificultad": "medio",
+      "enunciado": "¿A qué paraje lleva el sendero de unos 400 metros que sube por el río desde el Balneario Higuera?",
+      "opciones": [
+        {
+          "texto": "El Remolino",
+          "es_correcta": true
+        },
+        {
+          "texto": "El mirador Huequecura",
+          "es_correcta": false
+        },
+        {
+          "texto": "La laguna Cañicura",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Desde el Balneario Higuera, senderos demarcados de unos 400 metros río arriba llegan a El Remolino, otro paraje natural de Quilaco.",
+      "fuente": "Angostura del Biobío, Balneario Higuera"
+    },
+    {
+      "codigo": "PRG-163",
+      "estacion": "EST-05",
+      "dificultad": "dificil",
+      "enunciado": "¿Qué superficie tiene la comuna de Quilaco?",
+      "opciones": [
+        {
+          "texto": "Unos 1.124 km²",
+          "es_correcta": true
+        },
+        {
+          "texto": "Unos 11 km²",
+          "es_correcta": false
+        },
+        {
+          "texto": "Unos 112.400 km²",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "La comuna de Quilaco tiene una superficie de unos 1.124 kilómetros cuadrados.",
+      "fuente": "Wikipedia, Quilaco"
+    },
+    {
+      "codigo": "PRG-164",
+      "estacion": "EST-05",
+      "dificultad": "dificil",
+      "enunciado": "¿Cuánto mide el Puente Quilaco?",
+      "opciones": [
+        {
+          "texto": "214 m de largo y 8 m de ancho",
+          "es_correcta": true
+        },
+        {
+          "texto": "21 m de largo y 1 m de ancho",
+          "es_correcta": false
+        },
+        {
+          "texto": "2.140 m de largo y 80 m de ancho",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El Puente Quilaco mide 214 metros de largo y 8 de ancho, y está en la ruta Q-71.",
+      "fuente": "Angostura del Biobío, Puente Quilaco; Wikipedia, Quilaco"
+    },
+    {
+      "codigo": "PRG-165",
+      "estacion": "EST-05",
+      "dificultad": "dificil",
+      "enunciado": "¿A qué distancia de Quilaco urbano está Loncopangue, la localidad de la Fiesta de la Cereza?",
+      "opciones": [
+        {
+          "texto": "Unos 28 km",
+          "es_correcta": true
+        },
+        {
+          "texto": "Unos 280 km",
+          "es_correcta": false
+        },
+        {
+          "texto": "Unos 2 km",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Loncopangue está a unos 28 km de Quilaco urbano.",
+      "fuente": "Wikipedia, Quilaco; Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030"
+    },
+    {
+      "codigo": "PRG-166",
+      "estacion": "EST-06",
+      "dificultad": "facil",
+      "enunciado": "¿Qué volcán se ve desde el Parque Apícola de Santa Bárbara?",
+      "opciones": [
+        {
+          "texto": "El Callaqui",
+          "es_correcta": true
+        },
+        {
+          "texto": "El Osorno",
+          "es_correcta": false
+        },
+        {
+          "texto": "El Licancabur",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El Parque Apícola, dedicado a la identidad de la miel de Santa Bárbara, tiene vista al volcán Callaqui.",
+      "fuente": "Angostura del Biobío, Parque Apícola"
+    },
+    {
+      "codigo": "PRG-167",
+      "estacion": "EST-06",
+      "dificultad": "facil",
+      "enunciado": "¿Qué culturas une el diseño del Centro Histórico Cultural de Santa Bárbara?",
+      "opciones": [
+        {
+          "texto": "La pehuenche y la chilena",
+          "es_correcta": true
+        },
+        {
+          "texto": "La aymara y la rapanui",
+          "es_correcta": false
+        },
+        {
+          "texto": "La inca y la maya",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El diseño del Centro Histórico Cultural muestra la unión de las culturas pehuenche y chilena, y lo atienden guías turísticos.",
+      "fuente": "Angostura del Biobío, Centro Histórico Cultural"
+    },
+    {
+      "codigo": "PRG-168",
+      "estacion": "EST-06",
+      "dificultad": "facil",
+      "enunciado": "¿Qué había antes donde hoy está la Plaza de Armas Isabel Riquelme?",
+      "opciones": [
+        {
+          "texto": "El fuerte de Santa Bárbara",
+          "es_correcta": true
+        },
+        {
+          "texto": "Un lago",
+          "es_correcta": false
+        },
+        {
+          "texto": "Un aeropuerto",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "La plaza está sobre el terreno donde se encontraba el fuerte de Santa Bárbara.",
+      "fuente": "Angostura del Biobío, Plaza de Armas Isabel Riquelme"
+    },
+    {
+      "codigo": "PRG-169",
+      "estacion": "EST-06",
+      "dificultad": "medio",
+      "enunciado": "¿Qué festival con nombre de ave se celebra en Santa Bárbara cada enero?",
+      "opciones": [
+        {
+          "texto": "El Festival de la Bandurria",
+          "es_correcta": true
+        },
+        {
+          "texto": "El Festival del Cóndor",
+          "es_correcta": false
+        },
+        {
+          "texto": "El Festival del Pingüino",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "En enero se celebra el Festival de la Bandurria; en febrero, el Festival de la Miel.",
+      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+    },
+    {
+      "codigo": "PRG-170",
+      "estacion": "EST-06",
+      "dificultad": "medio",
+      "enunciado": "¿A qué se destina más de la mitad del territorio de Santa Bárbara?",
+      "opciones": [
+        {
+          "texto": "Al uso forestal",
+          "es_correcta": true
+        },
+        {
+          "texto": "A la minería",
+          "es_correcta": false
+        },
+        {
+          "texto": "A ciudades",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Más del 50 % del territorio de la comuna está destinado al uso forestal.",
+      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+    },
+    {
+      "codigo": "PRG-171",
+      "estacion": "EST-06",
+      "dificultad": "medio",
+      "enunciado": "¿Qué día celebra Santa Bárbara su aniversario comunal?",
+      "opciones": [
+        {
+          "texto": "El 9 de octubre",
+          "es_correcta": true
+        },
+        {
+          "texto": "El 4 de diciembre",
+          "es_correcta": false
+        },
+        {
+          "texto": "El 1 de mayo",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El aniversario comunal es el 9 de octubre; el 4 de diciembre es la fiesta patronal de Santa Bárbara.",
+      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+    },
+    {
+      "codigo": "PRG-172",
+      "estacion": "EST-06",
+      "dificultad": "dificil",
+      "enunciado": "¿Por orden de qué reina se pobló Santa Bárbara?",
+      "opciones": [
+        {
+          "texto": "María Bárbara de Braganza",
+          "es_correcta": true
+        },
+        {
+          "texto": "Isabel la Católica",
+          "es_correcta": false
+        },
+        {
+          "texto": "Victoria de Inglaterra",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El pueblo se pobló por orden de la reina María Bárbara de Braganza, y la fundación se hizo en honor a Santa Bárbara.",
+      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+    },
+    {
+      "codigo": "PRG-173",
+      "estacion": "EST-06",
+      "dificultad": "dificil",
+      "enunciado": "¿Quién levantó el fuerte de Santa Bárbara en 1756?",
+      "opciones": [
+        {
+          "texto": "Manuel de Amat y Junyent",
+          "es_correcta": true
+        },
+        {
+          "texto": "Pedro de Valdivia",
+          "es_correcta": false
+        },
+        {
+          "texto": "Bernardo O'Higgins",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El fuerte lo levantó Manuel de Amat y Junyent en 1756, y la ciudad se erigió el 4 de julio de 1758.",
+      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+    },
+    {
+      "codigo": "PRG-174",
+      "estacion": "EST-06",
+      "dificultad": "dificil",
+      "enunciado": "¿A qué distancia aproximada de Los Ángeles está Santa Bárbara?",
+      "opciones": [
+        {
+          "texto": "Unos 42 km",
+          "es_correcta": true
+        },
+        {
+          "texto": "Unos 4 km",
+          "es_correcta": false
+        },
+        {
+          "texto": "Unos 420 km",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Santa Bárbara está a unos 42 km al sureste de Los Ángeles, la capital provincial.",
+      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+    },
+    {
+      "codigo": "PRG-175",
+      "estacion": "EST-07",
+      "dificultad": "facil",
+      "enunciado": "¿Cuánto cuesta entrar al Centro de Visitantes del Parque Angostura?",
+      "opciones": [
+        {
+          "texto": "Nada: la entrada es liberada para todo público",
+          "es_correcta": true
+        },
+        {
+          "texto": "20.000 pesos por persona",
+          "es_correcta": false
+        },
+        {
+          "texto": "Solo entran grupos que pagan",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "La entrada al Centro de Visitantes es liberada para todo público; abre de martes a domingo.",
+      "fuente": "Angostura del Biobío, Centro de Visitantes"
+    },
+    {
+      "codigo": "PRG-176",
+      "estacion": "EST-07",
+      "dificultad": "facil",
+      "enunciado": "¿Qué servicio cuida a los bañistas en las playas públicas del embalse?",
+      "opciones": [
+        {
+          "texto": "Salvavidas",
+          "es_correcta": true
+        },
+        {
+          "texto": "Un faro",
+          "es_correcta": false
+        },
+        {
+          "texto": "Ninguno",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Las playas públicas tienen salvavidas, baños públicos, embarcadero y contenedores de basura.",
+      "fuente": "Angostura del Biobío, Playas públicas"
+    },
+    {
+      "codigo": "PRG-177",
+      "estacion": "EST-07",
+      "dificultad": "facil",
+      "enunciado": "¿Qué se puede arrendar a emprendedores locales en las playas del embalse?",
+      "opciones": [
+        {
+          "texto": "Kayak",
+          "es_correcta": true
+        },
+        {
+          "texto": "Motos de nieve",
+          "es_correcta": false
+        },
+        {
+          "texto": "Tablas para surfear olas de mar",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "En las playas, emprendedores locales arriendan kayak, ofrecen paseos por el embalse y venden productos locales.",
+      "fuente": "Angostura del Biobío, Playas públicas"
+    },
+    {
+      "codigo": "PRG-178",
+      "estacion": "EST-07",
+      "dificultad": "medio",
+      "enunciado": "¿En qué época abren las playas públicas del embalse?",
+      "opciones": [
+        {
+          "texto": "Del 15 de diciembre al 15 de marzo",
+          "es_correcta": true
+        },
+        {
+          "texto": "Del 15 de junio al 15 de agosto",
+          "es_correcta": false
+        },
+        {
+          "texto": "Solo en Semana Santa",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Las playas públicas y gratuitas del embalse abren entre el 15 de diciembre y el 15 de marzo.",
+      "fuente": "Angostura del Biobío, Playas públicas"
+    },
+    {
+      "codigo": "PRG-179",
+      "estacion": "EST-07",
+      "dificultad": "medio",
+      "enunciado": "¿Cómo mueven los operadores la balsa del Balsadero Callaqui?",
+      "opciones": [
+        {
+          "texto": "A pulso, con sus propias manos",
+          "es_correcta": true
+        },
+        {
+          "texto": "Con un motor a reacción",
+          "es_correcta": false
+        },
+        {
+          "texto": "Con velas",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Los operadores del Balsadero Callaqui trasladan la balsa a pulso, sin motor.",
+      "fuente": "Angostura del Biobío, Balsadero Callaqui"
+    },
+    {
+      "codigo": "PRG-180",
+      "estacion": "EST-07",
+      "dificultad": "medio",
+      "enunciado": "¿Cuándo abre el Mirador Central Angostura?",
+      "opciones": [
+        {
+          "texto": "Durante la temporada de verano",
+          "es_correcta": true
+        },
+        {
+          "texto": "Solo en invierno",
+          "es_correcta": false
+        },
+        {
+          "texto": "Solo de noche",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El Mirador Central Angostura, un punto para ver el embalse en todo su esplendor, abre durante la temporada de verano.",
+      "fuente": "Angostura del Biobío, Mirador Central Angostura"
+    },
+    {
+      "codigo": "PRG-181",
+      "estacion": "EST-07",
+      "dificultad": "dificil",
+      "enunciado": "¿Cuántos vehículos puede cruzar a la vez el Balsadero Callaqui?",
+      "opciones": [
+        {
+          "texto": "Hasta 2",
+          "es_correcta": true
+        },
+        {
+          "texto": "Hasta 20",
+          "es_correcta": false
+        },
+        {
+          "texto": "Hasta 200",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El balsadero, un servicio gratuito del MOP, cruza hasta 2 vehículos; lo usan vecinos y turistas que van a la Reserva Nacional Altos de Pemehue.",
+      "fuente": "Angostura del Biobío, Balsadero Callaqui"
+    },
+    {
+      "codigo": "PRG-182",
+      "estacion": "EST-07",
+      "dificultad": "dificil",
+      "enunciado": "¿Qué altura tiene el cerro La Pepa, uno de los mejores miradores del volcán Callaqui?",
+      "opciones": [
+        {
+          "texto": "1.853 metros",
+          "es_correcta": true
+        },
+        {
+          "texto": "185 metros",
+          "es_correcta": false
+        },
+        {
+          "texto": "18.530 metros",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "El cerro La Pepa mide 1.853 metros, está rodeado de bosque nativo y es uno de los mejores miradores del volcán Callaqui.",
+      "fuente": "Angostura del Biobío, Cerro La Pepa"
+    },
+    {
+      "codigo": "PRG-183",
+      "estacion": "EST-07",
+      "dificultad": "dificil",
+      "enunciado": "¿A qué figura alude el nombre en chedungün de la cordillera Siete Picos?",
+      "opciones": [
+        {
+          "texto": "A Trentren Vilu, la «Serpiente Terrestre»",
+          "es_correcta": true
+        },
+        {
+          "texto": "Al Caleuche",
+          "es_correcta": false
+        },
+        {
+          "texto": "Al Trauco",
+          "es_correcta": false
+        }
+      ],
+      "retroalimentacion": "Su nombre en chedungün, el idioma pehuenche, alude a Trentren Vilu, una serpiente gigante que domina la tierra, el fuego y los volcanes.",
+      "fuente": "Angostura del Biobío, Cordillera Siete Picos"
     }
   ]
 }
