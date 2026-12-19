@@ -1,0 +1,4502 @@
+[
+  {
+    "codigo": "AVE-001",
+    "slug": "cisne-de-cuello-negro",
+    "nombre_comun": "Cisne de cuello negro",
+    "nombre_cientifico": "Cygnus melancoryphus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Cygnus"
+    },
+    "categoria": "patos_cisnes_cauquenes",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-002",
+    "slug": "cisne-coscoroba",
+    "nombre_comun": "Cisne coscoroba",
+    "nombre_cientifico": "Coscoroba coscoroba",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Coscoroba"
+    },
+    "categoria": "patos_cisnes_cauquenes",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-003",
+    "slug": "pato-jergon-grande",
+    "nombre_comun": "Pato jergón grande",
+    "nombre_cientifico": "Anas georgica",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Anas"
+    },
+    "categoria": "patos_cisnes_cauquenes",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-004",
+    "slug": "pato-jergon-chico",
+    "nombre_comun": "Pato jergón chico",
+    "nombre_cientifico": "Anas flavirostris",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Anas"
+    },
+    "categoria": "patos_cisnes_cauquenes",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-005",
+    "slug": "pato-cuchara",
+    "nombre_comun": "Pato cuchara",
+    "nombre_cientifico": "Spatula platalea",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Spatula"
+    },
+    "categoria": "patos_cisnes_cauquenes",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-006",
+    "slug": "pato-anteojillo",
+    "nombre_comun": "Pato anteojillo",
+    "nombre_cientifico": "Speculanas specularis",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Speculanas"
+    },
+    "categoria": "patos_cisnes_cauquenes",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-007",
+    "slug": "pato-real",
+    "nombre_comun": "Pato real",
+    "nombre_cientifico": "Mareca sibilatrix",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Mareca"
+    },
+    "categoria": "patos_cisnes_cauquenes",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-008",
+    "slug": "pato-colorado",
+    "nombre_comun": "Pato colorado",
+    "nombre_cientifico": "Spatula cyanoptera",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Spatula"
+    },
+    "categoria": "patos_cisnes_cauquenes",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-009",
+    "slug": "pato-rana-de-pico-delgado",
+    "nombre_comun": "Pato rana de pico delgado",
+    "nombre_cientifico": "Oxyura vittata",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Oxyura"
+    },
+    "categoria": "patos_cisnes_cauquenes",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-010",
+    "slug": "pato-rana-de-pico-ancho",
+    "nombre_comun": "Pato rana de pico ancho",
+    "nombre_cientifico": "Oxyura ferruginea",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Oxyura"
+    },
+    "categoria": "patos_cisnes_cauquenes",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-011",
+    "slug": "pato-cortacorrientes",
+    "nombre_comun": "Pato cortacorrientes",
+    "nombre_cientifico": "Merganetta armata",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Merganetta"
+    },
+    "categoria": "patos_cisnes_cauquenes",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-012",
+    "slug": "pato-negro",
+    "nombre_comun": "Pato negro",
+    "nombre_cientifico": "Netta peposaca",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Netta"
+    },
+    "categoria": "patos_cisnes_cauquenes",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-013",
+    "slug": "pato-capuchino",
+    "nombre_comun": "Pato capuchino",
+    "nombre_cientifico": "Spatula versicolor",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Spatula"
+    },
+    "categoria": "patos_cisnes_cauquenes",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-014",
+    "slug": "piuquen",
+    "nombre_comun": "Piuquén",
+    "nombre_cientifico": "Chloephaga melanoptera",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Chloephaga"
+    },
+    "categoria": "patos_cisnes_cauquenes",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-015",
+    "slug": "caiquen",
+    "nombre_comun": "Caiquén",
+    "nombre_cientifico": "Chloephaga picta",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Chloephaga"
+    },
+    "categoria": "patos_cisnes_cauquenes",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-016",
+    "slug": "tagua-comun",
+    "nombre_comun": "Tagua común",
+    "nombre_cientifico": "Fulica armillata",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Fulica"
+    },
+    "categoria": "taguas_pidencos_zambullidores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-017",
+    "slug": "tagua-de-frente-roja",
+    "nombre_comun": "Tagua de frente roja",
+    "nombre_cientifico": "Fulica rufifrons",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Fulica"
+    },
+    "categoria": "taguas_pidencos_zambullidores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-018",
+    "slug": "tagua-chica",
+    "nombre_comun": "Tagua chica",
+    "nombre_cientifico": "Fulica leucoptera",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Fulica"
+    },
+    "categoria": "taguas_pidencos_zambullidores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-019",
+    "slug": "piden",
+    "nombre_comun": "Pidén",
+    "nombre_cientifico": "Pardirallus sanguinolentus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Pardirallus"
+    },
+    "categoria": "taguas_pidencos_zambullidores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-020",
+    "slug": "taguita",
+    "nombre_comun": "Tagüita",
+    "nombre_cientifico": "Porphyriops melanops",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Porphyriops"
+    },
+    "categoria": "taguas_pidencos_zambullidores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-021",
+    "slug": "huala",
+    "nombre_comun": "Huala",
+    "nombre_cientifico": "Podiceps major",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Podiceps"
+    },
+    "categoria": "taguas_pidencos_zambullidores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-022",
+    "slug": "blanquillo",
+    "nombre_comun": "Blanquillo",
+    "nombre_cientifico": "Podiceps occipitalis",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Podiceps"
+    },
+    "categoria": "taguas_pidencos_zambullidores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-023",
+    "slug": "picurio",
+    "nombre_comun": "Picurio",
+    "nombre_cientifico": "Podilymbus podiceps",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Podilymbus"
+    },
+    "categoria": "taguas_pidencos_zambullidores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-024",
+    "slug": "pimpollo",
+    "nombre_comun": "Pimpollo",
+    "nombre_cientifico": "Rollandia rolland",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Rollandia"
+    },
+    "categoria": "taguas_pidencos_zambullidores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-025",
+    "slug": "garza-grande",
+    "nombre_comun": "Garza grande",
+    "nombre_cientifico": "Ardea alba",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Ardea"
+    },
+    "categoria": "garzas_ibis_otras_acuaticas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-026",
+    "slug": "garza-chica",
+    "nombre_comun": "Garza chica",
+    "nombre_cientifico": "Egretta thula",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Egretta"
+    },
+    "categoria": "garzas_ibis_otras_acuaticas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-027",
+    "slug": "garza-cuca",
+    "nombre_comun": "Garza cuca",
+    "nombre_cientifico": "Ardea cocoi",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Ardea"
+    },
+    "categoria": "garzas_ibis_otras_acuaticas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-028",
+    "slug": "garza-boyera",
+    "nombre_comun": "Garza boyera",
+    "nombre_cientifico": "Bubulcus ibis",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Bubulcus"
+    },
+    "categoria": "garzas_ibis_otras_acuaticas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-029",
+    "slug": "huairavo",
+    "nombre_comun": "Huairavo",
+    "nombre_cientifico": "Nycticorax nycticorax",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Nycticorax"
+    },
+    "categoria": "garzas_ibis_otras_acuaticas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-030",
+    "slug": "huairavillo",
+    "nombre_comun": "Huairavillo",
+    "nombre_cientifico": "Botaurus involucris",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Botaurus"
+    },
+    "categoria": "garzas_ibis_otras_acuaticas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-031",
+    "slug": "bandurria",
+    "nombre_comun": "Bandurria",
+    "nombre_cientifico": "Theristicus melanopis",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Theristicus"
+    },
+    "categoria": "garzas_ibis_otras_acuaticas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-032",
+    "slug": "cuervo-de-pantano",
+    "nombre_comun": "Cuervo de pantano",
+    "nombre_cientifico": "Plegadis chihi",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Plegadis"
+    },
+    "categoria": "garzas_ibis_otras_acuaticas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-033",
+    "slug": "yeco",
+    "nombre_comun": "Yeco",
+    "nombre_cientifico": "Nannopterum brasilianum",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Nannopterum"
+    },
+    "categoria": "garzas_ibis_otras_acuaticas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-034",
+    "slug": "martin-pescador",
+    "nombre_comun": "Martín pescador",
+    "nombre_cientifico": "Megaceryle torquata",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Megaceryle"
+    },
+    "categoria": "garzas_ibis_otras_acuaticas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-035",
+    "slug": "gaviota-dominicana",
+    "nombre_comun": "Gaviota dominicana",
+    "nombre_cientifico": "Larus dominicanus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Larus"
+    },
+    "categoria": "gaviotas_playeros_riberenas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-036",
+    "slug": "gaviota-cahuil",
+    "nombre_comun": "Gaviota cáhuil",
+    "nombre_cientifico": "Chroicocephalus maculipennis",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Chroicocephalus"
+    },
+    "categoria": "gaviotas_playeros_riberenas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-037",
+    "slug": "gaviota-andina",
+    "nombre_comun": "Gaviota andina",
+    "nombre_cientifico": "Chroicocephalus serranus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Chroicocephalus"
+    },
+    "categoria": "gaviotas_playeros_riberenas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-038",
+    "slug": "queltehue",
+    "nombre_comun": "Queltehue",
+    "nombre_cientifico": "Vanellus chilensis",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Vanellus"
+    },
+    "categoria": "gaviotas_playeros_riberenas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-039",
+    "slug": "becacina",
+    "nombre_comun": "Becacina",
+    "nombre_cientifico": "Gallinago magellanica",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Gallinago"
+    },
+    "categoria": "gaviotas_playeros_riberenas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-040",
+    "slug": "pitotoy-grande",
+    "nombre_comun": "Pitotoy grande",
+    "nombre_cientifico": "Tringa melanoleuca",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Tringa"
+    },
+    "categoria": "gaviotas_playeros_riberenas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-041",
+    "slug": "pitotoy-chico",
+    "nombre_comun": "Pitotoy chico",
+    "nombre_cientifico": "Tringa flavipes",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Tringa"
+    },
+    "categoria": "gaviotas_playeros_riberenas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-042",
+    "slug": "playero-de-baird",
+    "nombre_comun": "Playero de Baird",
+    "nombre_cientifico": "Calidris bairdii",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Calidris"
+    },
+    "categoria": "gaviotas_playeros_riberenas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-043",
+    "slug": "chorlo-de-collar",
+    "nombre_comun": "Chorlo de collar",
+    "nombre_cientifico": "Charadrius collaris",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Charadrius"
+    },
+    "categoria": "gaviotas_playeros_riberenas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-044",
+    "slug": "perrito",
+    "nombre_comun": "Perrito",
+    "nombre_cientifico": "Himantopus mexicanus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Himantopus"
+    },
+    "categoria": "gaviotas_playeros_riberenas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-045",
+    "slug": "condor-andino",
+    "nombre_comun": "Cóndor andino",
+    "nombre_cientifico": "Vultur gryphus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Vultur"
+    },
+    "categoria": "rapaces_diurnas_carroñeras",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-046",
+    "slug": "jote-de-cabeza-negra",
+    "nombre_comun": "Jote de cabeza negra",
+    "nombre_cientifico": "Coragyps atratus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Coragyps"
+    },
+    "categoria": "rapaces_diurnas_carroñeras",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-047",
+    "slug": "jote-de-cabeza-colorada",
+    "nombre_comun": "Jote de cabeza colorada",
+    "nombre_cientifico": "Cathartes aura",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Cathartes"
+    },
+    "categoria": "rapaces_diurnas_carroñeras",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-048",
+    "slug": "aguila-mora",
+    "nombre_comun": "Águila mora",
+    "nombre_cientifico": "Geranoaetus melanoleucus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Geranoaetus"
+    },
+    "categoria": "rapaces_diurnas_carroñeras",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-049",
+    "slug": "aguilucho-comun",
+    "nombre_comun": "Aguilucho común",
+    "nombre_cientifico": "Geranoaetus polyosoma",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Geranoaetus"
+    },
+    "categoria": "rapaces_diurnas_carroñeras",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-050",
+    "slug": "aguilucho-de-cola-rojiza",
+    "nombre_comun": "Aguilucho de cola rojiza",
+    "nombre_cientifico": "Buteo ventralis",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Buteo"
+    },
+    "categoria": "rapaces_diurnas_carroñeras",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-051",
+    "slug": "vari",
+    "nombre_comun": "Vari",
+    "nombre_cientifico": "Circus cinereus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Circus"
+    },
+    "categoria": "rapaces_diurnas_carroñeras",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-052",
+    "slug": "peuquito",
+    "nombre_comun": "Peuquito",
+    "nombre_cientifico": "Astur chilensis",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Astur"
+    },
+    "categoria": "rapaces_diurnas_carroñeras",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-053",
+    "slug": "peuco",
+    "nombre_comun": "Peuco",
+    "nombre_cientifico": "Parabuteo unicinctus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Parabuteo"
+    },
+    "categoria": "rapaces_diurnas_carroñeras",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-054",
+    "slug": "traro-o-carancho",
+    "nombre_comun": "Traro o carancho",
+    "nombre_cientifico": "Caracara plancus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Caracara"
+    },
+    "categoria": "rapaces_diurnas_carroñeras",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-055",
+    "slug": "tiuque",
+    "nombre_comun": "Tiuque",
+    "nombre_cientifico": "Milvago chimango",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Milvago"
+    },
+    "categoria": "rapaces_diurnas_carroñeras",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-056",
+    "slug": "cernicalo",
+    "nombre_comun": "Cernícalo",
+    "nombre_cientifico": "Falco sparverius",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Falco"
+    },
+    "categoria": "rapaces_diurnas_carroñeras",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-057",
+    "slug": "halcon-peregrino",
+    "nombre_comun": "Halcón peregrino",
+    "nombre_cientifico": "Falco peregrinus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Falco"
+    },
+    "categoria": "rapaces_diurnas_carroñeras",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-058",
+    "slug": "halcon-perdiguero",
+    "nombre_comun": "Halcón perdiguero",
+    "nombre_cientifico": "Falco femoralis",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Falco"
+    },
+    "categoria": "rapaces_diurnas_carroñeras",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-059",
+    "slug": "lechuza-blanca",
+    "nombre_comun": "Lechuza blanca",
+    "nombre_cientifico": "Tyto furcata",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Tyto"
+    },
+    "categoria": "aves_nocturnas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-060",
+    "slug": "tucuquere",
+    "nombre_comun": "Tucúquere",
+    "nombre_cientifico": "Bubo magellanicus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Bubo"
+    },
+    "categoria": "aves_nocturnas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-061",
+    "slug": "chuncho",
+    "nombre_comun": "Chuncho",
+    "nombre_cientifico": "Glaucidium nana",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Glaucidium"
+    },
+    "categoria": "aves_nocturnas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-062",
+    "slug": "concon",
+    "nombre_comun": "Concón",
+    "nombre_cientifico": "Strix rufipes",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Strix"
+    },
+    "categoria": "aves_nocturnas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-063",
+    "slug": "nuco",
+    "nombre_comun": "Nuco",
+    "nombre_cientifico": "Asio flammeus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Asio"
+    },
+    "categoria": "aves_nocturnas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-064",
+    "slug": "gallina-ciega",
+    "nombre_comun": "Gallina ciega",
+    "nombre_cientifico": "Systellura longirostris",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Systellura"
+    },
+    "categoria": "aves_nocturnas",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-065",
+    "slug": "choroy",
+    "nombre_comun": "Choroy",
+    "nombre_cientifico": "Enicognathus leptorhynchus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Enicognathus"
+    },
+    "categoria": "loros_carpinteros_picaflores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-066",
+    "slug": "cachana",
+    "nombre_comun": "Cachaña",
+    "nombre_cientifico": "Enicognathus ferrugineus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Enicognathus"
+    },
+    "categoria": "loros_carpinteros_picaflores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-067",
+    "slug": "tricahue",
+    "nombre_comun": "Tricahue",
+    "nombre_cientifico": "Cyanoliseus patagonus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Cyanoliseus"
+    },
+    "categoria": "loros_carpinteros_picaflores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-068",
+    "slug": "carpintero-negro",
+    "nombre_comun": "Carpintero negro",
+    "nombre_cientifico": "Campephilus magellanicus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Campephilus"
+    },
+    "categoria": "loros_carpinteros_picaflores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-069",
+    "slug": "pitio",
+    "nombre_comun": "Pitío",
+    "nombre_cientifico": "Colaptes pitius",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Colaptes"
+    },
+    "categoria": "loros_carpinteros_picaflores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-070",
+    "slug": "carpinterito",
+    "nombre_comun": "Carpinterito",
+    "nombre_cientifico": "Dryobates lignarius",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Dryobates"
+    },
+    "categoria": "loros_carpinteros_picaflores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-071",
+    "slug": "picaflor-chico",
+    "nombre_comun": "Picaflor chico",
+    "nombre_cientifico": "Sephanoides sephaniodes",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Sephanoides"
+    },
+    "categoria": "loros_carpinteros_picaflores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-072",
+    "slug": "picaflor-gigante",
+    "nombre_comun": "Picaflor gigante",
+    "nombre_cientifico": "Patagona gigas",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Patagona"
+    },
+    "categoria": "loros_carpinteros_picaflores",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-073",
+    "slug": "hued-hued-del-sur",
+    "nombre_comun": "Hued-hued del sur",
+    "nombre_cientifico": "Pteroptochos tarnii",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Pteroptochos"
+    },
+    "categoria": "bosque_nativo_sotobosque",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-074",
+    "slug": "turca",
+    "nombre_comun": "Turca",
+    "nombre_cientifico": "Pteroptochos megapodius",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Pteroptochos"
+    },
+    "categoria": "bosque_nativo_sotobosque",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-075",
+    "slug": "chucao",
+    "nombre_comun": "Chucao",
+    "nombre_cientifico": "Scelorchilus rubecula",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Scelorchilus"
+    },
+    "categoria": "bosque_nativo_sotobosque",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-076",
+    "slug": "churrin-del-sur",
+    "nombre_comun": "Churrín del sur",
+    "nombre_cientifico": "Scytalopus magellanicus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Scytalopus"
+    },
+    "categoria": "bosque_nativo_sotobosque",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-077",
+    "slug": "churrin-del-norte",
+    "nombre_comun": "Churrín del norte",
+    "nombre_cientifico": "Scytalopus fuscus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Scytalopus"
+    },
+    "categoria": "bosque_nativo_sotobosque",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-078",
+    "slug": "colilarga",
+    "nombre_comun": "Colilarga",
+    "nombre_cientifico": "Sylviorthorhynchus desmursii",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Sylviorthorhynchus"
+    },
+    "categoria": "bosque_nativo_sotobosque",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-079",
+    "slug": "rayadito",
+    "nombre_comun": "Rayadito",
+    "nombre_cientifico": "Aphrastura spinicauda",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Aphrastura"
+    },
+    "categoria": "bosque_nativo_sotobosque",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-080",
+    "slug": "comesebo-grande",
+    "nombre_comun": "Comesebo grande",
+    "nombre_cientifico": "Pygarrhichas albogularis",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Pygarrhichas"
+    },
+    "categoria": "bosque_nativo_sotobosque",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-081",
+    "slug": "cachudito",
+    "nombre_comun": "Cachudito",
+    "nombre_cientifico": "Anairetes parulus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Anairetes"
+    },
+    "categoria": "bosque_nativo_sotobosque",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-082",
+    "slug": "fio-fio",
+    "nombre_comun": "Fío-fío",
+    "nombre_cientifico": "Elaenia albiceps",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Elaenia"
+    },
+    "categoria": "bosque_nativo_sotobosque",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-083",
+    "slug": "diucon",
+    "nombre_comun": "Diucón",
+    "nombre_cientifico": "Pyrope pyrope",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Pyrope"
+    },
+    "categoria": "bosque_nativo_sotobosque",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-084",
+    "slug": "torcaza",
+    "nombre_comun": "Torcaza",
+    "nombre_cientifico": "Patagioenas araucana",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Patagioenas"
+    },
+    "categoria": "bosque_nativo_sotobosque",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-085",
+    "slug": "tortola",
+    "nombre_comun": "Tórtola",
+    "nombre_cientifico": "Zenaida auriculata",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Zenaida"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-086",
+    "slug": "perdiz-chilena",
+    "nombre_comun": "Perdiz chilena",
+    "nombre_cientifico": "Nothoprocta perdicaria",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Nothoprocta"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-087",
+    "slug": "codorniz",
+    "nombre_comun": "Codorniz",
+    "nombre_cientifico": "Callipepla californica",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Callipepla"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": "introducida",
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-088",
+    "slug": "chincol",
+    "nombre_comun": "Chincol",
+    "nombre_cientifico": "Zonotrichia capensis",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Zonotrichia"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-089",
+    "slug": "jilguero",
+    "nombre_comun": "Jilguero",
+    "nombre_cientifico": "Spinus barbatus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Spinus"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-090",
+    "slug": "diuca",
+    "nombre_comun": "Diuca",
+    "nombre_cientifico": "Diuca diuca",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Diuca"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-091",
+    "slug": "loica",
+    "nombre_comun": "Loica",
+    "nombre_cientifico": "Leistes loyca",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Leistes"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-092",
+    "slug": "tordo",
+    "nombre_comun": "Tordo",
+    "nombre_cientifico": "Curaeus curaeus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Curaeus"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-093",
+    "slug": "trile",
+    "nombre_comun": "Trile",
+    "nombre_cientifico": "Agelasticus thilius",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Agelasticus"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-094",
+    "slug": "tenca",
+    "nombre_comun": "Tenca",
+    "nombre_cientifico": "Mimus thenca",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Mimus"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-095",
+    "slug": "zorzal",
+    "nombre_comun": "Zorzal",
+    "nombre_cientifico": "Turdus falcklandii",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Turdus"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-096",
+    "slug": "chercan",
+    "nombre_comun": "Chercán",
+    "nombre_cientifico": "Troglodytes aedon",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Troglodytes"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-097",
+    "slug": "colegial",
+    "nombre_comun": "Colegial",
+    "nombre_cientifico": "Lessonia rufa",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Lessonia"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-098",
+    "slug": "golondrina-chilena",
+    "nombre_comun": "Golondrina chilena",
+    "nombre_cientifico": "Tachycineta leucopyga",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Tachycineta"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-099",
+    "slug": "churrete-comun",
+    "nombre_comun": "Churrete común",
+    "nombre_cientifico": "Cinclodes patagonicus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Cinclodes"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  },
+  {
+    "codigo": "AVE-100",
+    "slug": "churrete-acanelado",
+    "nombre_comun": "Churrete acanelado",
+    "nombre_cientifico": "Cinclodes fuscus",
+    "nombre_ingles": null,
+    "taxonomia": {
+      "orden": null,
+      "familia": null,
+      "genero": "Cinclodes"
+    },
+    "categoria": "praderas_matorrales_espacios_abiertos",
+    "origen": null,
+    "endemica": null,
+    "descripcion": null,
+    "caracteristicas_fisicas": null,
+    "habitat": [],
+    "alimentacion": [],
+    "comportamiento": null,
+    "reproduccion": null,
+    "distribucion_geografica": null,
+    "conservacion": {
+      "uicn": null,
+      "chile": null
+    },
+    "dimensiones": {
+      "longitud_cm": null,
+      "envergadura_cm": null,
+      "peso_g": null
+    },
+    "avistamiento": {
+      "presencia_angostura": "pendiente_validacion",
+      "temporadas": [],
+      "dificultad": null
+    },
+    "multimedia": {
+      "fotografias": [],
+      "audios": [],
+      "videos": []
+    },
+    "datos_curiosos": [],
+    "fuentes": [],
+    "estado_validacion": "pendiente",
+    "fecha_validacion": null
+  }
+]
