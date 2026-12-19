@@ -7,7 +7,15 @@ import { Titulo } from './Titulo';
 export const TITULO_QUIZ = 'QUIZ DE PRÁCTICA';
 export const ETIQUETA_SALIR_QUIZ = 'Salir del quiz';
 
-export type PropsEncabezadoQuiz = {
+/** Textos de la banda: el Desafío de la estación usa el mismo quiz con su propio título. */
+export type TextosEncabezadoQuiz = {
+  /** Por omisión «QUIZ DE PRÁCTICA». */
+  titulo?: string;
+  /** Nombre accesible del botón atrás; por omisión «Salir del quiz». */
+  etiquetaVolver?: string;
+};
+
+export type PropsEncabezadoQuiz = TextosEncabezadoQuiz & {
   onVolver: () => void;
   /** Contenido bajo el título, sobre la banda (p. ej. «Pregunta 3 de 10» y la barra). */
   children?: ReactNode;
@@ -23,6 +31,8 @@ export type PropsEncabezadoQuiz = {
  */
 export function EncabezadoQuiz({
   onVolver,
+  titulo,
+  etiquetaVolver = ETIQUETA_SALIR_QUIZ,
   children,
   conTarjetaEncima = false,
   testID = 'quiz-encabezado',
@@ -33,9 +43,13 @@ export function EncabezadoQuiz({
       style={[estilos.banda, conTarjetaEncima ? estilos.conTarjeta : estilos.sinTarjeta]}
     >
       <View style={estilos.fila}>
-        <BotonCircular icono="arrow-back" etiqueta={ETIQUETA_SALIR_QUIZ} onPress={onVolver} />
-        <Titulo display="pequeno" accessibilityLabel="Quiz de práctica" style={estilos.flexible}>
-          {TITULO_QUIZ}
+        <BotonCircular icono="arrow-back" etiqueta={etiquetaVolver} onPress={onVolver} />
+        <Titulo
+          display="pequeno"
+          accessibilityLabel={titulo === undefined ? 'Quiz de práctica' : undefined}
+          style={estilos.flexible}
+        >
+          {titulo ?? TITULO_QUIZ}
         </Titulo>
       </View>
       {children}

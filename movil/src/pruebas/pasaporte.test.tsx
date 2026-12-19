@@ -121,14 +121,10 @@ describe('Pasaporte (HU09, CU-09)', () => {
     expect(screen.getByTestId('redireccion').props.children).toBe('/bienvenida');
   });
 
-  it('la tarjeta «Demuestra lo que aprendiste» abre el quiz de práctica (/quiz)', async () => {
+  it('ya no ofrece un quiz aparte: se unificó con el desafío de cada estación (19/12/2026)', async () => {
     await montar();
-    const tarjeta = screen.getByTestId('pasaporte-quiz');
-    expect(
-      within(tarjeta).getByRole('header', { name: 'Demuestra lo que aprendiste' }),
-    ).toBeTruthy();
-    await fireEvent.press(within(tarjeta).getByRole('button', { name: 'Jugar quiz' }));
-    expect(mockPush).toHaveBeenCalledWith('/quiz');
+    expect(screen.queryByTestId('pasaporte-quiz')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Jugar quiz' })).toBeNull();
   });
 
   it('ya no es provisional: «MI PASAPORTE», sin marca [PRUEBA] y con las insignias reales', async () => {

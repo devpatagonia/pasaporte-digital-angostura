@@ -142,10 +142,6 @@ export default function Pasaporte() {
         router.push('/escanear');
       }}
       onCerrarAviso={() => setPendiente(null)}
-      onJugarQuiz={() => {
-        setPendiente(null);
-        router.push('/quiz');
-      }}
       // Con todas las estaciones completadas (RN03) se ofrece el diploma (Fase 4b, M2).
       onVerDiploma={
         recorridoCompleto(sellos)

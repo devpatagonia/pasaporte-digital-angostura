@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colores, espaciado, grosorBorde, radio, tamanoIcono } from '@/tema';
 import { BotonHex } from './BotonHex';
-import { EncabezadoQuiz } from './EncabezadoQuiz';
+import { EncabezadoQuiz, type TextosEncabezadoQuiz } from './EncabezadoQuiz';
 import { Pantalla } from './Pantalla';
 import { SelectorOpciones, type OpcionSelector } from './SelectorOpciones';
 import { Texto } from './Texto';
@@ -25,8 +25,8 @@ export function textoFaltanPreguntas(minimo: number): string {
 }
 
 export type PropsVistaConfigurarQuiz = {
-  /** «Todo el recorrido» y una opción por estación de la versión. */
-  alcances: readonly OpcionSelector<string>[];
+  /** «Todo el recorrido» y una opción por estación; sin él (Desafío de una estación) no se muestra el grupo. */
+  alcances?: readonly OpcionSelector<string>[];
   alcance: string;
   onAlcance: (valor: string) => void;
   dificultades: readonly OpcionSelector<string>[];
@@ -42,6 +42,12 @@ export type PropsVistaConfigurarQuiz = {
   minimo: number;
   onComenzar: () => void;
   onVolver: () => void;
+  /** Textos de la banda (título y botón atrás). */
+  encabezado?: TextosEncabezadoQuiz;
+  /** Texto de arriba; por omisión TEXTO_INTRO_QUIZ. */
+  intro?: string;
+  /** Nota con ícono; por omisión TEXTO_SOLO_PRACTICA. */
+  nota?: string;
   testID?: string;
 };
 
@@ -64,6 +70,9 @@ export function VistaConfigurarQuiz({
   minimo,
   onComenzar,
   onVolver,
+  encabezado,
+  intro = TEXTO_INTRO_QUIZ,
+  nota = TEXTO_SOLO_PRACTICA,
   testID,
 }: PropsVistaConfigurarQuiz) {
   const alcanza = disponibles >= minimo;
@@ -86,10 +95,10 @@ export function VistaConfigurarQuiz({
         />
       }
     >
-      <EncabezadoQuiz onVolver={onVolver} />
+      <EncabezadoQuiz onVolver={onVolver} {...encabezado} />
 
       <View style={estilos.cuerpo}>
-        <Texto>{TEXTO_INTRO_QUIZ}</Texto>
+        <Texto>{intro}</Texto>
         <View testID="quiz-solo-practica" accessible style={estilos.nota}>
           <Ionicons
             name="information-circle-outline"
@@ -97,17 +106,19 @@ export function VistaConfigurarQuiz({
             color={colores.primario}
             accessible={false}
           />
-          <Texto style={estilos.flexible}>{TEXTO_SOLO_PRACTICA}</Texto>
+          <Texto style={estilos.flexible}>{nota}</Texto>
         </View>
 
-        <SelectorOpciones
-          testID="quiz-alcance"
-          titulo="Estaciones"
-          disposicion="lista"
-          opciones={alcances}
-          seleccionado={alcance}
-          onElegir={onAlcance}
-        />
+        {alcances !== undefined ? (
+          <SelectorOpciones
+            testID="quiz-alcance"
+            titulo="Estaciones"
+            disposicion="lista"
+            opciones={alcances}
+            seleccionado={alcance}
+            onElegir={onAlcance}
+          />
+        ) : null}
         <SelectorOpciones
           testID="quiz-dificultad"
           titulo="Dificultad"

@@ -4,7 +4,8 @@ import { duracion, espaciado, tipografia } from '@/tema';
 import { BarraProgreso } from './BarraProgreso';
 import { Boton } from './Boton';
 import { BotonHex } from './BotonHex';
-import { EncabezadoQuiz } from './EncabezadoQuiz';
+import { AvisoLogros } from './AvisoLogros';
+import { EncabezadoQuiz, type TextosEncabezadoQuiz } from './EncabezadoQuiz';
 import { HojaRetroalimentacion, TEXTO_VER_EXPLICACION } from './HojaRetroalimentacion';
 import { letraOpcion, OpcionDesafio, type EstadoOpcion } from './OpcionDesafio';
 import { Pantalla } from './Pantalla';
@@ -40,6 +41,14 @@ export type PropsVistaPreguntaQuiz = {
   onElegir: (indice: number) => void;
   onSiguiente: () => void;
   onVolver: () => void;
+  /** Textos de la banda (título y botón atrás). */
+  encabezado?: TextosEncabezadoQuiz;
+  /** Insignias ganadas con esta respuesta (desafío de la estación); se muestran en la hoja. */
+  insignias?: readonly string[];
+  /** Guardando la respuesta (desafío de la estación): las opciones no se pueden tocar. */
+  guardando?: boolean;
+  /** Error al guardar la respuesta, con texto. */
+  error?: string | null;
   testID?: string;
 };
 
@@ -73,6 +82,10 @@ export function VistaPreguntaQuiz({
   onElegir,
   onSiguiente,
   onVolver,
+  encabezado,
+  insignias = [],
+  guardando = false,
+  error = null,
   testID,
 }: PropsVistaPreguntaQuiz) {
   const respondida = elegida !== null;
@@ -82,6 +95,8 @@ export function VistaPreguntaQuiz({
   const [cerradaEn, setCerradaEn] = useState<number | null>(null);
   const hojaAbierta = respondida && cerradaEn !== numero;
   const reducirMovimiento = useReducirMovimiento();
+  // Las insignias se celebran solo la primera vez que se abre la hoja de esa pregunta.
+  const [celebradoEn, setCelebradoEn] = useState<number | null>(null);
 
   useEffect(() => {
     const espera = setTimeout(() => {
@@ -106,7 +121,7 @@ export function VistaPreguntaQuiz({
         ) : undefined
       }
     >
-      <EncabezadoQuiz onVolver={onVolver} conTarjetaEncima>
+      <EncabezadoQuiz onVolver={onVolver} conTarjetaEncima {...encabezado}>
         <View style={estilos.avance}>
           <Titulo ref={titulo} style={tipografia.subtitulo}>
             {textoNumeroPregunta(numero, total)}
@@ -134,11 +149,17 @@ export function VistaPreguntaQuiz({
               letra={letraOpcion(indice + 1)}
               texto={texto}
               estado={estadoDeOpcion(indice, correcta, elegida)}
-              bloqueada={respondida}
+              bloqueada={respondida || guardando}
               onPress={() => onElegir(indice)}
             />
           ))}
         </View>
+
+        {error !== null ? (
+          <View testID="quiz-error" accessible accessibilityRole="alert">
+            <Texto tono="error">{error}</Texto>
+          </View>
+        ) : null}
 
         {respondida && !hojaAbierta ? (
           <Boton
@@ -162,8 +183,20 @@ export function VistaPreguntaQuiz({
           retroalimentacion={retroalimentacion}
           fuente={fuente}
           reducirMovimiento={reducirMovimiento}
-          onContinuar={() => setCerradaEn(numero)}
-        />
+          onContinuar={() => {
+            setCerradaEn(numero);
+            setCelebradoEn(numero);
+          }}
+        >
+          {insignias.length > 0 ? (
+            <AvisoLogros
+              testID="desafio-insignias"
+              aviso={{ sello: false, insignias: [...insignias] }}
+              celebrar={celebradoEn !== numero}
+              reducirMovimiento={reducirMovimiento}
+            />
+          ) : null}
+        </HojaRetroalimentacion>
       ) : null}
     </Pantalla>
   );

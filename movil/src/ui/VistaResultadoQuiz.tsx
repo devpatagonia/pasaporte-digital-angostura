@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colores, duracion, espaciado, tamanoIcono } from '@/tema';
 import { Boton } from './Boton';
 import { BotonHex } from './BotonHex';
-import { EncabezadoQuiz } from './EncabezadoQuiz';
+import { EncabezadoQuiz, type TextosEncabezadoQuiz } from './EncabezadoQuiz';
 import { Hexagono } from './Hexagono';
 import { Pantalla } from './Pantalla';
 import { Tarjeta } from './Tarjeta';
@@ -35,6 +35,12 @@ export type PropsVistaResultadoQuiz = {
   onJugarOtraVez: () => void;
   onCambiarOpciones: () => void;
   onVolverPasaporte: () => void;
+  /** Textos de la banda (título y botón atrás). */
+  encabezado?: TextosEncabezadoQuiz;
+  /** Nota bajo el resultado; por omisión TEXTO_SOLO_PRACTICA. */
+  nota?: string;
+  /** Texto del botón de salida; por omisión «Volver al pasaporte». */
+  textoVolver?: string;
   testID?: string;
 };
 
@@ -51,6 +57,9 @@ export function VistaResultadoQuiz({
   onJugarOtraVez,
   onCambiarOpciones,
   onVolverPasaporte,
+  encabezado,
+  nota = TEXTO_SOLO_PRACTICA,
+  textoVolver = TEXTO_VOLVER_PASAPORTE,
   testID,
 }: PropsVistaResultadoQuiz) {
   const mensaje = mensajePuntaje(correctas, total);
@@ -78,7 +87,7 @@ export function VistaResultadoQuiz({
         />
       }
     >
-      <EncabezadoQuiz onVolver={onVolverPasaporte} />
+      <EncabezadoQuiz onVolver={onVolverPasaporte} {...encabezado} />
 
       <View style={estilos.cuerpo}>
         <Tarjeta testID="quiz-resultado" style={estilos.tarjeta}>
@@ -110,7 +119,7 @@ export function VistaResultadoQuiz({
           </Texto>
         </Tarjeta>
 
-        <Texto tono="suave">{TEXTO_SOLO_PRACTICA}</Texto>
+        <Texto tono="suave">{nota}</Texto>
 
         <Boton
           testID="quiz-cambiar-opciones"
@@ -121,7 +130,7 @@ export function VistaResultadoQuiz({
         />
         <Boton
           testID="quiz-volver-pasaporte"
-          titulo={TEXTO_VOLVER_PASAPORTE}
+          titulo={textoVolver}
           variante="texto"
           icono="arrow-back"
           onPress={onVolverPasaporte}
