@@ -595,3 +595,8 @@ def test_el_modelo_que_responde_tambien_acepta_datos_de_las_comunas():
     sistema = servicio_chat.instrucciones_sistema(False)
     assert "población y censos" in sistema and "autoridades" in sistema
     assert "opiniones o" in sistema and "debates políticos" in sistema
+
+
+def test_la_marca_en_negrita_tambien_da_la_respuesta_fija():
+    texto = servicio_chat.respuesta_fuera_del_destino("**FUERA_DEL_DESTINO:** **la Central Ralco**")
+    assert texto == f"Parece ser la Central Ralco. {servicio_chat.FUERA_DEL_DESTINO_FINAL}"

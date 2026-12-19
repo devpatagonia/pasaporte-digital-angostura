@@ -273,13 +273,21 @@ def test_si_la_respuesta_no_usa_la_web_no_se_devuelven_fuentes(cliente, monkeypa
     assert r.json() == {"respuesta": "¿De qué lugar quieres saber el clima?", "fuentes": []}
 
 
-def test_la_respuesta_se_entrega_en_texto_plano():
+def test_la_respuesta_deja_solo_el_markdown_simple_que_dibuja_la_app():
     sucio = (
         "**Según la web:** el clima ([es.wikipedia.org](https://es.wikipedia.org/x)) "
-        "es `templado`.\n\n\n## Nota\n* ok"
+        "es `templado` y *agradable*.\n\n\n## Nota\n* ok\n1. uno"
     )
     assert servicio_chat.limpiar_formato(sucio) == (
-        "Según la web: el clima (es.wikipedia.org) es templado.\n\nNota\n ok"
+        "**Según la web:** el clima (es.wikipedia.org) es templado y agradable."
+        "\n\n### Nota\n- ok\n1. uno"
+    )
+
+
+def test_una_tabla_pasa_a_lista():
+    tabla = "Precios:\n| Tipo | Valor |\n|---|:---:|\n| Adulto | $3.000 |\n| Niño | $1.500 |"
+    assert servicio_chat.limpiar_formato(tabla) == (
+        "Precios:\n- Tipo · Valor\n- Adulto · $3.000\n- Niño · $1.500"
     )
 
 
@@ -287,7 +295,7 @@ def test_las_instrucciones_fijan_el_lugar_en_chile_y_prohiben_completar_con_cono
     sistema = servicio_chat.instrucciones_sistema(True)
     assert "nunca California" in sistema and "Biobío, Chile" in sistema
     assert "nunca lo completes con lo que «sabes»" in sistema
-    assert "sin Markdown" in servicio_chat.instrucciones_sistema(False)
+    assert "sin tablas, sin enlaces" in servicio_chat.instrucciones_sistema(False)
 
 
 def test_con_busqueda_web_la_pregunta_lleva_el_contexto_de_chile_solo_hacia_el_proveedor(
