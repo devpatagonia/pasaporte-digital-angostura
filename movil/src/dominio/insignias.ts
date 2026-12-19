@@ -5,6 +5,9 @@ export const TIPOS_REGLA = [
   'recorrido_completo',
   'especies_descubiertas',
   'desafios_respondidos',
+  // Version 104 del contenido (decision del usuario del 19/12/2026): rondas del desafio.
+  'rondas_superadas',
+  'plumas_obtenidas',
 ] as const;
 
 export type TipoRegla = (typeof TIPOS_REGLA)[number];
@@ -26,6 +29,10 @@ export interface ConteosProgreso {
   especiesDescubiertas: number;
   /** Desafios distintos con al menos una respuesta. */
   desafiosRespondidos: number;
+  /** Estaciones distintas de la version de la sesion con al menos una ronda superada. */
+  rondasSuperadas: number;
+  /** Suma, por estacion, de las mejores plumas (0 a 3) de sus rondas superadas en la sesion. */
+  plumasObtenidas: number;
 }
 
 export interface ProgresoRegla {
@@ -55,6 +62,12 @@ export function progresoRegla(regla: ReglaInsignia, conteos: ConteosProgreso): P
     case 'desafios_respondidos':
       actual = conteos.desafiosRespondidos;
       break;
+    case 'rondas_superadas':
+      actual = conteos.rondasSuperadas;
+      break;
+    case 'plumas_obtenidas':
+      actual = conteos.plumasObtenidas;
+      break;
   }
   const cumplida = meta > 0 && actual >= meta;
   return { actual: Math.min(actual, meta), meta, cumplida };
@@ -68,7 +81,8 @@ function cantidad(n: number, singular: string, plural: string): string {
 /**
  * Condicion de una insignia en lenguaje del visitante (HU10, Pasaporte «por obtener»):
  * «Visita 3 estaciones», «Descubre 6 especies», «Responde 4 desafíos» o
- * «Completa el recorrido: visita las 8 estaciones». En `recorrido_completo` se pasa la meta
+ * «Completa el recorrido: visita las 8 estaciones», «Supera las rondas de 4 estaciones» o
+ * «Reúne 10 plumas». En `recorrido_completo` se pasa la meta
  * (total de estaciones), que el validador de contenido iguala al umbral.
  */
 export function condicionInsignia(regla: Pick<ReglaInsignia, 'tipo_regla' | 'umbral'>): string {
@@ -84,6 +98,10 @@ export function condicionInsignia(regla: Pick<ReglaInsignia, 'tipo_regla' | 'umb
       return n === 1
         ? 'Completa el recorrido: visita su estación'
         : `Completa el recorrido: visita las ${n} estaciones`;
+    case 'rondas_superadas':
+      return n === 1 ? 'Supera la ronda de 1 estación' : `Supera las rondas de ${n} estaciones`;
+    case 'plumas_obtenidas':
+      return `Reúne ${cantidad(n, 'pluma', 'plumas')}`;
   }
 }
 

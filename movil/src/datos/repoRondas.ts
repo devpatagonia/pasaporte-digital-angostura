@@ -4,10 +4,12 @@
 // La primera pregunta de cada ronda es el desafio oficial y se guarda aparte con responderDesafio
 // (RN05, evento respuesta_desafio); este repositorio no la toca.
 //
-// Fase A: la ronda es solo local. No genera evento ni pasa por la cola de sincronizacion. Si al
-// superarla la estacion queda completada por primera vez, se evaluan las insignias con el mismo
-// mecanismo de las visitas y respuestas (otorgarInsigniasNuevas: evento insignia_obtenida + fila), en
-// la MISMA transaccion que la ronda: si algo falla, no queda ni la ronda ni la insignia.
+// Fase A: la ronda es solo local. No genera evento ni pasa por la cola de sincronizacion. Tras TODA
+// ronda superada se evaluan las insignias con el mismo mecanismo de las visitas y respuestas
+// (otorgarInsigniasNuevas: evento insignia_obtenida + fila), en la MISMA transaccion que la ronda: si
+// algo falla, no queda ni la ronda ni la insignia. No basta la primera ronda superada de la estacion:
+// con `plumas_obtenidas` (version 104), una ronda posterior que mejora las plumas tambien puede
+// desbloquear. Cada insignia se otorga una sola vez (insigniasPorOtorgar + UNIQUE en la base).
 // Sin datos personales (RNF09): solo el UUID anonimo de la sesion y numeros del juego.
 import { normalizarCodigo } from '@/dominio/codigos';
 import { esUuidV4 } from '@/dominio/uuid';
@@ -46,7 +48,7 @@ export type ResultadoRonda =
       completadaAhora: boolean;
       /** Mejores plumas de la sesion en esta estacion, contando la ronda recien guardada. */
       mejoresPlumas: Plumas;
-      /** Insignias otorgadas en la misma transaccion (solo si `completadaAhora`). */
+      /** Insignias otorgadas en la misma transaccion (solo en rondas superadas). */
       insigniasNuevas: InsigniaOtorgada[];
     }
   /** La estacion existe en la version de la sesion y tiene desafio, pero no tiene visita (RN02). */
@@ -109,8 +111,8 @@ export async function mejoresPlumasPorEstacion(
 /**
  * Registra una ronda terminada de la estacion `codigo_estacion` en la sesion activa, en UNA
  * transaccion: valida (estacion de la version de la sesion, con desafio, visitada, valores
- * coherentes), inserta la fila y, si esta ronda superada completa la estacion por primera vez,
- * otorga las insignias que correspondan (evento insignia_obtenida + insignia_obtenida).
+ * coherentes), inserta la fila y, si la ronda fue superada, otorga las insignias que correspondan
+ * y aun no tenga la sesion (evento insignia_obtenida + insignia_obtenida).
  * Lanza ErrorDatos 'sin_sesion_activa' si no hay sesion activa y 'uuid_invalido' si el UUID
  * generado no es v4 (en ambos casos no se guarda nada).
  */
@@ -178,7 +180,8 @@ export function registrarRonda(
       ],
     );
     const completadaAhora = entrada.superada && !yaCompletada;
-    const insigniasNuevas = completadaAhora
+    // Una ronda no superada no cambia ningun conteo de insignias: no se evalua.
+    const insigniasNuevas = entrada.superada
       ? await otorgarInsigniasNuevas(tx, sesion, ocurridoEn, dependencias)
       : [];
     const anteriores = aPlumas(previa?.mejores);

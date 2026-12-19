@@ -123,6 +123,7 @@ export function ModalInsignia({ insignia, posicion, onCerrar }: PropsModalInsign
                   testID="modal-insignia-hexagono"
                   obtenida={insignia.obtenida}
                   posicion={posicion}
+                  familia={insignia.familia}
                   tamano="grande"
                 />
               </View>

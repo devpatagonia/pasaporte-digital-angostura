@@ -437,7 +437,40 @@ function exigirEspeciesEnEstaciones(especies: unknown[], usadas: Set<string>, er
   });
 }
 
-function validarInsignias(insignias: unknown[], totalEstaciones: number, errores: string[]) {
+/**
+ * Limites del umbral por tipo de regla. Fuera de ellos la insignia seria imposible de obtener (o
+ * trivial en recorrido_completo). `estacionesConDesafio` = estaciones con `desafio` no nulo.
+ * - recorrido_completo: umbral = total de estaciones (02_datos_locales.md).
+ * - rondas_superadas: 1 <= umbral <= estaciones con desafio (una ronda superada cuenta por estacion).
+ * - plumas_obtenidas: 1 <= umbral <= 3 x estaciones con desafio (mejores plumas por estacion, 0 a 3).
+ */
+function validarUmbralInsignia(
+  tipoRegla: unknown,
+  umbral: number,
+  totales: { estaciones: number; estacionesConDesafio: number },
+  lugar: string,
+  errores: string[],
+) {
+  if (tipoRegla === 'recorrido_completo' && umbral !== totales.estaciones) {
+    errores.push(
+      `${lugar}: "recorrido_completo" debe tener umbral igual al total de estaciones (${totales.estaciones})`,
+    );
+  } else if (tipoRegla === 'rondas_superadas' && umbral > totales.estacionesConDesafio) {
+    errores.push(
+      `${lugar}: "rondas_superadas" debe tener umbral entre 1 y las estaciones con desafio (${totales.estacionesConDesafio})`,
+    );
+  } else if (tipoRegla === 'plumas_obtenidas' && umbral > 3 * totales.estacionesConDesafio) {
+    errores.push(
+      `${lugar}: "plumas_obtenidas" debe tener umbral entre 1 y 3 por estacion con desafio (${3 * totales.estacionesConDesafio})`,
+    );
+  }
+}
+
+function validarInsignias(
+  insignias: unknown[],
+  totales: { estaciones: number; estacionesConDesafio: number },
+  errores: string[],
+) {
   const codigos = new Set<string>();
   insignias.forEach((insignia: unknown, indice) => {
     const lugar = `Insignia ${indice + 1}`;
@@ -460,14 +493,8 @@ function validarInsignias(insignias: unknown[], totalEstaciones: number, errores
     }
     if (!esEnteroPositivo(insignia.umbral)) {
       errores.push(`${lugar}: "umbral" debe ser un entero mayor que 0`);
-    } else if (
-      insignia.tipo_regla === 'recorrido_completo' &&
-      insignia.umbral !== totalEstaciones
-    ) {
-      // 02_datos_locales.md: recorrido_completo usa umbral = total de estaciones.
-      errores.push(
-        `${lugar}: "recorrido_completo" debe tener umbral igual al total de estaciones (${totalEstaciones})`,
-      );
+    } else {
+      validarUmbralInsignia(insignia.tipo_regla, insignia.umbral, totales, lugar, errores);
     }
   });
 }
@@ -498,7 +525,10 @@ export function validarContenido(datos: unknown): ResultadoValidacion {
       errores,
     );
     exigirEspeciesEnEstaciones(especies, usadas, errores);
-    validarInsignias(insignias, estaciones.length, errores);
+    const estacionesConDesafio = estaciones.filter(
+      (estacion) => esObjeto(estacion) && esObjeto(estacion.desafio),
+    ).length;
+    validarInsignias(insignias, { estaciones: estaciones.length, estacionesConDesafio }, errores);
     for (const sha of manifiesto.keys()) {
       if (!imagenesUsadas.has(sha)) {
         errores.push(

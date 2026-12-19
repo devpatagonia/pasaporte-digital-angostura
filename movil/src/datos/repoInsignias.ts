@@ -14,7 +14,12 @@ export interface InsigniaOtorgada {
   umbral: number;
 }
 
-/** Conteos de la sesion (02_datos_locales.md, "Progreso de insignias"). */
+/**
+ * Conteos de la sesion (02_datos_locales.md, "Progreso de insignias").
+ * - rondasSuperadas: estaciones distintas de la version de la sesion con al menos una ronda superada.
+ * - plumasObtenidas: suma por estacion de MAX(plumas) de sus rondas superadas, igual que
+ *   mejoresPlumasPorEstacion (repoRondas.ts); una estacion aporta 0 a 3.
+ */
 export async function conteosProgreso(
   ejecutor: Ejecutor,
   uuidSesion: string,
@@ -25,6 +30,8 @@ export async function conteosProgreso(
     total: number;
     especies: number;
     desafios: number;
+    rondas: number;
+    plumas: number | null;
   }>(
     `SELECT
        (SELECT COUNT(*) FROM visita_estacion WHERE uuid_sesion = ?) AS visitadas,
@@ -33,14 +40,24 @@ export async function conteosProgreso(
           FROM estacion_especie ee
           JOIN visita_estacion v ON v.id_estacion = ee.id_estacion
          WHERE v.uuid_sesion = ?) AS especies,
-       (SELECT COUNT(DISTINCT id_desafio) FROM respuesta_desafio WHERE uuid_sesion = ?) AS desafios`,
-    [uuidSesion, idVersion, uuidSesion, uuidSesion],
+       (SELECT COUNT(DISTINCT id_desafio) FROM respuesta_desafio WHERE uuid_sesion = ?) AS desafios,
+       (SELECT COUNT(DISTINCT q.id_estacion)
+          FROM ronda_quiz q JOIN estacion e ON e.id_estacion = q.id_estacion
+         WHERE q.uuid_sesion = ? AND q.superada = 1 AND e.id_version = ?) AS rondas,
+       (SELECT SUM(mejores) FROM (
+          SELECT MAX(q.plumas) AS mejores
+            FROM ronda_quiz q JOIN estacion e ON e.id_estacion = q.id_estacion
+           WHERE q.uuid_sesion = ? AND q.superada = 1 AND e.id_version = ?
+           GROUP BY q.id_estacion)) AS plumas`,
+    [uuidSesion, idVersion, uuidSesion, uuidSesion, uuidSesion, idVersion, uuidSesion, idVersion],
   );
   return {
     estacionesVisitadas: fila?.visitadas ?? 0,
     totalEstaciones: fila?.total ?? 0,
     especiesDescubiertas: fila?.especies ?? 0,
     desafiosRespondidos: fila?.desafios ?? 0,
+    rondasSuperadas: fila?.rondas ?? 0,
+    plumasObtenidas: fila?.plumas ?? 0,
   };
 }
 

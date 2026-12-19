@@ -17,12 +17,30 @@ describe('contenido_real.json', () => {
     expect(resultado.valido ? [] : resultado.errores).toEqual([]);
   });
 
-  it('tiene 8 estaciones, 14 especies, 7 desafios y 4 insignias', () => {
+  it('tiene 8 estaciones, 14 especies, 7 desafios y 15 insignias (version 104)', () => {
+    expect(real.version.numero).toBeGreaterThanOrEqual(104);
     expect(real.estaciones).toHaveLength(8);
     expect(real.especies).toHaveLength(14);
     expect(real.estaciones.filter((estacion) => estacion.desafio !== null)).toHaveLength(7);
-    expect(real.insignias).toHaveLength(4);
+    expect(real.insignias).toHaveLength(15);
+    expect(real.insignias.map((insignia) => insignia.codigo)).toEqual(
+      Array.from({ length: 15 }, (_, i) => `INS-${String(i + 1).padStart(2, '0')}`),
+    );
     expect(real.estaciones[7]).toMatchObject({ autoguiada: false, desafio: null, especies: [] });
+  });
+
+  it('usa los tipos de regla de rondas y plumas (decision del 19/12/2026)', () => {
+    const porTipo = (tipo: string) =>
+      real.insignias.filter((i) => i.tipo_regla === tipo).map((i) => [i.codigo, i.umbral]);
+    expect(porTipo('rondas_superadas')).toEqual([
+      ['INS-11', 1],
+      ['INS-12', 4],
+      ['INS-13', 7],
+    ]);
+    expect(porTipo('plumas_obtenidas')).toEqual([
+      ['INS-14', 10],
+      ['INS-15', 21],
+    ]);
   });
 
   it('tiene una version mayor que la de prueba y no lleva marcas [PRUEBA]', () => {

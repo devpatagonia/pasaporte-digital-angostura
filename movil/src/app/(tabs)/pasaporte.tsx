@@ -8,6 +8,7 @@ import { insigniasSesion, type InsigniasSesion } from '@/datos/insignias';
 import { sellosPorEstampar } from '@/estado/sellosVistos';
 import {
   Cargando,
+  familiaInsignia,
   MensajeError,
   Pantalla,
   recorridoCompleto,
@@ -58,6 +59,7 @@ function aInsigniasVista({ insignias }: InsigniasSesion): InsigniaTarjetaVista[]
     umbral: i.umbral,
     obtenida: i.obtenida,
     obtenidaEn: i.obtenida_en,
+    familia: familiaInsignia(i.tipo_regla),
   }));
 }
 

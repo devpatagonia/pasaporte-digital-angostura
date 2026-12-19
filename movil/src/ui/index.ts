@@ -197,6 +197,7 @@ export {
   HexagonoInsignia,
   EstadoInsignia,
   aparienciaInsignia,
+  familiaInsignia,
   etiquetaInsignia,
   progresoAcotado,
   textoProgresoInsignia,
@@ -207,6 +208,7 @@ export {
 export type {
   PropsTarjetaInsignia,
   PropsHexagonoInsignia,
+  FamiliaInsignia,
   PropsEstadoInsignia,
   InsigniaTarjetaVista,
 } from './TarjetaInsignia';

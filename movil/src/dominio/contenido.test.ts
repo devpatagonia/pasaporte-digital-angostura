@@ -476,6 +476,52 @@ describe('validarContenido (03_contenido.md)', () => {
       ]);
     });
 
+    describe('tipos de la version 104 (rondas del desafio)', () => {
+      // contenido_prueba.json: 8 estaciones, 7 con desafio (EST-08 sin desafio).
+      const conRegla = (tipo: string, umbral: number) => (c: Json) => {
+        c.insignias[0].tipo_regla = tipo;
+        c.insignias[0].umbral = umbral;
+      };
+
+      it('rondas_superadas: 1 a estaciones con desafio', () => {
+        expect(errores(conRegla('rondas_superadas', 1))).toEqual([]);
+        expect(errores(conRegla('rondas_superadas', 7))).toEqual([]);
+        expect(errores(conRegla('rondas_superadas', 8))).toEqual([
+          'Insignia 1: "rondas_superadas" debe tener umbral entre 1 y las estaciones con desafio (7)',
+        ]);
+        expect(errores(conRegla('rondas_superadas', 0))).toEqual([
+          'Insignia 1: "umbral" debe ser un entero mayor que 0',
+        ]);
+      });
+
+      it('plumas_obtenidas: 1 a 3 por estacion con desafio', () => {
+        expect(errores(conRegla('plumas_obtenidas', 1))).toEqual([]);
+        expect(errores(conRegla('plumas_obtenidas', 21))).toEqual([]);
+        expect(errores(conRegla('plumas_obtenidas', 22))).toEqual([
+          'Insignia 1: "plumas_obtenidas" debe tener umbral entre 1 y 3 por estacion con desafio (21)',
+        ]);
+      });
+
+      it('el limite baja si una estacion pierde su desafio', () => {
+        expect(
+          errores((c) => {
+            conRegla('rondas_superadas', 7)(c);
+            c.estaciones[0].desafio = null;
+          }),
+        ).toEqual([
+          'Insignia 1: "rondas_superadas" debe tener umbral entre 1 y las estaciones con desafio (6)',
+        ]);
+        expect(
+          errores((c) => {
+            conRegla('plumas_obtenidas', 19)(c);
+            c.estaciones[0].desafio = null;
+          }),
+        ).toEqual([
+          'Insignia 1: "plumas_obtenidas" debe tener umbral entre 1 y 3 por estacion con desafio (18)',
+        ]);
+      });
+    });
+
     it('codigo INS-NN obligatorio (clave estable de los eventos, parte 5b)', () => {
       expect(errores((c) => delete c.insignias[1].codigo)).toEqual([
         'Insignia 2: "codigo" debe tener formato INS-NN',

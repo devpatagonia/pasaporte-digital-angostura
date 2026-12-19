@@ -19,7 +19,42 @@ export type InsigniaTarjetaVista = {
   obtenida: boolean;
   /** Hora del dispositivo (ISO 8601) en que se obtuvo; null si no está obtenida. */
   obtenidaEn: string | null;
+  /** Familia de la regla: elige el ícono del hexágono. Sin ella, la cinta de siempre. */
+  familia?: FamiliaInsignia;
 };
+
+/** Familias de insignias (RN07): cada una con su ícono, para que se distingan de un vistazo. */
+export type FamiliaInsignia = 'recorrido' | 'naturaleza' | 'desafios' | 'travesia' | 'plumas';
+
+const ICONOS_FAMILIA: Record<
+  FamiliaInsignia,
+  { lleno: keyof typeof Ionicons.glyphMap; contorno: keyof typeof Ionicons.glyphMap }
+> = {
+  recorrido: { lleno: 'footsteps', contorno: 'footsteps-outline' },
+  naturaleza: { lleno: 'leaf', contorno: 'leaf-outline' },
+  desafios: { lleno: 'bulb', contorno: 'bulb-outline' },
+  travesia: { lleno: 'boat', contorno: 'boat-outline' },
+  plumas: { lleno: 'sparkles', contorno: 'sparkles-outline' },
+};
+
+/** Familia según el tipo de regla del contenido; un tipo desconocido no tiene familia (cinta). */
+export function familiaInsignia(tipoRegla: string): FamiliaInsignia | undefined {
+  switch (tipoRegla) {
+    case 'estaciones_visitadas':
+    case 'recorrido_completo':
+      return 'recorrido';
+    case 'especies_descubiertas':
+      return 'naturaleza';
+    case 'desafios_respondidos':
+      return 'desafios';
+    case 'rondas_superadas':
+      return 'travesia';
+    case 'plumas_obtenidas':
+      return 'plumas';
+    default:
+      return undefined;
+  }
+}
 
 export const TEXTO_OBTENIDA = 'Obtenida';
 export const TEXTO_POR_OBTENER = 'Por obtener';
@@ -60,14 +95,21 @@ type Apariencia = {
  * sobre azul) con la sombra de forma. Por obtener: blanco con contorno discontinuo `pendiente` (7,8:1,
  * cumple el 3:1 de WCAG 1.4.11; `borde` no llega) e ícono de contorno. El estado además va en texto.
  */
-export function aparienciaInsignia(obtenida: boolean, posicion: number): Apariencia {
+export function aparienciaInsignia(
+  obtenida: boolean,
+  posicion: number,
+  familia?: FamiliaInsignia,
+): Apariencia {
+  const iconos = familia
+    ? ICONOS_FAMILIA[familia]
+    : { lleno: 'ribbon', contorno: 'ribbon-outline' };
   if (!obtenida) {
     return {
       relleno: 'fondo',
       borde: 'pendiente',
       punteado: true,
       elevado: false,
-      icono: 'ribbon-outline',
+      icono: iconos.contorno as keyof typeof Ionicons.glyphMap,
       colorIcono: 'textoSuave',
     };
   }
@@ -76,7 +118,7 @@ export function aparienciaInsignia(obtenida: boolean, posicion: number): Aparien
     relleno: color.relleno,
     punteado: false,
     elevado: true,
-    icono: 'ribbon',
+    icono: iconos.lleno as keyof typeof Ionicons.glyphMap,
     colorIcono: color.texto,
   };
 }
@@ -86,12 +128,19 @@ export type PropsHexagonoInsignia = {
   /** Posición en la lista (1, 2, 3…): elige el color de la paleta, estable para cada insignia. */
   posicion: number;
   tamano: TamanoHexagono;
+  familia?: FamiliaInsignia;
   testID?: string;
 };
 
 /** Hexágono decorativo de una insignia (lo describe la tarjeta o el modal que lo contiene). */
-export function HexagonoInsignia({ obtenida, posicion, tamano, testID }: PropsHexagonoInsignia) {
-  const a = aparienciaInsignia(obtenida, posicion);
+export function HexagonoInsignia({
+  obtenida,
+  posicion,
+  tamano,
+  familia,
+  testID,
+}: PropsHexagonoInsignia) {
+  const a = aparienciaInsignia(obtenida, posicion, familia);
   const icono =
     tamano === 'grande' || tamano === 'mediano' ? tamanoIcono.grande : tamanoIcono.normal;
   return (
@@ -170,6 +219,7 @@ export function TarjetaInsignia({
           testID={testID ? `${testID}-hexagono` : undefined}
           obtenida={insignia.obtenida}
           posicion={posicion}
+          familia={insignia.familia}
           tamano={enLista ? 'pequeno' : 'mediano'}
         />
         <View style={enLista ? estilos.textosLista : estilos.textosCarrusel}>

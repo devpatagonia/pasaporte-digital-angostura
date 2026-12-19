@@ -1,6 +1,6 @@
 {
   "version": {
-    "numero": 103,
+    "numero": 104,
     "estado": "REAL"
   },
   "aviso": "Contenido basado en fuentes públicas, pendiente de validación del Centro de Visitantes.",
@@ -606,6 +606,83 @@
       "descripcion": "Visita las 8 estaciones",
       "tipo_regla": "recorrido_completo",
       "umbral": 8
+    },
+    {
+      "codigo": "INS-05",
+      "nombre": "Primera huella",
+      "descripcion": "Visita tu primera estación",
+      "tipo_regla": "estaciones_visitadas",
+      "umbral": 1
+    },
+    {
+      "codigo": "INS-06",
+      "nombre": "Caminante del Biobío",
+      "descripcion": "Visita 5 estaciones",
+      "tipo_regla": "estaciones_visitadas",
+      "umbral": 5
+    },
+    {
+      "codigo": "INS-07",
+      "nombre": "Ojo atento",
+      "descripcion": "Descubre 3 especies",
+      "tipo_regla": "especies_descubiertas",
+      "umbral": 3
+    },
+    {
+      "codigo": "INS-08",
+      "nombre": "Guardián del bosque nativo",
+      "descripcion": "Descubre las 14 especies",
+      "tipo_regla": "especies_descubiertas",
+      "umbral": 14
+    },
+    {
+      "codigo": "INS-09",
+      "nombre": "Primera respuesta",
+      "descripcion": "Responde tu primer desafío",
+      "tipo_regla": "desafios_respondidos",
+      "umbral": 1
+    },
+    {
+      "codigo": "INS-10",
+      "nombre": "Sabio del Biobío",
+      "descripcion": "Responde los 7 desafíos",
+      "tipo_regla": "desafios_respondidos",
+      "umbral": 7
+    },
+    {
+      "codigo": "INS-11",
+      "nombre": "Primer vuelo",
+      "descripcion": "Supera tu primera ronda",
+      "tipo_regla": "rondas_superadas",
+      "umbral": 1
+    },
+    {
+      "codigo": "INS-12",
+      "nombre": "Bandada",
+      "descripcion": "Supera las rondas de 4 estaciones",
+      "tipo_regla": "rondas_superadas",
+      "umbral": 4
+    },
+    {
+      "codigo": "INS-13",
+      "nombre": "Travesía completa",
+      "descripcion": "Supera las rondas de las 7 estaciones con desafío",
+      "tipo_regla": "rondas_superadas",
+      "umbral": 7
+    },
+    {
+      "codigo": "INS-14",
+      "nombre": "Plumaje",
+      "descripcion": "Reúne 10 plumas",
+      "tipo_regla": "plumas_obtenidas",
+      "umbral": 10
+    },
+    {
+      "codigo": "INS-15",
+      "nombre": "Plumaje dorado",
+      "descripcion": "Reúne las 21 plumas",
+      "tipo_regla": "plumas_obtenidas",
+      "umbral": 21
     }
   ]
 }

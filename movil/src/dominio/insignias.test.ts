@@ -20,6 +20,8 @@ const conteos = (parcial: Partial<ConteosProgreso>): ConteosProgreso => ({
   totalEstaciones: 8,
   especiesDescubiertas: 0,
   desafiosRespondidos: 0,
+  rondasSuperadas: 0,
+  plumasObtenidas: 0,
   ...parcial,
 });
 
@@ -95,7 +97,56 @@ describe('reglas de insignias (RN07)', () => {
     );
   });
 
+  describe('tipos de la version 104: rondas_superadas y plumas_obtenidas', () => {
+    const rondas: ReglaInsignia = { id_insignia: 11, tipo_regla: 'rondas_superadas', umbral: 4 };
+    const plumas: ReglaInsignia = { id_insignia: 14, tipo_regla: 'plumas_obtenidas', umbral: 10 };
+
+    it('rondas_superadas cuenta estaciones con ronda superada y no mira otros conteos', () => {
+      expect(cumpleRegla(rondas, conteos({ rondasSuperadas: 3, plumasObtenidas: 9 }))).toBe(false);
+      expect(cumpleRegla(rondas, conteos({ rondasSuperadas: 4 }))).toBe(true);
+      expect(cumpleRegla(rondas, conteos({ estacionesVisitadas: 8, desafiosRespondidos: 7 }))).toBe(
+        false,
+      );
+      expect(progresoRegla(rondas, conteos({ rondasSuperadas: 6 }))).toEqual({
+        actual: 4,
+        meta: 4,
+        cumplida: true,
+      });
+    });
+
+    it('plumas_obtenidas compara la suma de mejores plumas con el umbral', () => {
+      expect(cumpleRegla(plumas, conteos({ plumasObtenidas: 9, rondasSuperadas: 7 }))).toBe(false);
+      expect(cumpleRegla(plumas, conteos({ plumasObtenidas: 10 }))).toBe(true);
+      expect(progresoRegla(plumas, conteos({ plumasObtenidas: 7 }))).toEqual({
+        actual: 7,
+        meta: 10,
+        cumplida: false,
+      });
+    });
+
+    it('insigniasPorOtorgar las incluye y respeta las ya obtenidas', () => {
+      const c = conteos({ rondasSuperadas: 4, plumasObtenidas: 10 });
+      expect(insigniasPorOtorgar([plumas, rondas], c, []).map((r) => r.id_insignia)).toEqual([
+        11, 14,
+      ]);
+      expect(insigniasPorOtorgar([plumas, rondas], c, [11, 14])).toEqual([]);
+    });
+
+    it('condicionInsignia en singular y plural', () => {
+      expect(condicionInsignia({ tipo_regla: 'rondas_superadas', umbral: 1 })).toBe(
+        'Supera la ronda de 1 estación',
+      );
+      expect(condicionInsignia(rondas)).toBe('Supera las rondas de 4 estaciones');
+      expect(condicionInsignia({ tipo_regla: 'plumas_obtenidas', umbral: 1 })).toBe(
+        'Reúne 1 pluma',
+      );
+      expect(condicionInsignia(plumas)).toBe('Reúne 10 plumas');
+    });
+  });
+
   it('esTipoRegla', () => {
+    expect(esTipoRegla('rondas_superadas')).toBe(true);
+    expect(esTipoRegla('plumas_obtenidas')).toBe(true);
     expect(esTipoRegla('recorrido_completo')).toBe(true);
     expect(esTipoRegla('ranking')).toBe(false);
     expect(esTipoRegla(3)).toBe(false);

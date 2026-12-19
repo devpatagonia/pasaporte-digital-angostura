@@ -242,11 +242,21 @@ describe('arranque con el contenido real (v100) sobre una instalacion con la v3 
       expect(nueva.id_version).toBe(carga.id_version);
       expect(await visitar(db, '1')).toMatchObject({ estado: 'registrada' });
       expect((await detalleEstacion(db, nueva, 'EST-01'))?.texto).toBe(textoDe(REAL, 'EST-01'));
-      // Cola: los eventos de antes + visita EST-04 + cierre + visita EST-01 de la sesion nueva
-      // (ninguna de esas tres acciones alcanza un umbral de insignia nuevo).
+      // Cola: los eventos de antes + visita EST-04 + cierre + visita EST-01 de la sesion nueva + la
+      // insignia «Primera huella» (INS-05, estaciones_visitadas umbral 1, desde la version 104), que
+      // solo existe en la version real: la visita EST-04 de la sesion en la v3 no la otorga.
       expect(
         await db.primero("SELECT COUNT(*) AS n FROM evento WHERE estado = 'pendiente'"),
-      ).toEqual({ n: visitanteAntes.evento.length + 3 });
+      ).toEqual({ n: visitanteAntes.evento.length + 4 });
+      expect(
+        await db.consultar(
+          `SELECT ev.carga FROM insignia_obtenida io JOIN evento ev ON ev.uuid_evento = io.uuid_evento
+            WHERE io.uuid_sesion = ?`,
+          [nueva.uuid_sesion],
+        ),
+      ).toEqual([
+        { carga: JSON.stringify({ tipo: 'insignia_obtenida', codigo_insignia: 'INS-05' }) },
+      ]);
       await db.cerrar();
 
       const reabierta = await arrancar(REAL);

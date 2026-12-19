@@ -6,6 +6,7 @@ import {
   SeccionInsignias,
   TarjetaInsignia,
   aparienciaInsignia,
+  familiaInsignia,
   etiquetaInsignia,
   fechaLarga,
   textoObtenidaEl,
@@ -55,6 +56,21 @@ const OBTENIDA: InsigniaTarjetaVista = {
 beforeEach(() => {
   mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1 };
   jest.clearAllMocks();
+});
+
+describe('Familias de insignias', () => {
+  it('cada tipo de regla tiene su familia y su ícono (lleno al obtenerla, contorno por obtener)', () => {
+    expect(familiaInsignia('estaciones_visitadas')).toBe('recorrido');
+    expect(familiaInsignia('recorrido_completo')).toBe('recorrido');
+    expect(familiaInsignia('especies_descubiertas')).toBe('naturaleza');
+    expect(familiaInsignia('desafios_respondidos')).toBe('desafios');
+    expect(familiaInsignia('rondas_superadas')).toBe('travesia');
+    expect(familiaInsignia('plumas_obtenidas')).toBe('plumas');
+    expect(familiaInsignia('otro')).toBeUndefined();
+    expect(aparienciaInsignia(true, 1, 'travesia').icono).toBe('boat');
+    expect(aparienciaInsignia(false, 1, 'naturaleza').icono).toBe('leaf-outline');
+    expect(aparienciaInsignia(true, 1).icono).toBe('ribbon');
+  });
 });
 
 describe('textos de una insignia', () => {
