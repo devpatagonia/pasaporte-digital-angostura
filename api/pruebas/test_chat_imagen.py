@@ -484,3 +484,97 @@ def test_la_regla_de_foco_va_en_todas_las_instrucciones(web, imagen):
     sistema = servicio_chat.instrucciones_sistema(web, imagen)
     assert servicio_chat.REGLA_FUERA_DEL_DESTINO in sistema
     assert "sus 8 estaciones" in sistema
+
+
+# --- Sin datos en la base: el servidor busca en la web por su cuenta (preguntas de texto) ---
+
+
+def simulador_sin_datos(
+    monkeypatch, segunda="Según la web: el camino está habilitado.", falla=False
+):
+    llamadas = []
+
+    def falso(url, cuerpo, cabeceras):
+        llamadas.append(cuerpo)
+        if "generationConfig" not in cuerpo:  # OpenRouter, respaldo: también falla
+            raise servicio_chat.ErrorProveedor("HTTP 500")
+        if cuerpo["generationConfig"]["temperature"] == 0:
+            return gemini("DENTRO")
+        if "tools" not in cuerpo:
+            return gemini(servicio_chat.MARCA_SIN_DATOS)
+        if falla:
+            raise servicio_chat.ErrorProveedor("HTTP 500")
+        crudo = gemini(segunda)
+        crudo["candidates"][0]["groundingMetadata"] = {
+            "groundingChunks": [{"web": {"uri": "https://ejemplo.cl/camino", "title": "Camino"}}]
+        }
+        return crudo
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    return llamadas
+
+
+def test_sin_datos_en_la_base_reintenta_con_la_web_sola(cliente, monkeypatch):
+    llamadas = simulador_sin_datos(monkeypatch)
+    r = cliente.post(RUTA, json=consulta(imagen=False))
+    assert r.status_code == 200
+    cuerpo = r.json()
+    assert cuerpo["respuesta"] == "Según la web: el camino está habilitado."
+    assert cuerpo["fuentes"] == [{"titulo": "Camino", "url": "https://ejemplo.cl/camino"}]
+    assert servicio_chat.MARCA_SIN_DATOS not in r.text
+    _, sin_web, con_web = llamadas
+    assert "tools" not in sin_web
+    assert con_web["tools"] == [{"google_search": {}}]
+    sistema = con_web["systemInstruction"]["parts"][0]["text"]
+    assert servicio_chat.MOTIVO_WEB_SIN_DATOS in sistema
+    assert con_web["contents"][-1]["parts"][0]["text"].endswith(servicio_chat.CONTEXTO_WEB)
+
+
+def test_sin_datos_agota_la_cuota_web_y_responde_que_no_cuenta_con_eso(cliente, monkeypatch):
+    llamadas = simulador_sin_datos(monkeypatch)
+    identificador = uuid4()
+    for _ in range(limite_chat.MAXIMO_WEB_CLIENTE_MINUTO):
+        assert cliente.post(RUTA, json=consulta(identificador, imagen=False)).json()["fuentes"]
+    antes = len(llamadas)
+    r = cliente.post(RUTA, json=consulta(identificador, imagen=False))
+    assert r.status_code == 200
+    assert r.json() == {"respuesta": servicio_chat.MENSAJE_SIN_DATOS, "fuentes": []}
+    assert len(llamadas) - antes == 2  # filtro y respuesta sin web: no hubo reintento
+
+
+@pytest.mark.parametrize("caso", ["web_apagada", "segunda_sin_datos", "segunda_falla"])
+def test_sin_datos_sin_reintento_util_responde_el_mensaje_fijo(cliente, monkeypatch, caso):
+    if caso == "web_apagada":
+        monkeypatch.setenv("CHAT_BUSQUEDA_WEB", "0")
+    simulador_sin_datos(
+        monkeypatch,
+        segunda=servicio_chat.MARCA_SIN_DATOS,
+        falla=caso == "segunda_falla",
+    )
+    r = cliente.post(RUTA, json=consulta(imagen=False))
+    assert r.status_code == 200
+    assert r.json() == {"respuesta": servicio_chat.MENSAJE_SIN_DATOS, "fuentes": []}
+
+
+def test_con_web_pedida_la_marca_no_reintenta(cliente, monkeypatch):
+    llamadas = []
+
+    def falso(url, cuerpo, cabeceras):
+        llamadas.append(cuerpo)
+        texto = (
+            "DENTRO"
+            if cuerpo["generationConfig"]["temperature"] == 0
+            else servicio_chat.MARCA_SIN_DATOS
+        )
+        return gemini(texto)
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    r = cliente.post(RUTA, json=consulta(imagen=False, web=True))
+    assert r.json() == {"respuesta": servicio_chat.MENSAJE_SIN_DATOS, "fuentes": []}
+    assert len(llamadas) == 2
+
+
+def test_modo_sin_web_pide_la_marca_y_no_sugiere_el_interruptor():
+    sistema = servicio_chat.instrucciones_sistema(False)
+    assert servicio_chat.MARCA_SIN_DATOS in sistema
+    assert "encender «Buscar en la web»" not in sistema

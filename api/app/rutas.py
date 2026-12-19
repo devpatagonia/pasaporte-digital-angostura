@@ -325,6 +325,8 @@ def recibir_eventos(
         "web; si el visitante no la enciende, con imagen se usa la web automáticamente para "
         "comparar qué muestra (consume la cuota web; agotada, responde solo con la base). "
         "Admite 3 por minuto y 15 por día por dispositivo y 300 por día en total por defecto. "
+        "Si la base no tiene la respuesta, el servidor busca en la web por su cuenta (cuota "
+        "web); sin cuota o sin resultado responde que no cuenta con esa información. "
         "Con CHAT_IMAGENES=0, las consultas con imagen reciben 503. La ruta no requiere "
         "autenticación ni usa datos de la sesión."
     ),
@@ -354,7 +356,18 @@ def preguntar_al_asistente(consulta: ConsultaChat) -> RespuestaChat:
             except ErrorApi:
                 pass
     mensajes = [{"rol": m.rol, "texto": m.texto} for m in consulta.mensajes]
-    respuesta = responder(mensajes, consulta.busqueda_web, consulta.imagen, verificar_en_web)
+
+    def pedir_web() -> bool:
+        # Si la base no tiene la respuesta, el servidor busca en la web por su cuenta (cuota web).
+        try:
+            limitar_busqueda_web(cliente)
+        except ErrorApi:
+            return False
+        return True
+
+    respuesta = responder(
+        mensajes, consulta.busqueda_web, consulta.imagen, verificar_en_web, pedir_web
+    )
     return RespuestaChat(
         respuesta=respuesta.texto,
         fuentes=[FuenteChat(titulo=t, url=u) for t, u in respuesta.fuentes],
