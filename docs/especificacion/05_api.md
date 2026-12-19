@@ -403,6 +403,12 @@ funcionamiento sin conexión. Solo existe con internet; sin él la app dice que 
   escribe la marca `FUERA_DEL_DESTINO: <qué parece ser>`. El servidor descarta el resto del texto y las fuentes y
   responde «Parece ser <…>. No doy información sobre eso porque no corresponde al destino Angostura del Biobío…».
   Si la descripción falta, supera 80 caracteres o trae un enlace, responde el mensaje fijo de fuera de ámbito.
+  La marca se usa solo cuando se sabe qué es y que no es del destino; «no puedo confirmarlo» no lleva marca.
+- **Reconocer la Central Angostura:** las instrucciones con imagen describen sus rasgos (vertedero con seis
+  compuertas radiales azules bajo una estructura amarilla, cascada hacia el río, embalse arriba y cerros con bosque,
+  o el muro largo y curvo a ras del embalse). Con el vertedero y otro rasgo, o con el muro junto al embalse,
+  responde «parece ser la Central Angostura» nombrando los rasgos; con menos, «no puedo confirmar». Fuentes en
+  `docs/fuentes/README.md`.
 - **Alcance:** el asistente solo habla del Centro, el recorrido, la aplicación y el destino (Santa Bárbara, Quilaco,
   cómo llegar, clima, eventos, servicios). Programación, tareas y cualquier otro tema reciben «Eso no está disponible en
   este asistente…», con o sin web. Si la pregunta es del ámbito pero le falta un dato (p. ej. «clima»), pregunta primero

@@ -150,6 +150,17 @@ confirmar el permiso de uso del folleto y, como los datos del folleto pueden est
 valide teléfonos y marcas. Tres números del folleto traen 10 dígitos (El Medio Pollo, Juanita y Santa Sofía de Bajo
 Mininco, «43 2 197 4198») y no se corrigieron.
 
+### Rasgos visuales de la Central Angostura para el asistente (19/12/2026)
+
+Los usa `MODO_CON_IMAGEN` (`api/app/servicio_chat.py`) para reconocer la central en una foto, como a una especie.
+
+| Rasgo | Fuente | Consulta |
+|---|---|---|
+| Presa de hormigón rodillado de unos 50 m de altura | https://www.ciperchile.cl/?p=2099 | 19/12/2026 |
+| Vertedero con seis compuertas radiales | https://www.13.cl/c/programas/megaproyectos/capitulos/central-angostura-asi-funciona-la-hidroelectrica-que-abastece | 19/12/2026 |
+| Muro largo y curvo a ras del embalse, con camino al lado | Foto del Mirador Central Angostura, https://angosturadelbiobio.cl/?p=4385 | 19/12/2026 |
+| Estructura metálica amarilla sobre las compuertas, compuertas azules, cascada hacia el río, cerros con bosque detrás | Confirmación del equipo (Gerald, 19/12/2026) con fotos del vertedero | 19/12/2026 |
+
 ### Banco de preguntas del quiz (`contenido/banco_preguntas.csv`, 12/12/2026)
 
 Cada una de las 120 preguntas cita su fuente en la columna `fuente`. Además de las fuentes de arriba, se usaron:
