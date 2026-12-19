@@ -172,6 +172,18 @@ del embalse, distancia a Los Ángeles y caudal de diseño); https://angosturadel
 https://angosturadelbiobio.cl/?p=4030 (sendero Huequecura, más de 15 especies nativas) y
 https://chileestuyo.cl/destacado/centro-de-visitantes-2/ (8 estaciones, la octava guiada).
 
+**Ampliación del banco (19/12/2026):** 63 preguntas nuevas (PRG-121 a PRG-183), 3 por dificultad en EST-01 a EST-07
+(EST-08 no cambia), para rondas de hasta 20 preguntas de una estación. Cada dato se verificó leyendo la página ese
+día. Fuentes principales, además de las de arriba: Wikipedia en español (Ciclo hidrológico, Río Biobío, Elaenia
+albiceps, Myrceugenia exsucca, Nothofagus obliqua, Nothofagus dombeyi, Austrocedrus chilensis, Vultur gryphus,
+Campephilus magellanicus, Vanellus chilensis, Patagona gigas, Quilaco y Santa Bárbara (Chile));
+https://www.13.cl/c/programas/megaproyectos/capitulos/central-angostura-asi-funciona-la-hidroelectrica-que-abastece
+(presa, vertedero, bocatoma, túneles y muro de cierre); la nota de El Dínamo (08/07/2014) y la de Diario Concepción
+(26/10/2017) ya citadas; y las fichas de angosturadelbiobio.cl: Arboretum (?p=4126), Centro de Visitantes (?p=4383),
+Mirador Central Angostura (?p=4385), Playas públicas (?p=4387), Puente Quilaco (?p=4934), Plaza de Armas Isabel
+Riquelme (?p=4932), Centro Histórico Cultural (?p=4909), Parque Apícola (?p=5662), Balneario Higuera (?p=5609),
+Balsadero Callaqui (?p=5628), Cerro La Pepa (?p=5640) y Cordillera Siete Picos (?p=5366).
+
 **Decisión del equipo (12/12/2026):** el contenido se completa de forma autónoma con fuentes web confiables y
 citadas; no se espera información del Centro.
 

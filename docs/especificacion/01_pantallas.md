@@ -192,27 +192,38 @@ src/app/
   también «Naturalista», que llega a 6 especies en esa misma estación). Es un aviso en pantalla, no un modal, y
   una cuarta visita no lo vuelve a otorgar (RN07).
 
-### Desafío (HU08, CU-07) — unificado con el quiz (19/12/2026)
-- «Responder desafío» (en la Estación) abre `/desafio/<código>` con el sistema del quiz: un solo sistema de preguntas
-  en la app. Banda celeste «DESAFÍO · ESTACIÓN 03» con el botón «Volver a la estación».
-- **Configurar:** «Estación N · nombre. Elige la dificultad y cuántas preguntas responder.», nota con ícono (si aún no
-  responde: «La primera pregunta es el desafío de la estación: al responderla, la estación queda completada. Acertar
-  no es requisito.»; si ya respondió: que ahora es práctica y no cambia su avance), «Dificultad» (Fácil · Medio ·
-  Difícil) y «Cantidad de preguntas» (1 · 3 · 6; 1 = solo el desafío oficial). Sin selector de estaciones.
-- **Jugando:** la **pregunta 1 es siempre el desafío oficial** de la estación (etiqueta «Desafío de la estación», o
-  «… · Práctica» si ya contó una respuesta), con sus opciones en el orden del contenido. Al tocar una opción se guarda
-  con su evento en la misma transacción (`responderDesafio`) y recién entonces sube la hoja con «¡Correcto!» o «No es
-  la correcta», la explicación, la opción correcta y las insignias ganadas (`desafio-insignias`). Si no se puede
-  guardar: «No pudimos guardar tu respuesta. Intenta de nuevo.» y se puede volver a tocar. Las preguntas 2..N salen
-  del banco de esa estación y dificultad (`assets/contenido/banco_preguntas.json`, 5 por dificultad y estación),
-  mezcladas y sin repetir las recientes: son práctica, no escriben en SQLite ni generan eventos.
-- **Resultado:** «N de M correctas», mensaje positivo, «Estación N · nombre · Dificultad», la nota «Del desafío de la
-  estación cuenta solo tu primera respuesta; las demás preguntas son práctica.», «Jugar otra vez», «Cambiar opciones»
-  y «Volver a la estación».
-- Nunca bloquea el avance (RN03): la estación queda completada con la primera respuesta al desafío oficial, acierte o
-  no. Solo el primer intento se marca `es_primer_intento` (RN05). **CP-07:** responder mal, «Jugar otra vez» y
-  responder bien → retroalimentación en ambos; la segunda respuesta se guarda como práctica.
-- La estación 8 (guiada) no tiene desafío ni botón (igual que antes).
+### Desafío (HU08, CU-07) — ronda «Travesía del Biobío» (19/12/2026)
+- «Responder desafío» (en la Estación) abre `/desafio/<código>`: un solo sistema de preguntas en la app (el quiz
+  aparte del Pasaporte se retiró). Banda celeste «DESAFÍO · ESTACIÓN 03» con el botón «Volver a la estación».
+- **Regla nueva (decisión del usuario, reemplaza a RN03 del Informe 1):** una estación con desafío queda
+  **completada solo al superar una ronda**. Responder el desafío oficial no basta. La estación 8 (guiada) no tiene
+  desafío y se completa al visitarla, como antes.
+- **Configurar:** «Estación N · nombre. Elige tu modo y cuántas preguntas responder.» (+ «Tu mejor marca: N de 3
+  plumas» si tiene), nota (cómo completar la estación, o que ya la superó y puede ganar más plumas), **Modo** en lista
+  con detalle — Explorador (5 gotas, empieza en fácil), Guardaparques (3, medio), Experto (2, difícil) — y **Cantidad**
+  5 · 10 · 15 · 20 (las que superan las preguntas de la estación, «no disponible» con candado).
+- **Jugando:** «Pregunta N de M», barra y el **marcador** en la banda: gotas (íconos llenos/medios/vacíos + «2 y media
+  de 3») y «Corriente: N de 3». Pregunta 1 = **desafío oficial** (etiqueta «Desafío de la estación»; se guarda al
+  tocar con `responderDesafio`, RN05; si falla: «No pudimos guardar tu respuesta. Intenta de nuevo.»). Las demás, del
+  banco de la estación (etiqueta «Estación N · nombre · Nivel», o «Repaso · …»). La hoja muestra la explicación y lo
+  que pasó con texto: «Perdiste una gota.», «Perdiste tu última gota.», «¡Corriente! Recuperaste una gota.», «Repaso
+  acertado: recuperaste media gota.», «Sube/Baja la dificultad: Medio.».
+- **Reglas del juego** (`src/dominio/ronda.ts`, pruebas en `ronda.test.ts`): responder mal resta 1 gota; 3 aciertos
+  seguidos devuelven 1 (sin pasar del máximo); 2 aciertos seguidos suben un nivel y un error lo baja (si el nivel se
+  agota, el más cercano); una pregunta del banco fallada vuelve una sola vez 3 preguntas después con otro orden de
+  opciones y acertarla da media gota; sin repetir preguntas nuevas y primero las no recientes. Se supera al responder
+  la última pregunta con gotas. **Plumas:** 1 por superarla, +1 con la mitad o más de las gotas, +1 sin errores.
+- **Fin:** «¡Ronda superada!» con 1–3 plumas (íconos + «2 plumas de 3», «¡Nuevo récord!» si mejora), «Estación
+  completada» la primera vez e insignias nuevas; o «Te quedaste sin gotas» con «Lo que aprendiste» (falladas con su
+  respuesta), «Intentar de nuevo» y «Seguir como práctica» (termina las preguntas sin gotas, sin plumas y sin
+  completar; luego «Práctica terminada»). Además «Cambiar opciones» y «Volver a la estación». Sin rankings (RN07).
+- Datos: cada ronda terminada con gotas o sin ellas se guarda con `registrarRonda` (`src/datos/repoRondas.ts`, tabla
+  local `ronda_quiz`, migración 011) en una transacción que otorga las insignias. Las rondas son **solo locales** en
+  esta fase (no hay tipo de evento nuevo ni cambio en el servidor); el servidor sigue recibiendo `respuesta_desafio`.
+- **CP-07:** responder mal el desafío oficial, quedarse sin gotas o terminar, «Intentar de nuevo» / «Jugar otra vez» y
+  responder bien → retroalimentación en ambos; la segunda respuesta se guarda como práctica (`es_primer_intento` 0).
+- **Estación:** «Responder desafío» mientras no se supera; luego «Ronda superada · Jugar de nuevo». **Pasaporte:**
+  tarjeta «Plumas de la Travesía» con la mejor marca de cada estación con desafío y el total («7 de 21 plumas»).
 
 ### Colección (HU06, CU-08)
 - Grilla/lista de especies descubiertas (nombre común, nombre científico, miniatura) y contador

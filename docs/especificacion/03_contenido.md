@@ -143,9 +143,10 @@ ni se sincroniza, y funciona sin conexión (RNF01, RNF09).
 - **Validaciones** (script y `validarBanco` en `src/dominio/quiz.ts`): códigos únicos, estación existente, dificultad
   conocida, textos y fuente no vacíos, 3 o 4 opciones distintas con una sola correcta, sin `[PRUEBA]` y al menos
   **20 preguntas por dificultad** (alcanza para un quiz de 20 en todo el recorrido).
-- **Banco actual (versión 1):** 120 preguntas, 15 por estación (5 por dificultad), todas con fuente citada
-  (`docs/fuentes/README.md`). Por eso un quiz de una sola estación ofrece 5 preguntas; las cantidades que no
-  alcanzan se muestran deshabilitadas.
+- **Banco actual (versión 1, ampliado el 19/12/2026):** 183 preguntas, todas con fuente citada
+  (`docs/fuentes/README.md`): 24 por estación en EST-01 a EST-07 (8 por dificultad) y 15 en EST-08 (5 por
+  dificultad). Las rondas de una sola estación sacan de ahí sus preguntas; las cantidades que no alcanzan se muestran
+  deshabilitadas.
 - El banco no pasa por el servidor ni por el panel: se actualiza editando la planilla, cargándola y publicando una
   nueva compilación de la app.
 

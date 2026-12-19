@@ -86,6 +86,9 @@ que vive en `movil/src/app/`. Detalle de carpetas internas en `docs/especificaci
 - RN01 La sesión queda asociada a una versión publicada del recorrido hasta su cierre.
 - RN02 Una estación queda visitada al leer su QR o ingresar un código válido de la versión vigente.
 - RN03 Estación completada = contenido mostrado y, si tiene desafío, respondido con retroalimentación.
+  **Cambio del usuario (19/12/2026, contradice el Informe 1; actualizar el informe):** una estación con desafío queda
+  completada solo al **superar una ronda** del desafío (sin quedarse sin gotas). El desafío oficial sigue siendo la
+  pregunta 1 de la ronda y se guarda como antes (RN05). Ver `docs/especificacion/01_pantallas.md`, «Desafío».
   Acertar NO es requisito para avanzar.
 - RN04 El código de estación identifica un lugar; no es credencial ni prueba de presencia.
 - RN05 Solo el **primer intento** de cada desafío cuenta para indicadores; reintentos son práctica.
@@ -164,7 +167,8 @@ Las etapas 1 a 3 son el mínimo de la demostración sin conexión.
 - CP-04 Cámara denegada → ingreso manual de la estación 2 → habilitada igual que con QR.
 - CP-05 Dos estaciones visitadas → mapa muestra 2 visitadas y 6 pendientes, distinguibles por texto o ícono.
 - CP-06 Estación con dos especies → agregadas una sola vez a la colección; ficha completa.
-- CP-07 Responder mal y luego bien → retroalimentación en ambos; solo el primer intento cuenta.
+- CP-07 Responder mal y luego bien → retroalimentación en ambos; solo el primer intento cuenta (desde el 19/12/2026,
+  el segundo intento es la pregunta 1 de una nueva ronda).
 - CP-08 Regla «tres estaciones visitadas», modo avión → insignia otorgada una vez con notificación.
 - CP-09 Avance en cuatro estaciones → cierre forzado → 100 % recuperado.
 

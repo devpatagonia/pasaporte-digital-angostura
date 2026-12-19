@@ -171,6 +171,33 @@ CREATE TABLE configuracion_local (
 
 Nota: el `evento` se inserta **antes** que la fila de dominio que lo referencia, dentro de la misma transacción.
 
+Tabla `ronda_quiz` (migración `011_ronda_quiz.sql`, 19/12/2026; ver `01_pantallas.md`, «Desafío»): una fila por ronda
+del desafío terminada (superada o sin gotas). Solo local: no genera evento ni se sincroniza en esta fase.
+
+```sql
+CREATE TABLE ronda_quiz (
+  id              TEXT PRIMARY KEY,                -- UUID v4 del dispositivo
+  uuid_sesion     TEXT NOT NULL REFERENCES sesion (uuid_sesion) ON DELETE CASCADE,
+  id_estacion     INTEGER NOT NULL REFERENCES estacion (id_estacion),
+  modo            TEXT NOT NULL CHECK (modo IN ('explorador','guardaparques','experto')),
+  cantidad        INTEGER NOT NULL CHECK (cantidad IN (5,10,15,20)),
+  aciertos        INTEGER NOT NULL CHECK (aciertos >= 0),
+  errores         INTEGER NOT NULL CHECK (errores >= 0),
+  gotas_restantes INTEGER NOT NULL CHECK (gotas_restantes >= 0),
+  plumas          INTEGER NOT NULL CHECK (plumas BETWEEN 0 AND 3),
+  superada        INTEGER NOT NULL CHECK (superada IN (0,1)),
+  ocurrido_en     TEXT NOT NULL,                   -- hora del dispositivo, ISO 8601
+  CHECK (superada = 1 OR plumas = 0)
+);
+CREATE INDEX ix_ronda_quiz_sesion_estacion ON ronda_quiz (uuid_sesion, id_estacion);
+```
+
+`registrarRonda` (`src/datos/repoRondas.ts`) valida (sesión activa, estación de su versión con desafío y visitada,
+valores coherentes: superada ⇒ plumas 1–3, no superada ⇒ 0, aciertos + errores ≤ cantidad), inserta y, si es la
+primera ronda superada de la estación, otorga en la misma transacción las insignias nuevas (con su evento
+`insignia_obtenida`). El borrado de la visita (HU14) y el reinicio del equipo (HU20) borran también sus rondas. Sin
+datos personales (RNF09).
+
 Nota sobre `especie.grupo` (migración `002_grupo_especie.sql`, etapa 4): SQLite no permite `ADD COLUMN ... NOT NULL`
 sin valor por omisión y no corresponde inventar el grupo de especies ya instaladas. Por eso la columna admite NULL
 **solo** en filas que existían antes de la migración; el trigger exige `grupo` en toda fila nueva y el CHECK limita
@@ -289,7 +316,9 @@ recientes publicadas en el servicio central (`src/actualizacion/actualizadorCont
   - `fichaEspecie(db, sesion, idEspecie)`: ficha completa si está descubierta. Si no, devuelve solo `id_especie`,
     `grupo` y `estaciones`, sin nombres, descripción, lugar, estado ni imagen. Devuelve `null` si la especie no es
     de la versión de la sesión.
-- **Estación completada (RN03):** tiene visita y (no tiene desafío o tiene al menos una respuesta).
+- **Estación completada (RN03, cambiada por el usuario el 19/12/2026):** tiene visita y (no tiene desafío o tiene
+  al menos una **ronda superada** en `ronda_quiz`). Responder el desafío oficial ya no basta. Plumas de una estación =
+  la mayor de sus rondas superadas en la sesión (0 si ninguna).
 - **Porcentaje del pasaporte:** visitas de la sesión / estaciones de la versión × 100, redondeado.
 - **Pasaporte (HU09, CU-09, `src/datos/consultas.ts`):** `pasaporteSesion(db, sesion)` lee todo en una transacción y no
   escribe nada. Devuelve un sello por estación de la versión de la sesión (RN01), ordenados por `orden`. Cada sello trae
@@ -503,7 +532,7 @@ para silenciar avisos de borrados previos de HU14 tras un reinicio de equipo.
 - Colección (`coleccion.test.ts`, CP-06): visitar descubre las especies de la estación; una especie repetida en dos
   estaciones cuenta una vez; filtro por grupo; una especie no descubierta no expone su ficha.
 - Pasaporte (`pasaporte.test.ts`, HU09): sin visitas todo pendiente y una «siguiente»; hora de cada visita;
-  «siguiente» se mueve; una estación con desafío queda «visitada» hasta responder y la 8 queda «completada» al
+  «siguiente» se mueve; una estación con desafío queda «visitada» hasta superar una ronda y la 8 queda «completada» al
   visitarla (RN03); total desde el contenido (caso de 5 estaciones); coincide con `estadoRecorrido` y `avanceSesion`;
   solo datos de la sesión consultada; igual tras reabrir la base (CP-09).
 - Insignias (`insignias.test.ts`, HU10, CP-08): sin visitas todas por obtener con progreso 0 y en el orden del
