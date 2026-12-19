@@ -411,6 +411,11 @@ funcionamiento sin conexión. Solo existe con internet; sin él la app dice que 
   `CHAT_BUSQUEDA_WEB=0`, si el reintento falla o tampoco encuentra nada, responde «No cuento con esa información.
   Para consultarla, llama al Centro de Visitantes: 43 2524767.» (teléfono de la base de conocimiento). Ya no se
   sugiere encender «Buscar en la web», que sigue sirviendo para forzar la búsqueda.
+- **Datos generales de las comunas (19/12/2026):** el filtro y el modelo aceptan historia, origen del nombre,
+  geografía, población y censos, economía, cultura y tradiciones, autoridades comunales y servicios públicos de Santa
+  Bárbara y Quilaco. Siguen fuera las opiniones o debates políticos, los consejos de salud y los datos de otras
+  ciudades. Si la base no trae el dato, se busca en la web automáticamente (punto anterior): «no está en la base» no
+  es «fuera de ámbito».
 - **Reconocer la Central Angostura:** las instrucciones con imagen describen sus rasgos (vertedero con seis
   compuertas radiales azules bajo una estructura amarilla, cascada hacia el río, embalse arriba y cerros con bosque,
   o el muro largo y curvo a ras del embalse). Con el vertedero y otro rasgo, o con el muro junto al embalse,
