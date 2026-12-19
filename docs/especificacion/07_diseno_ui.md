@@ -402,8 +402,10 @@ Componentes nuevos de la versión 2:
   distintos); el veredicto sigue escrito en la hoja con ícono y color de banda.
 - **Transiciones (Fase 4b, M3):** el Stack desliza lateralmente (`ios_from_right`; en iOS, el deslizamiento del
   sistema) y el diploma sube con fundido (`fade_from_bottom`); con «reducir movimiento» (o mientras se consulta)
-  todo es un fundido (`fade`). Las pestañas cambian con un fundido corto (`animation: 'fade'`, `duracion.rapida`),
-  válido también con «reducir movimiento». No retrasa la Estación (RNF02): la medición corre cuando la pantalla
+  todo es un fundido (`fade`). Las pestañas se deslizan de lado a lado a pantalla completa, sin opacidad (`sceneStyleInterpolator`
+  propio con solo `translateX`, `duracion.media`), y con «reducir movimiento» cambian al instante (`'none'`). Los presets
+  `fade` y `shift` mezclan dos pestañas semitransparentes y en Android dejaban ver la anterior y las sombras de sus
+  tarjetas sobre la nueva («pantalla fantasma», visto en un teléfono real el 19/12/2026). No retrasa la Estación (RNF02): la medición corre cuando la pantalla
   ya tiene sus datos, no al terminar la transición.
 - **Microinteracciones (Fase 4b, M3):** `Boton`, `BotonHex`, `BotonCircular` y `Tarjeta` tocable (también las de
   la Colección y las insignias, que la usan) se ven más tenues (`opacidad.presionado`) y un poco más chicos
