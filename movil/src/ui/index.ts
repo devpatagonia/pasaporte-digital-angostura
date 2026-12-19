@@ -332,6 +332,10 @@ export { compartirVistaComoImagen } from './compartirImagen';
 export type { ResultadoCompartir, OpcionesCompartir } from './compartirImagen';
 export { VistaGuiaServicios } from './VistaGuiaServicios';
 export type { PropsVistaGuiaServicios } from './VistaGuiaServicios';
+export { VistaGuiaAves } from './VistaGuiaAves';
+export type { PropsVistaGuiaAves } from './VistaGuiaAves';
+export { VistaFichaAve, TEXTO_UICN_SIN_DATO, tituloArticulo } from './VistaFichaAve';
+export type { PropsVistaFichaAve } from './VistaFichaAve';
 export { BurbujaAsistente, LADO_BURBUJA } from './BurbujaAsistente';
 export {
   HojaAsistente,

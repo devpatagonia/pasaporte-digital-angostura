@@ -65,6 +65,7 @@
     "contenido:copiar": "node scripts/copiar-contenido.mjs",
     "banco:cargar": "node scripts/cargar-banco-preguntas.mjs",
     "asistente:base": "node scripts/generar-base-asistente.mjs",
+    "aves:generar": "node scripts/generar-guia-aves.mjs && prettier --write src/dominio/guiaAves.generado.ts src/datos/imagenesAves.generado.ts",
     "qr:generar": "node scripts/generar-qr.mjs",
     "migraciones:generar": "node scripts/generar-migraciones.mjs",
     "e2e:sincronizacion": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/e2e_sincronizacion.mjs",

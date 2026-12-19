@@ -2,7 +2,7 @@
 // quiz, el diploma, los ajustes, la bienvenida y el aviso de datos nunca aparece (no debe tapar nada ahi).
 
 const PESTANAS_CON_ASISTENTE = ['/mapa', '/coleccion', '/pasaporte'] as const;
-const PREFIJOS_CON_ASISTENTE = ['/estacion/', '/especie/'] as const;
+const PREFIJOS_CON_ASISTENTE = ['/estacion/', '/especie/', '/ave/'] as const;
 
 /** Rutas de las pestañas con barra inferior: la burbuja se sube para no taparla. */
 export function rutaConBarraInferior(ruta: string): boolean {

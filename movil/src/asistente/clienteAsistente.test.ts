@@ -256,6 +256,7 @@ describe('visibilidad de la burbuja', () => {
       '/pasaporte',
       '/estacion/EST-03',
       '/especie/ESP-01',
+      '/ave/AVE-001',
       '/mapa/',
     ]) {
       expect(rutaConAsistente(r)).toBe(true);
