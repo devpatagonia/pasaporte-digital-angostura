@@ -9,6 +9,7 @@ import { sellosPorEstampar } from '@/estado/sellosVistos';
 import {
   Cargando,
   familiaInsignia,
+  ordenarInsignias,
   MensajeError,
   Pantalla,
   recorridoCompleto,
@@ -50,7 +51,7 @@ function aPlumasVista(pasaporte: PasaporteSesion): PlumasEstacionVista[] {
 
 /** Pasa las insignias de la capa de datos a lo que muestra la vista. */
 function aInsigniasVista({ insignias }: InsigniasSesion): InsigniaTarjetaVista[] {
-  return insignias.map((i) => ({
+  const vista = insignias.map((i) => ({
     id: i.id_insignia,
     nombre: i.nombre,
     descripcion: i.descripcion,
@@ -61,6 +62,7 @@ function aInsigniasVista({ insignias }: InsigniasSesion): InsigniaTarjetaVista[]
     obtenidaEn: i.obtenida_en,
     familia: familiaInsignia(i.tipo_regla),
   }));
+  return ordenarInsignias(vista);
 }
 
 /** Pasaporte (HU09, HU10, CU-09): avance, sellos e insignias de la sesión. */

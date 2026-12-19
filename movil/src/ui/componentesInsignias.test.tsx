@@ -2,11 +2,13 @@ import { AccessibilityInfo, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { anchoTarjetaInsignia, colores, tactilMinimo } from '@/tema';
 import {
+  type FamiliaInsignia,
   ModalInsignia,
   SeccionInsignias,
   TarjetaInsignia,
   aparienciaInsignia,
   familiaInsignia,
+  ordenarInsignias,
   etiquetaInsignia,
   fechaLarga,
   textoObtenidaEl,
@@ -59,6 +61,28 @@ beforeEach(() => {
 });
 
 describe('Familias de insignias', () => {
+  it('ordena por familia y, dentro de cada una, de la meta menor a la mayor', () => {
+    const base = { nombre: '', descripcion: '', condicion: '', progreso: 0, obtenida: false };
+    const f = (id: number, umbral: number, familia?: FamiliaInsignia) => ({
+      ...base,
+      id,
+      umbral,
+      obtenidaEn: null,
+      familia,
+    });
+    const entrada = [
+      f(1, 3, 'recorrido'),
+      f(2, 6, 'naturaleza'),
+      f(11, 1, 'travesia'),
+      f(4, 8, 'recorrido'),
+      f(5, 1, 'recorrido'),
+      f(99, 1),
+      f(14, 10, 'plumas'),
+    ];
+    expect(ordenarInsignias(entrada).map((i) => i.id)).toEqual([5, 1, 4, 2, 11, 14, 99]);
+    expect(entrada[0].id).toBe(1); // no modifica la lista original
+  });
+
   it('cada tipo de regla tiene su familia y su ícono (lleno al obtenerla, contorno por obtener)', () => {
     expect(familiaInsignia('estaciones_visitadas')).toBe('recorrido');
     expect(familiaInsignia('recorrido_completo')).toBe('recorrido');

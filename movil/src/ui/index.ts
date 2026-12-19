@@ -198,6 +198,7 @@ export {
   EstadoInsignia,
   aparienciaInsignia,
   familiaInsignia,
+  ordenarInsignias,
   etiquetaInsignia,
   progresoAcotado,
   textoProgresoInsignia,

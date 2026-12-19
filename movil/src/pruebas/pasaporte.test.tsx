@@ -465,9 +465,16 @@ describe('Pasaporte: insignias (HU10, RN07, CP-08)', () => {
     // 4 visitas con meta 3: «3 de 3», nunca «4 de 3».
     expect(tarjetas()[0]).toBe('Primeros pasos, Obtenida, 3 de 3, Visita 3 estaciones');
     expect(within(screen.getByTestId('insignia-1')).getByText('Obtenida')).toBeTruthy();
-    expect(tarjetas()[3]).toBe(
+    // Orden por familia y dificultad: Recorrido (3 y 8), Naturaleza, Desafíos.
+    expect(tarjetas()[1]).toBe(
       'Pasaporte completo, Por obtener, 4 de 8, Completa el recorrido: visita las 8 estaciones',
     );
+    expect(tarjetas().map((t) => t.split(',')[0])).toEqual([
+      'Primeros pasos',
+      'Pasaporte completo',
+      'Naturalista',
+      'Mente curiosa',
+    ]);
   });
 
   it('el detalle abre con la fecha y la barra, y se cierra con «Cerrar» y con atrás', async () => {

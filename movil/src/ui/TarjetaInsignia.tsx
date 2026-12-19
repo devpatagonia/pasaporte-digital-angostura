@@ -37,6 +37,27 @@ const ICONOS_FAMILIA: Record<
   plumas: { lleno: 'sparkles', contorno: 'sparkles-outline' },
 };
 
+const ORDEN_FAMILIAS: readonly (FamiliaInsignia | undefined)[] = [
+  'recorrido',
+  'naturaleza',
+  'desafios',
+  'travesia',
+  'plumas',
+  undefined,
+];
+
+/**
+ * Orden de las insignias en el Pasaporte: por familia (Recorrido, Naturaleza, Desafíos, Travesía, Plumas) y,
+ * dentro de cada una, de la más fácil (meta menor) a la más difícil. Una familia desconocida va al final.
+ * No cambia los códigos ni el contenido: solo cómo se muestra. Devuelve una lista nueva.
+ */
+export function ordenarInsignias<T extends Pick<InsigniaTarjetaVista, 'id' | 'umbral' | 'familia'>>(
+  insignias: readonly T[],
+): T[] {
+  const lugar = (i: T) => ORDEN_FAMILIAS.indexOf(i.familia);
+  return [...insignias].sort((a, b) => lugar(a) - lugar(b) || a.umbral - b.umbral || a.id - b.id);
+}
+
 /** Familia según el tipo de regla del contenido; un tipo desconocido no tiene familia (cinta). */
 export function familiaInsignia(tipoRegla: string): FamiliaInsignia | undefined {
   switch (tipoRegla) {
