@@ -93,7 +93,11 @@ function conResultado(chat: Chat, resultado: ResultadoAsistente, usarWeb: boolea
           {
             rol: 'asistente',
             texto: resultado.respuesta,
-            ...(usarWeb ? { web: true, fuentes: resultado.fuentes } : {}),
+            // Con imagen el servidor también busca en la web por su cuenta, para comparar qué muestra:
+            // si trae fuentes, se marcan y se muestran igual que cuando el visitante la encendió.
+            ...(usarWeb || resultado.fuentes.length > 0
+              ? { web: true, fuentes: resultado.fuentes }
+              : {}),
           },
         ],
       };

@@ -223,10 +223,13 @@ def test_gemini_filtro_y_ultima_pregunta_sin_reenvio(cliente, entorno, web):
         {"role": "user", "parts": [{"text": "Hola"}]},
         {"role": "model", "parts": [{"text": "Hola, ¿en qué te ayudo?"}]},
     ]
-    texto = PREGUNTA + (servicio_chat.CONTEXTO_WEB if web else "")
+    # Con imagen se busca en la web siempre: a pedido o, si no, automáticamente para comparar.
+    texto = PREGUNTA + servicio_chat.CONTEXTO_WEB
     assert respuesta["contents"][-1]["parts"] == [{"text": texto}, adjunto]
-    assert respuesta.get("tools") == ([{"google_search": {}}] if web else None)
+    assert respuesta.get("tools") == [{"google_search": {}}]
     sistema = respuesta["systemInstruction"]["parts"][0]["text"]
+    motivo = servicio_chat.MOTIVO_WEB_VISITANTE if web else servicio_chat.MOTIVO_WEB_IMAGEN
+    assert motivo in sistema
     assert servicio_chat.MODO_CON_IMAGEN in sistema
     assert "parece" in sistema and "Base del Centro" in sistema
     assert cliente.post(RUTA, json=consulta(cuerpo["cliente"], imagen=False)).status_code == 200
@@ -286,9 +289,9 @@ def test_respaldo_de_filtro_y_respuesta_con_imagen(cliente, monkeypatch, web):
         {"role": "user", "content": "Hola"},
         {"role": "assistant", "content": "Hola, ¿en qué te ayudo?"},
     ]
-    texto = PREGUNTA + (servicio_chat.CONTEXTO_WEB if web else "")
+    texto = PREGUNTA + servicio_chat.CONTEXTO_WEB
     assert respuesta["messages"][-1]["content"] == [{"type": "text", "text": texto}, adjunto]
-    assert respuesta.get("plugins") == ([{"id": "web", "max_results": 5}] if web else None)
+    assert respuesta.get("plugins") == [{"id": "web", "max_results": 5}]
     assert servicio_chat.MODO_CON_IMAGEN in respuesta["messages"][0]["content"]
 
 
@@ -368,3 +371,54 @@ def test_cuotas_en_orden_general_web_imagen(cliente, entorno):
     assert cliente.post(RUTA, json=consulta(identificador, imagen=False)).status_code == 200
     assert cliente.post(RUTA, json=consulta(identificador, imagen=False)).status_code == 429
     assert len(entorno) == 14
+
+
+def test_imagen_sin_web_pedida_consume_cuota_web_y_la_agota_sin_fallar(cliente, entorno):
+    identificador = uuid4()
+    for _ in range(limite_chat.MAXIMO_WEB_CLIENTE_MINUTO):
+        assert cliente.post(RUTA, json=consulta(identificador)).status_code == 200
+        assert entorno[-1].get("tools") == [{"google_search": {}}]
+    # La cuota web por minuto se agotó con las imágenes: la de imágenes también (3 por minuto).
+    r = cliente.post(RUTA, json=consulta(identificador))
+    assert r.status_code == 429
+    # Una pregunta con la web pedida ya no tiene cuota web.
+    assert (
+        cliente.post(RUTA, json=consulta(identificador, imagen=False, web=True)).status_code == 429
+    )
+
+
+def test_imagen_sin_cuota_web_responde_solo_con_la_base(cliente, entorno, monkeypatch):
+    def sin_cuota(cliente_):
+        raise servicio_chat.ErrorApi(429, MENSAJES_HTTP[429])
+
+    monkeypatch.setattr("app.rutas.limitar_busqueda_web", sin_cuota)
+    r = cliente.post(RUTA, json=consulta())
+    assert r.status_code == 200
+    assert r.json() == {"respuesta": "Respuesta.", "fuentes": []}
+    respuesta = entorno[-1]
+    assert "tools" not in respuesta
+    sistema = respuesta["systemInstruction"]["parts"][0]["text"]
+    assert servicio_chat.MODO_SIN_WEB in sistema and "no puedo confirmar" in sistema
+    assert respuesta["contents"][-1]["parts"][0] == {"text": PREGUNTA}
+
+
+def test_imagen_con_web_apagada_en_el_servidor_responde_sin_web(cliente, entorno, monkeypatch):
+    monkeypatch.setenv("CHAT_BUSQUEDA_WEB", "0")
+    r = cliente.post(RUTA, json=consulta())
+    assert r.status_code == 200
+    assert "tools" not in entorno[-1]
+    assert cliente.post(RUTA, json=consulta(web=True)).status_code == 503
+
+
+def test_instrucciones_no_suponen_que_un_lugar_es_angostura():
+    sistema = servicio_chat.instrucciones_sistema(True, True, True)
+    assert "nunca supongas que es uno de la base" in sistema
+    assert "no es Angostura" in sistema
+    assert servicio_chat.MOTIVO_WEB_IMAGEN in sistema
+    assert servicio_chat.MOTIVO_WEB_VISITANTE in servicio_chat.instrucciones_sistema(True, True)
+    assert "{motivo_web}" not in servicio_chat.instrucciones_sistema(True)
+
+
+def test_texto_sin_imagen_no_activa_la_web(cliente, entorno):
+    assert cliente.post(RUTA, json=consulta(imagen=False)).status_code == 200
+    assert "tools" not in entorno[-1]

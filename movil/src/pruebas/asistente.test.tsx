@@ -258,6 +258,32 @@ describe('Imagen en el asistente', () => {
     expect(enviada()).toBeNull();
   });
 
+  it('muestra las fuentes de la comparación automática en la web aunque el visitante no la encendiera', async () => {
+    const f = jest.fn().mockImplementation(async (url: string, init?: { body?: string }) => {
+      if (url.endsWith('/salud')) return respuesta(200, {});
+      const conImagen = JSON.parse(init?.body ?? '{}').imagen !== undefined;
+      return respuesta(
+        200,
+        conImagen
+          ? {
+              respuesta: 'Según la web: es la Central Pangue, no la Central Angostura.',
+              fuentes: [{ titulo: 'Central Pangue', url: 'https://ejemplo.cl/pangue' }],
+            }
+          : { respuesta: 'Tiene 8 estaciones.' },
+      );
+    });
+    await abrirChat(f);
+    await elegir('camara');
+    await tocar('asistente-enviar');
+    expect(cuerpos(f)[0].busqueda_web).toBeUndefined();
+    expect(screen.getByText(/es la Central Pangue/)).toBeTruthy();
+    expect(screen.getByTestId('asistente-fuentes')).toBeTruthy();
+    expect(screen.getByText('Central Pangue')).toBeTruthy();
+    // Una respuesta sin fuentes no se marca como búsqueda en la web.
+    await preguntarTexto('¿Cuántas estaciones hay?');
+    expect(screen.getAllByTestId('asistente-fuentes')).toHaveLength(1);
+  });
+
   it('combina web e imagen, prioriza el aviso 503 de imagen y consume ambas opciones', async () => {
     const f = enLinea();
     await abrirChat(f);

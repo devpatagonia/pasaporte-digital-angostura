@@ -29,7 +29,7 @@ from app.limite_borrado import limitar_borrado
 from app.limite_chat import limitar_busqueda_web, limitar_chat, limitar_imagen
 from app.modelos import SesionVisita
 from app.seguridad import CabeceraSesion, huella_bearer, no_autorizado, sesion_autenticada
-from app.servicio_chat import responder
+from app.servicio_chat import busqueda_web_habilitada, responder
 from app.servicio_configuracion import configuracion_publica
 from app.servicio_eventos import procesar_lote
 from app.servicio_sesiones import borrar_sesion, registrar_sesion
@@ -322,7 +322,9 @@ def recibir_eventos(
         "`busqueda_web: true` (el visitante la enciende para una sola pregunta) el asistente puede "
         "consultar la web y devuelve `fuentes`. Tiene cuotas propias más estrictas y 503 si "
         "está apagada en el servidor (CHAT_BUSQUEDA_WEB=0). La imagen se puede combinar con la "
-        "web. Admite 3 por minuto y 15 por día por dispositivo y 300 por día en total por defecto. "
+        "web; si el visitante no la enciende, con imagen se usa la web automáticamente para "
+        "comparar qué muestra (consume la cuota web; agotada, responde solo con la base). "
+        "Admite 3 por minuto y 15 por día por dispositivo y 300 por día en total por defecto. "
         "Con CHAT_IMAGENES=0, las consultas con imagen reciben 503. La ruta no requiere "
         "autenticación ni usa datos de la sesión."
     ),
@@ -339,10 +341,20 @@ def preguntar_al_asistente(consulta: ConsultaChat) -> RespuestaChat:
     limitar_chat(cliente)
     if consulta.busqueda_web:
         limitar_busqueda_web(cliente)
+    verificar_en_web = False
     if consulta.imagen is not None:
         limitar_imagen(cliente)
+        if not consulta.busqueda_web and busqueda_web_habilitada():
+            # Con imagen se compara en la web aunque el visitante no la encienda, para no adivinar
+            # qué lugar o instalación muestra. Consume la cuota web; agotada, responde solo con la
+            # base y sus reglas de prudencia.
+            try:
+                limitar_busqueda_web(cliente)
+                verificar_en_web = True
+            except ErrorApi:
+                pass
     mensajes = [{"rol": m.rol, "texto": m.texto} for m in consulta.mensajes]
-    respuesta = responder(mensajes, consulta.busqueda_web, consulta.imagen)
+    respuesta = responder(mensajes, consulta.busqueda_web, consulta.imagen, verificar_en_web)
     return RespuestaChat(
         respuesta=respuesta.texto,
         fuentes=[FuenteChat(titulo=t, url=u) for t, u in respuesta.fuentes],
