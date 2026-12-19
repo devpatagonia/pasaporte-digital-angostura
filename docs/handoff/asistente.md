@@ -77,6 +77,8 @@ Servidor (api/app/rutas.py -> servicio_chat.py)
   comparar y, si no se confirma, se dice. Las instrucciones web distinguen `MOTIVO_WEB_VISITANTE` y
   `MOTIVO_WEB_IMAGEN`.
   `REGLA_FUERA_DEL_DESTINO` va en todas las instrucciones: lo ajeno al destino se marca con `FUERA_DEL_DESTINO:` y
+  `MODO_SIN_WEB` pide la marca `SIN_DATOS_EN_LA_BASE` cuando la base no responde; `responder` reintenta con la web
+  si `pedir_web()` (cuota web reservada desde la ruta) lo permite y, si no, devuelve `MENSAJE_SIN_DATOS`.
   `respuesta_fuera_del_destino` arma la respuesta fija en el servidor, sin fuentes ni el resto del texto. Pruebas
   reales del 19/12/2026: Ralco e Itaipú rechazados; el embalse de Pangue «no puedo confirmar qué embalse es»; la
   Huala reconocida.

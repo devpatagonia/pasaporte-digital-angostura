@@ -404,6 +404,13 @@ funcionamiento sin conexión. Solo existe con internet; sin él la app dice que 
   responde «Parece ser <…>. No doy información sobre eso porque no corresponde al destino Angostura del Biobío…».
   Si la descripción falta, supera 80 caracteres o trae un enlace, responde el mensaje fijo de fuera de ámbito.
   La marca se usa solo cuando se sabe qué es y que no es del destino; «no puedo confirmarlo» no lleva marca.
+- **Sin datos en la base, búsqueda automática (19/12/2026):** si la pregunta es del ámbito y la base no tiene la
+  respuesta (o pide algo que cambia con el tiempo), el modelo sin web responde solo la marca
+  `SIN_DATOS_EN_LA_BASE`; el visitante nunca la ve. El servidor reserva cuota web del `cliente` y repite la pregunta
+  con la web (motivo «automática: la base no tenía la respuesta»), con fuentes si las usa. Sin cuota web, con
+  `CHAT_BUSQUEDA_WEB=0`, si el reintento falla o tampoco encuentra nada, responde «No cuento con esa información.
+  Para consultarla, llama al Centro de Visitantes: 43 2524767.» (teléfono de la base de conocimiento). Ya no se
+  sugiere encender «Buscar en la web», que sigue sirviendo para forzar la búsqueda.
 - **Reconocer la Central Angostura:** las instrucciones con imagen describen sus rasgos (vertedero con seis
   compuertas radiales azules bajo una estructura amarilla, cascada hacia el río, embalse arriba y cerros con bosque,
   o el muro largo y curvo a ras del embalse). Con el vertedero y otro rasgo, o con el muro junto al embalse,
