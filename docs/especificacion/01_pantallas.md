@@ -119,6 +119,9 @@ src/app/
 - **Sin conexión o sin servidor:** la burbuja se ve igual; al abrirla (tras aceptar) se comprueba el servidor (`/salud`,
   5 s) y, si no responde, dice «El asistente necesita conexión a internet y ahora no está disponible. El resto de la
   aplicación funciona igual, también sin conexión.» con «Reintentar». Lo mismo ocurre si la conexión cae a mitad.
+  La pregunta que quedó sin respuesta no se pierde (19/12/2026): se guarda solo en memoria, con su imagen, y al
+  volver la conexión («Reintentar» o al reabrir la hoja) se envía sola, una vez. Si el servicio falla o hay límite de
+  uso, bajo el aviso aparece «Reenviar pregunta», que la envía sin reescribirla.
 - **Conversación:** sugerencias de preguntas, burbujas de usuario y asistente (etiqueta accesible «Tú:»/«Asistente:»),
   indicador «Escribiendo…» (región en vivo), límite de 500 caracteres, aviso en rojo ante 429 o fallo del servicio. El
   historial vive en memoria mientras la app esté abierta. Solo se envía la conversación activa (`05_api.md`).
