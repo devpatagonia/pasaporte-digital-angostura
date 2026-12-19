@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -77,13 +77,24 @@ function chatVacio(id: number) {
     escribiendo: false,
     aviso: null as string | null,
     borrador: '',
+    // Última pregunta sin respuesta (sin conexión o fallo del servicio): se reenvía tal cual, con su imagen, al
+    // tocar «Reenviar pregunta» o sola al volver la conexión. Solo en memoria, nunca en el teléfono.
+    pendiente: null as Pendiente | null,
   };
 }
 
+type Pendiente = { usarWeb: boolean; imagen?: ImagenAsistente };
+
 type Chat = ReturnType<typeof chatVacio>;
 
-function conResultado(chat: Chat, resultado: ResultadoAsistente, usarWeb: boolean): Chat {
-  const listo = { ...chat, escribiendo: false };
+function conResultado(
+  chat: Chat,
+  resultado: ResultadoAsistente,
+  usarWeb: boolean,
+  imagen: ImagenAsistente | undefined,
+): Chat {
+  const pendiente: Pendiente = { usarWeb, ...(imagen ? { imagen } : {}) };
+  const listo = { ...chat, escribiendo: false, pendiente: null };
   switch (resultado.tipo) {
     case 'ok':
       return {
@@ -102,10 +113,15 @@ function conResultado(chat: Chat, resultado: ResultadoAsistente, usarWeb: boolea
         ],
       };
     case 'sin_conexion':
-      return listo;
+      return {
+        ...listo,
+        pendiente,
+        aviso: 'Tu pregunta no se envió porque se perdió la conexión.',
+      };
     case 'limite':
       return {
         ...listo,
+        pendiente,
         aviso:
           resultado.esperaSegundos === null
             ? 'Hiciste muchas preguntas seguidas. Espera un momento e intenta de nuevo.'
@@ -126,6 +142,7 @@ function conResultado(chat: Chat, resultado: ResultadoAsistente, usarWeb: boolea
     case 'no_disponible':
       return {
         ...listo,
+        pendiente,
         aviso: 'El asistente no pudo responder ahora. Intenta de nuevo en un momento.',
       };
   }
@@ -269,9 +286,15 @@ export function AsistenteFlotante({
     return dependenciasPorDefecto(idCliente.current);
   }, [dependencias]);
 
+  // Siempre la versión más reciente de reenviar, para llamarla al volver la conexión.
+  const reenviarPendiente = useRef<() => void>(() => undefined);
+
   const comprobar = useCallback(async () => {
     setFase('comprobando');
-    setFase((await servidorAlcanzable(deps())) ? 'chat' : 'sin_conexion');
+    const conectado = await servidorAlcanzable(deps());
+    setFase(conectado ? 'chat' : 'sin_conexion');
+    // Volvió la conexión: la pregunta que quedó sin respuesta se envía sola, sin que el visitante la reescriba.
+    if (conectado) reenviarPendiente.current();
   }, [deps, setFase]);
 
   const abrir = () => {
@@ -281,19 +304,12 @@ export function AsistenteFlotante({
     else setFase('consentimiento');
   };
 
-  const enviar = async (texto: string) => {
-    const conversacion: MensajeAsistente[] = [
-      ...actual.mensajes,
-      {
-        rol: 'usuario',
-        texto,
-        ...(imagen ? { miniatura: `data:image/jpeg;base64,${imagen.datos}` } : {}),
-      },
-    ];
-    descartarImagen();
-    const usarWeb = busquedaWeb;
-    setBusquedaWeb(false);
-    actualizarActual({ mensajes: conversacion, aviso: null, escribiendo: true, borrador: '' });
+  const solicitar = async (
+    conversacion: MensajeAsistente[],
+    usarWeb: boolean,
+    imagen: ImagenAsistente | undefined,
+  ) => {
+    actualizarActual({ mensajes: conversacion, aviso: null, escribiendo: true, pendiente: null });
     const resultado = await preguntar(deps(), conversacion, usarWeb, imagen);
     setEstado((previo) => {
       // Limpiar reemplaza el arreglo, incluso si se vuelve a hacer la misma pregunta.
@@ -306,11 +322,36 @@ export function AsistenteFlotante({
             ? 'sin_conexion'
             : previo.fase,
         chats: previo.chats.map((chat) =>
-          chat === origen ? conResultado(chat, resultado, usarWeb) : chat,
+          chat === origen ? conResultado(chat, resultado, usarWeb, imagen) : chat,
         ),
       };
     });
   };
+
+  const enviar = (texto: string) => {
+    const conversacion: MensajeAsistente[] = [
+      ...actual.mensajes,
+      {
+        rol: 'usuario',
+        texto,
+        ...(imagen ? { miniatura: `data:image/jpeg;base64,${imagen.datos}` } : {}),
+      },
+    ];
+    descartarImagen();
+    const usarWeb = busquedaWeb;
+    setBusquedaWeb(false);
+    actualizarActual({ borrador: '' });
+    return solicitar(conversacion, usarWeb, imagen);
+  };
+
+  const reenviar = () => {
+    const { pendiente } = actual;
+    if (!pendiente || actual.escribiendo) return;
+    void solicitar(actual.mensajes, pendiente.usarWeb, pendiente.imagen);
+  };
+  useEffect(() => {
+    reenviarPendiente.current = reenviar;
+  });
 
   const habilitado = activo ?? asistenteActivo();
   const rutaEvaluada = ruta ?? rutaActual;
@@ -363,6 +404,8 @@ export function AsistenteFlotante({
         mensajes={actual.mensajes}
         escribiendo={actual.escribiendo}
         aviso={actual.aviso}
+        pendiente={actual.pendiente !== null && !actual.escribiendo}
+        onReenviar={reenviar}
         onCerrar={() => {
           descartarImagen();
           setAbierta(false);

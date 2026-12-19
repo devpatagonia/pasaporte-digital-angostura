@@ -606,6 +606,57 @@ describe('Asistente del Centro (burbuja y chat)', () => {
     expect(await screen.findByText(TEXTO_SIN_CONEXION)).toBeTruthy();
   });
 
+  it('al volver la conexión reenvía sola la pregunta que quedó sin respuesta, una vez', async () => {
+    let caida = true;
+    const preguntas: string[] = [];
+    const f = jest.fn().mockImplementation(async (url: string, init?: { body?: string }) => {
+      if (url.endsWith('/salud'))
+        return caida ? Promise.reject(new TypeError('sin red')) : respuesta(200, {});
+      if (caida) throw new TypeError('Network request failed');
+      const mensajes = JSON.parse(init?.body ?? '{}').mensajes as { texto: string }[];
+      preguntas.push(mensajes[mensajes.length - 1].texto);
+      return respuesta(200, { respuesta: 'Tiene 8 estaciones.', fuentes: [] });
+    });
+    await montar(f);
+    await fireEvent.press(screen.getByTestId('burbuja-asistente'));
+    caida = false;
+    await fireEvent.press(screen.getByTestId('asistente-aceptar'));
+    await fireEvent.changeText(
+      await screen.findByTestId('asistente-campo'),
+      '¿Cuántas estaciones hay?',
+    );
+    caida = true;
+    await fireEvent.press(screen.getByTestId('asistente-enviar'));
+    expect(await screen.findByText(TEXTO_SIN_CONEXION)).toBeTruthy();
+    // Vuelve la conexión: al reintentar, la pregunta se envía sola y llega la respuesta.
+    caida = false;
+    await fireEvent.press(screen.getByTestId('asistente-reintentar'));
+    expect(await screen.findByText('Tiene 8 estaciones.')).toBeTruthy();
+    expect(preguntas).toEqual(['¿Cuántas estaciones hay?']);
+    expect(screen.queryByTestId('asistente-reenviar')).toBeNull();
+    expect(screen.getAllByText('¿Cuántas estaciones hay?')).toHaveLength(1);
+  });
+
+  it('si el servicio falla ofrece «Reenviar pregunta» sin reescribirla', async () => {
+    let intento = 0;
+    const f = jest.fn().mockImplementation(async (url: string) => {
+      if (url.endsWith('/salud')) return respuesta(200, {});
+      intento++;
+      return intento === 1
+        ? respuesta(503, {})
+        : respuesta(200, { respuesta: 'Tiene 8 estaciones.', fuentes: [] });
+    });
+    await montar(f);
+    await fireEvent.press(screen.getByTestId('burbuja-asistente'));
+    await fireEvent.press(screen.getByTestId('asistente-aceptar'));
+    await fireEvent.changeText(await screen.findByTestId('asistente-campo'), 'Hola');
+    await fireEvent.press(screen.getByTestId('asistente-enviar'));
+    await fireEvent.press(await screen.findByTestId('asistente-reenviar'));
+    expect(await screen.findByText('Tiene 8 estaciones.')).toBeTruthy();
+    expect(screen.queryByTestId('asistente-reenviar')).toBeNull();
+    expect(screen.queryByTestId('asistente-aviso')).toBeNull();
+  });
+
   it('avisa del límite de uso con la espera que indica el servidor', async () => {
     const f = jest
       .fn()

@@ -79,6 +79,9 @@ export type PropsHojaAsistente = Pick<
   escribiendo: boolean;
   /** Aviso bajo la conversación (límite de uso, fallo del servicio); null = sin aviso. */
   aviso: string | null;
+  /** La última pregunta quedó sin respuesta: se ofrece «Reenviar pregunta». */
+  pendiente?: boolean;
+  onReenviar?: () => void;
   onCerrar: () => void;
   onAceptar: () => void;
   onReintentar: () => void;
@@ -114,6 +117,8 @@ export function HojaAsistente({
   mensajes,
   escribiendo,
   aviso,
+  pendiente = false,
+  onReenviar,
   onCerrar,
   onAceptar,
   onReintentar,
@@ -408,6 +413,16 @@ export function HojaAsistente({
                   {aviso !== null ? (
                     <View testID="asistente-aviso" accessible accessibilityRole="alert">
                       <Texto tono="error">{aviso}</Texto>
+                    </View>
+                  ) : null}
+                  {pendiente && onReenviar ? (
+                    <View style={estilos.quitar}>
+                      <Boton
+                        testID="asistente-reenviar"
+                        titulo="Reenviar pregunta"
+                        variante="secundario"
+                        onPress={onReenviar}
+                      />
                     </View>
                   ) : null}
                   {busquedaWeb ? (
