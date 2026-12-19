@@ -24,7 +24,9 @@ src/app/
 ├── acceso-personal.tsx     Fase 4b · P4 (PIN del centro y luego abre el panel web en el navegador; solo en equipos del centro)
 ├── estacion/[codigo].tsx  HU05 · CU-06
 ├── desafio/[id].tsx       HU08 · CU-07
-└── especie/[id].tsx       HU07
+├── especie/[id].tsx       HU07
+├── guia-aves.tsx          HU07 · Guía de aves del embalse (consulta; se abre desde la Colección)
+└── ave/[codigo].tsx       HU07 · Ficha de un ave de la guía
 ```
 
 ## Flujo del visitante
@@ -237,6 +239,25 @@ src/app/
 - Datos: `fichaEspecie(db, sesion, id)` en `src/datos/coleccion.ts`.
 - Imágenes: el contenido de prueba no trae imágenes y aún no existe el mapa archivo → recurso empaquetado de
   `contenido/imagenes/`; mientras tanto la pantalla pasa `imagen: null` (la vista ya admite imagen + licencia).
+
+### Guía de aves del embalse — `/guia-aves` y `/ave/[codigo]` (19/12/2026)
+- Se abre con el botón **Guía de aves del embalse** de la Colección (bajo el contador). Pantalla de **consulta**: las
+  100 especies de la 1ª Guía de Aves del embalse Angostura (Colbún, 2023; listado confirmado por el equipo). No se
+  coleccionan, no cuentan para el pasaporte, el porcentaje ni las insignias (RN06, RN07 y CP-06 no cambian), no exigen
+  sesión y no registran nada del visitante. Todo es local y funciona sin conexión.
+- Lista agrupada en los 9 grupos de la guía, con miniatura, nombre común y científico (cursiva). Buscador por nombre
+  común, científico, en inglés o familia, sin distinguir tildes; chips de filtro por grupo; contador «N especies» con
+  región viva; estado vacío con texto. Cada fila es un botón (≥ 44 pt) con etiqueta «nombre, científico[, también en
+  tu Colección]» y la indicación «Abre la ficha del ave».
+- Ficha (`/ave/AVE-001`): foto con «Imagen: autor / Wikimedia Commons · licencia», chips de grupo y «En tu Colección»
+  (si es una de las 7 aves que también son especies de la Colección: Huala, Garza grande, Yeco, Martín pescador,
+  Perdiz chilena, Turca y Churrín del norte), nombre común y científico, Familia / Orden / En inglés, descripción
+  (extracto de Wikipedia en español, CC BY-SA 4.0), categoría UICN global (o «Sin categoría UICN en las fuentes
+  consultadas») y la línea de fuentes. Un código inexistente muestra «No encontramos esa ave» con «Volver».
+- Datos: `src/dominio/guiaAves.ts` y los archivos generados por `npm run aves:generar` desde
+  `contenido/aves/aves_angostura.json` (que produce `contenido/aves/generar_aves.py`); fotos en `movil/assets/aves/`
+  (≤ 300 KB cada una, RNF12; las 7 de la Colección usan su imagen ESP-xx). Fuentes en `docs/fuentes/README.md`.
+- El asistente aparece en la ficha del ave (`/ave/`), no en la lista.
 
 ### Pasaporte (HU09, HU10, CU-09)
 - Encabezado ilustrado con «MI PASAPORTE» en texto oscuro.
