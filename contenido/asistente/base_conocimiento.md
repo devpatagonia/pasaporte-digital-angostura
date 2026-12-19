@@ -255,3 +255,125 @@ Negocios y servicios con su teléfono, tal como los trae el folleto oficial. Los
 - Loncopangue Aventura — Aventura (Aventura y guías) — tel. 967469437 [RG]
 - Quilme — Camping (Alojamiento) — tel. 991425423
 - Ruka Ayin — Restaurante (Comida) — tel. 987386538
+
+## Aves del embalse Angostura
+
+Según Colbún (5/12/2024), el sector de avistamiento de aves del embalse alberga 101 especies identificadas, que pueden verse por cámaras conectadas en vivo con el Centro de Visitantes. En diciembre de 2023 el Complejo Biobío de Colbún publicó la 1ª Guía de Aves del embalse Angostura (casi cien páginas). Este es el listado de 100 especies de esa guía (confirmado por el equipo), por grupo, con su familia y su categoría UICN cuando se conoce. Las fichas con foto de 7 de ellas están en la Colección del pasaporte.
+
+### Patos, cisnes y caiquenes
+- Cisne de cuello negro (Cygnus melancoryphus) — Anatidae, Preocupación menor (LC)
+- Cisne coscoroba (Coscoroba coscoroba) — Anatidae, Preocupación menor (LC)
+- Pato jergón grande (Anas georgica) — Anatidae, Preocupación menor (LC)
+- Pato jergón chico (Anas flavirostris) — Anatidae, Preocupación menor (LC)
+- Pato cuchara (Spatula platalea) — Anatidae, Preocupación menor (LC)
+- Pato anteojillo (Speculanas specularis) — Anatidae, Casi amenazada (NT)
+- Pato real (Mareca sibilatrix) — Anatidae, Preocupación menor (LC)
+- Pato colorado (Spatula cyanoptera) — Anatidae, Preocupación menor (LC)
+- Pato rana de pico delgado (Oxyura vittata) — Anatidae, Preocupación menor (LC)
+- Pato rana de pico ancho (Oxyura ferruginea) — Anatidae, Preocupación menor (LC)
+- Pato cortacorrientes (Merganetta armata) — Anatidae, Preocupación menor (LC)
+- Pato negro (Netta peposaca) — Anatidae, Preocupación menor (LC)
+- Pato capuchino (Spatula versicolor) — Anatidae, Preocupación menor (LC)
+- Piuquén (Chloephaga melanoptera) — Anatidae, Preocupación menor (LC)
+- Caiquén (Chloephaga picta) — Anatidae, Preocupación menor (LC)
+
+### Taguas, pidenes y zambullidores
+- Tagua común (Fulica armillata) — Rallidae, Preocupación menor (LC)
+- Tagua de frente roja (Fulica rufifrons) — Rallidae, Preocupación menor (LC)
+- Tagua chica (Fulica leucoptera) — Rallidae, Preocupación menor (LC)
+- Pidén (Pardirallus sanguinolentus) — Rallidae, Preocupación menor (LC)
+- Tagüita (Porphyriops melanops) — Rallidae, Preocupación menor (LC)
+- Huala (Podiceps major) — Podicipedidae, Preocupación menor (LC)
+- Blanquillo (Podiceps occipitalis) — Podicipedidae, Preocupación menor (LC)
+- Picurio (Podilymbus podiceps) — Podicipedidae, Preocupación menor (LC)
+- Pimpollo (Rollandia rolland) — Podicipedidae, Preocupación menor (LC)
+
+### Garzas, ibis y otras acuáticas
+- Garza grande (Ardea alba) — Ardeidae, Preocupación menor (LC)
+- Garza chica (Egretta thula) — Ardeidae, Preocupación menor (LC)
+- Garza cuca (Ardea cocoi) — Ardeidae, Preocupación menor (LC)
+- Garza boyera (Bubulcus ibis) — Ardeidae, Preocupación menor (LC)
+- Huairavo (Nycticorax nycticorax) — Ardeidae, Preocupación menor (LC)
+- Huairavillo (Botaurus involucris) — Ardeidae, Preocupación menor (LC)
+- Bandurria (Theristicus melanopis) — Threskiornithidae, Preocupación menor (LC)
+- Cuervo de pantano (Plegadis chihi) — Threskiornithidae, Preocupación menor (LC)
+- Yeco (Nannopterum brasilianum) — Phalacrocoracidae, Preocupación menor (LC)
+- Martín pescador (Megaceryle torquata) — Alcedinidae, Preocupación menor (LC)
+
+### Gaviotas, playeros y ribereñas
+- Gaviota dominicana (Larus dominicanus) — Laridae, Preocupación menor (LC)
+- Gaviota cáhuil (Chroicocephalus maculipennis) — Laridae
+- Gaviota andina (Chroicocephalus serranus) — Laridae
+- Queltehue (Vanellus chilensis) — Charadriidae, Preocupación menor (LC)
+- Becacina (Gallinago magellanica) — Scolopacidae, Preocupación menor (LC)
+- Pitotoy grande (Tringa melanoleuca) — Scolopacidae, Casi amenazada (NT)
+- Pitotoy chico (Tringa flavipes) — Scolopacidae, Vulnerable (VU)
+- Playero de Baird (Calidris bairdii) — Scolopacidae, Preocupación menor (LC)
+- Chorlo de collar (Charadrius collaris) — Charadriidae, Preocupación menor (LC)
+- Perrito (Himantopus mexicanus) — Recurvirostridae
+
+### Rapaces diurnas y carroñeras
+- Cóndor andino (Vultur gryphus) — Cathartidae, Vulnerable (VU)
+- Jote de cabeza negra (Coragyps atratus) — Cathartidae, Preocupación menor (LC)
+- Jote de cabeza colorada (Cathartes aura) — Cathartidae, Preocupación menor (LC)
+- Águila mora (Geranoaetus melanoleucus) — Accipitridae, Preocupación menor (LC)
+- Aguilucho común (Geranoaetus polyosoma) — Accipitridae, Preocupación menor (LC)
+- Aguilucho de cola rojiza (Buteo ventralis) — Accipitridae
+- Vari (Circus cinereus) — Accipitridae, Preocupación menor (LC)
+- Peuquito (Astur chilensis) — Accipitridae
+- Peuco (Parabuteo unicinctus) — Accipitridae, Preocupación menor (LC)
+- Traro o carancho (Caracara plancus) — Falconidae, Preocupación menor (LC)
+- Tiuque (Milvago chimango) — Falconidae, Preocupación menor (LC)
+- Cernícalo (Falco sparverius) — Falconidae, Preocupación menor (LC)
+- Halcón peregrino (Falco peregrinus) — Falconidae, Preocupación menor (LC)
+- Halcón perdiguero (Falco femoralis) — Falconidae, Preocupación menor (LC)
+
+### Aves nocturnas
+- Lechuza blanca (Tyto furcata) — Tytonidae
+- Tucúquere (Bubo magellanicus) — Strigidae, Preocupación menor (LC)
+- Chuncho (Glaucidium nana) — Strigidae, Preocupación menor (LC)
+- Concón (Strix rufipes) — Strigidae, Preocupación menor (LC)
+- Nuco (Asio flammeus) — Strigidae, Preocupación menor (LC)
+- Gallina ciega (Systellura longirostris) — Caprimulgidae, Preocupación menor (LC)
+
+### Loros, carpinteros y picaflores
+- Choroy (Enicognathus leptorhynchus) — Psittacidae, Preocupación menor (LC)
+- Cachaña (Enicognathus ferrugineus) — Psittacidae, Preocupación menor (LC)
+- Tricahue (Cyanoliseus patagonus) — Psittacidae, Preocupación menor (LC)
+- Carpintero negro (Campephilus magellanicus) — Picidae, Preocupación menor (LC)
+- Pitío (Colaptes pitius) — Picidae, Preocupación menor (LC)
+- Carpinterito (Dryobates lignarius) — Picidae, Preocupación menor (LC)
+- Picaflor chico (Sephanoides sephaniodes) — Trochilidae, Preocupación menor (LC)
+- Picaflor gigante (Patagona gigas) — Trochilidae, Preocupación menor (LC)
+
+### Bosque nativo y sotobosque
+- Hued-hued del sur (Pteroptochos tarnii) — Rhinocryptidae, Preocupación menor (LC)
+- Turca (Pteroptochos megapodius) — Rhinocryptidae, Preocupación menor (LC)
+- Chucao (Scelorchilus rubecula) — Rhinocryptidae, Preocupación menor (LC)
+- Churrín del sur (Scytalopus magellanicus) — Rhinocryptidae, Preocupación menor (LC)
+- Churrín del norte (Scytalopus fuscus) — Rhinocryptidae, Preocupación menor (LC)
+- Colilarga (Sylviorthorhynchus desmursii) — Furnariidae, Preocupación menor (LC)
+- Rayadito (Aphrastura spinicauda) — Furnariidae, Preocupación menor (LC)
+- Comesebo grande (Pygarrhichas albogularis) — Furnariidae, Preocupación menor (LC)
+- Cachudito (Anairetes parulus) — Tyrannidae, Preocupación menor (LC)
+- Fío-fío (Elaenia albiceps) — Tyrannidae, Preocupación menor (LC)
+- Diucón (Pyrope pyrope) — Tyrannidae
+- Torcaza (Patagioenas araucana) — Columbidae, Preocupación menor (LC)
+
+### Praderas, matorrales y espacios abiertos
+- Tórtola (Zenaida auriculata) — Columbidae, Preocupación menor (LC)
+- Perdiz chilena (Nothoprocta perdicaria) — Tinamidae, Preocupación menor (LC)
+- Codorniz (Callipepla californica) — Odontophoridae, Preocupación menor (LC)
+- Chincol (Zonotrichia capensis) — Passerellidae, Preocupación menor (LC)
+- Jilguero (Spinus barbatus) — Fringillidae, Preocupación menor (LC)
+- Diuca (Diuca diuca) — Emberizidae, Preocupación menor (LC)
+- Loica (Leistes loyca) — Icteridae, Preocupación menor (LC)
+- Tordo (Curaeus curaeus) — Icteridae, Preocupación menor (LC)
+- Trile (Agelasticus thilius) — Icteridae, Preocupación menor (LC)
+- Tenca (Mimus thenca) — Mimidae, Preocupación menor (LC)
+- Zorzal (Turdus falcklandii) — Turdidae, Preocupación menor (LC)
+- Chercán (Troglodytes aedon) — Troglodytidae, Preocupación menor (LC)
+- Colegial (Lessonia rufa) — Tyrannidae, Preocupación menor (LC)
+- Golondrina chilena (Tachycineta leucopyga) — Hirundinidae
+- Churrete común (Cinclodes patagonicus) — Furnariidae, Preocupación menor (LC)
+- Churrete acanelado (Cinclodes fuscus) — Furnariidae, Preocupación menor (LC)

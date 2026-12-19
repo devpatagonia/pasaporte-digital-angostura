@@ -141,6 +141,35 @@ for (const e of guia.GUIA_SERVICIOS) {
 }
 L();
 
+L('## Aves del embalse Angostura');
+L();
+L(
+  'Según Colbún (5/12/2024), el sector de avistamiento de aves del embalse alberga 101 especies identificadas, que pueden verse por cámaras conectadas en vivo con el Centro de Visitantes. En diciembre de 2023 el Complejo Biobío de Colbún publicó la 1ª Guía de Aves del embalse Angostura (casi cien páginas). Este es el listado de 100 especies de esa guía (confirmado por el equipo), por grupo, con su familia y su categoría UICN cuando se conoce. Las fichas con foto de 7 de ellas están en la Colección del pasaporte.',
+);
+const aves = JSON.parse(readFileSync(resolve(raiz, 'contenido/aves/aves_angostura.json'), 'utf8'));
+const GRUPOS_AVES = {
+  patos_cisnes_cauquenes: 'Patos, cisnes y caiquenes',
+  taguas_pidencos_zambullidores: 'Taguas, pidenes y zambullidores',
+  garzas_ibis_otras_acuaticas: 'Garzas, ibis y otras acuáticas',
+  gaviotas_playeros_riberenas: 'Gaviotas, playeros y ribereñas',
+  rapaces_diurnas_carroñeras: 'Rapaces diurnas y carroñeras',
+  aves_nocturnas: 'Aves nocturnas',
+  loros_carpinteros_picaflores: 'Loros, carpinteros y picaflores',
+  bosque_nativo_sotobosque: 'Bosque nativo y sotobosque',
+  praderas_matorrales_espacios_abiertos: 'Praderas, matorrales y espacios abiertos',
+};
+let grupoAve = '';
+for (const a of aves) {
+  if (a.categoria !== grupoAve) {
+    grupoAve = a.categoria;
+    L();
+    L(`### ${GRUPOS_AVES[a.categoria] ?? a.categoria}`);
+  }
+  const datos = [a.taxonomia.familia, a.conservacion.uicn].filter(Boolean).join(', ');
+  L(`- ${a.nombre_comun} (${a.nombre_cientifico})${datos ? ` — ${datos}` : ''}`);
+}
+L();
+
 const destino = resolve(raiz, 'contenido/asistente/base_conocimiento.md');
 mkdirSync(dirname(destino), { recursive: true });
 writeFileSync(destino, lineas.join('\n'), 'utf8');
