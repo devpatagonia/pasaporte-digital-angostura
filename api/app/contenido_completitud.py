@@ -8,8 +8,9 @@ serializar(version) (pruebas/test_contenido_completitud.py).
 
 Ademas da ADVERTENCIAS que no bloquean: una insignia cuyo umbral no se puede alcanzar con el
 contenido de la version (por ejemplo, «estaciones_visitadas» con umbral mayor que el total de
-estaciones). La vista del borrador muestra ambas listas sin impedir guardar; CU-15 (parte 6c)
-publicara solo si no hay errores.
+estaciones; «rondas_superadas» por sobre las estaciones con desafio; «plumas_obtenidas» por sobre
+3 por estacion con desafio). La vista del borrador muestra ambas listas sin impedir guardar;
+CU-15 (parte 6c) publicara solo si no hay errores.
 
 Los mensajes nombran codigos (EST-03, ESP-04, INS-02), nunca el texto del contenido.
 """
@@ -32,8 +33,12 @@ TIPOS_REGLA = (
     "recorrido_completo",
     "especies_descubiertas",
     "desafios_respondidos",
+    "rondas_superadas",
+    "plumas_obtenidas",
 )
 UMBRAL_MAXIMO = 32767
+# Plumas por ronda superada (0 a 3); plumas_obtenidas suma la mejor de cada estacion con desafio.
+PLUMAS_POR_ESTACION = 3
 
 
 @dataclass(frozen=True)
@@ -249,6 +254,7 @@ def revisar(contenido: ContenidoVersion) -> Revision:
                 f"{quien} (recorrido completo): el umbral debe ser {total}, el total de estaciones."
             )
         # (cuantos hay, en singular, en plural): «tiene 1 estación», «tiene 8 estaciones».
+        con_desafio = sum(e.desafio is not None for e in estaciones)
         alcanzable = {
             "estaciones_visitadas": (total, "estación", "estaciones"),
             "especies_descubiertas": (
@@ -256,17 +262,21 @@ def revisar(contenido: ContenidoVersion) -> Revision:
                 "especie en las estaciones",
                 "especies en las estaciones",
             ),
-            "desafios_respondidos": (
-                sum(e.desafio is not None for e in estaciones),
-                "estación con desafío",
-                "estaciones con desafío",
-            ),
+            "desafios_respondidos": (con_desafio, "estación con desafío", "estaciones con desafío"),
+            "rondas_superadas": (con_desafio, "estación con desafío", "estaciones con desafío"),
         }.get(i.tipo_regla)
         if alcanzable is not None and i.umbral > alcanzable[0]:
             cuantos, singular, plural = alcanzable
             advertencias.append(
                 f"{quien}: pide {i.umbral}, pero la versión tiene {cuantos} "
                 f"{segun_numero(cuantos, singular, plural)}; nadie podría obtenerla."
+            )
+        plumas = PLUMAS_POR_ESTACION * con_desafio
+        if i.tipo_regla == "plumas_obtenidas" and i.umbral > plumas:
+            advertencias.append(
+                f"{quien}: pide {i.umbral} plumas, pero la versión tiene {con_desafio} "
+                f"{segun_numero(con_desafio, 'estación con desafío', 'estaciones con desafío')} "
+                f"({plumas} plumas como máximo); nadie podría obtenerla."
             )
     repetidas = sorted(
         c for c, n in Counter(i.codigo for i in contenido.insignias).items() if n > 1

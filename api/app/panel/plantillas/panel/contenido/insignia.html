@@ -5,7 +5,9 @@
 {% set v = valores %}
 <h1>{% if nueva %}Agregar insignia{% else %}Editar la insignia {{ codigo }}{% endif %} · {% if contenido.estado == "borrador" %}borrador{% else %}versión{% endif %} {{ contenido.numero }}</h1>
 <p class="nota">Las insignias son digitales, sin valor y sin rankings (RN07). «Recorrido completo» debe tener como
-umbral el total de estaciones.</p>
+umbral el total de estaciones. «Rondas superadas» cuenta las estaciones con desafío en las que el visitante superó
+al menos una ronda (hasta el total de estaciones con desafío). «Plumas obtenidas» suma la mejor cantidad de plumas
+(0 a 3) de cada estación con desafío (hasta 3 por estación con desafío).</p>
 {% if errores %}<p class="nota">No se guardó nada. Corrija los campos marcados con «Error».</p>{% endif %}
 {% set accion = url_for('admin:view-contenido-insignia_nueva', pk=contenido.id_version) if nueva else url_for('admin:view-contenido-insignia_editar', pk=contenido.id_version, codigo=codigo) %}
 <form class="formulario ancho" method="post" action="{{ accion }}">

@@ -240,6 +240,8 @@ class PaqueteInsignia(_Modelo):
         "recorrido_completo",
         "especies_descubiertas",
         "desafios_respondidos",
+        "rondas_superadas",
+        "plumas_obtenidas",
     ]
     umbral: int = Field(gt=0, le=32767)
 

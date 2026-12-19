@@ -1155,7 +1155,9 @@
               "estaciones_visitadas",
               "recorrido_completo",
               "especies_descubiertas",
-              "desafios_respondidos"
+              "desafios_respondidos",
+              "rondas_superadas",
+              "plumas_obtenidas"
             ],
             "title": "Tipo Regla"
           },

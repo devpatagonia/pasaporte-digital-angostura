@@ -299,6 +299,13 @@ def test_campo_vacio_usa_forma_neutra(v3: ContenidoVersion) -> None:
         ("estaciones_visitadas", 9, "pide 9, pero la versión tiene 8 estaciones"),
         ("especies_descubiertas", 15, "pide 15, pero la versión tiene 14 especies"),
         ("desafios_respondidos", 8, "pide 8, pero la versión tiene 7 estaciones con desafío"),
+        ("rondas_superadas", 8, "pide 8, pero la versión tiene 7 estaciones con desafío"),
+        (
+            "plumas_obtenidas",
+            22,
+            "pide 22 plumas, pero la versión tiene 7 estaciones con desafío (21 plumas como "
+            "máximo); nadie podría obtenerla.",
+        ),
     ],
 )
 def test_advertencia_de_umbral_inalcanzable_no_bloquea(
@@ -308,8 +315,15 @@ def test_advertencia_de_umbral_inalcanzable_no_bloquea(
     revision = revisar(variacion)
     assert revision.completa  # no es un error
     assert any(fragmento in a for a in revision.advertencias)
+    assert _acepta(variacion)  # equivalencia: la carga por archivo tampoco la rechaza
     # Alcanzable justo en el limite: sin advertencia.
-    limite = {"estaciones_visitadas": 8, "especies_descubiertas": 14, "desafios_respondidos": 7}
+    limite = {
+        "estaciones_visitadas": 8,
+        "especies_descubiertas": 14,
+        "desafios_respondidos": 7,
+        "rondas_superadas": 7,
+        "plumas_obtenidas": 21,
+    }
     assert (
         revisar(_insignia(v3, "INS-01", tipo_regla=regla, umbral=limite[regla])).advertencias == ()
     )
@@ -321,6 +335,7 @@ def test_advertencia_de_umbral_inalcanzable_no_bloquea(
         ("estaciones_visitadas", "pide 2, pero la versión tiene 1 estación; nadie podría"),
         ("especies_descubiertas", "pide 2, pero la versión tiene 1 especie en las estaciones;"),
         ("desafios_respondidos", "pide 2, pero la versión tiene 1 estación con desafío;"),
+        ("rondas_superadas", "pide 2, pero la versión tiene 1 estación con desafío;"),
     ],
 )
 def test_advertencia_de_umbral_en_singular_con_uno(
@@ -333,6 +348,42 @@ def test_advertencia_de_umbral_en_singular_con_uno(
     advertencias = " | ".join(revisar(variacion).advertencias)
     assert fragmento in advertencias
     assert "tiene 1 estaciones" not in advertencias and "tiene 1 especies" not in advertencias
+
+
+def test_plumas_en_singular_con_una_estacion_con_desafio(v3: ContenidoVersion) -> None:
+    una = replace(v3, estaciones=v3.estaciones[:1])
+    una = _estacion(una, 0, especies=una.estaciones[0].especies[:1])
+    advertencias = revisar(_insignia(una, "INS-01", tipo_regla="plumas_obtenidas", umbral=4))
+    assert (
+        "Insignia INS-01: pide 4 plumas, pero la versión tiene 1 estación con desafío "
+        "(3 plumas como máximo); nadie podría obtenerla."
+    ) in advertencias.advertencias
+    en_el_limite = revisar(_insignia(una, "INS-01", tipo_regla="plumas_obtenidas", umbral=3))
+    assert not any("INS-01" in a for a in en_el_limite.advertencias)
+
+
+@pytest.mark.parametrize("regla", ["rondas_superadas", "plumas_obtenidas"])
+@pytest.mark.parametrize("umbral", [1, 7])
+def test_las_reglas_nuevas_son_validas(v3: ContenidoVersion, regla: str, umbral: int) -> None:
+    """Migracion 0012: los dos tipos nuevos no dan errores ni advertencias dentro de su rango."""
+    variacion = _insignia(v3, "INS-01", tipo_regla=regla, umbral=umbral)
+    revision = revisar(variacion)
+    assert revision.errores == () and revision.advertencias == ()
+    assert _acepta(variacion)
+
+
+@pytest.mark.parametrize("regla", ["rondas_superadas", "plumas_obtenidas"])
+def test_reglas_nuevas_con_umbral_cero_es_error(v3: ContenidoVersion, regla: str) -> None:
+    variacion = _insignia(v3, "INS-01", tipo_regla=regla, umbral=0)
+    assert "Insignia INS-01: el umbral debe estar entre 1 y 32767." in revisar(variacion).errores
+    assert not _acepta(variacion)
+
+
+@pytest.mark.parametrize("regla", ["otra", "rondas", "Plumas_obtenidas", "rondas_superadas "])
+def test_regla_desconocida_es_error(v3: ContenidoVersion, regla: str) -> None:
+    variacion = _insignia(v3, "INS-01", tipo_regla=regla)
+    assert "Insignia INS-01: la regla no es válida." in revisar(variacion).errores
+    assert not _acepta(variacion)
 
 
 def test_los_mensajes_no_copian_texto_del_contenido(v3: ContenidoVersion) -> None:
