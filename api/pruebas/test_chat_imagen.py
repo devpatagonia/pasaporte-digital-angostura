@@ -578,3 +578,20 @@ def test_modo_sin_web_pide_la_marca_y_no_sugiere_el_interruptor():
     sistema = servicio_chat.instrucciones_sistema(False)
     assert servicio_chat.MARCA_SIN_DATOS in sistema
     assert "encender «Buscar en la web»" not in sistema
+    assert "No confundas «no está en la base» con «fuera de ámbito»" in sistema
+
+
+def test_el_filtro_acepta_datos_generales_de_las_dos_comunas():
+    reglas = servicio_chat.INSTRUCCIONES_CLASIFICADOR
+    for tema in ("población y censos", "historia", "autoridades comunales", "servicios públicos"):
+        assert tema in reglas
+    # Lo personal o polémico sigue fuera.
+    assert "opiniones o debates políticos" in reglas and "consejos de salud" in reglas
+    assert "«¿Quién es el alcalde de Santa Bárbara?»" in reglas
+    assert "«¿Qué opinas del alcalde de Quilaco?»" in reglas
+
+
+def test_el_modelo_que_responde_tambien_acepta_datos_de_las_comunas():
+    sistema = servicio_chat.instrucciones_sistema(False)
+    assert "población y censos" in sistema and "autoridades" in sistema
+    assert "opiniones o" in sistema and "debates políticos" in sistema
