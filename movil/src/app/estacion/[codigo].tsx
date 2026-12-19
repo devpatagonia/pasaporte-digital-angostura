@@ -138,7 +138,8 @@ export default function Estacion() {
   const { detalle } = carga;
   const desafio: DesafioEnEstacion = !detalle.tiene_desafio
     ? 'sin_desafio'
-    : detalle.desafioRespondido
+    : // Completada = ronda superada (19/12/2026): entonces el botón invita a jugar de nuevo.
+      detalle.estado === 'completada'
       ? 'respondido'
       : 'por_responder';
   return (

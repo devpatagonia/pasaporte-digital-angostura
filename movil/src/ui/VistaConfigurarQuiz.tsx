@@ -48,6 +48,10 @@ export type PropsVistaConfigurarQuiz = {
   intro?: string;
   /** Nota con ícono; por omisión TEXTO_SOLO_PRACTICA. */
   nota?: string;
+  /** Título del grupo de dificultad (p. ej. «Modo»); por omisión «Dificultad». */
+  tituloDificultad?: string;
+  /** `lista` para opciones con detalle (modos); por omisión `chips`. */
+  disposicionDificultad?: 'chips' | 'lista';
   testID?: string;
 };
 
@@ -73,6 +77,8 @@ export function VistaConfigurarQuiz({
   encabezado,
   intro = TEXTO_INTRO_QUIZ,
   nota = TEXTO_SOLO_PRACTICA,
+  tituloDificultad = 'Dificultad',
+  disposicionDificultad = 'chips',
   testID,
 }: PropsVistaConfigurarQuiz) {
   const alcanza = disponibles >= minimo;
@@ -121,7 +127,8 @@ export function VistaConfigurarQuiz({
         ) : null}
         <SelectorOpciones
           testID="quiz-dificultad"
-          titulo="Dificultad"
+          titulo={tituloDificultad}
+          disposicion={disposicionDificultad}
           opciones={dificultades}
           seleccionado={dificultad}
           onElegir={onDificultad}

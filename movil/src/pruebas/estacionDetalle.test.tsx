@@ -7,12 +7,14 @@ import {
   crearBaseDePrueba,
   dependenciasDePrueba,
   leerContenidoPrueba,
+  superarRonda,
   type BaseDePrueba,
 } from '@/datos/pruebas/utilidades';
 import { iniciarSesion } from '@/datos/repoSesion';
 import { registrarVisita } from '@/datos/repoVisitas';
 import { responderDesafio } from '@/datos/repoDesafios';
 import { guardarAviso, marcarLectura, vaciarAvisos } from '@/estado/avisosEstacion';
+import { TEXTO_DESAFIO_RESPONDIDO } from '@/ui';
 
 const mockBack = jest.fn();
 const mockReplace = jest.fn();
@@ -215,14 +217,15 @@ describe('Estación (HU05)', () => {
     expect(mockPush).toHaveBeenCalledWith('/desafio/EST-03');
   });
 
-  it('al volver del desafío respondido se refresca: «★ Completada» y «Desafío respondido · Ver de nuevo»', async () => {
+  it('al volver de una ronda superada se refresca: «★ Completada» y el botón para jugar de nuevo', async () => {
     await visitar('EST-03');
     mockCodigo = 'EST-03';
     await render(<Estacion />);
     await screen.findByText(/ESTACIÓN 03/);
     expect(screen.getByTestId('estacion-estado').props.accessibilityLabel).toBe('Sello obtenido');
 
-    // Se responde el desafío (como en la pantalla Desafío) y la estación vuelve a ganar el foco.
+    // Se responde el desafío oficial (primera pregunta de la ronda) y la estación vuelve a ganar el
+    // foco: desde el 19/12/2026 eso solo no la completa.
     const desafio = await desafioDeEstacion(base.db, mockDatos.sesion as never, 'EST-03');
     await responderDesafio(
       base.db,
@@ -232,12 +235,20 @@ describe('Estación (HU05)', () => {
     await act(async () => {
       mockEnfocar?.();
     });
+    expect(screen.getByTestId('estacion-estado').props.accessibilityLabel).toBe('Sello obtenido');
+
+    // Al superar la ronda, la estación queda completada.
+    await superarRonda(base.db, 'EST-03', mockDatos.dependencias as never);
+    await act(async () => {
+      mockEnfocar?.();
+    });
     await waitFor(() =>
       expect(screen.getByTestId('estacion-estado').props.accessibilityLabel).toBe('Completada'),
     );
-    expect(screen.getByText('Desafío respondido · Ver de nuevo')).toBeTruthy();
+    // El texto del botón lo define la interfaz (TEXTO_DESAFIO_RESPONDIDO).
+    expect(screen.getByText(TEXTO_DESAFIO_RESPONDIDO)).toBeTruthy();
     expect(screen.queryByText('Responder desafío')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'Desafío respondido. Ver de nuevo' }));
+    await fireEvent.press(screen.getByText(TEXTO_DESAFIO_RESPONDIDO));
     expect(mockPush).toHaveBeenCalledWith('/desafio/EST-03');
   });
 

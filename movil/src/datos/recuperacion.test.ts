@@ -4,8 +4,14 @@ import type { BaseDatos } from './baseDatos';
 import { cargarContenido } from './cargaContenido';
 import { avanceSesion, estadoEstaciones, visitasDeSesion } from './consultas';
 import { eventosDeSesion } from './eventos';
-import { crearBaseDePrueba, dependenciasDePrueba, leerContenidoPrueba } from './pruebas/utilidades';
+import {
+  crearBaseDePrueba,
+  dependenciasDePrueba,
+  leerContenidoPrueba,
+  superarRonda,
+} from './pruebas/utilidades';
 import { responderDesafio } from './repoDesafios';
+import { rondasDeSesion } from './repoRondas';
 import { iniciarSesion, sesionActiva } from './repoSesion';
 import { registrarVisita } from './repoVisitas';
 
@@ -19,6 +25,7 @@ async function fotografia(db: BaseDatos) {
     avance: await avanceSesion(db, sesion),
     eventos: await eventosDeSesion(db, sesion.uuid_sesion),
     respuestas: await db.consultar('SELECT * FROM respuesta_desafio ORDER BY uuid_evento'),
+    rondas: await rondasDeSesion(db, sesion.uuid_sesion),
   };
 }
 
@@ -46,6 +53,22 @@ describe('CP-09: avance en cuatro estaciones -> cierre forzado -> 100 % recupera
            JOIN estacion e ON e.id_estacion = d.id_estacion WHERE e.codigo = 'EST-01' LIMIT 1`,
       );
       await responderDesafio(base.db, desafio!, deps);
+      // EST-01: una ronda perdida y luego una superada (la completa, 3 plumas); EST-02: solo perdida.
+      await superarRonda(base.db, 'EST-01', deps, {
+        superada: false,
+        plumas: 0,
+        gotas_restantes: 0,
+      });
+      await superarRonda(base.db, 'EST-01', deps, { plumas: 3, aciertos: 5, errores: 0 });
+      await superarRonda(base.db, 'EST-02', deps, {
+        modo: 'experto',
+        cantidad: 10,
+        aciertos: 2,
+        errores: 3,
+        superada: false,
+        plumas: 0,
+        gotas_restantes: 0,
+      });
 
       const antes = await fotografia(base.db);
       expect(antes.avance).toMatchObject({
@@ -55,6 +78,13 @@ describe('CP-09: avance en cuatro estaciones -> cierre forzado -> 100 % recupera
         especiesDescubiertas: 8,
         desafiosRespondidos: 1,
       });
+      expect(antes.rondas).toHaveLength(3);
+      expect(antes.estados.map((e) => [e.codigo, e.estado, e.plumas]).slice(0, 4)).toEqual([
+        ['EST-01', 'completada', 3],
+        ['EST-02', 'visitada', 0],
+        ['EST-03', 'visitada', 0],
+        ['EST-04', 'visitada', 0],
+      ]);
       expect(antes.avance.insignias.map((i) => i.nombre)).toEqual([
         'Primeros pasos',
         'Naturalista',

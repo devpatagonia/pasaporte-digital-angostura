@@ -14,6 +14,7 @@ import { TarjetaQuiz } from './TarjetaQuiz';
 import { TarjetaVerDiploma } from './TarjetaVerDiploma';
 import { Texto } from './Texto';
 import { Titulo } from './Titulo';
+import { TarjetaPlumas, type PlumasEstacionVista } from './TarjetaPlumas';
 
 export type AvanceVista = { sellos: number; total: number; porcentaje: number };
 
@@ -36,6 +37,8 @@ export type PropsVistaPasaporte = {
   onCerrarAviso: () => void;
   /** Abre el Quiz de práctica; si se omite, no se muestra su tarjeta. */
   onJugarQuiz?: () => void;
+  /** Plumas de la Travesía por estación con desafío; si se omite o está vacío, no se muestra la tarjeta. */
+  plumas?: readonly PlumasEstacionVista[];
   /**
    * Abre el diploma. La pantalla lo entrega solo con el recorrido completo (todas las estaciones
    * completadas); si se omite, no se muestra la tarjeta «Ver mi diploma».
@@ -91,6 +94,7 @@ export function VistaPasaporte({
   onEscanear,
   onCerrarAviso,
   onJugarQuiz,
+  plumas,
   onVerDiploma,
   testID,
 }: PropsVistaPasaporte) {
@@ -182,6 +186,8 @@ export function VistaPasaporte({
             ))}
           </View>
         )}
+
+        {plumas && plumas.length > 0 ? <TarjetaPlumas estaciones={plumas} /> : null}
 
         <SeccionInsignias testID="pasaporte-insignias" insignias={insignias} />
 

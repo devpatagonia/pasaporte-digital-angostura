@@ -71,6 +71,8 @@ export function borrarVisitaLocal(db: BaseDatos, uuidSesion: string): Promise<bo
       [uuidSesion],
     );
     if (cambios === 0) return false;
+    // ronda_quiz tambien cae en cascada al borrar la sesion; se borra explicito por claridad (RNF09).
+    await tx.ejecutar('DELETE FROM ronda_quiz WHERE uuid_sesion = ?', [uuidSesion]);
     await tx.ejecutar('DELETE FROM sesion WHERE uuid_sesion = ?', [uuidSesion]);
     await borrarAjuste(tx, CLAVE_ULTIMO_ENVIO);
     const vigente = await versionVigente(tx);
@@ -81,8 +83,8 @@ export function borrarVisitaLocal(db: BaseDatos, uuidSesion: string): Promise<bo
 
 /**
  * Reinicio local del equipo del centro (HU20, CU-12, CP-20) en una sola transaccion:
- * - borra TODAS las sesiones (activas y cerradas; cascada a eventos, visitas, respuestas, insignias
- *   y registro_sesion_despachado);
+ * - borra TODAS las sesiones (activas y cerradas; cascada a eventos, visitas, respuestas, insignias,
+ *   rondas de quiz y registro_sesion_despachado);
  * - encola cada UUID borrado en `borrado_pendiente` con fase `'limpiar'`, sin evidencia de envio y
  *   `avisar = 0` (solo limpia SecureStore, nunca envia DELETE al servidor);
  * - pone `avisar = 0` en los `borrado_pendiente` previos de HU14 para que terminen en el servidor
@@ -105,6 +107,8 @@ export function reiniciarDispositivoLocal(db: BaseDatos): Promise<string[]> {
          FROM sesion
         ORDER BY rowid`,
     );
+    // ronda_quiz tambien cae en cascada al borrar las sesiones; se borra explicito por claridad.
+    await tx.ejecutar('DELETE FROM ronda_quiz');
     await tx.ejecutar('DELETE FROM sesion');
     await tx.ejecutar('DELETE FROM aviso_borrado');
     await borrarAjuste(tx, CLAVE_ULTIMO_ENVIO);

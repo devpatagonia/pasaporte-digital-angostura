@@ -14,6 +14,7 @@ import {
   crearBaseDePrueba,
   dependenciasDePrueba,
   leerContenidoPrueba,
+  superarRonda,
   type BaseDePrueba,
 } from '@/datos/pruebas/utilidades';
 import { responderDesafio } from '@/datos/repoDesafios';
@@ -80,8 +81,11 @@ describe('Diploma (Fase 4b, M2)', () => {
   const visitar = (codigo: string) =>
     registrarVisita(base.db, { entrada: codigo, metodo: 'qr' }, mockDatos.dependencias as never);
 
-  /** Responde el desafío de la estación con su primera opción (acertar no es requisito, RN03). */
-  async function responder(codigo: string) {
+  /**
+   * Responde el desafío de la estación con su primera opción (acertar no es requisito) y, salvo
+   * `superar: false`, supera una ronda: desde el 19/12/2026 eso es lo que completa la estación.
+   */
+  async function responder(codigo: string, { superar = true } = {}) {
     const desafio = await desafioDeEstacion(base.db, mockDatos.sesion as never, codigo);
     if (desafio === null) return;
     await responderDesafio(
@@ -89,6 +93,7 @@ describe('Diploma (Fase 4b, M2)', () => {
       { id_desafio: desafio.id_desafio, id_opcion: desafio.opciones[0].id_opcion },
       mockDatos.dependencias as never,
     );
+    if (superar) await superarRonda(base.db, codigo, mockDatos.dependencias as never);
   }
 
   async function completarRecorrido() {
@@ -99,9 +104,11 @@ describe('Diploma (Fase 4b, M2)', () => {
   }
 
   it('sin el recorrido completo: no hay diploma ni «Compartir»; ofrece volver al Pasaporte', async () => {
-    // Las 8 visitadas pero un desafío sin responder: visitada no es completada (RN03).
+    // Las 8 visitadas y los 7 desafíos respondidos, pero una ronda sin superar: visitada no es
+    // completada (regla del 19/12/2026).
     for (const codigo of CODIGOS) await visitar(codigo);
     for (const codigo of CODIGOS.slice(0, 6)) await responder(codigo);
+    await responder(CODIGOS[6], { superar: false });
     await render(<Diploma />);
     expect(await screen.findByText('Tu diploma te espera')).toBeTruthy();
     expect(screen.getByText(/Te falta 1 estación por completar\./)).toBeTruthy();
@@ -141,6 +148,7 @@ describe('Diploma (Fase 4b, M2)', () => {
       // EST-01: mal y luego bien (solo el primer intento cuenta); el resto, bien a la primera.
       if (codigo === 'EST-01') await responderCon(incorrecta);
       await responderCon(correcta);
+      await superarRonda(base.db, codigo, mockDatos.dependencias as never);
     }
     await render(<Diploma />);
     expect(await screen.findByText(TITULO_DIPLOMA)).toBeTruthy();

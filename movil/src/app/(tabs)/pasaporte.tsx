@@ -15,6 +15,7 @@ import {
   useReducirMovimiento,
   VistaPasaporte,
   type InsigniaTarjetaVista,
+  type PlumasEstacionVista,
   type SelloVista,
 } from '@/ui';
 
@@ -37,6 +38,13 @@ function aSellosVista(pasaporte: PasaporteSesion): SelloVista[] {
     nombre: s.nombre,
     estado: s.estado,
   }));
+}
+
+/** Plumas de la Travesía: la mejor marca de cada estación con ronda (la guiada no tiene desafío). */
+function aPlumasVista(pasaporte: PasaporteSesion): PlumasEstacionVista[] {
+  return pasaporte.sellos
+    .filter((s) => s.tiene_desafio)
+    .map((s) => ({ numero: s.orden, nombre: s.nombre, plumas: s.plumas }));
 }
 
 /** Pasa las insignias de la capa de datos a lo que muestra la vista. */
@@ -131,6 +139,7 @@ export default function Pasaporte() {
     <VistaPasaporte
       testID="pantalla-pasaporte"
       sellos={sellos}
+      plumas={aPlumasVista(carga.pasaporte)}
       avance={carga.pasaporte.avance}
       insignias={carga.insignias}
       // Con «reducir movimiento» (o mientras se consulta) el sello aparece directo, sin animación.

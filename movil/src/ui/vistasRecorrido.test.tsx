@@ -582,14 +582,14 @@ describe('VistaEstacion', () => {
     expect(onAbrirDesafio).toHaveBeenCalledTimes(1);
   });
 
-  it('desafío respondido: «Desafío respondido · Ver de nuevo» (secundario, ≥ 44 pt) que lo reabre', async () => {
+  it('ronda superada: «Ronda superada · Jugar de nuevo» (secundario, ≥ 44 pt) que lo reabre', async () => {
     const { onAbrirDesafio, vista } = montarEstacion({
       estado: 'completada',
       desafio: 'respondido',
     });
     await vista;
-    const boton = screen.getByRole('button', { name: 'Desafío respondido. Ver de nuevo' });
-    expect(screen.getByText('Desafío respondido · Ver de nuevo')).toBeTruthy();
+    const boton = screen.getByRole('button', { name: 'Ronda superada. Jugar de nuevo' });
+    expect(screen.getByText('Ronda superada · Jugar de nuevo')).toBeTruthy();
     expect(screen.queryByText('Responder desafío')).toBeNull();
     expect(estilo(boton).backgroundColor).toBe(colores.fondo);
     expect(estilo(boton).minHeight as number).toBeGreaterThanOrEqual(tactilMinimo);

@@ -9,6 +9,7 @@ import {
   crearBaseDePrueba,
   dependenciasDePrueba,
   leerContenidoPrueba,
+  superarRonda,
   type BaseDePrueba,
 } from '@/datos/pruebas/utilidades';
 import { responderDesafio } from '@/datos/repoDesafios';
@@ -83,7 +84,10 @@ describe('Pasaporte (HU09, CU-09)', () => {
   const visitar = (codigo: string) =>
     registrarVisita(base.db, { entrada: codigo, metodo: 'qr' }, mockDatos.dependencias as never);
 
-  /** Responde el desafío de la estación (con la opción correcta): queda completada (RN03). */
+  /**
+   * Responde el desafío de la estación (con la opción correcta) y supera una ronda: desde el
+   * 19/12/2026 la ronda superada es lo que la completa.
+   */
   async function responder(codigo: string) {
     const fila = await base.db.primero<{ id_desafio: number; id_opcion: number }>(
       `SELECT o.id_desafio, o.id_opcion FROM opcion o
@@ -93,9 +97,10 @@ describe('Pasaporte (HU09, CU-09)', () => {
       [codigo],
     );
     await responderDesafio(base.db, fila!, mockDatos.dependencias as never);
+    await superarRonda(base.db, codigo, mockDatos.dependencias as never);
   }
 
-  /** EST-01 con sello, EST-03 completada (desafío respondido), EST-08 completada (sin desafío). */
+  /** EST-01 con sello, EST-03 completada (ronda superada), EST-08 completada (sin desafío). */
   async function cuatroEstados() {
     await visitar('EST-01');
     await visitar('EST-03');

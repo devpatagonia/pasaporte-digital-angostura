@@ -199,6 +199,9 @@ export async function purgarVersionesSinUso(tx: Ejecutor, idVigente: number): Pr
         AND NOT EXISTS (SELECT 1 FROM insignia_obtenida io
                           JOIN insignia i ON i.id_insignia = io.id_insignia
                          WHERE i.id_version = v.id_version)
+        AND NOT EXISTS (SELECT 1 FROM ronda_quiz q
+                          JOIN estacion e ON e.id_estacion = q.id_estacion
+                         WHERE e.id_version = v.id_version)
       ORDER BY v.numero`,
     [idVigente],
   );

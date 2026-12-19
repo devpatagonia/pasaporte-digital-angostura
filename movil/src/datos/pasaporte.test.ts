@@ -14,6 +14,7 @@ import {
   crearBaseDePrueba,
   dependenciasDePrueba,
   leerContenidoPrueba,
+  superarRonda,
   type BaseDePrueba,
 } from './pruebas/utilidades';
 import { responderDesafio } from './repoDesafios';
@@ -118,6 +119,8 @@ describe('pasaporteSesion (HU09, CU-09)', () => {
         nombre: 'Ciclo de la vida',
         estado: 'siguiente',
         visitada_en: null,
+        tiene_desafio: true,
+        plumas: 0,
       });
       expect(pasaporte.sellos.slice(1).every((s) => s.estado === 'pendiente')).toBe(true);
       expect(pasaporte.sellos.every((s) => s.visitada_en === null)).toBe(true);
@@ -164,14 +167,23 @@ describe('pasaporteSesion (HU09, CU-09)', () => {
       expect(despues.avance.sellos).toBe(1);
     });
 
-    it('RN03: con desafio queda «visitada» hasta responder; respondido (aunque mal) «completada»', async () => {
+    it('19/12/2026: con desafio queda «visitada» aunque responda; «completada» al superar una ronda', async () => {
       await visitar('EST-03');
       expect(estados(await esperarCoherencia())['EST-03']).toBe('visitada');
 
       await responder('EST-03', false);
+      expect(estados(await esperarCoherencia())['EST-03']).toBe('visitada');
+
+      await superarRonda(db, 'EST-03', deps, { plumas: 2 });
       const pasaporte = await esperarCoherencia();
-      expect(pasaporte.sellos[2]).toMatchObject({ codigo: 'EST-03', estado: 'completada' });
-      // La hora del sello es la de la visita, no la de la respuesta.
+      expect(pasaporte.sellos[2]).toMatchObject({
+        codigo: 'EST-03',
+        estado: 'completada',
+        plumas: 2,
+      });
+      // Los demas sellos no tienen plumas.
+      expect(pasaporte.sellos.filter((s) => s.plumas > 0).map((s) => s.codigo)).toEqual(['EST-03']);
+      // La hora del sello es la de la visita, no la de la respuesta ni la de la ronda.
       expect(pasaporte.sellos[2].visitada_en).toBe((await horasDeVisita()).get('EST-03'));
       // Una completada cuenta como un sello, igual que una visitada.
       expect(pasaporte.avance).toEqual({ sellos: 1, total: 8, porcentaje: 13 });
@@ -183,6 +195,8 @@ describe('pasaporteSesion (HU09, CU-09)', () => {
       expect(pasaporte.sellos[7]).toMatchObject({
         orden: 8,
         codigo: 'EST-08',
+        tiene_desafio: false,
+        plumas: 0,
         estado: 'completada',
         visitada_en: (await horasDeVisita()).get('EST-08'),
       });
@@ -204,6 +218,7 @@ describe('pasaporteSesion (HU09, CU-09)', () => {
       await visitar('EST-01');
       await visitar('EST-02');
       await responder('EST-01', true);
+      await superarRonda(db, 'EST-01', deps);
       const primera: SesionConsulta = {
         uuid_sesion: sesion.uuid_sesion,
         id_version: sesion.id_version,
@@ -260,9 +275,16 @@ describe('pasaporteSesion (HU09, CU-09)', () => {
       await visitar('EST-01');
       await visitar('EST-08');
       await responder('EST-01', false);
+      await superarRonda(db, 'EST-01', deps, { plumas: 3, aciertos: 5, errores: 0 });
       const contar = async (bd: BaseDatos, tabla: string) =>
         (await bd.primero<{ n: number }>(`SELECT COUNT(*) AS n FROM ${tabla}`))?.n;
-      const tablas = ['visita_estacion', 'respuesta_desafio', 'insignia_obtenida', 'evento'];
+      const tablas = [
+        'visita_estacion',
+        'respuesta_desafio',
+        'insignia_obtenida',
+        'evento',
+        'ronda_quiz',
+      ];
       const antes = await Promise.all(tablas.map((t) => contar(db, t)));
       const pasaporte = await pasaporteSesion(db, sesion);
       expect(await Promise.all(tablas.map((t) => contar(db, t)))).toEqual(antes);
@@ -270,6 +292,7 @@ describe('pasaporteSesion (HU09, CU-09)', () => {
       await db.cerrar();
       const reabierta = await base.reabrir();
       expect(await pasaporteSesion(reabierta, sesion)).toEqual(pasaporte);
+      expect(pasaporte.sellos[0]).toMatchObject({ estado: 'completada', plumas: 3 });
     });
   });
 

@@ -12,6 +12,7 @@ import {
   crearBaseDePrueba,
   dependenciasDePrueba,
   leerContenidoPrueba,
+  superarRonda,
   type BaseDePrueba,
 } from './pruebas/utilidades';
 import { responderDesafio } from './repoDesafios';
@@ -122,17 +123,33 @@ describe('consultas del recorrido (etapa 2)', () => {
       expect(recorrido.conteo).toEqual({ visitadas: 1, total: 8 });
     });
 
-    it('RN03: una estacion con desafio queda visitada hasta responder (acertar no es requisito)', async () => {
+    it('19/12/2026: con desafio queda visitada aunque responda el oficial; completada solo al superar una ronda', async () => {
       await visitar('EST-01');
       let recorrido = await estadoRecorrido(db, sesion);
-      expect(recorrido.estaciones[0]).toMatchObject({ tiene_desafio: true, estado: 'visitada' });
+      expect(recorrido.estaciones[0]).toMatchObject({
+        tiene_desafio: true,
+        estado: 'visitada',
+        plumas: 0,
+      });
 
       const { id_desafio, id_opcion } = await opcionDe('EST-01', false);
       const respuesta = await responderDesafio(db, { id_desafio, id_opcion }, deps);
       expect(respuesta).toMatchObject({ estado: 'registrada', es_correcta: false });
-
       recorrido = await estadoRecorrido(db, sesion);
-      expect(recorrido.estaciones[0].estado).toBe('completada');
+      expect(recorrido.estaciones[0]).toMatchObject({ estado: 'visitada', completada: false });
+
+      // Una ronda perdida tampoco completa.
+      await superarRonda(db, 'EST-01', deps, { superada: false, plumas: 0, gotas_restantes: 0 });
+      recorrido = await estadoRecorrido(db, sesion);
+      expect(recorrido.estaciones[0].estado).toBe('visitada');
+
+      await superarRonda(db, 'EST-01', deps, { plumas: 1 });
+      recorrido = await estadoRecorrido(db, sesion);
+      expect(recorrido.estaciones[0]).toMatchObject({
+        estado: 'completada',
+        completada: true,
+        plumas: 1,
+      });
       expect(recorrido.conteo).toEqual({ visitadas: 1, total: 8 });
     });
 
@@ -188,6 +205,8 @@ describe('consultas del recorrido (etapa 2)', () => {
         tiene_desafio: true,
         estado: 'visitada',
         desafioRespondido: false,
+        rondaSuperada: false,
+        plumas: 0,
         especies: [
           {
             id_especie: expect.any(Number),
@@ -245,17 +264,19 @@ describe('consultas del recorrido (etapa 2)', () => {
       }
     });
 
-    it('tras responder el desafio: completada y desafioRespondido', async () => {
+    it('tras responder el desafio oficial (aunque bien): desafioRespondido pero sigue visitada', async () => {
       await visitar('EST-03');
       const { id_desafio, id_opcion } = await opcionDe('EST-03', true);
       await responderDesafio(db, { id_desafio, id_opcion }, deps);
       expect(await detalleEstacion(db, sesion, 'EST-03')).toMatchObject({
-        estado: 'completada',
+        estado: 'visitada',
         desafioRespondido: true,
+        rondaSuperada: false,
+        plumas: 0,
       });
     });
 
-    it('RN03: tras responder MAL tambien queda completada y desafioRespondido', async () => {
+    it('tras superar una ronda (aunque el oficial se respondiera MAL): completada con sus mejores plumas', async () => {
       await visitar('EST-03');
       expect(await detalleEstacion(db, sesion, 'EST-03')).toMatchObject({
         estado: 'visitada',
@@ -266,9 +287,13 @@ describe('consultas del recorrido (etapa 2)', () => {
         estado: 'registrada',
         es_correcta: false,
       });
+      await superarRonda(db, 'EST-03', deps, { plumas: 3, aciertos: 5, errores: 0 });
+      await superarRonda(db, 'EST-03', deps, { plumas: 1 });
       expect(await detalleEstacion(db, sesion, 'EST-03')).toMatchObject({
         estado: 'completada',
         desafioRespondido: true,
+        rondaSuperada: true,
+        plumas: 3,
       });
     });
 
@@ -279,6 +304,8 @@ describe('consultas del recorrido (etapa 2)', () => {
         tiene_desafio: false,
         estado: 'completada',
         desafioRespondido: false,
+        rondaSuperada: false,
+        plumas: 0,
         especies: [],
       });
     });
@@ -334,6 +361,8 @@ describe('consultas del recorrido (etapa 2)', () => {
         enunciado: esperado.enunciado,
         retroalimentacion: esperado.retroalimentacion,
         respondido: false,
+        ronda_superada: false,
+        plumas: 0,
       });
       // Mismo orden y textos que el JSON; orden 1..n; ids de la tabla opcion.
       expect(desafio.opciones.map((o) => o.texto)).toEqual(esperado.opciones.map((o) => o.texto));
@@ -361,6 +390,29 @@ describe('consultas del recorrido (etapa 2)', () => {
       // La respuesta de otra estacion no cuenta para esta.
       await visitar('EST-04');
       expect(await desafioDeEstacion(db, sesion, 'EST-04')).toMatchObject({ respondido: false });
+    });
+
+    it('ronda_superada y plumas: la mejor ronda superada de la sesion en esa estacion', async () => {
+      await visitar('EST-03');
+      await visitar('EST-04');
+      await superarRonda(db, 'EST-03', deps, { superada: false, plumas: 0, gotas_restantes: 0 });
+      expect(await desafioDeEstacion(db, sesion, 'EST-03')).toMatchObject({
+        respondido: false,
+        ronda_superada: false,
+        plumas: 0,
+      });
+      await superarRonda(db, 'EST-03', deps, { plumas: 1 });
+      await superarRonda(db, 'EST-03', deps, { plumas: 3, aciertos: 5, errores: 0 });
+      await superarRonda(db, 'EST-03', deps, { plumas: 2 });
+      expect(await desafioDeEstacion(db, sesion, 'EST-03')).toMatchObject({
+        ronda_superada: true,
+        plumas: 3,
+      });
+      // Las rondas de una estacion no cuentan para otra.
+      expect(await desafioDeEstacion(db, sesion, 'EST-04')).toMatchObject({
+        ronda_superada: false,
+        plumas: 0,
+      });
     });
 
     it('la visita y la respuesta de una sesion no abren el desafio en otra', async () => {

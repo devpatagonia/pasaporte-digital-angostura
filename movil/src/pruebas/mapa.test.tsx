@@ -64,6 +64,7 @@ function recorrido(
       visitada: estado !== 'pendiente',
       completada: estado === 'completada',
       estado,
+      plumas: 0,
     };
   });
   return {

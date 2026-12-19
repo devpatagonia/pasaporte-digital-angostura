@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import {
@@ -10,94 +11,106 @@ import {
   type DetalleEstacion,
 } from '@/datos/consultas';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
-import { normalizarCodigo } from '@/dominio/codigos';
-import {
-  armarQuiz,
-  DIFICULTADES,
-  NOMBRE_DIFICULTAD,
-  preguntasDisponibles,
-  textoPuntaje,
-  type BancoPreguntas,
-  type Dificultad,
-  type PreguntaQuiz,
-} from '@/dominio/quiz';
 import { responderDesafio } from '@/datos/repoDesafios';
-import { cargarBancoQuiz } from '@/quiz/bancoEmpaquetado';
+import { registrarRonda } from '@/datos/repoRondas';
+import { normalizarCodigo } from '@/dominio/codigos';
+import { NOMBRE_DIFICULTAD, type PreguntaBanco, type PreguntaQuiz } from '@/dominio/quiz';
 import {
-  ajustarCantidadDesafio,
-  CANTIDADES_DESAFIO,
-  CANTIDAD_INICIAL_DESAFIO,
-  textoEstacionQuiz,
-  totalDesafio,
-} from '@/quiz/configuracion';
+  agendarRepaso,
+  ajustarCantidadRonda,
+  CANTIDADES_RONDA,
+  CODIGO_DESAFIO_OFICIAL,
+  CONFIG_MODOS,
+  iniciarRonda,
+  maximoPreguntasRonda,
+  MODOS_RONDA,
+  responderRonda,
+  resumirRonda,
+  seguirComoPractica,
+  siguientePregunta,
+  type EfectoRespuesta,
+  type EstadoRonda,
+  type ModoRonda,
+  type Plumas,
+} from '@/dominio/ronda';
+import { cargarBancoQuiz } from '@/quiz/bancoEmpaquetado';
+import { textoEstacionQuiz } from '@/quiz/configuracion';
 import { recientesParaQuiz, registrarPreguntasVistas } from '@/quiz/historial';
-import { espaciado } from '@/tema';
+import { colores, espaciado, tamanoIcono } from '@/tema';
 import {
   Boton,
   Cargando,
+  MarcadorRonda,
   MensajeError,
   Pantalla,
+  Texto,
   vibrar,
   VistaConfigurarQuiz,
+  VistaFinRonda,
   VistaPreguntaQuiz,
-  VistaResultadoQuiz,
   type OpcionSelector,
 } from '@/ui';
 
 export const MENSAJE_FALLO_GUARDAR = 'No pudimos guardar tu respuesta. Intenta de nuevo.';
+export const MENSAJE_FALLO_RONDA =
+  'No pudimos guardar el resultado de la ronda. Vuelve a jugarla para completar la estación.';
 const MENSAJE_NO_REGISTRADA =
   'No pudimos registrar tu respuesta. Vuelve a la estación y abre el desafío otra vez.';
 const MENSAJE_SIN_DESAFIO = 'Esta estación no tiene un desafío disponible.';
 const MENSAJE_SIN_VISITA = 'Visita esta estación para responder su desafío.';
 const TEXTO_VOLVER_ESTACION = 'Volver a la estación';
-/** Código interno de la pregunta oficial dentro de la ronda (las del banco son PRG-xxx). */
-const CODIGO_DESAFIO = 'DESAFIO';
 
-export const NOTA_DESAFIO_NUEVO =
-  'La primera pregunta es el desafío de la estación: al responderla, la estación queda completada. ' +
-  'Acertar no es requisito.';
-export const NOTA_DESAFIO_PRACTICA =
-  'Ya respondiste el desafío de esta estación: lo que respondas ahora es práctica y no cambia tu avance.';
-export const NOTA_RESULTADO_DESAFIO =
-  'Del desafío de la estación cuenta solo tu primera respuesta; las demás preguntas son práctica.';
+export const NOTA_RONDA_NUEVA =
+  'Supera la ronda sin quedarte sin gotas para completar la estación y ganar plumas. Responder mal ' +
+  'resta una gota; tres aciertos seguidos (corriente) te devuelven una.';
+export const NOTA_RONDA_SUPERADA =
+  'Ya superaste esta estación. Vuelve a jugar para ganar más plumas: no cambia lo que ya completaste.';
 
 type Carga =
   | { tipo: 'cargando' }
   | { tipo: 'error' }
   // Código inexistente o estación sin desafío (EST-08).
   | { tipo: 'inexistente' }
-  // Estación que existe pero aún no se visita (RN02): no se puede responder su desafío.
+  // Estación que existe pero aún no se visita (RN02).
   | { tipo: 'sin_visita' }
   | {
       tipo: 'listo';
       desafio: DesafioEstacion;
       estacion: DetalleEstacion;
-      /** null si el banco empaquetado no es válido: se juega solo el desafío oficial. */
-      banco: BancoPreguntas | null;
+      /** Preguntas del banco de esta estación (vacío si el banco empaquetado no es válido). */
+      banco: PreguntaBanco[];
     };
 
 type Fase =
   | { tipo: 'configurar' }
   | {
       tipo: 'jugando';
-      ronda: number;
-      preguntas: PreguntaQuiz[];
-      indice: number;
+      vuelta: number;
+      ronda: EstadoRonda;
       elegida: number | null;
-      correctas: number;
+      efecto: EfectoRespuesta | null;
+      /** Insignias ganadas con la respuesta al desafío oficial. */
       insignias: string[];
     }
-  | { tipo: 'resultado'; correctas: number; total: number };
+  | {
+      tipo: 'fin';
+      ronda: EstadoRonda;
+      clase: 'superada' | 'sin_gotas' | 'practica';
+      plumas: Plumas;
+      plumasAntes: number;
+      completadaAhora: boolean;
+      insignias: string[];
+      error: string | null;
+    };
 
 /** «DESAFÍO · ESTACIÓN 03». */
 export function tituloDesafio(orden: number): string {
   return `DESAFÍO · ESTACIÓN ${String(orden).padStart(2, '0')}`;
 }
 
-/** El desafío oficial como pregunta del quiz; sus opciones conservan el orden del contenido. */
 function preguntaOficial(desafio: DesafioEstacion, estacion: DetalleEstacion): PreguntaQuiz {
   return {
-    codigo: CODIGO_DESAFIO,
+    codigo: CODIGO_DESAFIO_OFICIAL,
     estacion: desafio.codigo_estacion,
     enunciado: desafio.enunciado,
     opciones: desafio.opciones.map((o) => o.texto),
@@ -107,25 +120,66 @@ function preguntaOficial(desafio: DesafioEstacion, estacion: DetalleEstacion): P
   };
 }
 
+function LineaEfecto({ icono, texto }: { icono: keyof typeof Ionicons.glyphMap; texto: string }) {
+  return (
+    <View accessible style={estilos.efecto}>
+      <Ionicons name={icono} size={tamanoIcono.normal} color={colores.texto} accessible={false} />
+      <Texto variante="subtitulo" style={estilos.flexible}>
+        {texto}
+      </Texto>
+    </View>
+  );
+}
+
+/** Lo que pasó con la respuesta, siempre con texto (RNF06). */
+function Efecto({ efecto, ronda }: { efecto: EfectoRespuesta; ronda: EstadoRonda }) {
+  const lineas: { icono: keyof typeof Ionicons.glyphMap; texto: string }[] = [];
+  if (efecto.gotaPerdida)
+    lineas.push({
+      icono: 'water-outline',
+      texto: ronda.final === 'sin_gotas' ? 'Perdiste tu última gota.' : 'Perdiste una gota.',
+    });
+  if (efecto.gotaPorCorriente)
+    lineas.push({ icono: 'pulse', texto: '¡Corriente! Recuperaste una gota.' });
+  if (efecto.mediaGotaPorRepaso)
+    lineas.push({ icono: 'water', texto: 'Repaso acertado: recuperaste media gota.' });
+  if (efecto.nivelNuevo !== efecto.nivelAnterior && ronda.final === null) {
+    const sube = efecto.correcta;
+    lineas.push({
+      icono: sube ? 'trending-up' : 'trending-down',
+      texto: `${sube ? 'Sube' : 'Baja'} la dificultad: ${NOMBRE_DIFICULTAD[efecto.nivelNuevo]}.`,
+    });
+  }
+  if (lineas.length === 0) return null;
+  return (
+    <View testID="ronda-efecto" style={estilos.efectos}>
+      {lineas.map((l) => (
+        <LineaEfecto key={l.texto} icono={l.icono} texto={l.texto} />
+      ))}
+    </View>
+  );
+}
+
 /**
- * Desafío de la estación (HU08, CU-07, CP-07), unificado con el quiz (19/12/2026): el visitante elige la
- * dificultad y cuántas preguntas responder. La primera pregunta es siempre el desafío oficial de la estación:
- * se guarda con su evento (responderDesafio), completa la estación (RN03) y solo su primera respuesta cuenta
- * (RN05; «Jugar otra vez» la repite como práctica). Las demás salen del banco de esa estación y dificultad:
- * son práctica, no escriben en SQLite ni generan eventos. Acertar nunca es requisito para avanzar.
+ * Desafío de la estación como ronda de juego («Travesía del Biobío», 19/12/2026; HU08, CU-07). El visitante
+ * elige modo (gotas y nivel de partida) y cantidad (5–20). La pregunta 1 es el desafío oficial: se guarda con
+ * su evento (responderDesafio, RN05). Las demás salen del banco de la estación con curva adaptativa. La
+ * estación queda completada solo al SUPERAR una ronda (decisión del usuario del 19/12/2026, que reemplaza a
+ * RN03): el resultado se guarda con registrarRonda, que otorga las insignias que correspondan.
  */
 export default function Desafio() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { db, sesion, dependencias } = useDatos();
   const router = useRouter();
   const [carga, setCarga] = useState<Carga>({ tipo: 'cargando' });
-  const [dificultad, setDificultad] = useState<Dificultad>('facil');
-  const [cantidadElegida, setCantidadElegida] = useState<number>(CANTIDAD_INICIAL_DESAFIO);
+  const [modo, setModo] = useState<ModoRonda>('explorador');
+  const [cantidadElegida, setCantidadElegida] = useState<number>(CANTIDADES_RONDA[0]);
   const [fase, setFase] = useState<Fase>({ tipo: 'configurar' });
-  const [yaRespondido, setYaRespondido] = useState(false);
+  const [superada, setSuperada] = useState(false);
+  const [mejoresPlumas, setMejoresPlumas] = useState(0);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const rondas = useRef(0);
+  const vueltas = useRef(0);
   // Evita una segunda respuesta si una opción se toca dos veces antes de volver a dibujar.
   const enCurso = useRef(false);
 
@@ -140,14 +194,11 @@ export default function Desafio() {
       if (desafio !== null && estacion !== null) {
         // Se valida el banco completo; luego se filtra por la estación.
         const resultado = cargarBancoQuiz();
-        return {
-          tipo: 'listo',
-          desafio,
-          estacion,
-          banco: resultado.valido ? resultado.banco : null,
-        };
+        const banco = resultado.valido
+          ? resultado.banco.preguntas.filter((p) => p.estacion === desafio.codigo_estacion)
+          : [];
+        return { tipo: 'listo', desafio, estacion, banco };
       }
-      // ¿Es una estación real sin sello? Entonces el mensaje es «Visita esta estación…».
       const codigo = normalizarCodigo(id);
       const estados = await estadoEstaciones(db, sesion);
       const sinSello = estados.some((e) => e.codigo === codigo && e.estado === 'pendiente');
@@ -156,7 +207,10 @@ export default function Desafio() {
     resolver().then(
       (nueva) => {
         if (!activo) return;
-        if (nueva.tipo === 'listo') setYaRespondido(nueva.desafio.respondido);
+        if (nueva.tipo === 'listo') {
+          setSuperada(nueva.desafio.ronda_superada);
+          setMejoresPlumas(nueva.desafio.plumas);
+        }
         setCarga(nueva);
       },
       () => {
@@ -221,37 +275,102 @@ export default function Desafio() {
     titulo: tituloDesafio(estacion.orden),
     etiquetaVolver: TEXTO_VOLVER_ESTACION,
   };
-  const delBanco = (d: Dificultad) =>
-    banco === null ? [] : preguntasDisponibles(banco, desafio.codigo_estacion, d);
-  const disponibles = totalDesafio(delBanco(dificultad).length);
-  const cantidad = ajustarCantidadDesafio(cantidadElegida, disponibles);
   const estacionQuiz = {
     codigo: desafio.codigo_estacion,
     orden: estacion.orden,
     nombre: estacion.nombre,
   };
+  const maximo = maximoPreguntasRonda(banco);
+  const cantidad = ajustarCantidadRonda(cantidadElegida, maximo);
+  const resumen = `${CONFIG_MODOS[modo].nombre} · ${cantidad} preguntas`;
+  const recientes = recientesParaQuiz(banco, cantidad);
 
   const comenzar = () => {
-    const candidatas = delBanco(dificultad);
-    const extras = armarQuiz(candidatas, cantidad - 1, {
-      recientes: recientesParaQuiz(candidatas, cantidad - 1),
-    });
-    rondas.current += 1;
+    vueltas.current += 1;
     setError(null);
     setFase({
       tipo: 'jugando',
-      ronda: rondas.current,
-      preguntas: [preguntaOficial(desafio, estacion), ...extras],
-      indice: 0,
+      vuelta: vueltas.current,
+      ronda: iniciarRonda(preguntaOficial(desafio, estacion), modo, cantidad),
       elegida: null,
-      correctas: 0,
+      efecto: null,
       insignias: [],
     });
   };
 
+  /** Guarda el resultado (superada o sin gotas) y muestra el final. */
+  const terminar = (ronda: EstadoRonda) => {
+    registrarPreguntasVistas(ronda.usadas);
+    const r = resumirRonda(ronda);
+    if (ronda.practica) {
+      setFase({
+        tipo: 'fin',
+        ronda,
+        clase: 'practica',
+        plumas: 0,
+        plumasAntes: mejoresPlumas,
+        completadaAhora: false,
+        insignias: [],
+        error: null,
+      });
+      return;
+    }
+    const base = {
+      tipo: 'fin' as const,
+      ronda,
+      clase: r.superada ? ('superada' as const) : ('sin_gotas' as const),
+      plumas: r.plumas,
+      plumasAntes: mejoresPlumas,
+    };
+    registrarRonda(
+      db,
+      {
+        codigo_estacion: desafio.codigo_estacion,
+        modo: ronda.modo,
+        cantidad,
+        aciertos: r.aciertos,
+        errores: r.errores,
+        gotas_restantes: r.gotasRestantes,
+        plumas: r.plumas,
+        superada: r.superada,
+      },
+      dependencias,
+    ).then(
+      (resultado) => {
+        if (resultado.estado !== 'registrada') {
+          setFase({ ...base, completadaAhora: false, insignias: [], error: MENSAJE_FALLO_RONDA });
+          return;
+        }
+        if (r.superada) {
+          setSuperada(true);
+          vibrar('acierto');
+        }
+        setMejoresPlumas(resultado.mejoresPlumas);
+        setFase({
+          ...base,
+          completadaAhora: resultado.completadaAhora,
+          insignias: resultado.insigniasNuevas.map((i) => i.nombre),
+          error: null,
+        });
+      },
+      () => setFase({ ...base, completadaAhora: false, insignias: [], error: MENSAJE_FALLO_RONDA }),
+    );
+  };
+
   if (fase.tipo === 'jugando') {
-    const pregunta = fase.preguntas[fase.indice];
-    const esOficial = pregunta.codigo === CODIGO_DESAFIO;
+    const { ronda } = fase;
+    const pregunta = ronda.pregunta;
+    const esOficial = pregunta.codigo === CODIGO_DESAFIO_OFICIAL;
+
+    const aplicar = (indice: number, insignias: string[]) => {
+      setFase((actual) => {
+        if (actual.tipo !== 'jugando' || actual.elegida !== null) return actual;
+        const { estado, efecto } = responderRonda(actual.ronda, indice);
+        const original = banco.find((p) => p.codigo === actual.ronda.pregunta.codigo) ?? null;
+        const conRepaso = efecto.correcta ? estado : agendarRepaso(estado, original);
+        return { ...actual, ronda: conRepaso, elegida: indice, efecto, insignias };
+      });
+    };
 
     const elegirOficial = (indice: number) => {
       if (fase.elegida !== null || enCurso.current) return;
@@ -266,18 +385,10 @@ export default function Desafio() {
               setError(MENSAJE_NO_REGISTRADA);
               return;
             }
-            // Ya guardada: vibración distinta para acierto y error (la hoja también lo dice con texto).
             vibrar(respuesta.es_correcta ? 'acierto' : 'error');
-            setYaRespondido(true);
-            setFase((actual) =>
-              actual.tipo !== 'jugando' || actual.elegida !== null
-                ? actual
-                : {
-                    ...actual,
-                    elegida: indice,
-                    correctas: actual.correctas + (respuesta.es_correcta ? 1 : 0),
-                    insignias: respuesta.insigniasNuevas.map((i) => i.nombre),
-                  },
+            aplicar(
+              indice,
+              respuesta.insigniasNuevas.map((i) => i.nombre),
             );
           },
           () => setError(MENSAJE_FALLO_GUARDAR),
@@ -288,110 +399,139 @@ export default function Desafio() {
         });
     };
 
+    const etiqueta = esOficial
+      ? 'Desafío de la estación'
+      : `${pregunta.repaso ? 'Repaso · ' : ''}${textoEstacionQuiz(estacionQuiz)}${
+          pregunta.nivel ? ` · ${NOMBRE_DIFICULTAD[pregunta.nivel]}` : ''
+        }`;
+
     return (
       <VistaPreguntaQuiz
-        // Una vista por ronda: entre preguntas sigue montada (ver VistaPreguntaQuiz).
-        key={fase.ronda}
+        // Una vista por vuelta: entre preguntas sigue montada (ver VistaPreguntaQuiz).
+        key={fase.vuelta}
         testID="pantalla-desafio"
         encabezado={encabezado}
-        numero={fase.indice + 1}
-        total={fase.preguntas.length}
-        etiqueta={
-          esOficial
-            ? fase.ronda > 1 || yaRespondido
-              ? 'Desafío de la estación · Práctica'
-              : 'Desafío de la estación'
-            : textoEstacionQuiz(estacionQuiz)
-        }
+        numero={ronda.numero}
+        total={ronda.cantidad}
+        etiqueta={etiqueta}
         enunciado={pregunta.enunciado}
         opciones={pregunta.opciones}
         correcta={pregunta.correcta}
         elegida={fase.elegida}
         retroalimentacion={pregunta.retroalimentacion}
         fuente={pregunta.fuente}
-        insignias={esOficial ? fase.insignias : []}
+        insignias={fase.insignias}
         guardando={esOficial && guardando}
         error={esOficial ? error : null}
+        marcador={
+          <MarcadorRonda
+            medias={ronda.medias}
+            mediasMaximas={ronda.mediasMaximas}
+            racha={ronda.racha}
+            practica={ronda.practica}
+          />
+        }
+        efecto={fase.efecto ? <Efecto efecto={fase.efecto} ronda={ronda} /> : null}
         onElegir={(indice) => {
-          if (esOficial) {
-            elegirOficial(indice);
-            return;
+          if (esOficial) elegirOficial(indice);
+          else {
+            // Pregunta del banco: no se guarda; solo cuenta para la ronda.
+            vibrar(indice === pregunta.correcta ? 'acierto' : 'error');
+            aplicar(indice, []);
           }
-          // Pregunta del banco: práctica, sin guardar nada. Una sola respuesta por pregunta.
-          setFase((actual) =>
-            actual.tipo !== 'jugando' || actual.elegida !== null
-              ? actual
-              : {
-                  ...actual,
-                  elegida: indice,
-                  correctas:
-                    actual.correctas +
-                    (indice === actual.preguntas[actual.indice].correcta ? 1 : 0),
-                },
-          );
         }}
         onSiguiente={() => {
-          if (fase.indice + 1 < fase.preguntas.length) {
-            setFase({ ...fase, indice: fase.indice + 1, elegida: null, insignias: [] });
+          if (ronda.final !== null) {
+            terminar(ronda);
             return;
           }
-          registrarPreguntasVistas(
-            fase.preguntas.filter((p) => p.codigo !== CODIGO_DESAFIO).map((p) => p.codigo),
-          );
-          setFase({ tipo: 'resultado', correctas: fase.correctas, total: fase.preguntas.length });
+          const siguiente = siguientePregunta(ronda, banco, { recientes });
+          if (siguiente === null) {
+            // Fin de las preguntas: con gotas se supera; en práctica, termina la práctica.
+            terminar(ronda.practica ? ronda : { ...ronda, final: 'superada' });
+            return;
+          }
+          setFase({ ...fase, ronda: siguiente, elegida: null, efecto: null, insignias: [] });
         }}
         onVolver={volver}
       />
     );
   }
 
-  if (fase.tipo === 'resultado') {
+  if (fase.tipo === 'fin') {
+    const { ronda } = fase;
     return (
-      <VistaResultadoQuiz
+      <VistaFinRonda
         testID="pantalla-desafio"
         encabezado={encabezado}
-        puntaje={textoPuntaje(fase.correctas, fase.total)}
-        correctas={fase.correctas}
-        total={fase.total}
-        resumen={`${textoEstacionQuiz(estacionQuiz)} · ${NOMBRE_DIFICULTAD[dificultad]}`}
-        nota={NOTA_RESULTADO_DESAFIO}
-        textoVolver={TEXTO_VOLVER_ESTACION}
+        tipo={fase.clase}
+        plumas={fase.plumas}
+        mejoresPlumasAntes={fase.plumasAntes}
+        aciertos={ronda.aciertos}
+        total={ronda.aciertos + ronda.errores}
+        mejorRacha={ronda.mejorRacha}
+        resumen={resumen}
+        completadaAhora={fase.completadaAhora}
+        insignias={fase.insignias}
+        aprendido={ronda.falladas.map((p) => ({
+          enunciado: p.enunciado,
+          correcta: p.opciones[p.correcta],
+        }))}
+        error={fase.error}
         onJugarOtraVez={comenzar}
+        onSeguirPractica={() => {
+          const enPractica = seguirComoPractica(ronda);
+          const siguiente = siguientePregunta(enPractica, banco, { recientes });
+          if (siguiente === null) {
+            terminar(enPractica);
+            return;
+          }
+          vueltas.current += 1;
+          setFase({
+            tipo: 'jugando',
+            vuelta: vueltas.current,
+            ronda: siguiente,
+            elegida: null,
+            efecto: null,
+            insignias: [],
+          });
+        }}
         onCambiarOpciones={() => setFase({ tipo: 'configurar' })}
-        onVolverPasaporte={volver}
+        onVolver={volver}
       />
     );
   }
 
-  const dificultades: OpcionSelector<string>[] = DIFICULTADES.map((d) => ({
-    valor: d,
-    texto: NOMBRE_DIFICULTAD[d],
+  const modos: OpcionSelector<string>[] = MODOS_RONDA.map((m) => ({
+    valor: m,
+    texto: CONFIG_MODOS[m].nombre,
+    detalle: CONFIG_MODOS[m].descripcion,
   }));
-  const cantidades: OpcionSelector<number>[] = CANTIDADES_DESAFIO.map((c) => ({
+  const cantidades: OpcionSelector<number>[] = CANTIDADES_RONDA.map((c) => ({
     valor: c,
     texto: String(c),
-    deshabilitada: c > disponibles,
+    deshabilitada: c > maximo,
   }));
 
   return (
     <VistaConfigurarQuiz
       testID="pantalla-desafio"
       encabezado={encabezado}
-      intro={`${textoEstacionQuiz(estacionQuiz)}. Elige la dificultad y cuántas preguntas responder.`}
-      nota={yaRespondido ? NOTA_DESAFIO_PRACTICA : NOTA_DESAFIO_NUEVO}
+      intro={`${textoEstacionQuiz(estacionQuiz)}. Elige tu modo y cuántas preguntas responder.${
+        mejoresPlumas > 0 ? ` Tu mejor marca: ${mejoresPlumas} de 3 plumas.` : ''
+      }`}
+      nota={superada ? NOTA_RONDA_SUPERADA : NOTA_RONDA_NUEVA}
       alcance={desafio.codigo_estacion}
       onAlcance={() => undefined}
-      dificultades={dificultades}
-      dificultad={dificultad}
-      onDificultad={(valor) => {
-        const nueva = valor as Dificultad;
-        setDificultad(nueva);
-        setCantidadElegida(ajustarCantidadDesafio(cantidad, totalDesafio(delBanco(nueva).length)));
-      }}
+      tituloDificultad="Modo"
+      disposicionDificultad="lista"
+      dificultades={modos}
+      dificultad={modo}
+      onDificultad={(valor) => setModo(valor as ModoRonda)}
       cantidades={cantidades}
       cantidad={cantidad}
       onCantidad={setCantidadElegida}
-      disponibles={disponibles}
+      disponibles={maximo}
       minimo={1}
       onComenzar={comenzar}
       onVolver={volver}
@@ -401,4 +541,7 @@ export default function Desafio() {
 
 const estilos = StyleSheet.create({
   centrado: { justifyContent: 'center', gap: espaciado.md },
+  efectos: { gap: espaciado.sm },
+  efecto: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
+  flexible: { flex: 1 },
 });

@@ -19,7 +19,7 @@ describe('estadoSello (HU09)', () => {
   });
 });
 
-describe('estadoVisita (RN03)', () => {
+describe('estadoVisita (RN03 con rondas, 19/12/2026)', () => {
   it.each([
     [false, false, false, 'pendiente'],
     [false, true, true, 'pendiente'],
@@ -27,9 +27,9 @@ describe('estadoVisita (RN03)', () => {
     [true, true, false, 'visitada'],
     [true, true, true, 'completada'],
   ] as const)(
-    'visitada=%p, tieneDesafio=%p, respondido=%p -> %s',
-    (visitada, tieneDesafio, desafioRespondido, esperado) => {
-      expect(estadoVisita({ visitada, tieneDesafio, desafioRespondido })).toBe(esperado);
+    'visitada=%p, tieneDesafio=%p, rondaSuperada=%p -> %s',
+    (visitada, tieneDesafio, rondaSuperada, esperado) => {
+      expect(estadoVisita({ visitada, tieneDesafio, rondaSuperada })).toBe(esperado);
     },
   );
 });
@@ -58,38 +58,38 @@ describe('porcentajeAvance', () => {
   });
 });
 
-describe('estacionCompletada (RN03)', () => {
+describe('estacionCompletada (RN03 con rondas, 19/12/2026)', () => {
   it('sin visita nunca esta completada', () => {
-    expect(
-      estacionCompletada({ visitada: false, tieneDesafio: false, desafioRespondido: false }),
-    ).toBe(false);
-    expect(
-      estacionCompletada({ visitada: false, tieneDesafio: true, desafioRespondido: true }),
-    ).toBe(false);
+    expect(estacionCompletada({ visitada: false, tieneDesafio: false, rondaSuperada: false })).toBe(
+      false,
+    );
+    expect(estacionCompletada({ visitada: false, tieneDesafio: true, rondaSuperada: true })).toBe(
+      false,
+    );
   });
 
   it('sin desafio basta la visita (estacion 8, guiada)', () => {
-    expect(
-      estacionCompletada({ visitada: true, tieneDesafio: false, desafioRespondido: false }),
-    ).toBe(true);
+    expect(estacionCompletada({ visitada: true, tieneDesafio: false, rondaSuperada: false })).toBe(
+      true,
+    );
   });
 
-  it('con desafio requiere respuesta, no acierto', () => {
-    expect(
-      estacionCompletada({ visitada: true, tieneDesafio: true, desafioRespondido: false }),
-    ).toBe(false);
-    expect(
-      estacionCompletada({ visitada: true, tieneDesafio: true, desafioRespondido: true }),
-    ).toBe(true);
+  it('con desafio requiere una ronda superada (responder el desafio oficial ya no basta)', () => {
+    expect(estacionCompletada({ visitada: true, tieneDesafio: true, rondaSuperada: false })).toBe(
+      false,
+    );
+    expect(estacionCompletada({ visitada: true, tieneDesafio: true, rondaSuperada: true })).toBe(
+      true,
+    );
   });
 
   it('contarCompletadas', () => {
     expect(
       contarCompletadas([
-        { visitada: true, tieneDesafio: true, desafioRespondido: true },
-        { visitada: true, tieneDesafio: true, desafioRespondido: false },
-        { visitada: true, tieneDesafio: false, desafioRespondido: false },
-        { visitada: false, tieneDesafio: false, desafioRespondido: false },
+        { visitada: true, tieneDesafio: true, rondaSuperada: true },
+        { visitada: true, tieneDesafio: true, rondaSuperada: false },
+        { visitada: true, tieneDesafio: false, rondaSuperada: false },
+        { visitada: false, tieneDesafio: false, rondaSuperada: false },
       ]),
     ).toBe(2);
   });

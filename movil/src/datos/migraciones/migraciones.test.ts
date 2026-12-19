@@ -55,6 +55,7 @@ describe('prepararBaseDatos', () => {
       'opcion',
       'registro_sesion_despachado',
       'respuesta_desafio',
+      'ronda_quiz',
       'sesion',
       'sqlite_sequence',
       'version_recorrido',
@@ -546,7 +547,7 @@ describe('prepararBaseDatos', () => {
         );
 
         expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
-        expect(await versionEsquema(db)).toBe(10);
+        expect(await versionEsquema(db)).toBe(MIGRACIONES.length);
         expect(
           await db.primero(
             'SELECT codigo, nombre, imagen_sha256, tipo_mime, origen_imagen, texto_alternativo FROM estacion',
@@ -617,6 +618,155 @@ describe('prepararBaseDatos', () => {
       await expect(
         insertarEstacion('EST-01', 1, shaValido, 'image/png', 'CC BY 4.0', 'Equipo', 'Vista'),
       ).resolves.toMatchObject({ cambios: 1 });
+    });
+  });
+
+  describe('011 · rondas de quiz (19/12/2026)', () => {
+    const SESION = '11111111-1111-4111-8111-111111111111';
+    const RONDA = '22222222-2222-4222-8222-222222222222';
+
+    it('migra desde 010 conservando sesion y visitas; la tabla nueva queda vacia y usable', async () => {
+      const carpeta = mkdtempSync(join(tmpdir(), 'pasaporte-010-'));
+      const db = await prepararBaseDatos(
+        abrirConexionNode(join(carpeta, 'vieja010.db')),
+        MIGRACIONES.slice(0, 10),
+      );
+      try {
+        expect(await versionEsquema(db)).toBe(10);
+        await db.ejecutar(
+          "INSERT INTO version_recorrido (numero, instalada_en) VALUES (3, '2026-12-01T10:00:00.000Z')",
+        );
+        await db.ejecutar(
+          `INSERT INTO estacion (id_version, codigo, nombre, tema, orden, autoguiada, pos_x, pos_y, texto, fuente)
+           VALUES (1, 'EST-01', 'Embalse', 'Tema', 1, 1, 10, 20, 'Texto', 'Fuente')`,
+        );
+        await db.ejecutar(
+          `INSERT INTO sesion (uuid_sesion, id_version, creada_en)
+           VALUES (?, 1, '2026-12-01T10:01:00.000Z')`,
+          [SESION],
+        );
+        await db.ejecutar(
+          `INSERT INTO evento (uuid_evento, uuid_sesion, tipo, carga, ocurrido_en)
+           VALUES ('33333333-3333-4333-8333-333333333333', ?, 'visita_estacion',
+                   '{"tipo":"visita_estacion","codigo_estacion":"EST-01","metodo":"qr"}',
+                   '2026-12-01T10:02:00.000Z')`,
+          [SESION],
+        );
+        await db.ejecutar(
+          `INSERT INTO visita_estacion (uuid_evento, uuid_sesion, id_estacion, metodo, ocurrido_en)
+           VALUES ('33333333-3333-4333-8333-333333333333', ?, 1, 'qr', '2026-12-01T10:02:00.000Z')`,
+          [SESION],
+        );
+
+        expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
+        expect(await versionEsquema(db)).toBe(11);
+        expect(await db.primero('SELECT COUNT(*) AS n FROM visita_estacion')).toEqual({ n: 1 });
+        expect(await db.primero('SELECT COUNT(*) AS n FROM evento')).toEqual({ n: 1 });
+        expect(await db.primero('SELECT COUNT(*) AS n FROM ronda_quiz')).toEqual({ n: 0 });
+        expect(
+          await db.primero(
+            "SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'ix_ronda_quiz_sesion_estacion'",
+          ),
+        ).toEqual({ name: 'ix_ronda_quiz_sesion_estacion' });
+        await db.ejecutar(
+          `INSERT INTO ronda_quiz (id, uuid_sesion, id_estacion, modo, cantidad, aciertos, errores,
+                                   gotas_restantes, plumas, superada, ocurrido_en)
+           VALUES (?, ?, 1, 'experto', 20, 18, 2, 1, 3, 1, '2026-12-01T10:05:00.000Z')`,
+          [RONDA, SESION],
+        );
+        // Sin columnas de datos personales (RNF09).
+        const columnas = await db.consultar<{ name: string }>('PRAGMA table_info(ronda_quiz)');
+        expect(columnas.map((c) => c.name)).toEqual([
+          'id',
+          'uuid_sesion',
+          'id_estacion',
+          'modo',
+          'cantidad',
+          'aciertos',
+          'errores',
+          'gotas_restantes',
+          'plumas',
+          'superada',
+          'ocurrido_en',
+        ]);
+        // La ronda cae en cascada con su sesion.
+        await db.ejecutar('DELETE FROM sesion WHERE uuid_sesion = ?', [SESION]);
+        expect(await db.primero('SELECT COUNT(*) AS n FROM ronda_quiz')).toEqual({ n: 0 });
+      } finally {
+        await db.cerrar();
+        rmSync(carpeta, { recursive: true, force: true });
+      }
+    });
+
+    it('los CHECK rechazan modo, cantidad, plumas, superada y conteos invalidos', async () => {
+      await base.db.ejecutar(
+        "INSERT INTO version_recorrido (numero, instalada_en) VALUES (1, '2026-12-01T10:00:00.000Z')",
+      );
+      await base.db.ejecutar(
+        `INSERT INTO estacion (id_version, codigo, nombre, tema, orden, autoguiada, pos_x, pos_y, texto, fuente)
+         VALUES (1, 'EST-01', 'N', 'T', 1, 1, 10, 20, 'X', 'F')`,
+      );
+      await base.db.ejecutar(
+        "INSERT INTO sesion (uuid_sesion, id_version, creada_en) VALUES (?, 1, '2026-12-01T10:01:00.000Z')",
+        [SESION],
+      );
+      let n = 0;
+      const insertar = (
+        valores: Partial<{
+          modo: string;
+          cantidad: number;
+          aciertos: number;
+          errores: number;
+          gotas: number;
+          plumas: number;
+          superada: number;
+          estacion: number;
+        }>,
+      ) => {
+        n += 1;
+        const v = {
+          modo: 'explorador',
+          cantidad: 5,
+          aciertos: 3,
+          errores: 1,
+          gotas: 2,
+          plumas: 1,
+          superada: 1,
+          estacion: 1,
+          ...valores,
+        };
+        return base.db.ejecutar(
+          `INSERT INTO ronda_quiz (id, uuid_sesion, id_estacion, modo, cantidad, aciertos, errores,
+                                   gotas_restantes, plumas, superada, ocurrido_en)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '2026-12-01T10:05:00.000Z')`,
+          [
+            `ronda-${n}`,
+            SESION,
+            v.estacion,
+            v.modo,
+            v.cantidad,
+            v.aciertos,
+            v.errores,
+            v.gotas,
+            v.plumas,
+            v.superada,
+          ],
+        );
+      };
+      await expect(insertar({ modo: 'facil' })).rejects.toThrow(/CHECK constraint failed/);
+      await expect(insertar({ cantidad: 6 })).rejects.toThrow(/CHECK constraint failed/);
+      await expect(insertar({ plumas: 4 })).rejects.toThrow(/CHECK constraint failed/);
+      await expect(insertar({ superada: 2 })).rejects.toThrow(/CHECK constraint failed/);
+      await expect(insertar({ aciertos: -1 })).rejects.toThrow(/CHECK constraint failed/);
+      await expect(insertar({ gotas: -1 })).rejects.toThrow(/CHECK constraint failed/);
+      // Una ronda no superada no da plumas.
+      await expect(insertar({ superada: 0, plumas: 1 })).rejects.toThrow(/CHECK constraint failed/);
+      // Clave foranea a estacion.
+      await expect(insertar({ estacion: 999 })).rejects.toThrow(/FOREIGN KEY constraint failed/);
+      await expect(insertar({ superada: 0, plumas: 0, gotas: 0 })).resolves.toMatchObject({
+        cambios: 1,
+      });
+      await expect(insertar({})).resolves.toMatchObject({ cambios: 1 });
     });
   });
 

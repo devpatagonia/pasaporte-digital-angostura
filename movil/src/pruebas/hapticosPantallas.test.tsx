@@ -105,21 +105,21 @@ describe('Vibraciones en pantalla (Fase 4b, M3)', () => {
     );
     await render(<Desafio />);
     await screen.findByText('DESAFÍO · ESTACIÓN 03');
-    // Solo el desafío oficial (1 pregunta).
-    await fireEvent.press(screen.getByTestId('quiz-cantidad-1'));
     await fireEvent.press(screen.getByTestId('quiz-comenzar'));
 
-    // B es incorrecta en el contenido de prueba.
+    // B es incorrecta en el desafío oficial del contenido de prueba.
     await fireEvent.press(screen.getByRole('radio', { name: /^Opción B:/ }));
     await screen.findByText('No es la correcta');
     expect(Haptics.notificationAsync).toHaveBeenLastCalledWith(
       Haptics.NotificationFeedbackType.Warning,
     );
 
+    // Pregunta 2 del banco: con Math.random = 0 la correcta queda al final.
+    jest.spyOn(Math, 'random').mockReturnValue(0);
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await fireEvent.press(screen.getByTestId('quiz-siguiente'));
-    await fireEvent.press(screen.getByTestId('quiz-jugar-otra-vez'));
-    await fireEvent.press(screen.getByRole('radio', { name: /^Opción A:/ }));
+    const opciones = screen.getAllByRole('radio');
+    await fireEvent.press(opciones[opciones.length - 1]);
     await screen.findByText('¡Correcto!');
     expect(Haptics.notificationAsync).toHaveBeenLastCalledWith(
       Haptics.NotificationFeedbackType.Success,

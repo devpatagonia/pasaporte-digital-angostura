@@ -25,8 +25,9 @@ export type EspecieEstacion = {
 export type AvisoEstacion = AvisoLogrosDatos;
 
 /**
- * sin_desafio: la estación 8 (guiada), sin botón · por_responder: «Responder desafío» (acción principal) ·
- * respondido: «Desafío respondido · Ver de nuevo» (secundario: la estación ya está completada, RN03).
+ * sin_desafio: la estación 8 (guiada), sin botón · por_responder: «Responder desafío» (acción principal; la
+ * estación se completa al superar una ronda, 19/12/2026) · respondido: ronda superada, «Ronda superada · Jugar
+ * de nuevo» (secundario: la estación ya está completada).
  */
 export type DesafioEnEstacion = 'sin_desafio' | 'por_responder' | 'respondido';
 
@@ -60,7 +61,7 @@ export type PropsVistaEstacion = {
   testID?: string;
 };
 
-export const TEXTO_DESAFIO_RESPONDIDO = 'Desafío respondido · Ver de nuevo';
+export const TEXTO_DESAFIO_RESPONDIDO = 'Ronda superada · Jugar de nuevo';
 
 /** Línea de la estación guiada en su encabezado (ícono de personas + texto, nunca solo ícono). */
 export const TEXTO_GUIADA_ESTACION = 'Estación guiada: te acompaña un guía del parque';
@@ -153,8 +154,8 @@ export function VistaEstacion({
         titulo={TEXTO_DESAFIO_RESPONDIDO}
         variante="secundario"
         icono="checkmark-circle"
-        accessibilityLabel="Desafío respondido. Ver de nuevo"
-        accessibilityHint="Abre el desafío para practicar; solo contó tu primer intento"
+        accessibilityLabel="Ronda superada. Jugar de nuevo"
+        accessibilityHint="Abre el desafío para ganar más plumas; la estación ya está completada"
         onPress={onAbrirDesafio}
       />
     ) : undefined;

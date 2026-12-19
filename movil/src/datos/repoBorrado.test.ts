@@ -2,7 +2,12 @@ import { cargarContenido } from './cargaContenido';
 import { coleccionSesion } from './coleccion';
 import { avanceSesion, pasaporteSesion } from './consultas';
 import { insigniasSesion } from './insignias';
-import { crearBaseDePrueba, dependenciasDePrueba, leerContenidoPrueba } from './pruebas/utilidades';
+import {
+  crearBaseDePrueba,
+  dependenciasDePrueba,
+  leerContenidoPrueba,
+  superarRonda,
+} from './pruebas/utilidades';
 import type { BaseDePrueba } from './pruebas/utilidades';
 import {
   CLAVE_ULTIMA_CONSULTA,
@@ -55,6 +60,7 @@ describe('borrado local de la visita activa', () => {
     await cargarContenido(db, contenido(3), deps);
     const { sesion } = await iniciarSesion(db, deps);
     await registrarVisita(db, { entrada: '1', metodo: 'manual' }, deps);
+    await superarRonda(db, 'EST-01', deps);
     await marcarSesionRegistrada(db, sesion.uuid_sesion, deps.ahora());
     await guardarAjuste(db, CLAVE_ULTIMO_ENVIO, deps.ahora());
 
@@ -70,6 +76,7 @@ describe('borrado local de la visita activa', () => {
       { uuid_sesion: cerrada.uuid_sesion, tipo: 'cierre_sesion' },
     ]);
     expect(await reabierta.consultar('SELECT * FROM visita_estacion')).toEqual([]);
+    expect(await reabierta.consultar('SELECT * FROM ronda_quiz')).toEqual([]);
     expect(await borradosPendientes(reabierta)).toEqual([
       { uuid_sesion: sesion.uuid_sesion, evidencia_envio: 1, fase: 'pendiente' },
     ]);
@@ -101,6 +108,8 @@ describe('borrado local de la visita activa', () => {
     expect(desafioV2).not.toBeNull();
     const respV2 = await responderDesafio(db, desafioV2!, deps);
     expect(respV2.estado).toBe('registrada');
+    // Desde el 19/12/2026 la estacion con desafio se completa al superar una ronda.
+    expect((await superarRonda(db, 'EST-01', deps, { plumas: 3 })).estado).toBe('registrada');
     await cerrarSesion(db, sobreviviente.uuid_sesion, deps);
 
     const avanceAntes = await avanceSesion(db, sobreviviente);
@@ -127,6 +136,8 @@ describe('borrado local de la visita activa', () => {
     );
     expect(desafioV3).not.toBeNull();
     await responderDesafio(db, desafioV3!, deps);
+    await superarRonda(db, 'EST-01', deps, { plumas: 1 });
+    await superarRonda(db, 'EST-01', deps, { superada: false, plumas: 0, gotas_restantes: 0 });
     await cargarContenido(db, contenido(4), deps);
 
     // Antes del borrado conviven v2 (sobreviviente), v3 (activa) y v4 (vigente).
@@ -179,6 +190,10 @@ describe('borrado local de la visita activa', () => {
         sobreviviente.uuid_sesion,
       ]),
     ).toHaveLength(avanceAntes.insignias.length);
+    // Las rondas de la visita borrada desaparecen; las de la sobreviviente quedan (RNF09, RN01).
+    expect(
+      await reabierta.consultar('SELECT uuid_sesion, plumas FROM ronda_quiz ORDER BY rowid'),
+    ).toEqual([{ uuid_sesion: sobreviviente.uuid_sesion, plumas: 3 }]);
   });
 
   it('revierte la solicitud y la cascada si la transacción falla', async () => {
@@ -332,6 +347,7 @@ describe('borrado local de la visita activa', () => {
       await cargarContenido(db, contenido(3), deps);
       const sActiva = (await iniciarSesion(db, deps)).sesion;
       await registrarVisita(db, { entrada: '1', metodo: 'manual' }, deps);
+      expect((await superarRonda(db, 'EST-01', deps)).estado).toBe('registrada');
       await marcarRegistroDespachado(db, sActiva.uuid_sesion);
       await guardarAjuste(db, CLAVE_ULTIMO_ENVIO, deps.ahora());
       await guardarAjuste(db, CLAVE_ULTIMA_CONSULTA, '2026-11-29T10:00:00.000Z');
@@ -345,6 +361,7 @@ describe('borrado local de la visita activa', () => {
       expect(await reabierta.consultar('SELECT * FROM sesion')).toEqual([]);
       expect(await reabierta.consultar('SELECT * FROM evento')).toEqual([]);
       expect(await reabierta.consultar('SELECT * FROM visita_estacion')).toEqual([]);
+      expect(await reabierta.consultar('SELECT * FROM ronda_quiz')).toEqual([]);
       expect(await reabierta.consultar('SELECT * FROM registro_sesion_despachado')).toEqual([]);
       expect(await reabierta.consultar('SELECT * FROM aviso_borrado')).toEqual([]);
       expect(await leerAjuste(reabierta, CLAVE_ULTIMO_ENVIO)).toBeNull();
@@ -399,6 +416,7 @@ describe('borrado local de la visita activa', () => {
       const { db } = base;
       const s1 = (await iniciarSesion(db, deps)).sesion;
       await registrarVisita(db, { entrada: '1', metodo: 'qr' }, deps);
+      await superarRonda(db, 'EST-01', deps);
       await db.ejecutar("INSERT INTO aviso_borrado (resultado) VALUES ('confirmado')");
 
       base.fallo.patron = /DELETE FROM aviso_borrado/;
@@ -407,6 +425,7 @@ describe('borrado local de la visita activa', () => {
 
       expect((await sesionActiva(db))?.uuid_sesion).toBe(s1.uuid_sesion);
       expect(await db.consultar('SELECT * FROM visita_estacion')).toHaveLength(1);
+      expect(await db.consultar('SELECT * FROM ronda_quiz')).toHaveLength(1);
       expect(await borradosPendientes(db)).toEqual([]);
       expect(await db.consultar('SELECT resultado FROM aviso_borrado')).toEqual([
         { resultado: 'confirmado' },

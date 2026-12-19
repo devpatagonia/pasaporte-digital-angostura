@@ -333,6 +333,20 @@ export type { ResultadoCompartir, OpcionesCompartir } from './compartirImagen';
 export { VistaGuiaServicios } from './VistaGuiaServicios';
 export type { PropsVistaGuiaServicios } from './VistaGuiaServicios';
 export { VistaGuiaAves } from './VistaGuiaAves';
+export { IconoPluma } from './IconoPluma';
+export { TarjetaPlumas, textoTotalPlumas } from './TarjetaPlumas';
+export type { PropsTarjetaPlumas, PlumasEstacionVista } from './TarjetaPlumas';
+export type { PropsIconoPluma } from './IconoPluma';
+export { MarcadorRonda, textoCorriente } from './MarcadorRonda';
+export type { PropsMarcadorRonda } from './MarcadorRonda';
+export {
+  VistaFinRonda,
+  TITULO_RONDA_SUPERADA,
+  TITULO_SIN_GOTAS,
+  TITULO_PRACTICA_TERMINADA,
+  TEXTO_ESTACION_COMPLETADA,
+} from './VistaFinRonda';
+export type { PropsVistaFinRonda, PreguntaAprendida } from './VistaFinRonda';
 export type { PropsVistaGuiaAves } from './VistaGuiaAves';
 export { VistaFichaAve, TEXTO_UICN_SIN_DATO, tituloArticulo } from './VistaFichaAve';
 export type { PropsVistaFichaAve } from './VistaFichaAve';

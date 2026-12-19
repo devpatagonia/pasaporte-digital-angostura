@@ -1,4 +1,4 @@
-// Calculos de progreso del pasaporte (RN03). Logica pura, sin SQLite.
+// Calculos de progreso del pasaporte (RN03, con la regla de rondas del 19/12/2026). Logica pura, sin SQLite.
 
 /** Porcentaje del pasaporte: visitas de la sesion / estaciones de la version x 100, redondeado. */
 export function porcentajeAvance(visitadas: number, totalEstaciones: number): number {
@@ -12,24 +12,26 @@ export function porcentajeAvance(visitadas: number, totalEstaciones: number): nu
 export interface SituacionEstacion {
   visitada: boolean;
   tieneDesafio: boolean;
-  desafioRespondido: boolean;
+  /** La sesion supero al menos una ronda de quiz de esta estacion (tabla ronda_quiz). */
+  rondaSuperada: boolean;
 }
 
 /**
- * RN03: estacion completada = contenido mostrado (visitada) y, si tiene desafio,
- * respondido con retroalimentacion. Acertar no es requisito.
+ * Estacion completada (decision del usuario del 19/12/2026, reemplaza la redaccion de RN03 del
+ * Informe 1): contenido mostrado (visitada) y, si tiene desafio, al menos una ronda de quiz de la
+ * estacion superada. Responder solo el desafio oficial ya no basta. Sin desafio (EST-08) basta la visita.
  */
 export function estacionCompletada(situacion: SituacionEstacion): boolean {
   if (!situacion.visitada) {
     return false;
   }
-  return !situacion.tieneDesafio || situacion.desafioRespondido;
+  return !situacion.tieneDesafio || situacion.rondaSuperada;
 }
 
 /** Estado de una estacion para el mapa y la ficha. Nunca se muestra solo por color (RNF06). */
 export type EstadoVisita = 'pendiente' | 'visitada' | 'completada';
 
-/** pendiente = sin visita; visitada = con visita pero desafio sin responder; completada = RN03. */
+/** pendiente = sin visita; visitada = con visita pero sin ronda superada; completada = ver arriba. */
 export function estadoVisita(situacion: SituacionEstacion): EstadoVisita {
   if (!situacion.visitada) {
     return 'pendiente';

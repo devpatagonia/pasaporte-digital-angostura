@@ -13,6 +13,7 @@ import {
 
 import { ErrorDatos, type BaseDatos, type Ejecutor } from './baseDatos';
 import { conteosProgreso, insigniasObtenidas, type InsigniaOtorgada } from './repoInsignias';
+import { aPlumas, mejoresPlumasPorEstacion, type Plumas } from './repoRondas';
 
 export interface EstacionResumen {
   id_estacion: number;
@@ -28,9 +29,12 @@ export interface EstacionResumen {
 
 export interface EstadoEstacion extends EstacionResumen {
   visitada: boolean;
+  /** Visitada y, si tiene desafio, con al menos una ronda de quiz superada (19/12/2026). */
   completada: boolean;
-  /** Mismo dato que visitada/completada en una sola etiqueta (RN03). */
+  /** Mismo dato que visitada/completada en una sola etiqueta. */
   estado: EstadoVisita;
+  /** Mejores plumas de la sesion en las rondas de esta estacion; 0 si no supero ninguna. */
+  plumas: Plumas;
 }
 
 /** Sesion minima que necesitan las consultas: su UUID y la version asociada (RN01). */
@@ -63,6 +67,10 @@ export interface SelloPasaporte {
   estado: EstadoSello;
   /** `ocurrido_en` de la visita (hora del dispositivo, ISO 8601); null si no tiene visita. */
   visitada_en: string | null;
+  /** La estacion tiene desafio (y por tanto ronda de quiz); la guiada (EST-08) no. */
+  tiene_desafio: boolean;
+  /** Mejores plumas de la sesion en las rondas de esta estacion; 0 si no supero ninguna. */
+  plumas: Plumas;
 }
 
 /** Avance del pasaporte. Coincide con `EstadoRecorrido.conteo` y con `AvanceSesion`. */
@@ -108,7 +116,12 @@ export interface DetalleEstacion {
   tiene_desafio: boolean;
   /** Nunca 'pendiente': una estacion sin visita no se abre. */
   estado: Exclude<EstadoVisita, 'pendiente'>;
+  /** Hay al menos una respuesta al desafio oficial en la sesion (ya no implica «completada»). */
   desafioRespondido: boolean;
+  /** La sesion supero al menos una ronda de esta estacion: con desafio, eso la completa. */
+  rondaSuperada: boolean;
+  /** Mejores plumas de la sesion en las rondas de esta estacion; 0 si no supero ninguna. */
+  plumas: Plumas;
   especies: EspecieDeEstacion[];
 }
 
@@ -133,8 +146,15 @@ export interface DesafioEstacion {
   /** Ordenadas por `orden`. No incluyen `es_correcta`: se usa `id_opcion_correcta`. */
   opciones: OpcionDesafio[];
   id_opcion_correcta: number;
-  /** Hay al menos una respuesta en la sesion (RN03: la estacion ya esta completada). */
+  /**
+   * Hay al menos una respuesta al desafio oficial en la sesion (RN05: las siguientes son practica).
+   * Ya no implica «completada»: eso lo decide `ronda_superada`.
+   */
   respondido: boolean;
+  /** La sesion supero al menos una ronda de quiz de esta estacion (la estacion queda completada). */
+  ronda_superada: boolean;
+  /** Mejores plumas de la sesion en las rondas de esta estacion; 0 si no supero ninguna. */
+  plumas: Plumas;
 }
 
 export interface VisitaSesion {
@@ -213,26 +233,20 @@ async function estadoEstacionesCon(
       )
     ).map((fila) => fila.id_estacion),
   );
-  const respondidas = new Set(
-    (
-      await ejecutor.consultar<{ id_estacion: number }>(
-        `SELECT DISTINCT d.id_estacion FROM respuesta_desafio r
-           JOIN desafio d ON d.id_desafio = r.id_desafio WHERE r.uuid_sesion = ?`,
-        [uuidSesion],
-      )
-    ).map((fila) => fila.id_estacion),
-  );
+  // Solo hay filas de estaciones con al menos una ronda superada (ver mejoresPlumasPorEstacion).
+  const plumasPorEstacion = await mejoresPlumasPorEstacion(ejecutor, uuidSesion);
   return estaciones.map((estacion) => {
     const situacion = {
       visitada: visitadas.has(estacion.id_estacion),
       tieneDesafio: estacion.tiene_desafio,
-      desafioRespondido: respondidas.has(estacion.id_estacion),
+      rondaSuperada: plumasPorEstacion.has(estacion.id_estacion),
     };
     return {
       ...estacion,
       visitada: situacion.visitada,
       completada: estacionCompletada(situacion),
       estado: estadoVisita(situacion),
+      plumas: plumasPorEstacion.get(estacion.id_estacion) ?? 0,
     };
   });
 }
@@ -287,6 +301,8 @@ export function pasaporteSesion(db: BaseDatos, sesion: SesionConsulta): Promise<
       estado: estadoSello(estacion.estado, estacion.id_estacion === idSiguiente),
       visitada_en:
         estacion.estado === 'pendiente' ? null : (visitadaEn.get(estacion.id_estacion) ?? null),
+      tiene_desafio: estacion.tiene_desafio,
+      plumas: estacion.plumas,
     }));
     const { visitadas, total } = recorrido.conteo;
     return {
@@ -298,12 +314,20 @@ export function pasaporteSesion(db: BaseDatos, sesion: SesionConsulta): Promise<
 
 interface FilaDetalle extends Omit<
   DetalleEstacion,
-  'autoguiada' | 'tiene_desafio' | 'estado' | 'desafioRespondido' | 'especies'
+  | 'autoguiada'
+  | 'tiene_desafio'
+  | 'estado'
+  | 'desafioRespondido'
+  | 'rondaSuperada'
+  | 'plumas'
+  | 'especies'
 > {
   autoguiada: number;
   tiene_desafio: number;
   visitada: number;
   desafio_respondido: number;
+  /** MAX(plumas) de las rondas superadas; null si no hay ninguna superada. */
+  mejores_plumas: number | null;
 }
 
 /**
@@ -331,10 +355,13 @@ export function detalleEstacion(
                        WHERE v.id_estacion = e.id_estacion AND v.uuid_sesion = ?) AS visitada,
               EXISTS (SELECT 1 FROM respuesta_desafio r
                         JOIN desafio d ON d.id_desafio = r.id_desafio
-                       WHERE d.id_estacion = e.id_estacion AND r.uuid_sesion = ?) AS desafio_respondido
+                       WHERE d.id_estacion = e.id_estacion AND r.uuid_sesion = ?) AS desafio_respondido,
+              (SELECT MAX(q.plumas) FROM ronda_quiz q
+                WHERE q.id_estacion = e.id_estacion AND q.uuid_sesion = ? AND q.superada = 1)
+                AS mejores_plumas
          FROM estacion e
         WHERE e.id_version = ? AND e.codigo = ?`,
-      [sesion.uuid_sesion, sesion.uuid_sesion, sesion.id_version, normalizado],
+      [sesion.uuid_sesion, sesion.uuid_sesion, sesion.uuid_sesion, sesion.id_version, normalizado],
     );
     if (fila === null || fila.visitada !== 1) {
       return null;
@@ -345,11 +372,12 @@ export function detalleEstacion(
         WHERE ee.id_estacion = ? ORDER BY es.id_especie`,
       [fila.id_estacion],
     );
-    const { visitada, desafio_respondido, autoguiada, tiene_desafio, ...resto } = fila;
+    const { visitada, desafio_respondido, mejores_plumas, autoguiada, tiene_desafio, ...resto } =
+      fila;
     const situacion = {
       visitada: visitada === 1,
       tieneDesafio: tiene_desafio === 1,
-      desafioRespondido: desafio_respondido === 1,
+      rondaSuperada: mejores_plumas !== null,
     };
     const estado = estadoVisita(situacion);
     // visitada === 1 garantiza que no es 'pendiente'.
@@ -358,7 +386,9 @@ export function detalleEstacion(
       autoguiada: autoguiada === 1,
       tiene_desafio: situacion.tieneDesafio,
       estado: estado === 'completada' ? 'completada' : 'visitada',
-      desafioRespondido: situacion.desafioRespondido,
+      desafioRespondido: desafio_respondido === 1,
+      rondaSuperada: situacion.rondaSuperada,
+      plumas: aPlumas(mejores_plumas),
       especies,
     };
   });
@@ -388,17 +418,21 @@ export function desafioDeEstacion(
       enunciado: string;
       retroalimentacion: string;
       respondido: number;
+      mejores_plumas: number | null;
     }>(
       `SELECT d.id_desafio, e.id_estacion, e.codigo AS codigo_estacion, d.enunciado,
               d.retroalimentacion,
               EXISTS (SELECT 1 FROM respuesta_desafio r
-                       WHERE r.id_desafio = d.id_desafio AND r.uuid_sesion = ?) AS respondido
+                       WHERE r.id_desafio = d.id_desafio AND r.uuid_sesion = ?) AS respondido,
+              (SELECT MAX(q.plumas) FROM ronda_quiz q
+                WHERE q.id_estacion = e.id_estacion AND q.uuid_sesion = ? AND q.superada = 1)
+                AS mejores_plumas
          FROM estacion e
          JOIN desafio d ON d.id_estacion = e.id_estacion
         WHERE e.id_version = ? AND e.codigo = ?
           AND EXISTS (SELECT 1 FROM visita_estacion v
                        WHERE v.id_estacion = e.id_estacion AND v.uuid_sesion = ?)`,
-      [sesion.uuid_sesion, sesion.id_version, normalizado, sesion.uuid_sesion],
+      [sesion.uuid_sesion, sesion.uuid_sesion, sesion.id_version, normalizado, sesion.uuid_sesion],
     );
     if (fila === null) {
       return null;
@@ -431,6 +465,8 @@ export function desafioDeEstacion(
       })),
       id_opcion_correcta: correctas[0].id_opcion,
       respondido: fila.respondido === 1,
+      ronda_superada: fila.mejores_plumas !== null,
+      plumas: aPlumas(fila.mejores_plumas),
     };
   });
 }

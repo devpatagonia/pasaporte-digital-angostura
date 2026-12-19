@@ -98,8 +98,9 @@ describe('responderDesafio (RN05, CP-07)', () => {
     ]);
     expect(cargas.every((c) => !('id_desafio' in c) && !('id_opcion' in c))).toBe(true);
 
-    // RN03: respondida (aunque el primer intento fue incorrecto) -> estacion completada.
-    expect((await estadoEstaciones(db, sesion))[0]).toMatchObject({ completada: true });
+    // Regla del 19/12/2026: responder el desafio oficial (bien o mal) ya no completa la estacion;
+    // la completa una ronda de quiz superada (repoRondas.test.ts).
+    expect((await estadoEstaciones(db, sesion))[0]).toMatchObject({ completada: false });
     // Dos respuestas al mismo desafio cuentan como un desafio respondido.
     expect((await avanceSesion(db, sesion)).desafiosRespondidos).toBe(1);
   });

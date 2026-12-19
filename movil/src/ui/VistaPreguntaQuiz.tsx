@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, View, type HostInstance } from 'react-native';
 import { duracion, espaciado, tipografia } from '@/tema';
 import { BarraProgreso } from './BarraProgreso';
@@ -49,6 +49,10 @@ export type PropsVistaPreguntaQuiz = {
   guardando?: boolean;
   /** Error al guardar la respuesta, con texto. */
   error?: string | null;
+  /** Bajo la barra de avance, en la banda (p. ej. gotas y corriente de la ronda). */
+  marcador?: ReactNode;
+  /** En la hoja, bajo la explicación (p. ej. «Perdiste una gota»). */
+  efecto?: ReactNode;
   testID?: string;
 };
 
@@ -86,6 +90,8 @@ export function VistaPreguntaQuiz({
   insignias = [],
   guardando = false,
   error = null,
+  marcador,
+  efecto,
   testID,
 }: PropsVistaPreguntaQuiz) {
   const respondida = elegida !== null;
@@ -133,6 +139,7 @@ export function VistaPreguntaQuiz({
             accessibilityLabel="Avance del quiz"
             textoValor={textoNumeroPregunta(numero, total)}
           />
+          {marcador}
         </View>
       </EncabezadoQuiz>
 
@@ -188,6 +195,7 @@ export function VistaPreguntaQuiz({
             setCelebradoEn(numero);
           }}
         >
+          {efecto}
           {insignias.length > 0 ? (
             <AvisoLogros
               testID="desafio-insignias"

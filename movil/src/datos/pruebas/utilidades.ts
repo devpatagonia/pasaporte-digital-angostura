@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import type { BaseDatos } from '../baseDatos';
 import type { Dependencias } from '../dependencias';
 import { prepararBaseDatos } from '../migraciones/aplicarMigraciones';
+import { registrarRonda, type EntradaRonda, type ResultadoRonda } from '../repoRondas';
 import { abrirConexionNode } from './conexionNode';
 
 /**
@@ -82,4 +83,31 @@ export async function crearBaseDePrueba(): Promise<BaseDePrueba> {
       rmSync(carpeta, { recursive: true, force: true });
     },
   };
+}
+
+/**
+ * Registra una ronda SUPERADA de la estacion (por omision: explorador, 5 preguntas, 4 aciertos,
+ * 1 error, 2 gotas, 2 plumas). Desde el 19/12/2026 es lo que completa una estacion con desafio.
+ */
+export function superarRonda(
+  db: BaseDatos,
+  codigo_estacion: string,
+  dependencias: Dependencias,
+  cambios: Partial<EntradaRonda> = {},
+): Promise<ResultadoRonda> {
+  return registrarRonda(
+    db,
+    {
+      codigo_estacion,
+      modo: 'explorador',
+      cantidad: 5,
+      aciertos: 4,
+      errores: 1,
+      gotas_restantes: 2,
+      plumas: 2,
+      superada: true,
+      ...cambios,
+    },
+    dependencias,
+  );
 }

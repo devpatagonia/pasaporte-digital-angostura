@@ -1,11 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
-import Desafio, {
-  MENSAJE_FALLO_GUARDAR,
-  NOTA_DESAFIO_NUEVO,
-  NOTA_DESAFIO_PRACTICA,
-  NOTA_RESULTADO_DESAFIO,
-} from '@/app/desafio/[id]';
+import Desafio, { MENSAJE_FALLO_GUARDAR, NOTA_RONDA_NUEVA } from '@/app/desafio/[id]';
 import { cargarContenido } from '@/datos/cargaContenido';
 import * as consultas from '@/datos/consultas';
 import { desafioDeEstacion } from '@/datos/consultas';
@@ -90,82 +85,111 @@ describe('Desafío (HU08, CU-07)', () => {
         WHERE e.codigo = ? ORDER BY r.ocurrido_en`,
       ['EST-03'],
     );
-  const comenzar = async (cantidad: 1 | 3 | 6 = 1) => {
+  const comenzar = async (modo: 'explorador' | 'guardaparques' | 'experto' = 'explorador') => {
     await screen.findByText('DESAFÍO · ESTACIÓN 03');
-    await fireEvent.press(screen.getByTestId(`quiz-cantidad-${cantidad}`));
+    await fireEvent.press(screen.getByTestId(`quiz-dificultad-${modo}`));
+    await fireEvent.press(screen.getByTestId('quiz-cantidad-5'));
     await fireEvent.press(screen.getByTestId('quiz-comenzar'));
   };
-  const elegir = async (letra: string) => {
-    await fireEvent.press(screen.getByRole('radio', { name: new RegExp(`^Opción ${letra}:`) }));
+  // Con Math.random = 0 la mezcla deja la opción correcta del banco al final; en el desafío oficial
+  // (contenido de prueba) la correcta es la A.
+  const responder = async (bien: boolean) => {
+    const opciones = screen.getAllByRole('radio');
+    const oficial = screen.queryByText('Desafío de la estación') !== null;
+    const correcta = oficial ? 0 : opciones.length - 1;
+    const elegida = bien ? correcta : correcta === 0 ? 1 : 0;
+    await fireEvent.press(opciones[elegida]);
     await screen.findByTestId('quiz-retroalimentacion');
   };
-  /** Termina la ronda de una pregunta y empieza otra igual («Jugar otra vez»). */
-  const jugarOtraVez = async () => {
+  const siguiente = async () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     await fireEvent.press(screen.getByTestId('quiz-siguiente'));
-    await fireEvent.press(screen.getByTestId('quiz-jugar-otra-vez'));
   };
+  const estadoEst03 = async () =>
+    (await consultas.estadoEstaciones(base.db, mockDatos.sesion as never)).find(
+      (e) => e.codigo === 'EST-03',
+    )?.estado;
 
-  it('abre el quiz de la estación: «DESAFÍO · ESTACIÓN 03», dificultad, cantidad y el aviso de que completa la estación', async () => {
+  beforeEach(() => {
+    jest.spyOn(Math, 'random').mockReturnValue(0);
+  });
+
+  it('abre la configuración de la ronda: modos, cantidades 5–20 y la nota de cómo completar la estación', async () => {
     await visitar('EST-03');
     await render(<Desafio />);
     expect(await screen.findByText('DESAFÍO · ESTACIÓN 03')).toBeTruthy();
-    expect(screen.getByText(NOTA_DESAFIO_NUEVO)).toBeTruthy();
-    expect(screen.getByTestId('quiz-dificultad')).toBeTruthy();
-    expect(screen.getByTestId('quiz-cantidad')).toBeTruthy();
-    // Sin selector de estaciones: el desafío es de esta estación.
+    expect(screen.getByText(NOTA_RONDA_NUEVA)).toBeTruthy();
+    for (const modo of ['Explorador', 'Guardaparques', 'Experto']) {
+      expect(screen.getByText(modo)).toBeTruthy();
+    }
+    for (const c of [5, 10, 15, 20]) expect(screen.getByTestId(`quiz-cantidad-${c}`)).toBeTruthy();
     expect(screen.queryByTestId('quiz-alcance')).toBeNull();
-    // 1 oficial + 5 del banco por dificultad: 1, 3 y 6 alcanzan.
-    expect(screen.getByText('Hay 6 preguntas para esta elección.')).toBeTruthy();
   });
 
-  it('la primera pregunta es el desafío oficial; las demás son del banco de la estación y no se guardan', async () => {
+  it('superar la ronda sin errores: 3 plumas, «Estación completada» y la estación pasa a completada', async () => {
     await visitar('EST-03');
     await render(<Desafio />);
-    await comenzar(3);
-    expect(screen.getByText('Pregunta 1 de 3')).toBeTruthy();
-    expect(screen.getByText('[PRUEBA] Pregunta de la estación 3')).toBeTruthy();
-    expect(screen.getByText('Desafío de la estación')).toBeTruthy();
-    await elegir('B');
+    await comenzar('explorador');
+    expect(screen.getByText('Pregunta 1 de 5')).toBeTruthy();
+    expect(screen.getByLabelText('Gotas: 5 de 5')).toBeTruthy();
+    for (let n = 1; n <= 5; n += 1) {
+      await responder(true);
+      await siguiente();
+    }
+    expect(await screen.findByText('¡Ronda superada!')).toBeTruthy();
+    expect(screen.getByText('3 plumas de 3')).toBeTruthy();
+    expect(await screen.findByTestId('ronda-completada')).toBeTruthy();
+    expect(await estadoEst03()).toBe('completada');
+    // El desafío oficial se guardó una vez como primer intento (RN05).
+    expect((await respuestas()).map((f) => f.es_primer_intento)).toEqual([1]);
+  });
+
+  it('responder el desafío oficial ya no completa la estación: hay que superar la ronda', async () => {
+    await visitar('EST-03');
+    await render(<Desafio />);
+    await comenzar();
+    await responder(true);
     expect(await respuestas()).toHaveLength(1);
-    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
-    await fireEvent.press(screen.getByTestId('quiz-siguiente'));
-    expect(screen.getByText('Pregunta 2 de 3')).toBeTruthy();
-    expect(screen.getByText('Estación 3 · Fauna local')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('quiz-opcion-A'));
-    await screen.findByTestId('quiz-retroalimentacion');
-    // La pregunta del banco es práctica: no agrega respuestas ni eventos.
-    expect(await respuestas()).toHaveLength(1);
+    expect(await estadoEst03()).toBe('visitada');
+  });
+
+  it('sin gotas (Experto): la ronda termina sin completar; se puede seguir como práctica', async () => {
+    await visitar('EST-03');
+    await render(<Desafio />);
+    await comenzar('experto');
+    expect(screen.getByLabelText('Gotas: 2 de 2')).toBeTruthy();
+    await responder(false);
+    expect(within(screen.getByTestId('ronda-efecto')).getByText('Perdiste una gota.')).toBeTruthy();
+    await siguiente();
+    await responder(false);
+    expect(screen.getByText('Perdiste tu última gota.')).toBeTruthy();
+    await siguiente();
+    expect(await screen.findByText('Te quedaste sin gotas')).toBeTruthy();
+    expect(screen.getByTestId('ronda-aprendido')).toBeTruthy();
+    expect(await estadoEst03()).toBe('visitada');
+
+    await fireEvent.press(screen.getByTestId('ronda-seguir-practica'));
+    expect(screen.getByText('Práctica: sin gotas ni plumas')).toBeTruthy();
   });
 
   it('CP-07: mal y luego bien → retroalimentación en ambos; solo el primer intento cuenta', async () => {
     await visitar('EST-03');
     await render(<Desafio />);
-    await comenzar();
+    await comenzar('experto');
+    await responder(false);
+    let hoja = screen.getByTestId('quiz-retroalimentacion');
+    expect(within(hoja).getByText('No es la correcta')).toBeTruthy();
+    expect(within(hoja).getByText('[PRUEBA] Explicación de la respuesta correcta.')).toBeTruthy();
+    await siguiente();
+    await responder(false);
+    await siguiente();
+    await screen.findByText('Te quedaste sin gotas');
 
-    // Primer intento: B (incorrecta).
-    await elegir('B');
-    let resultado = screen.getByTestId('quiz-retroalimentacion');
-    expect(within(resultado).getByText('No es la correcta')).toBeTruthy();
-    expect(
-      within(resultado).getByText('[PRUEBA] Explicación de la respuesta correcta.'),
-    ).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /^Opción B:.*Tu respuesta$/ })).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /^Opción A:.*Correcta$/ })).toBeTruthy();
-    // La respuesta ya quedó guardada al elegir (la hoja es solo presentación).
-    expect(await respuestas()).toHaveLength(1);
-
-    // «Jugar otra vez»: el desafío vuelve como práctica.
-    await jugarOtraVez();
-    expect(screen.getByText('Desafío de la estación · Práctica')).toBeTruthy();
-    await elegir('A');
-    resultado = screen.getByTestId('quiz-retroalimentacion');
-    expect(within(resultado).getByText('¡Correcto!')).toBeTruthy();
-    expect(
-      within(resultado).getByText('[PRUEBA] Explicación de la respuesta correcta.'),
-    ).toBeTruthy();
-
-    // Ambos intentos guardados; solo el primero marcado es_primer_intento (RN05).
+    await fireEvent.press(screen.getByTestId('ronda-jugar-otra-vez'));
+    await responder(true);
+    hoja = screen.getByTestId('quiz-retroalimentacion');
+    expect(within(hoja).getByText('¡Correcto!')).toBeTruthy();
+    expect(within(hoja).getByText('[PRUEBA] Explicación de la respuesta correcta.')).toBeTruthy();
     const filas = await respuestas();
     expect(filas.map((f) => [f.es_correcta, f.es_primer_intento])).toEqual([
       [0, 1],
@@ -173,25 +197,7 @@ describe('Desafío (HU08, CU-07)', () => {
     ]);
   });
 
-  it('ya respondido: avisa que es práctica y la nueva respuesta se guarda como práctica', async () => {
-    await visitar('EST-03');
-    const desafio = await desafioDeEstacion(base.db, mockDatos.sesion as never, 'EST-03');
-    await responderDesafio(
-      base.db,
-      { id_desafio: desafio!.id_desafio, id_opcion: desafio!.opciones[0].id_opcion },
-      mockDatos.dependencias as never,
-    );
-    await render(<Desafio />);
-    expect(await screen.findByText(NOTA_DESAFIO_PRACTICA)).toBeTruthy();
-    await comenzar();
-    expect(screen.getByText('Desafío de la estación · Práctica')).toBeTruthy();
-    await elegir('C');
-    expect(screen.getByText('No es la correcta')).toBeTruthy();
-    const filas = await respuestas();
-    expect(filas.map((f) => f.es_primer_intento)).toEqual([1, 0]);
-  });
-
-  it('muestra la insignia nueva ganada con la respuesta («Mente curiosa», 4 desafíos)', async () => {
+  it('muestra la insignia nueva ganada con la respuesta al desafío oficial («Mente curiosa»)', async () => {
     for (const codigo of ['EST-01', 'EST-02', 'EST-04', 'EST-03']) await visitar(codigo);
     for (const codigo of ['EST-01', 'EST-02', 'EST-04']) {
       const d = await desafioDeEstacion(base.db, mockDatos.sesion as never, codigo);
@@ -203,43 +209,35 @@ describe('Desafío (HU08, CU-07)', () => {
     }
     await render(<Desafio />);
     await comenzar();
-    await elegir('A');
+    await responder(true);
     const aviso = await screen.findByTestId('desafio-insignias');
     expect(within(aviso).getByText('Nueva insignia: Mente curiosa')).toBeTruthy();
   });
 
-  it('el resultado dice el puntaje y «Volver a la estación» vuelve atrás o reemplaza por la estación', async () => {
+  it('«Volver a la estación» vuelve atrás; si se entró directo, reemplaza por la estación', async () => {
     await visitar('EST-03');
     await render(<Desafio />);
-    await comenzar();
-    await elegir('A');
-    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
-    await fireEvent.press(screen.getByTestId('quiz-siguiente'));
-    expect(screen.getByText('1 de 1 correcta')).toBeTruthy();
-    expect(screen.getByText(NOTA_RESULTADO_DESAFIO)).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('quiz-volver-pasaporte'));
+    await screen.findByText('DESAFÍO · ESTACIÓN 03');
+    await fireEvent.press(screen.getByRole('button', { name: 'Volver a la estación' }));
     expect(mockBack).toHaveBeenCalledTimes(1);
-
     mockPuedeVolver = false;
-    await fireEvent.press(screen.getByTestId('quiz-volver-pasaporte'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Volver a la estación' }));
     expect(mockReplace).toHaveBeenCalledWith('/estacion/EST-03');
-    // El botón del encabezado también vuelve a la estación.
-    expect(screen.getAllByRole('button', { name: 'Volver a la estación' })).toHaveLength(2);
   });
 
-  it('si no se puede guardar, avisa y deja responder de nuevo', async () => {
+  it('si no se puede guardar la respuesta al desafío oficial, avisa y deja responder de nuevo', async () => {
     await visitar('EST-03');
     await render(<Desafio />);
     await comenzar();
     base.fallo.patron = /INSERT INTO respuesta_desafio/;
-    await fireEvent.press(screen.getByRole('radio', { name: /^Opción B:/ }));
+    await fireEvent.press(screen.getAllByRole('radio')[1]);
     expect(await screen.findByText(MENSAJE_FALLO_GUARDAR)).toBeTruthy();
     expect(screen.queryByTestId('quiz-retroalimentacion')).toBeNull();
     expect(await respuestas()).toHaveLength(0);
 
     base.fallo.patron = null;
     await waitFor(async () => {
-      await fireEvent.press(screen.getByRole('radio', { name: /^Opción B:/ }));
+      await fireEvent.press(screen.getAllByRole('radio')[1]);
       expect(screen.getByText('No es la correcta')).toBeTruthy();
     });
     expect(await respuestas()).toHaveLength(1);
