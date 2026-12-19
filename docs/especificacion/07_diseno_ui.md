@@ -469,3 +469,6 @@ Componentes nuevos de la versión 2:
   píldora «Respuesta con búsqueda en la web» si la usó. `TextoFormateado` dibuja párrafos, subtítulos, listas con
   viñeta o número en `primario` y negritas. Cada fuente es una píldora de borde fino (≥ 44 pt) con el título en una
   línea. El lector de pantalla recibe el texto sin marcas (`textoSinFormato`).
+- **Sigue preguntando:** bajo la última respuesta, si trae `sugerencias`, hasta tres píldoras azul claro
+  (`cieloClaro`, borde `primario`, ≥ 44 pt) con ícono de conversación y flecha; al tocar una se envía como pregunta.
+  Desaparecen al llegar la siguiente respuesta.

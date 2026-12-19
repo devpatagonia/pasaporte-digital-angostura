@@ -426,6 +426,9 @@ funcionamiento sin conexión. Solo existe con internet; sin él la app dice que 
   este asistente…», con o sin web. Si la pregunta es del ámbito pero le falta un dato (p. ej. «clima»), pregunta primero
   el lugar. La respuesta se entrega en Markdown simple (19/12/2026): **negrita**, listas «- » y «1. » y
   subtítulos «### ». El servidor quita enlaces, código, cursivas e imágenes, y convierte las tablas en listas.
+- **Sugerencias para seguir (19/12/2026):** la respuesta trae `sugerencias` (hasta 3 preguntas cortas, ≤ 70
+  caracteres, vacío en las respuestas fijas: fuera de ámbito, fuera del destino, sin datos). El modelo las escribe en
+  una última línea `SUGERENCIAS: a | b | c` que el servidor separa del texto y limpia (sin enlaces ni marcas).
 - **Fuente de las respuestas:** `contenido/asistente/base_conocimiento.md` (montada en `/contenido`), generada con
   `npm run asistente:base` desde `contenido_real.json`, el plano oficial y la guía de servicios. El asistente solo
   responde con ella y dice que no sabe cuando falta el dato.
