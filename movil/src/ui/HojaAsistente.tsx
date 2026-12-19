@@ -40,6 +40,7 @@ import { Chip } from './Chip';
 import { MiniaturaAsistente } from './MiniaturaAsistente';
 import { PanelChatsAsistente, type PropsPanelChatsAsistente } from './PanelChatsAsistente';
 import { Texto } from './Texto';
+import { TextoFormateado, textoSinFormato } from './TextoFormateado';
 import { Titulo } from './Titulo';
 import { useReducirMovimiento } from './useReducirMovimiento';
 
@@ -348,27 +349,53 @@ export function HojaAsistente({
                       <View
                         testID={`asistente-mensaje-${m.rol}`}
                         accessible
-                        accessibilityLabel={`${m.rol === 'usuario' ? 'Tú' : 'Asistente'}: ${m.miniatura ? 'Imagen adjunta. ' : ''}${m.texto}`}
-                        style={[
-                          estilos.mensaje,
-                          m.rol === 'usuario' ? estilos.deUsuario : estilos.deAsistente,
-                        ]}
+                        accessibilityLabel={`${m.rol === 'usuario' ? 'Tú' : 'Asistente'}: ${m.miniatura ? 'Imagen adjunta. ' : ''}${m.rol === 'usuario' ? m.texto : textoSinFormato(m.texto)}`}
+                        style={
+                          m.rol === 'usuario'
+                            ? [estilos.mensaje, estilos.deUsuario]
+                            : estilos.deAsistente
+                        }
                       >
                         {m.miniatura ? (
                           <MiniaturaAsistente testID="asistente-imagen-enviada" uri={m.miniatura} />
                         ) : null}
-                        {m.web === true ? (
-                          <Texto variante="pequeno" tono="suave">
-                            Respuesta con búsqueda en la web
-                          </Texto>
+                        {m.rol === 'asistente' ? (
+                          <View style={estilos.cabeceraAsistente}>
+                            <View style={estilos.iconoAsistente}>
+                              <Ionicons
+                                name="sparkles"
+                                size={tamanoIcono.pequeno}
+                                color={colores.primario}
+                                accessible={false}
+                              />
+                            </View>
+                            <Texto variante="etiqueta" tono="suave">
+                              Asistente
+                            </Texto>
+                            {m.web === true ? (
+                              <View style={estilos.pildoraWeb}>
+                                <Ionicons
+                                  name="globe-outline"
+                                  size={tamanoIcono.pequeno}
+                                  color={colores.textoSuave}
+                                  accessible={false}
+                                />
+                                <Texto variante="pequeno" tono="suave">
+                                  Respuesta con búsqueda en la web
+                                </Texto>
+                              </View>
+                            ) : null}
+                          </View>
                         ) : null}
-                        <Texto tono={m.rol === 'usuario' ? 'sobrePrimario' : 'normal'}>
-                          {m.texto}
-                        </Texto>
+                        {m.rol === 'usuario' ? (
+                          <Texto tono="sobrePrimario">{m.texto}</Texto>
+                        ) : (
+                          <TextoFormateado texto={m.texto} />
+                        )}
                       </View>
                       {m.fuentes !== undefined && m.fuentes.length > 0 ? (
                         <View testID="asistente-fuentes" style={estilos.fuentes}>
-                          <Texto variante="pequeno" tono="suave">
+                          <Texto variante="etiqueta" tono="suave">
                             Fuentes (no validadas por el Centro)
                           </Texto>
                           {m.fuentes.map((fuente) => (
@@ -384,14 +411,25 @@ export function HojaAsistente({
                               ]}
                             >
                               <Ionicons
-                                name="open-outline"
-                                size={tamanoIcono.normal}
+                                name="link-outline"
+                                size={tamanoIcono.pequeno}
                                 color={colores.primario}
                                 accessible={false}
                               />
-                              <Texto tono="primario" style={estilos.textoFuente}>
+                              <Texto
+                                variante="pequeno"
+                                tono="primario"
+                                numberOfLines={1}
+                                style={estilos.textoFuente}
+                              >
                                 {fuente.titulo}
                               </Texto>
+                              <Ionicons
+                                name="open-outline"
+                                size={tamanoIcono.pequeno}
+                                color={colores.textoSuave}
+                                accessible={false}
+                              />
                             </Pressable>
                           ))}
                         </View>
@@ -404,7 +442,7 @@ export function HojaAsistente({
                       accessible
                       accessibilityLiveRegion="polite"
                       accessibilityLabel="El asistente está escribiendo"
-                      style={[estilos.mensaje, estilos.deAsistente, estilos.filaEscribiendo]}
+                      style={[estilos.mensaje, estilos.burbujaEscribiendo, estilos.filaEscribiendo]}
                     >
                       <ActivityIndicator color={colores.primario} />
                       <Texto tono="suave">Escribiendo…</Texto>
@@ -689,18 +727,54 @@ const estilos = StyleSheet.create({
     paddingVertical: espaciado.sm,
     borderRadius: radio.md,
   },
-  deUsuario: { alignSelf: 'flex-end', backgroundColor: colores.primario },
-  deAsistente: { alignSelf: 'flex-start', backgroundColor: colores.superficie },
-  filaEscribiendo: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
-  columnaMensaje: { gap: espaciado.xs },
-  fuentes: { gap: espaciado.xs, maxWidth: '88%', alignSelf: 'flex-start' },
-  fuente: {
+  // Pregunta: burbuja azul con la esquina de salida más recta. Respuesta: sin burbuja, a todo el ancho.
+  deUsuario: {
+    alignSelf: 'flex-end',
+    backgroundColor: colores.primario,
+    borderRadius: radio.lg,
+    borderBottomRightRadius: radio.sm,
+  },
+  deAsistente: { alignSelf: 'stretch', gap: espaciado.sm, paddingVertical: espaciado.xs },
+  burbujaEscribiendo: { alignSelf: 'flex-start', backgroundColor: colores.superficie },
+  cabeceraAsistente: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: espaciado.sm,
+  },
+  iconoAsistente: {
+    width: tamanoIcono.normal + espaciado.xs,
+    height: tamanoIcono.normal + espaciado.xs,
+    borderRadius: radio.completo,
+    backgroundColor: colores.cieloClaro,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pildoraWeb: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: espaciado.xs,
-    minHeight: tactilMinimo,
+    paddingHorizontal: espaciado.sm,
+    paddingVertical: espaciado.xs / 2,
+    borderRadius: radio.completo,
+    backgroundColor: colores.superficie,
   },
-  textoFuente: { flexShrink: 1, textDecorationLine: 'underline' },
+  filaEscribiendo: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
+  columnaMensaje: { gap: espaciado.xs },
+  fuentes: { gap: espaciado.sm, alignSelf: 'stretch' },
+  // Cada fuente, una tarjeta-píldora tocable (≥ 44 pt) con el título en una línea.
+  fuente: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaciado.sm,
+    minHeight: tactilMinimo,
+    paddingHorizontal: espaciado.md,
+    borderRadius: radio.completo,
+    borderWidth: grosorBorde.fino,
+    borderColor: colores.borde,
+    backgroundColor: colores.fondo,
+  },
+  textoFuente: { flex: 1 },
   barraWeb: { gap: espaciado.xs, alignItems: 'flex-start', paddingHorizontal: espaciado.lg },
   vista: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
   quitar: { flexShrink: 1 },
