@@ -396,7 +396,13 @@ funcionamiento sin conexión. Solo existe con internet; sin él la app dice que 
   confirmar qué central es») sin dar datos de un lugar no confirmado. Para comparar, **una consulta con imagen usa
   la búsqueda en la web automáticamente** aunque `busqueda_web` sea `false`: consume la cuota web del `cliente`; si
   está agotada responde solo con la base (sin 429 por esa causa), y con `CHAT_BUSQUEDA_WEB=0` no busca. La app
-  muestra las `fuentes` de esa búsqueda igual que las de la búsqueda pedida.
+  muestra las `fuentes` de esa búsqueda igual que las de la búsqueda pedida. La web no ve la imagen: hallar páginas
+  de un lugar no confirma qué muestra la foto, y un embalse, lago, río, cerros o bosque por sí solos nunca bastan.
+- **Foco en el destino (19/12/2026):** para toda pregunta, con o sin imagen o web, si al responder el modelo descubre
+  que el tema no es del destino (otra central, un lugar de otra comuna, una especie ajena, un objeto…), solo
+  escribe la marca `FUERA_DEL_DESTINO: <qué parece ser>`. El servidor descarta el resto del texto y las fuentes y
+  responde «Parece ser <…>. No doy información sobre eso porque no corresponde al destino Angostura del Biobío…».
+  Si la descripción falta, supera 80 caracteres o trae un enlace, responde el mensaje fijo de fuera de ámbito.
 - **Alcance:** el asistente solo habla del Centro, el recorrido, la aplicación y el destino (Santa Bárbara, Quilaco,
   cómo llegar, clima, eventos, servicios). Programación, tareas y cualquier otro tema reciben «Eso no está disponible en
   este asistente…», con o sin web. Si la pregunta es del ámbito pero le falta un dato (p. ej. «clima»), pregunta primero
