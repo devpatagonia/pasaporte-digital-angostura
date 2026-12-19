@@ -362,6 +362,15 @@ export default function Desafio() {
     const pregunta = ronda.pregunta;
     const esOficial = pregunta.codigo === CODIGO_DESAFIO_OFICIAL;
 
+    /**
+     * Vibración de la respuesta: la «ola» si la corriente devuelve una gota; si no, acierto o error.
+     * `responderRonda` es pura, así que se puede consultar aquí sin cambiar el estado.
+     */
+    const vibrarRespuesta = (indice: number) => {
+      const { efecto } = responderRonda(fase.ronda, indice);
+      vibrar(efecto.gotaPorCorriente ? 'corriente' : efecto.correcta ? 'acierto' : 'error');
+    };
+
     const aplicar = (indice: number, insignias: string[]) => {
       setFase((actual) => {
         if (actual.tipo !== 'jugando' || actual.elegida !== null) return actual;
@@ -385,7 +394,7 @@ export default function Desafio() {
               setError(MENSAJE_NO_REGISTRADA);
               return;
             }
-            vibrar(respuesta.es_correcta ? 'acierto' : 'error');
+            vibrarRespuesta(indice);
             aplicar(
               indice,
               respuesta.insigniasNuevas.map((i) => i.nombre),
@@ -436,7 +445,7 @@ export default function Desafio() {
           if (esOficial) elegirOficial(indice);
           else {
             // Pregunta del banco: no se guarda; solo cuenta para la ronda.
-            vibrar(indice === pregunta.correcta ? 'acierto' : 'error');
+            vibrarRespuesta(indice);
             aplicar(indice, []);
           }
         }}

@@ -42,3 +42,7 @@ export const escalaBrillo = 1.8;
 
 // Pausa entre los dos golpes de la vibración de una insignia (ms).
 export const pausaVibracion = 150;
+
+// Corriente de la ronda del desafío (3 aciertos seguidos devuelven una gota): escala del «oleaje» del
+// marcador, que crece y vuelve con rebote una sola vez (sin bucle).
+export const escalaCorriente = 1.25;

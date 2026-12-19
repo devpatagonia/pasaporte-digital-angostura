@@ -50,6 +50,19 @@ describe('vibrar (hapticos.ts)', () => {
     expect(impacto).toHaveBeenLastCalledWith(Haptics.ImpactFeedbackStyle.Light);
   });
 
+  it('corriente: una ola que crece (suave, medio y fuerte) separada por la pausa', () => {
+    jest.useFakeTimers();
+    vibrar('corriente');
+    expect(impacto).toHaveBeenCalledTimes(1);
+    expect(impacto).toHaveBeenLastCalledWith(Haptics.ImpactFeedbackStyle.Light);
+    jest.advanceTimersByTime(pausaVibracion);
+    expect(impacto).toHaveBeenLastCalledWith(Haptics.ImpactFeedbackStyle.Medium);
+    jest.advanceTimersByTime(pausaVibracion);
+    expect(impacto).toHaveBeenCalledTimes(3);
+    expect(impacto).toHaveBeenLastCalledWith(Haptics.ImpactFeedbackStyle.Heavy);
+    expect(notificacion).not.toHaveBeenCalled();
+  });
+
   it('falla en silencio: una promesa rechazada o un error síncrono no salen de vibrar', async () => {
     impacto.mockImplementation(() => Promise.reject(new Error('sin motor de vibración')));
     notificacion.mockImplementation(() => {

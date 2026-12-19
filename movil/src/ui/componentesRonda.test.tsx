@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import {
   MarcadorRonda,
   TarjetaPlumas,
+  TEXTO_CORRIENTE_GANADA,
   textoCorriente,
   textoTotalPlumas,
   VistaFinRonda,
@@ -39,6 +40,27 @@ describe('Componentes de la ronda', () => {
     expect(screen.getByLabelText('Gotas: 2 y media de 3')).toBeTruthy();
     expect(screen.getByText(textoCorriente(4))).toBeTruthy();
     expect(textoCorriente(4)).toBe('Corriente: 1 de 3');
+  });
+
+  it('la corriente que devuelve una gota destaca el marcador con texto hasta la próxima respuesta', async () => {
+    const props = { mediasMaximas: 10, practica: false };
+    const vista = await render(<MarcadorRonda {...props} medias={8} racha={2} />);
+    expect(screen.getByText('Corriente: 2 de 3')).toBeTruthy();
+    // Tercer acierto seguido: la corriente devuelve una gota.
+    await vista.rerender(<MarcadorRonda {...props} medias={10} racha={3} />);
+    expect(screen.getByText(TEXTO_CORRIENTE_GANADA)).toBeTruthy();
+    expect(screen.getByLabelText('Gotas: 5 de 5')).toBeTruthy();
+    // Siguiente respuesta: vuelve el contador.
+    await vista.rerender(<MarcadorRonda {...props} medias={10} racha={4} />);
+    expect(screen.queryByText(TEXTO_CORRIENTE_GANADA)).toBeNull();
+    expect(screen.getByText('Corriente: 1 de 3')).toBeTruthy();
+  });
+
+  it('una racha múltiplo de 3 sin gota nueva (gotas llenas) no destaca nada', async () => {
+    const props = { mediasMaximas: 10, practica: false };
+    const vista = await render(<MarcadorRonda {...props} medias={10} racha={2} />);
+    await vista.rerender(<MarcadorRonda {...props} medias={10} racha={3} />);
+    expect(screen.queryByText(TEXTO_CORRIENTE_GANADA)).toBeNull();
   });
 
   it('en práctica el marcador lo dice en vez de las gotas', async () => {

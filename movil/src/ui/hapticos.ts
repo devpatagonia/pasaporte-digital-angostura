@@ -8,8 +8,9 @@ import { pausaVibracion } from '@/tema';
  * - `acierto`: la notificación de éxito del sistema.
  * - `error`: la de advertencia (más suave que la de error: acertar no es requisito, RN03).
  * - `insignia`: dos golpes (fuerte y suave) separados por `pausaVibracion`.
+ * - `corriente`: una ola que crece (suave, medio, fuerte) al recuperar una gota con 3 aciertos seguidos.
  */
-export type Vibracion = 'sello' | 'acierto' | 'error' | 'insignia';
+export type Vibracion = 'sello' | 'acierto' | 'error' | 'insignia' | 'corriente';
 
 /** Ignora el resultado: si el teléfono no vibra (web, sin motor, ahorro de batería) no pasa nada. */
 function silenciar(tarea: () => Promise<unknown>): void {
@@ -31,6 +32,17 @@ const PATRONES: Record<Vibracion, () => void> = {
       () => silenciar(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
       pausaVibracion,
     );
+  },
+  corriente: () => {
+    const golpes = [
+      Haptics.ImpactFeedbackStyle.Light,
+      Haptics.ImpactFeedbackStyle.Medium,
+      Haptics.ImpactFeedbackStyle.Heavy,
+    ];
+    golpes.forEach((estilo, i) => {
+      if (i === 0) silenciar(() => Haptics.impactAsync(estilo));
+      else setTimeout(() => silenciar(() => Haptics.impactAsync(estilo)), pausaVibracion * i);
+    });
   },
 };
 

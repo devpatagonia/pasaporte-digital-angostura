@@ -52,4 +52,5 @@ export {
   confeti,
   escalaBrillo,
   pausaVibracion,
+  escalaCorriente,
 } from './duracion';

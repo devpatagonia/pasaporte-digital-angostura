@@ -124,5 +124,19 @@ describe('Vibraciones en pantalla (Fase 4b, M3)', () => {
     expect(Haptics.notificationAsync).toHaveBeenLastCalledWith(
       Haptics.NotificationFeedbackType.Success,
     );
+
+    // Dos aciertos más seguidos (3 en total, con una gota perdida): la corriente vibra con la ola.
+    for (let i = 0; i < 2; i++) {
+      await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+      await fireEvent.press(screen.getByTestId('quiz-siguiente'));
+      const siguientes = screen.getAllByRole('radio');
+      jest.clearAllMocks();
+      await fireEvent.press(siguientes[siguientes.length - 1]);
+      await screen.findByText('¡Correcto!');
+    }
+    expect(screen.getByText('¡Corriente! Recuperaste una gota.')).toBeTruthy();
+    expect(screen.getByText('¡Corriente! +1 gota')).toBeTruthy();
+    expect(Haptics.impactAsync).toHaveBeenCalledWith(Haptics.ImpactFeedbackStyle.Light);
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled();
   });
 });

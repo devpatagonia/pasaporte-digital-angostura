@@ -337,7 +337,7 @@ export { IconoPluma } from './IconoPluma';
 export { TarjetaPlumas, textoTotalPlumas } from './TarjetaPlumas';
 export type { PropsTarjetaPlumas, PlumasEstacionVista } from './TarjetaPlumas';
 export type { PropsIconoPluma } from './IconoPluma';
-export { MarcadorRonda, textoCorriente } from './MarcadorRonda';
+export { MarcadorRonda, textoCorriente, TEXTO_CORRIENTE_GANADA } from './MarcadorRonda';
 export type { PropsMarcadorRonda } from './MarcadorRonda';
 export {
   VistaFinRonda,
