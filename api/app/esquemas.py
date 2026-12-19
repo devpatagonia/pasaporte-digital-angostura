@@ -289,3 +289,8 @@ class RespuestaChat(BaseModel):
         default_factory=list,
         description="Páginas web consultadas; vacío si no se buscó en la web",
     )
+    sugerencias: list[str] = Field(
+        default_factory=list,
+        max_length=3,
+        description="Hasta 3 preguntas cortas para seguir conversando; vacío en respuestas fijas",
+    )

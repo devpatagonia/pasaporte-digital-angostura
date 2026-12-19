@@ -50,7 +50,7 @@ def test_responde_con_gemini_y_le_pasa_la_base_de_conocimiento(cliente, monkeypa
     monkeypatch.setattr(servicio_chat, "enviar_http", falso)
     r = cliente.post("/api/v1/chat", json=_consulta())
     assert r.status_code == 200
-    assert r.json() == {"respuesta": "Tiene 8 estaciones.", "fuentes": []}
+    assert r.json() == {"respuesta": "Tiene 8 estaciones.", "fuentes": [], "sugerencias": []}
     assert "gemini-3.5-flash-lite:generateContent" in recibido["url"]
     assert recibido["cabeceras"] == {"x-goog-api-key": "clave-gemini-simulada"}
     sistema = recibido["cuerpo"]["systemInstruction"]["parts"][0]["text"]
@@ -91,7 +91,7 @@ def test_si_gemini_falla_responde_con_openrouter(cliente, monkeypatch):
 
     monkeypatch.setattr(servicio_chat, "enviar_http", falso)
     r = cliente.post("/api/v1/chat", json=_consulta())
-    assert r.json() == {"respuesta": "Respuesta de respaldo.", "fuentes": []}
+    assert r.json() == {"respuesta": "Respuesta de respaldo.", "fuentes": [], "sugerencias": []}
     assert len(llamadas) == 2
 
 
@@ -225,7 +225,7 @@ def test_sin_busqueda_web_no_se_activa_la_herramienta_ni_se_devuelven_fuentes(cl
     monkeypatch.setattr(servicio_chat, "enviar_http", falso)
     r = cliente.post("/api/v1/chat", json=_consulta())
     assert "tools" not in visto
-    assert r.json() == {"respuesta": "ok", "fuentes": []}
+    assert r.json() == {"respuesta": "ok", "fuentes": [], "sugerencias": []}
     assert "BÚSQUEDA EN LA WEB: APAGADA" in visto["systemInstruction"]["parts"][0]["text"]
 
 
@@ -270,7 +270,11 @@ def test_si_la_respuesta_no_usa_la_web_no_se_devuelven_fuentes(cliente, monkeypa
     }
     monkeypatch.setattr(servicio_chat, "enviar_http", lambda *a: datos)
     r = cliente.post("/api/v1/chat", json=_web())
-    assert r.json() == {"respuesta": "¿De qué lugar quieres saber el clima?", "fuentes": []}
+    assert r.json() == {
+        "respuesta": "¿De qué lugar quieres saber el clima?",
+        "fuentes": [],
+        "sugerencias": [],
+    }
 
 
 def test_la_respuesta_deja_solo_el_markdown_simple_que_dibuja_la_app():
@@ -344,6 +348,7 @@ def test_busqueda_web_con_gemini_caido_usa_el_plugin_web_de_openrouter(cliente, 
     assert r.json() == {
         "respuesta": "Según la web: sol.",
         "fuentes": [{"titulo": "A", "url": "https://a.cl/x"}],
+        "sugerencias": [],
     }
 
 
@@ -438,7 +443,11 @@ def test_pregunta_fuera_del_ambito_no_llega_al_modelo_ni_a_la_busqueda(
     )
     r = cliente.post("/api/v1/chat", json=consulta)
     assert r.status_code == 200
-    assert r.json() == {"respuesta": servicio_chat.RESPUESTA_FUERA_DE_ALCANCE, "fuentes": []}
+    assert r.json() == {
+        "respuesta": servicio_chat.RESPUESTA_FUERA_DE_ALCANCE,
+        "fuentes": [],
+        "sugerencias": [],
+    }
     # Solo se llamó al filtro: ni respuesta del modelo ni herramienta de búsqueda.
     assert len(llamadas) == 1 and "tools" not in llamadas[0]
     assert llamadas[0]["generationConfig"]["maxOutputTokens"] <= 8

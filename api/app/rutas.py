@@ -371,4 +371,5 @@ def preguntar_al_asistente(consulta: ConsultaChat) -> RespuestaChat:
     return RespuestaChat(
         respuesta=respuesta.texto,
         fuentes=[FuenteChat(titulo=t, url=u) for t, u in respuesta.fuentes],
+        sugerencias=list(respuesta.sugerencias),
     )

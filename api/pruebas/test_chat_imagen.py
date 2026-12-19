@@ -213,7 +213,7 @@ def test_gemini_filtro_y_ultima_pregunta_sin_reenvio(cliente, entorno, web):
     cuerpo = consulta(web=web)
     r = cliente.post(RUTA, json=cuerpo)
     assert r.status_code == 200
-    assert r.json() == {"respuesta": "Respuesta.", "fuentes": []}
+    assert r.json() == {"respuesta": "Respuesta.", "fuentes": [], "sugerencias": []}
     filtro, respuesta = entorno
     adjunto = {"inline_data": {"mime_type": "image/jpeg", "data": DATOS}}
     assert filtro["contents"][0]["parts"][1] == adjunto
@@ -263,7 +263,7 @@ def test_veredicto_unica_palabra(cliente, monkeypatch, imagen, veredicto, acepta
     assert "tools" not in llamadas[0]
     assert len(llamadas) == (2 if aceptar else 1)
     texto = "Respuesta." if aceptar else servicio_chat.RESPUESTA_FUERA_DE_ALCANCE
-    assert r.json() == {"respuesta": texto, "fuentes": []}
+    assert r.json() == {"respuesta": texto, "fuentes": [], "sugerencias": []}
 
 
 @pytest.mark.parametrize("web", [False, True])
@@ -279,7 +279,7 @@ def test_respaldo_de_filtro_y_respuesta_con_imagen(cliente, monkeypatch, web):
 
     monkeypatch.setattr(servicio_chat, "enviar_http", falso)
     r = cliente.post(RUTA, json=consulta(web=web))
-    assert r.json() == {"respuesta": "Respuesta.", "fuentes": []}
+    assert r.json() == {"respuesta": "Respuesta.", "fuentes": [], "sugerencias": []}
     _, filtro, _, respuesta = llamadas
     adjunto = {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + DATOS}}
     assert "plugins" not in filtro
@@ -394,7 +394,7 @@ def test_imagen_sin_cuota_web_responde_solo_con_la_base(cliente, entorno, monkey
     monkeypatch.setattr("app.rutas.limitar_busqueda_web", sin_cuota)
     r = cliente.post(RUTA, json=consulta())
     assert r.status_code == 200
-    assert r.json() == {"respuesta": "Respuesta.", "fuentes": []}
+    assert r.json() == {"respuesta": "Respuesta.", "fuentes": [], "sugerencias": []}
     respuesta = entorno[-1]
     assert "tools" not in respuesta
     sistema = respuesta["systemInstruction"]["parts"][0]["text"]
@@ -466,7 +466,7 @@ def test_lo_ajeno_al_destino_recibe_la_respuesta_fija_sin_fuentes(
     monkeypatch.setattr(servicio_chat, "enviar_http", falso)
     r = cliente.post(RUTA, json=consulta())
     assert r.status_code == 200
-    assert r.json() == {"respuesta": esperado, "fuentes": []}
+    assert r.json() == {"respuesta": esperado, "fuentes": [], "sugerencias": []}
     assert "inventados" not in r.text and "ejemplo.cl" not in r.text
 
 
@@ -538,7 +538,11 @@ def test_sin_datos_agota_la_cuota_web_y_responde_que_no_cuenta_con_eso(cliente, 
     antes = len(llamadas)
     r = cliente.post(RUTA, json=consulta(identificador, imagen=False))
     assert r.status_code == 200
-    assert r.json() == {"respuesta": servicio_chat.MENSAJE_SIN_DATOS, "fuentes": []}
+    assert r.json() == {
+        "respuesta": servicio_chat.MENSAJE_SIN_DATOS,
+        "fuentes": [],
+        "sugerencias": [],
+    }
     assert len(llamadas) - antes == 2  # filtro y respuesta sin web: no hubo reintento
 
 
@@ -553,7 +557,11 @@ def test_sin_datos_sin_reintento_util_responde_el_mensaje_fijo(cliente, monkeypa
     )
     r = cliente.post(RUTA, json=consulta(imagen=False))
     assert r.status_code == 200
-    assert r.json() == {"respuesta": servicio_chat.MENSAJE_SIN_DATOS, "fuentes": []}
+    assert r.json() == {
+        "respuesta": servicio_chat.MENSAJE_SIN_DATOS,
+        "fuentes": [],
+        "sugerencias": [],
+    }
 
 
 def test_con_web_pedida_la_marca_no_reintenta(cliente, monkeypatch):
@@ -570,7 +578,11 @@ def test_con_web_pedida_la_marca_no_reintenta(cliente, monkeypatch):
 
     monkeypatch.setattr(servicio_chat, "enviar_http", falso)
     r = cliente.post(RUTA, json=consulta(imagen=False, web=True))
-    assert r.json() == {"respuesta": servicio_chat.MENSAJE_SIN_DATOS, "fuentes": []}
+    assert r.json() == {
+        "respuesta": servicio_chat.MENSAJE_SIN_DATOS,
+        "fuentes": [],
+        "sugerencias": [],
+    }
     assert len(llamadas) == 2
 
 
@@ -600,3 +612,52 @@ def test_el_modelo_que_responde_tambien_acepta_datos_de_las_comunas():
 def test_la_marca_en_negrita_tambien_da_la_respuesta_fija():
     texto = servicio_chat.respuesta_fuera_del_destino("**FUERA_DEL_DESTINO:** **la Central Ralco**")
     assert texto == f"Parece ser la Central Ralco. {servicio_chat.FUERA_DEL_DESTINO_FINAL}"
+
+
+# --- Sugerencias para seguir conversando ---
+
+
+def test_separa_la_linea_de_sugerencias_y_las_limpia():
+    texto, sugerencias = servicio_chat.separar_sugerencias(
+        "El recorrido tiene **8 estaciones**.\n\nSUGERENCIAS: ¿Cuánto dura? | **¿Hay guía?** | "
+        "1. ¿Cuánto dura? | https://x.cl | ¿Qué especies veo? | ¿Una cuarta?"
+    )
+    assert texto == "El recorrido tiene **8 estaciones**."
+    assert sugerencias == ("¿Cuánto dura?", "¿Hay guía?", "¿Qué especies veo?")
+
+
+def test_sin_linea_de_sugerencias_no_cambia_el_texto():
+    assert servicio_chat.separar_sugerencias("Hola.") == ("Hola.", ())
+
+
+def test_la_ruta_entrega_las_sugerencias(cliente, monkeypatch):
+    def falso(url, cuerpo, cabeceras):
+        if cuerpo["generationConfig"]["temperature"] == 0:
+            return gemini("DENTRO")
+        return gemini("Tiene 8 estaciones.\nSUGERENCIAS: ¿Cuánto dura? | ¿Hay guía?")
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    r = cliente.post(RUTA, json=consulta(imagen=False))
+    assert r.json() == {
+        "respuesta": "Tiene 8 estaciones.",
+        "fuentes": [],
+        "sugerencias": ["¿Cuánto dura?", "¿Hay guía?"],
+    }
+
+
+def test_las_respuestas_fijas_no_llevan_sugerencias(cliente, monkeypatch):
+    def falso(url, cuerpo, cabeceras):
+        if cuerpo["generationConfig"]["temperature"] == 0:
+            return gemini("DENTRO")
+        return gemini(
+            "FUERA_DEL_DESTINO: la Central Ralco\nSUGERENCIAS: ¿Qué es Ralco? | ¿Dónde queda?"
+        )
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    assert cliente.post(RUTA, json=consulta(imagen=False)).json()["sugerencias"] == []
+
+
+def test_las_instrucciones_piden_las_sugerencias():
+    assert "SUGERENCIAS: <pregunta 1> | <pregunta 2> | <pregunta 3>" in (
+        servicio_chat.instrucciones_sistema(False)
+    )

@@ -1267,6 +1267,15 @@
             "type": "array",
             "title": "Fuentes",
             "description": "Páginas web consultadas; vacío si no se buscó en la web"
+          },
+          "sugerencias": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Sugerencias",
+            "description": "Hasta 3 preguntas cortas para seguir conversando; vacío en respuestas fijas"
           }
         },
         "type": "object",
