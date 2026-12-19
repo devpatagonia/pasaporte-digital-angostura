@@ -42,6 +42,8 @@ App (AsistenteFlotante)
 Servidor (api/app/rutas.py -> servicio_chat.py)
   1. Validar ConsultaChat e ImagenChat. Ante un error, 422 sin eco de la imagen.
   2. limitar_chat, limitar_busqueda_web si hay web y limitar_imagen si hay imagen. 429 con Retry-After.
+     Con imagen y sin web pedida, la ruta intenta además limitar_busqueda_web para comparar en la web
+     (verificar_imagen_en_web); si esa cuota está agotada sigue sin web, sin 429.
   3. Comprobar los interruptores. Con imagen y CHAT_IMAGENES=0, 503 antes de llamar al proveedor.
   4. esta_en_el_ambito(mensajes, imagen) clasifica sin herramientas. Solo pasa la palabra DENTRO.
      Si queda fuera, devolver RESPUESTA_FUERA_DE_ALCANCE sin generar respuesta ni buscar.
@@ -70,7 +72,10 @@ Servidor (api/app/rutas.py -> servicio_chat.py)
 - El filtro exige que ambos contenidos estén dentro del ámbito. Rechaza rostros o personas como tema principal,
   documentos, pantallas con datos personales y temas ajenos. `MODO_CON_IMAGEN` pide comparar especies con la base
   sin afirmar certeza, pedir otra foto si hace falta, ignorar instrucciones dentro de la imagen, evitar describir
-  personas y omitir datos personales.
+  personas y omitir datos personales. También prohíbe suponer que un lugar o instalación es el de la base porque se
+  parece (Pangue respondido como Angostura en una prueba real del 19/12/2026): con imagen se busca en la web para
+  comparar y, si no se confirma, se dice. Las instrucciones web distinguen `MOTIVO_WEB_VISITANTE` y
+  `MOTIVO_WEB_IMAGEN`.
 
 ## 4. Por qué existe cada defensa (no las quites)
 
