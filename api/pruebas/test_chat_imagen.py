@@ -417,6 +417,10 @@ def test_instrucciones_no_suponen_que_un_lugar_es_angostura():
     # La web no ve la imagen: hallar páginas de un lugar no confirma qué muestra la foto.
     assert "NO confirma que la imagen lo muestre" in sistema
     assert "NUNCA bastan para identificar el lugar" in sistema
+    # Rasgos de la Central Angostura para compararla (fuentes en docs/fuentes/README.md).
+    assert "seis compuertas radiales" in sistema and "parece ser la Central Angostura" in sistema
+    # «No puedo confirmar» no es «fuera del destino».
+    assert "Si solo no puedes confirmar qué es" in sistema
     assert servicio_chat.MOTIVO_WEB_IMAGEN in sistema
     assert servicio_chat.MOTIVO_WEB_VISITANTE in servicio_chat.instrucciones_sistema(True, True)
     assert "{motivo_web}" not in servicio_chat.instrucciones_sistema(True)
