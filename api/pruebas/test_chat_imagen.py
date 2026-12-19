@@ -414,6 +414,9 @@ def test_instrucciones_no_suponen_que_un_lugar_es_angostura():
     sistema = servicio_chat.instrucciones_sistema(True, True, True)
     assert "nunca supongas que es uno de la base" in sistema
     assert "no es Angostura" in sistema
+    # La web no ve la imagen: hallar páginas de un lugar no confirma qué muestra la foto.
+    assert "NO confirma que la imagen lo muestre" in sistema
+    assert "NUNCA bastan para identificar el lugar" in sistema
     assert servicio_chat.MOTIVO_WEB_IMAGEN in sistema
     assert servicio_chat.MOTIVO_WEB_VISITANTE in servicio_chat.instrucciones_sistema(True, True)
     assert "{motivo_web}" not in servicio_chat.instrucciones_sistema(True)
@@ -422,3 +425,58 @@ def test_instrucciones_no_suponen_que_un_lugar_es_angostura():
 def test_texto_sin_imagen_no_activa_la_web(cliente, entorno):
     assert cliente.post(RUTA, json=consulta(imagen=False)).status_code == 200
     assert "tools" not in entorno[-1]
+
+
+@pytest.mark.parametrize(
+    ("modelo", "esperado"),
+    [
+        (
+            "FUERA_DEL_DESTINO: La Central Ralco, en Alto Biobío",
+            "Parece ser la Central Ralco, en Alto Biobío. " + servicio_chat.FUERA_DEL_DESTINO_FINAL,
+        ),
+        (
+            "FUERA_DEL_DESTINO: Itaipú.",
+            "Parece ser Itaipú. " + servicio_chat.FUERA_DEL_DESTINO_FINAL,
+        ),
+        (
+            "Es una central muy grande con datos inventados.\nFUERA_DEL_DESTINO: un perro",
+            "Parece ser un perro. " + servicio_chat.FUERA_DEL_DESTINO_FINAL,
+        ),
+        ("FUERA_DEL_DESTINO", servicio_chat.RESPUESTA_FUERA_DE_ALCANCE),
+        ("FUERA_DEL_DESTINO: visita https://ejemplo.cl", servicio_chat.RESPUESTA_FUERA_DE_ALCANCE),
+        ("FUERA_DEL_DESTINO: " + "x" * 81, servicio_chat.RESPUESTA_FUERA_DE_ALCANCE),
+    ],
+)
+def test_lo_ajeno_al_destino_recibe_la_respuesta_fija_sin_fuentes(
+    cliente, monkeypatch, modelo, esperado
+):
+    def falso(url, cuerpo, cabeceras):
+        if cuerpo["generationConfig"]["temperature"] == 0:
+            return gemini("DENTRO")
+        crudo = gemini(modelo)
+        crudo["candidates"][0]["groundingMetadata"] = {
+            "groundingChunks": [{"web": {"uri": "https://ejemplo.cl/ralco", "title": "Ralco"}}]
+        }
+        return crudo
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    r = cliente.post(RUTA, json=consulta())
+    assert r.status_code == 200
+    assert r.json() == {"respuesta": esperado, "fuentes": []}
+    assert "inventados" not in r.text and "ejemplo.cl" not in r.text
+
+
+def test_una_frase_normal_no_activa_la_marca():
+    assert (
+        servicio_chat.respuesta_fuera_del_destino("El mirador queda fuera del destino urbano.")
+        is None
+    )
+
+
+@pytest.mark.parametrize(
+    ("web", "imagen"), [(False, False), (True, False), (False, True), (True, True)]
+)
+def test_la_regla_de_foco_va_en_todas_las_instrucciones(web, imagen):
+    sistema = servicio_chat.instrucciones_sistema(web, imagen)
+    assert servicio_chat.REGLA_FUERA_DEL_DESTINO in sistema
+    assert "sus 8 estaciones" in sistema
