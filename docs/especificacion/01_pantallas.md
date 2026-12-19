@@ -208,6 +208,10 @@ src/app/
   banco de la estación (etiqueta «Estación N · nombre · Nivel», o «Repaso · …»). La hoja muestra la explicación y lo
   que pasó con texto: «Perdiste una gota.», «Perdiste tu última gota.», «¡Corriente! Recuperaste una gota.», «Repaso
   acertado: recuperaste media gota.», «Sube/Baja la dificultad: Medio.».
+- **Corriente (vibración y animación):** cuando la corriente devuelve una gota, el teléfono vibra con una «ola»
+  (golpe suave, medio y fuerte, distinta del acierto) y el marcador se destaca: píldora blanca con «¡Corriente! +1
+  gota» hasta la próxima respuesta, y las gotas y la corriente crecen y vuelven con rebote una sola vez. Con
+  «Reducir movimiento» no hay movimiento; quedan el destello, el texto y la vibración.
 - **Reglas del juego** (`src/dominio/ronda.ts`, pruebas en `ronda.test.ts`): responder mal resta 1 gota; 3 aciertos
   seguidos devuelven 1 (sin pasar del máximo); 2 aciertos seguidos suben un nivel y un error lo baja (si el nivel se
   agota, el más cercano); una pregunta del banco fallada vuelve una sola vez 3 preguntas después con otro orden de
