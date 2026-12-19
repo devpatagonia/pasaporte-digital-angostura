@@ -434,6 +434,52 @@ export function HojaAsistente({
                           ))}
                         </View>
                       ) : null}
+                      {m.rol === 'asistente' &&
+                      i === mensajes.length - 1 &&
+                      !escribiendo &&
+                      m.sugerencias !== undefined &&
+                      m.sugerencias.length > 0 ? (
+                        <View testID="asistente-seguimiento" style={estilos.seguimiento}>
+                          <Texto variante="etiqueta" tono="suave">
+                            Sigue preguntando
+                          </Texto>
+                          {m.sugerencias.map((sugerencia) => (
+                            <Pressable
+                              key={sugerencia}
+                              testID="asistente-seguimiento-opcion"
+                              accessibilityRole="button"
+                              accessibilityLabel={sugerencia}
+                              accessibilityHint="Envía esta pregunta al asistente"
+                              disabled={ocupado}
+                              onPress={() => enviar(sugerencia)}
+                              style={({ pressed }) => [
+                                estilos.sugerencia,
+                                pressed && { opacity: opacidad.presionado },
+                              ]}
+                            >
+                              <Ionicons
+                                name="chatbubble-ellipses-outline"
+                                size={tamanoIcono.pequeno}
+                                color={colores.primario}
+                                accessible={false}
+                              />
+                              <Texto
+                                variante="pequeno"
+                                tono="primario"
+                                style={estilos.textoSugerencia}
+                              >
+                                {sugerencia}
+                              </Texto>
+                              <Ionicons
+                                name="arrow-forward"
+                                size={tamanoIcono.pequeno}
+                                color={colores.primario}
+                                accessible={false}
+                              />
+                            </Pressable>
+                          ))}
+                        </View>
+                      ) : null}
                     </View>
                   ))}
                   {escribiendo ? (
@@ -775,6 +821,23 @@ const estilos = StyleSheet.create({
     backgroundColor: colores.fondo,
   },
   textoFuente: { flex: 1 },
+  // Preguntas para seguir: píldoras azul claro, una por línea, tocables (≥ 44 pt).
+  seguimiento: { gap: espaciado.sm, alignSelf: 'stretch', marginTop: espaciado.xs },
+  sugerencia: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    gap: espaciado.sm,
+    minHeight: tactilMinimo,
+    paddingHorizontal: espaciado.md,
+    paddingVertical: espaciado.xs,
+    borderRadius: radio.completo,
+    borderWidth: grosorBorde.fino,
+    borderColor: colores.primario,
+    backgroundColor: colores.cieloClaro,
+  },
+  textoSugerencia: { flexShrink: 1 },
   barraWeb: { gap: espaciado.xs, alignItems: 'flex-start', paddingHorizontal: espaciado.lg },
   vista: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
   quitar: { flexShrink: 1 },

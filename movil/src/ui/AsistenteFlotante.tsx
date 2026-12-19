@@ -109,6 +109,7 @@ function conResultado(
             ...(usarWeb || resultado.fuentes.length > 0
               ? { web: true, fuentes: resultado.fuentes }
               : {}),
+            ...(resultado.sugerencias.length > 0 ? { sugerencias: resultado.sugerencias } : {}),
           },
         ],
       };

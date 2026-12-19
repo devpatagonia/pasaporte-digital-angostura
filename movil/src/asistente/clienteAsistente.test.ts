@@ -100,7 +100,12 @@ describe('preguntar', () => {
       .mockResolvedValueOnce(respuesta(500, {}));
     const consultar = () => preguntar(deps(f), PREGUNTA, false, imagen);
     expect(await consultar()).toEqual({ tipo: 'limite', esperaSegundos: 20 });
-    expect(await consultar()).toEqual({ tipo: 'ok', respuesta: rechazo, fuentes: [] });
+    expect(await consultar()).toEqual({
+      tipo: 'ok',
+      respuesta: rechazo,
+      fuentes: [],
+      sugerencias: [],
+    });
     expect(await consultar()).toEqual({ tipo: 'no_disponible' });
   });
 
@@ -110,6 +115,7 @@ describe('preguntar', () => {
       tipo: 'ok',
       respuesta: 'Hay 8 estaciones.',
       fuentes: [],
+      sugerencias: [],
     });
     const [url, init] = f.mock.calls[0] as [string, { method: string; body: string }];
     expect(url).toBe('https://servidor.local/api/v1/chat');
@@ -169,7 +175,7 @@ describe('preguntar con búsqueda en la web', () => {
     const f = jest.fn().mockResolvedValue(respuesta(200, { respuesta: 'Hola' }));
     const r = await preguntar(deps(f), PREGUNTA);
     expect(cuerpoEnviado(f)).not.toHaveProperty('busqueda_web');
-    expect(r).toEqual({ tipo: 'ok', respuesta: 'Hola', fuentes: [] });
+    expect(r).toEqual({ tipo: 'ok', respuesta: 'Hola', fuentes: [], sugerencias: [] });
   });
 
   it('con la búsqueda encendida envía busqueda_web y devuelve solo fuentes https', async () => {
@@ -194,6 +200,7 @@ describe('preguntar con búsqueda en la web', () => {
         { titulo: 'Clima', url: 'https://a.cl/x' },
         { titulo: 'https://c.cl', url: 'https://c.cl' },
       ],
+      sugerencias: [],
     });
   });
 

@@ -14,10 +14,12 @@ export type MensajeAsistente = {
   /** Solo respuestas del asistente: la pregunta se hizo con la búsqueda en la web encendida. */
   web?: boolean;
   fuentes?: readonly FuenteAsistente[];
+  /** Solo respuestas del asistente: preguntas cortas para seguir conversando (se tocan para enviarlas). */
+  sugerencias?: readonly string[];
 };
 
 export type ResultadoAsistente =
-  | { tipo: 'ok'; respuesta: string; fuentes: FuenteAsistente[] }
+  | { tipo: 'ok'; respuesta: string; fuentes: FuenteAsistente[]; sugerencias: string[] }
   | { tipo: 'sin_conexion' }
   | { tipo: 'limite'; esperaSegundos: number | null }
   | { tipo: 'no_disponible' }
@@ -140,13 +142,34 @@ export async function preguntar(
   }
   try {
     const datos: unknown = await respuesta.json();
-    const cuerpoJson = datos as { respuesta?: unknown; fuentes?: unknown } | null;
+    const cuerpoJson = datos as {
+      respuesta?: unknown;
+      fuentes?: unknown;
+      sugerencias?: unknown;
+    } | null;
     const texto = cuerpoJson?.respuesta;
     if (typeof texto !== 'string' || texto.trim() === '') return { tipo: 'no_disponible' };
-    return { tipo: 'ok', respuesta: texto.trim(), fuentes: leerFuentes(cuerpoJson?.fuentes) };
+    return {
+      tipo: 'ok',
+      respuesta: texto.trim(),
+      fuentes: leerFuentes(cuerpoJson?.fuentes),
+      sugerencias: leerSugerencias(cuerpoJson?.sugerencias),
+    };
   } catch {
     return { tipo: 'no_disponible' };
   }
+}
+
+/** Hasta 3 textos cortos, sin repetir; lo demás se descarta. */
+function leerSugerencias(valor: unknown): string[] {
+  if (!Array.isArray(valor)) return [];
+  const sugerencias: string[] = [];
+  for (const item of valor) {
+    if (typeof item !== 'string') continue;
+    const texto = item.trim();
+    if (texto && texto.length <= 80 && !sugerencias.includes(texto)) sugerencias.push(texto);
+  }
+  return sugerencias.slice(0, 3);
 }
 
 /** Solo enlaces https con título; lo demás se descarta (lo que viene de la web no es de fiar). */

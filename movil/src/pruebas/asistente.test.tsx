@@ -657,6 +657,34 @@ describe('Asistente del Centro (burbuja y chat)', () => {
     expect(screen.queryByTestId('asistente-aviso')).toBeNull();
   });
 
+  it('bajo la última respuesta ofrece preguntas para seguir y al tocar una la envía', async () => {
+    const preguntas: string[] = [];
+    const f = jest.fn().mockImplementation(async (url: string, init?: { body?: string }) => {
+      if (url.endsWith('/salud')) return respuesta(200, {});
+      const mensajes = JSON.parse(init?.body ?? '{}').mensajes as { texto: string }[];
+      preguntas.push(mensajes[mensajes.length - 1].texto);
+      return preguntas.length === 1
+        ? respuesta(200, {
+            respuesta: 'Tiene 8 estaciones.',
+            sugerencias: ['¿Cuánto dura el recorrido?', '¿Hay guía?', 42, '¿Hay guía?'],
+          })
+        : respuesta(200, { respuesta: 'Dura unos 20 minutos.' });
+    });
+    await montar(f);
+    await tocar('burbuja-asistente');
+    await tocar('asistente-aceptar');
+    await fireEvent.changeText(await screen.findByTestId('asistente-campo'), 'Hola');
+    await tocar('asistente-enviar');
+    expect(await screen.findByTestId('asistente-seguimiento')).toBeTruthy();
+    // Solo textos válidos y sin repetir.
+    expect(screen.getAllByTestId('asistente-seguimiento-opcion')).toHaveLength(2);
+    await fireEvent.press(screen.getByLabelText('¿Cuánto dura el recorrido?'));
+    expect(await screen.findByText('Dura unos 20 minutos.')).toBeTruthy();
+    expect(preguntas).toEqual(['Hola', '¿Cuánto dura el recorrido?']);
+    // La nueva respuesta no trae sugerencias: las anteriores ya no se ofrecen.
+    expect(screen.queryByTestId('asistente-seguimiento')).toBeNull();
+  });
+
   it('avisa del límite de uso con la espera que indica el servidor', async () => {
     const f = jest
       .fn()
