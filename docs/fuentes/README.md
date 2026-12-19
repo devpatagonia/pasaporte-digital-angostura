@@ -179,3 +179,21 @@ citadas; no se espera información del Centro.
 web confiables. Huala, cormorán yeco, garza grande y martín pescador están registradas en el parque según los
 monitoreos de avifauna de Colbún. La cifra de 93 aves es la de los monitoreos 2017-2020 y la de más de 100 es la de
 la 1ª Guía de Aves del embalse Angostura. El churrín del norte se mantiene como endémico y el corcolén como *Azara* sp.
+
+## Aves del embalse Angostura (19/12/2026)
+
+- **Cifra de 101 especies y cámaras en vivo:** nota de Colbún del 05/12/2024 por los 10 años de la Central
+  («un sector de avistamiento de aves en el embalse que alberga 101 especies identificadas»; «pueden ser vistas
+  remotamente por cámaras conectadas en vivo con el Centro de Visitantes»):
+  https://www.colbun.cl/en/corporate/press-room/news-and-press-releases/2024/12/05/central-y-parque-angostura-celebran-su-primera-decada-con-casi-un-millon-y-medio-de-visitas-y-600-emprendimientos-incubados
+- **1ª Guía de Aves del embalse Angostura (Complejo Biobío de Colbún, diciembre de 2023, «casi cien páginas»):**
+  https://www.colbun.cl/corporativo/sala-de-prensa/noticias-y-comunicados/detalle/2023/12/20/angostura-ya-cuenta-con-su-1era-guia-de-aves-de-su-embalse
+  (la nota dice «más de 100 especies»; la guía completa no está publicada en internet).
+- **Listado de 100 especies** (`contenido/aves/lista_guia_colbun_2023.json`): transcrito de la guía. Confirmación
+  del equipo (Gerald, 19/12/2026). Falta una especie para llegar a 101.
+- **Datos de cada ave** (`contenido/aves/aves_angostura.json` y `.csv`, generados por
+  `contenido/aves/generar_aves.py`): orden, familia, nombre en inglés y categoría UICN de **Wikidata**; descripción
+  de **Wikipedia en español** (extracto, CC BY-SA 4.0, con su enlace por ave); fotografía de **Wikimedia Commons**
+  con su licencia libre y autor por ave (93 fotos nuevas, ≤ 300 KB cada una, RNF12). Las 7 aves que ya están en la
+  Colección usan su ficha e imagen actuales. Lo que no tiene fuente queda en null (longitud, peso, temporadas,
+  estado de conservación en Chile y 8 categorías UICN).
