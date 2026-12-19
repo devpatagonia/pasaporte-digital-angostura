@@ -463,3 +463,9 @@ Componentes nuevos de la versión 2:
 | Marca de estado del panal en la esquina de la caja del hexágono | En un panal esa esquina la ocupa el vecino de arriba a la derecha: el ✓ del sello 04 quedaba sobre la punta del 02 | En el panal la marca va en una fila con el número, dentro de la forma; en la lista (sin vecinos) sigue en la esquina. Prueba geométrica en `componentesPasaporte.test.tsx` (peor caso con letra 1,25 y anchos 88, 106 y 120) |
 | Insignia «por obtener» con contorno gris claro | El token `borde` (1,5:1) no llega al 3:1 de WCAG 1.4.11 | Contorno discontinuo `pendiente` (`#505259`, 7,8:1), como los segmentos vacíos de la barra; el estado además va en texto con ícono |
 | Foco con `setAccessibilityFocus(findNodeHandle(…))` | Obsoleto en RN 0.88 (solo nueva arquitectura): va por el camino de las vistas antiguas | `AccessibilityInfo.sendAccessibilityEvent(instancia, 'focus')`, su reemplazo documentado, tras `duracion.media` para que el modal ya esté (o ya no esté) en pantalla |
+
+- **Mensajes del asistente (19/12/2026):** la pregunta va en burbuja azul (`radio.lg`, esquina de salida `radio.sm`).
+  La respuesta va sin burbuja, a todo el ancho, con cabecera «Asistente» (ícono de destellos sobre `cieloClaro`) y
+  píldora «Respuesta con búsqueda en la web» si la usó. `TextoFormateado` dibuja párrafos, subtítulos, listas con
+  viñeta o número en `primario` y negritas. Cada fuente es una píldora de borde fino (≥ 44 pt) con el título en una
+  línea. El lector de pantalla recibe el texto sin marcas (`textoSinFormato`).

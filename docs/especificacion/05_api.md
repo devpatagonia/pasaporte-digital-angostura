@@ -424,7 +424,8 @@ funcionamiento sin conexión. Solo existe con internet; sin él la app dice que 
 - **Alcance:** el asistente solo habla del Centro, el recorrido, la aplicación y el destino (Santa Bárbara, Quilaco,
   cómo llegar, clima, eventos, servicios). Programación, tareas y cualquier otro tema reciben «Eso no está disponible en
   este asistente…», con o sin web. Si la pregunta es del ámbito pero le falta un dato (p. ej. «clima»), pregunta primero
-  el lugar. La respuesta se entrega en texto plano (el servidor quita Markdown).
+  el lugar. La respuesta se entrega en Markdown simple (19/12/2026): **negrita**, listas «- » y «1. » y
+  subtítulos «### ». El servidor quita enlaces, código, cursivas e imágenes, y convierte las tablas en listas.
 - **Fuente de las respuestas:** `contenido/asistente/base_conocimiento.md` (montada en `/contenido`), generada con
   `npm run asistente:base` desde `contenido_real.json`, el plano oficial y la guía de servicios. El asistente solo
   responde con ella y dice que no sabe cuando falta el dato.

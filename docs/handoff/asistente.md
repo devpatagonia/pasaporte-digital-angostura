@@ -48,7 +48,7 @@ Servidor (api/app/rutas.py -> servicio_chat.py)
   4. esta_en_el_ambito(mensajes, imagen) clasifica sin herramientas. Solo pasa la palabra DENTRO.
      Si queda fuera, devolver RESPUESTA_FUERA_DE_ALCANCE sin generar respuesta ni buscar.
   5. Generar la respuesta con Gemini (google_search si hay web) y, si falla, OpenRouter (plugin web).
-  6. limpiar_formato quita Markdown. Solo se muestran fuentes si el texto dice «según la web».
+  6. limpiar_formato deja solo Markdown simple (negrita, listas, «### »); las tablas pasan a lista. Solo se muestran fuentes si el texto dice «según la web».
 ```
 
 - `cliente` es un UUID v4 que la app genera solo para el chat; sirve para las cuotas y no se relaciona con la sesión
