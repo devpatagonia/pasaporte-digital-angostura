@@ -192,13 +192,27 @@ src/app/
   también «Naturalista», que llega a 6 especies en esa misma estación). Es un aviso en pantalla, no un modal, y
   una cuarta visita no lo vuelve a otorgar (RN07).
 
-### Desafío (HU08, CU-07)
-- Enunciado + 3–4 opciones como botones grandes (≥ 44×44 pt).
-- Al confirmar sube una hoja inferior con «¡Correcto!» o «No es la correcta», siempre con la explicación
-  (`retroalimentacion`) y la opción correcta. Se cierra solo con «Continuar» (o atrás en Android) o «Intentar de
-  nuevo»; cerrada, las opciones siguen marcadas y «Ver la explicación» la reabre (07 §4, `HojaRetroalimentacion`).
-- Nunca bloquea el avance (RN03). Botón «Intentar de nuevo» (práctica, RN05) y «Volver a la estación».
-- Solo el primer intento se marca `es_primer_intento` (CP-07).
+### Desafío (HU08, CU-07) — unificado con el quiz (19/12/2026)
+- «Responder desafío» (en la Estación) abre `/desafio/<código>` con el sistema del quiz: un solo sistema de preguntas
+  en la app. Banda celeste «DESAFÍO · ESTACIÓN 03» con el botón «Volver a la estación».
+- **Configurar:** «Estación N · nombre. Elige la dificultad y cuántas preguntas responder.», nota con ícono (si aún no
+  responde: «La primera pregunta es el desafío de la estación: al responderla, la estación queda completada. Acertar
+  no es requisito.»; si ya respondió: que ahora es práctica y no cambia su avance), «Dificultad» (Fácil · Medio ·
+  Difícil) y «Cantidad de preguntas» (1 · 3 · 6; 1 = solo el desafío oficial). Sin selector de estaciones.
+- **Jugando:** la **pregunta 1 es siempre el desafío oficial** de la estación (etiqueta «Desafío de la estación», o
+  «… · Práctica» si ya contó una respuesta), con sus opciones en el orden del contenido. Al tocar una opción se guarda
+  con su evento en la misma transacción (`responderDesafio`) y recién entonces sube la hoja con «¡Correcto!» o «No es
+  la correcta», la explicación, la opción correcta y las insignias ganadas (`desafio-insignias`). Si no se puede
+  guardar: «No pudimos guardar tu respuesta. Intenta de nuevo.» y se puede volver a tocar. Las preguntas 2..N salen
+  del banco de esa estación y dificultad (`assets/contenido/banco_preguntas.json`, 5 por dificultad y estación),
+  mezcladas y sin repetir las recientes: son práctica, no escriben en SQLite ni generan eventos.
+- **Resultado:** «N de M correctas», mensaje positivo, «Estación N · nombre · Dificultad», la nota «Del desafío de la
+  estación cuenta solo tu primera respuesta; las demás preguntas son práctica.», «Jugar otra vez», «Cambiar opciones»
+  y «Volver a la estación».
+- Nunca bloquea el avance (RN03): la estación queda completada con la primera respuesta al desafío oficial, acierte o
+  no. Solo el primer intento se marca `es_primer_intento` (RN05). **CP-07:** responder mal, «Jugar otra vez» y
+  responder bien → retroalimentación en ambos; la segunda respuesta se guarda como práctica.
+- La estación 8 (guiada) no tiene desafío ni botón (igual que antes).
 
 ### Colección (HU06, CU-08)
 - Grilla/lista de especies descubiertas (nombre común, nombre científico, miniatura) y contador
@@ -291,10 +305,11 @@ src/app/
 - Datos: `pasaporteSesion(db, sesion)` en `src/datos/consultas.ts`; insignias con `insigniasSesion(db, sesion)` en
   `src/datos/insignias.ts` (`obtenidas` de `total`; cada una con `condicion`, `progreso`/`umbral`, `obtenida` y
   `obtenida_en`).
-- Al final, después de las insignias, la tarjeta del quiz («Demuestra lo que aprendiste», «Es solo práctica: no
-  cambia tus sellos.» y el botón «Jugar quiz»), que abre `/quiz`.
+- Ya no hay tarjeta «Jugar quiz»: desde el 19/12/2026 el quiz se juega dentro del desafío de cada estación.
 
-### Quiz de práctica (ampliación de HU08) — `/quiz`
+### Quiz de práctica (ampliación de HU08) — `/quiz` (retirado el 19/12/2026)
+- **Retirado:** la ruta `/quiz` y la tarjeta del Pasaporte se quitaron; el quiz vive dentro del Desafío de cada
+  estación (ver «Desafío»). Lo que sigue se conserva como registro del diseño original.
 - Modo aparte del desafío de la estación: **no** da sellos ni insignias, **no** escribe en SQLite, **no** genera
   eventos ni se sincroniza, y funciona sin conexión. Las preguntas salen de `assets/contenido/banco_preguntas.json`
   (ver `03_contenido.md`, banco de preguntas).

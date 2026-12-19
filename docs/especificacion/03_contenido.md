@@ -124,6 +124,10 @@ especie de cada grupo, para dejar 7 de flora y 7 de fauna. Es provisional, como 
 
 ## Banco de preguntas del quiz de práctica (12/12/2026)
 
+> **19/12/2026:** el quiz se unificó con el desafío de cada estación: el banco aporta las preguntas 2..N del Desafío
+> (las de esa estación y la dificultad elegida); la pregunta 1 es siempre el desafío oficial del contenido. Ver
+> `01_pantallas.md`, «Desafío».
+
 Ampliación del desafío pedida por el equipo. El **desafío de cada estación no cambia** (1 pregunta, «Completada»,
 primer intento, insignias y eventos). El quiz es un **modo de práctica aparte**: el visitante elige «Todo el
 recorrido» o una estación, la dificultad (Fácil, Medio, Difícil) y 5, 10, 15 o 20 preguntas, que salen al azar
