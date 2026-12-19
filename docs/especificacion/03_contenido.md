@@ -1,15 +1,17 @@
 # 03 · Contenido del recorrido
 
-La app empaqueta `contenido/contenido_real.json` (versión **103**; copia en `movil/assets/contenido/`, con
+La app empaqueta `contenido/contenido_real.json` (versión **104**; copia en `movil/assets/contenido/`, con
 `npm run contenido:copiar`; una prueba exige que sean idénticas). Va sin marcas `[PRUEBA]`; la app avisa en Ajustes que
 está pendiente de validación del Centro. `contenido/contenido_prueba.json` (todo marcado `[PRUEBA]`, versión 3) se
-conserva para Jest, pytest y los guiones e2e. Las versiones nuevas del panel deben ser mayores que 103.
+conserva para Jest, pytest y los guiones e2e. Las versiones nuevas del panel deben ser mayores que 104.
 La 101 (12/12/2026) aplica la revisión de temas contra el museo: cada especie va en la estación de su tema,
 los textos de las estaciones 3 a 6 se completaron con fuentes citadas y la 8.ª nombra la represa.
 La 102 (12/12/2026) agrega una foto con licencia libre a cada una de las 14 especies (créditos en
 `docs/fuentes/README.md`).
 La 103 (12/12/2026) agrega una foto con licencia libre (16:9) a cada una de las 8 estaciones (créditos en el mismo
 README).
+La 104 (19/12/2026) pasa de 4 a 15 insignias (INS-05 a INS-15) y usa los tipos de regla nuevos `rondas_superadas` y
+`plumas_obtenidas` (ver «Tipos de regla de las insignias»).
 Al iniciar, la app lo carga en SQLite si no hay versión instalada (HU02) o si su `version.numero` es **mayor** que el
 instalado. Con el mismo número no recarga nada, aunque el JSON haya cambiado. Un número menor o un JSON inválido
 (con algo ya instalado) se descarta. El detalle y el trato de RN01 están en `02_datos_locales.md`, «Recarga del
@@ -29,7 +31,7 @@ El servidor carga este mismo archivo con el mismo número de versión (comando d
   Arboretum), EST-03 Fauna local 5 (aves), EST-07 Destino turístico 1 (martín pescador) y EST-04 a EST-06
   ninguna, porque su tema no es biológico. El contenido de prueba conserva 2 por estación (tabla de abajo).
 - 14 especies en total (algunas pueden repetirse entre estaciones; en la colección cuentan una vez).
-- 4 insignias (abajo).
+- 15 insignias en `contenido_real.json` (v104) y 4 en el contenido de prueba (abajo).
 - Cada texto con su fuente. Cada imagen con su licencia y ≤ 300 KB (RNF12).
 - El contenido real lo redacta el equipo a partir de fuentes citables y lo valida el centro
   (Informe 2, Tabla 30 y Anexo D). Registrar cada fuente en `docs/fuentes/README.md`.
@@ -105,6 +107,7 @@ El servidor carga este mismo archivo con el mismo número de versión (comando d
   (debe ser "flora" o "fauna")». Con otro valor: «Especie N: "grupo" debe ser "flora" o "fauna" (se recibio …)».
 - `estado_conservacion` y `lugar_observacion` pueden ser `null`.
 - El umbral de la insignia `recorrido_completo` es igual al total de estaciones.
+- `tipo_regla` es uno de los seis tipos de la sección «Tipos de regla de las insignias»; otro valor se rechaza.
 - `pos_x` y `pos_y` entre 0 y 100.
 
 ## Grupo de las especies de prueba
@@ -149,6 +152,26 @@ ni se sincroniza, y funciona sin conexión (RNF01, RNF09).
   deshabilitadas.
 - El banco no pasa por el servidor ni por el panel: se actualiza editando la planilla, cargándola y publicando una
   nueva compilación de la app.
+
+## Tipos de regla de las insignias
+
+Desde el 19/12/2026 (contenido v104, 15 insignias) hay seis tipos. La app calcula el otorgamiento y envía
+`insignia_obtenida` con el código `INS-NN`; el servidor solo acepta, valida y guarda el tipo (CHECK
+`ck_insignia_tipo_regla`, migración 0012).
+
+| `tipo_regla` | Qué cuenta en la sesión | Umbral válido |
+|---|---|---|
+| `estaciones_visitadas` | Estaciones distintas visitadas | 1 a total de estaciones |
+| `recorrido_completo` | Estaciones distintas visitadas | Exactamente el total de estaciones (si no, error) |
+| `especies_descubiertas` | Especies distintas de la colección | 1 a especies presentes en las estaciones |
+| `desafios_respondidos` | Desafíos distintos con respuesta | 1 a estaciones con desafío |
+| `rondas_superadas` | Estaciones distintas de la versión con al menos una ronda del desafío superada | 1 a estaciones con desafío (7 en la v104) |
+| `plumas_obtenidas` | Suma, por estación, de las mejores plumas (0 a 3) de la sesión | 1 a 3 × estaciones con desafío (21 en la v104) |
+
+El umbral siempre va de 1 a 32767 (error fuera de ese rango). Un umbral mayor que el máximo de la tabla no impide
+cargar ni publicar, igual que en los cuatro tipos anteriores: el servidor y el panel lo muestran como advertencia
+(«Insignia INS-15: pide 22 plumas, pero la versión tiene 7 estaciones con desafío (21 plumas como máximo); nadie
+podría obtenerla.»).
 
 ## Insignias de la demostración
 

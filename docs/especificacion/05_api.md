@@ -199,6 +199,18 @@ contenido publicada.» si no hay ninguna publicada.
   verifica tamaño y SHA-256 sobre los bytes exactos recibidos y acepta un paquete sin `aviso` ni `estado` (pruebas de
   Jest, commit `670a4c3`). Las versiones publicadas antes (la v3 y la v4 de la base de desarrollo) conservan los
   bytes de su archivo.
+- **Tipos de regla de insignia (19/12/2026, migración 0012).** `insignias[].tipo_regla` del paquete
+  (`PaqueteInsignia` en `api/openapi.json`) admite seis valores: `estaciones_visitadas`, `recorrido_completo`,
+  `especies_descubiertas`, `desafios_respondidos`, `rondas_superadas` y `plumas_obtenidas`; otro valor se rechaza en la
+  carga por archivo, en el formulario del panel (422) y en la base (CHECK `ck_insignia_tipo_regla`).
+  `rondas_superadas` cuenta las estaciones distintas de la versión en las que la sesión superó al menos una ronda del
+  desafío (umbral de 1 a las estaciones con desafío); `plumas_obtenidas` suma, por estación, las mejores plumas (0 a
+  3) de la sesión (umbral de 1 a 3 × estaciones con desafío). Un umbral por sobre ese máximo es advertencia no
+  bloqueante («nadie podría obtenerla»), igual que en los otros tipos (`03_contenido.md`, «Tipos de regla de las
+  insignias»). El servidor **no** calcula el otorgamiento: la app envía `insignia_obtenida {codigo_insignia}` como
+  con cualquier tipo, y se valida igual (insignia existente en la versión de la sesión, una vez por sesión). La
+  reversa de la 0012 se niega si alguna insignia usa un tipo nuevo. La versión 104 de `contenido_real.json` es la
+  primera que los usa.
 - **Referencia de bytes exactos (I1), compartida por la API y la app.** En `contenido/referencia/` (en Docker,
   `/contenido/referencia`, el mismo montaje de solo lectura que el contenido de prueba):
   `contenido_fuente.json` (contenido de prueba pequeño y válido, escrito a mano: tildes, `ñ`, `\n`, `\t`, comillas,
@@ -636,7 +648,8 @@ no, 404.
   surrogates, los separadores U+2028 y U+2029 y los controles bidi U+202A–U+202E y U+2066–U+2069 (en todo campo,
   también en los de varias líneas), y textos solo con espacios; largos de cada columna (textos largos hasta 5000); códigos `EST-NN`, `ESP-NN`,
   `INS-NN`; posiciones de 0 a 100 con a lo más 2 decimales (más decimales se rechazan, nunca se redondea); orden 1 a
-  99; umbral 1 a 32767. Error → 422 con el mensaje junto a cada campo. (2) Completitud de la versión
+  99; umbral 1 a 32767; regla entre los seis tipos de «Tipos de regla de insignia». Error → 422 con el mensaje junto
+  a cada campo. (2) Completitud de la versión
   (`api/app/contenido_completitud.py`), reutilizable en la 6c: la misma regla que `validar_paquete` (probado: sin
   errores si y solo si `validar_paquete` acepta la serialización), más advertencias no bloqueantes de umbral
   inalcanzable. La ficha del borrador muestra ambas listas; guardar no se bloquea.

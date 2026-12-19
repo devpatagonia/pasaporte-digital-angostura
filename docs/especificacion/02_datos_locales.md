@@ -73,7 +73,8 @@ CREATE TABLE insignia (
   nombre      TEXT NOT NULL,
   descripcion TEXT NOT NULL,
   tipo_regla  TEXT NOT NULL CHECK (tipo_regla IN
-              ('estaciones_visitadas','recorrido_completo','especies_descubiertas','desafios_respondidos')),
+              ('estaciones_visitadas','recorrido_completo','especies_descubiertas','desafios_respondidos',
+               'rondas_superadas','plumas_obtenidas')),   -- los dos últimos: migración 012 (versión 104)
   umbral      INTEGER NOT NULL CHECK (umbral > 0),
   codigo      TEXT                    -- migración 003: 'INS-NN', único en su versión; clave estable
 );
@@ -193,10 +194,25 @@ CREATE INDEX ix_ronda_quiz_sesion_estacion ON ronda_quiz (uuid_sesion, id_estaci
 ```
 
 `registrarRonda` (`src/datos/repoRondas.ts`) valida (sesión activa, estación de su versión con desafío y visitada,
-valores coherentes: superada ⇒ plumas 1–3, no superada ⇒ 0, aciertos + errores ≤ cantidad), inserta y, si es la
-primera ronda superada de la estación, otorga en la misma transacción las insignias nuevas (con su evento
-`insignia_obtenida`). El borrado de la visita (HU14) y el reinicio del equipo (HU20) borran también sus rondas. Sin
-datos personales (RNF09).
+valores coherentes: superada ⇒ plumas 1–3, no superada ⇒ 0, aciertos + errores ≤ cantidad), inserta y, tras **toda
+ronda superada** (no solo la primera de la estación), evalúa y otorga en la misma transacción las insignias nuevas (con
+su evento `insignia_obtenida`, una sola vez por insignia). Motivo (19/12/2026, versión 104): con `plumas_obtenidas`,
+una ronda posterior que mejora las plumas de una estación ya completada también puede desbloquear una insignia. Una
+ronda no superada no cambia ningún conteo y no evalúa. Devuelve las insignias nuevas en `insigniasNuevas`. El borrado
+de la visita (HU14) y el reinicio del equipo (HU20) borran también sus rondas. Sin datos personales (RNF09).
+
+Migración `012_insignias_rondas.sql` (19/12/2026, contenido versión 104): amplía el CHECK de `insignia.tipo_regla` con
+`'rondas_superadas'` y `'plumas_obtenidas'`. SQLite no permite cambiar un CHECK, así que se reconstruye la tabla dentro
+de la transacción de la migración y con `foreign_keys = ON` (no se puede apagar dentro de una transacción):
+1. `insignia_obtenida` (única tabla que referencia `insignia`) se copia a una tabla temporal con su `rowid` y se vacía;
+2. se crea `insignia_nueva` con el CHECK ampliado, se copian las filas con su `id_insignia`, se borra `insignia` (ya sin
+   hijas, el DROP no viola claves foráneas) y se renombra;
+3. se recrean `uq_insignia_codigo` y `tr_insignia_codigo_obligatorio` (migración 003);
+4. se reinserta `insignia_obtenida` con el mismo `rowid` (mismo orden de obtención);
+5. `pragma_foreign_key_check` sobre `insignia` e `insignia_obtenida` debe dar 0 (si no, un CHECK aborta y se revierte
+   todo; la base queda en la 011).
+No toca eventos, sesiones, visitas, respuestas ni rondas. Prueba: `migraciones.test.ts` («012»), incluido un fallo a
+mitad de la reconstrucción.
 
 Nota sobre `especie.grupo` (migración `002_grupo_especie.sql`, etapa 4): SQLite no permite `ADD COLUMN ... NOT NULL`
 sin valor por omisión y no corresponde inventar el grupo de especies ya instaladas. Por eso la columna admite NULL
@@ -337,6 +353,13 @@ recientes publicadas en el servicio central (`src/actualizacion/actualizadorCont
   - `recorrido_completo`: nº de visitas = nº de estaciones (umbral = total de estaciones).
   - `especies_descubiertas`: nº de especies en la colección.
   - `desafios_respondidos`: nº de desafíos distintos con respuesta.
+  - `rondas_superadas` (versión 104): nº de estaciones distintas de la versión de la sesión con al menos una ronda
+    superada (`ronda_quiz.superada = 1`). El validador exige 1 ≤ umbral ≤ estaciones con desafío.
+  - `plumas_obtenidas` (versión 104): suma, por estación, de las mejores plumas de sus rondas superadas (igual que
+    `mejoresPlumasPorEstacion`); cada estación aporta 0 a 3. El validador exige 1 ≤ umbral ≤ 3 × estaciones con desafío.
+  - Todos salen de una sola consulta, `conteosProgreso` (`src/datos/repoInsignias.ts`), que usan el otorgamiento y
+    la vista del Pasaporte. Textos de `condicionInsignia`: «Supera la ronda de 1 estación» / «Supera las rondas de 4
+    estaciones», «Reúne 1 pluma» / «Reúne 10 plumas».
 - **Insignias de la sesión (HU10, RN07, CP-08, `src/datos/insignias.ts`):** `insigniasSesion(db, sesion)` lee todo
   en una transacción y no escribe ni otorga nada. Devuelve `{ insignias, obtenidas, total }`: todas las insignias de
   la versión de la sesión (RN01), ordenadas por `id_insignia` (el orden del contenido), y `total` sale del contenido.
@@ -353,6 +376,7 @@ recientes publicadas en el servicio central (`src/actualizacion/actualizadorCont
 |---|---|
 | Habilitar estación | `evento(visita_estacion)` + `visita_estacion` + evaluar insignias → `evento(insignia_obtenida)` + `insignia_obtenida` por cada nueva |
 | Responder desafío | calcular `es_primer_intento` + `evento(respuesta_desafio)` + `respuesta_desafio` + evaluar insignias |
+| Registrar ronda superada | `ronda_quiz` + evaluar insignias → `evento(insignia_obtenida)` + `insignia_obtenida` por cada nueva (la ronda no genera evento) |
 | Cerrar sesión | `evento(cierre_sesion)` + `sesion.cerrada_en` |
 
 Si la estación ya estaba visitada: no se crea nada (ni visita ni evento) y se abre el contenido.

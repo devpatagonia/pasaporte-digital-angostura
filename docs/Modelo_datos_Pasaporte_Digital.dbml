@@ -174,7 +174,7 @@ Table insignia {
   codigo varchar(12) [not null, note: 'Clave estable (INS-01…); los eventos identifican la insignia por este código. Agregado en la etapa 5']
   nombre varchar(80) [not null]
   descripcion varchar(200) [not null]
-  tipo_regla varchar(30) [not null, note: 'CHECK: estaciones_visitadas, recorrido_completo, especies_descubiertas o desafios_respondidos (RN07)']
+  tipo_regla varchar(30) [not null, note: 'CHECK: estaciones_visitadas, recorrido_completo, especies_descubiertas, desafios_respondidos, rondas_superadas o plumas_obtenidas (RN07; los dos últimos desde la migración 0012, 19/12/2026). rondas_superadas: estaciones distintas con al menos una ronda superada (umbral 1 a estaciones con desafío). plumas_obtenidas: suma de las mejores plumas (0 a 3) por estación (umbral 1 a 3 × estaciones con desafío)']
   umbral smallint [not null, note: 'CHECK (umbral > 0)']
   indexes {
     (id_version, codigo) [unique]
