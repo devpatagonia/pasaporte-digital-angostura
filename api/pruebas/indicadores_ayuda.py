@@ -11,7 +11,7 @@ y test_panel_indicadores.py).
 import json
 import secrets
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 
 from sqlalchemy import text
@@ -60,11 +60,13 @@ class Datos:
         estaciones: Sequence[tuple[str, bool]] = ESTACIONES_8,
         estado: str = "publicada",
         insignias: Sequence[str] = (),
+        especies: Mapping[str, Sequence[str]] | None = None,
     ) -> int:
         """Una version con esas estaciones (codigo, con desafio). Retira la publicada anterior.
 
         Cada desafio tiene dos opciones: la 1 correcta y la 2 incorrecta. `insignias`: codigos
-        INS-NN de la version (tablero, Fase 4b).
+        INS-NN de la version (tablero, Fase 4b). `especies`: codigo de estacion -> codigos ESP-NN
+        que se ven en ella (vista general, RN06); una especie puede estar en varias estaciones.
         """
         self._numero += 1
         self._ejecutar(
@@ -107,6 +109,24 @@ class Datos:
                 c=codigo,
                 n=f"[PRUEBA] {codigo}",
             )
+        for codigo_estacion, codigos_especie in (especies or {}).items():
+            for codigo_especie in codigos_especie:
+                self._ejecutar(
+                    "INSERT INTO especie (id_version, codigo, nombre_comun, nombre_cientifico, "
+                    "grupo, descripcion) VALUES (:v, :c, '[PRUEBA] n', '[PRUEBA] c', 'flora', "
+                    "'[PRUEBA] d') ON CONFLICT (id_version, codigo) DO NOTHING",
+                    v=id_version,
+                    c=codigo_especie,
+                )
+                self._ejecutar(
+                    "INSERT INTO estacion_especie (id_estacion, id_especie) "
+                    "SELECT e.id_estacion, esp.id_especie FROM estacion e JOIN especie esp "
+                    "ON esp.id_version = e.id_version AND esp.codigo = :ce "
+                    "WHERE e.id_version = :v AND e.codigo = :c",
+                    v=id_version,
+                    c=codigo_estacion,
+                    ce=codigo_especie,
+                )
         self._ejecutar(
             "UPDATE version_recorrido SET estado = 'publicada', paquete = 'x'::bytea, "
             "tamano_bytes = 1, huella_sha256 = encode(sha256('x'::bytea), 'hex') "

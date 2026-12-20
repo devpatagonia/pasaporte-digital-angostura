@@ -41,6 +41,110 @@ de esto se une a `etapa-7-entrega` sin pruebas en verde y revisión.
 | 5 | **Datos nuevos anónimos** (cada uno con migración, contrato y cliente): idioma de la sesión (`es`/`en`); evento de **ronda superada** con plumas y de **Gran Travesía** (hoy no llegan al servidor); contador diario de consultas al asistente (sin texto); contador de recuperaciones de avatar y de teléfonos desplazados (409); historial de disponibilidad del servidor (chequeo periódico de `/api/v1/salud`) | tablas o columnas nuevas | Sí (idioma, rondas) |
 | 6 | **Reportes y acabado**: CSV por sección; panel cómodo en tablet y teléfono; contraste ≥ 4,5:1 y botones ≥ 44 px; Informe 2 (HU18 ampliada) y documentación | — | No |
 
+## Fase 1 · contrato del servicio
+
+Servicio: `api/app/servicio_vista_general.py` (Claude Code, 20-12-2026; pruebas en
+`api/pruebas/test_vista_general.py`). Es un módulo aparte de `servicio_indicadores.py` (que ya mezcla HU18 y su
+CSV), pero reutiliza de él `Periodo`, `leer_periodo`, la transacción (`preparar_transaccion`), `porcentaje`,
+`ErrorIndicadores`, los estados y el cálculo y la supresión de KPI-01, KPI-05 y el tablero.
+
+### Firma
+
+```python
+from app.servicio_vista_general import consultar_vista_general, VistaGeneral
+from app.servicio_indicadores import ErrorIndicadores, leer_periodo
+
+def consultar_vista_general(bd: Session, id_actor: int, periodo: Periodo) -> VistaGeneral: ...
+```
+
+- `periodo` se arma con `leer_periodo(mes_del_formulario, reloj.ahora())` (AAAA-MM; vacío = mes en curso,
+  provisional; futuro o mal formado → `ErrorIndicadores(422)`). Rechazar «desde»/«hasta» con `rechazar_rango`, como
+  en Indicadores.
+- **Una transacción** REPEATABLE READ con `statement_timeout` de 10 s: relee el rol **encargado**, calcula el mes y
+  el anterior, suprime y audita `consultar` con entidad `vista_general` e `id_entidad` = `AAAA-MM` (nunca
+  resultados). La sesión `bd` no debe tener una transacción abierta (si la tiene: `RuntimeError`).
+- Errores (`ErrorIndicadores`, con `.codigo` y `.mensaje` en español): 403 sin rol encargado (no audita; la vista
+  decide si audita el rechazo, como `negar_post`), 503 si se agota el tiempo. Si la auditoría falla, la excepción
+  sale y no se muestra nada.
+- **Quién la ve:** solo el rol encargado, igual que Indicadores (muestra las mismas cifras). Si se quiere como
+  primera pantalla para todos los roles, a los demás se les muestra otra portada o solo los avisos de versión: se
+  decide al hacer la pantalla, sin relajar este servicio.
+
+### Tipos del resultado (todos `frozen`)
+
+- `Cifra(estado, valor)`: `estado` es `"calculado"` (con `valor: int`) u `"oculto"` (`valor = None`).
+  `.texto` da `"12"` o `"menos de 5"`; `.oculta` es `bool`.
+- `Tasa(estado, numerador, denominador, porcentaje)`: `"calculado"` con los tres números (`porcentaje` es `Decimal`
+  con un decimal, redondeo comercial); `"oculto"` o `"no_calculable"` sin números. `.texto` da `"83,3 %"`,
+  `"menos de 5"` o `"No calculable"`.
+- `Actividad`: `periodo`, `sesiones`, `pasaportes_completados`, `tasa_completados`, `sellos`,
+  `desafios_respondidos`, `acierto_primer_intento`.
+- `Rechazo(codigo, etiqueta, eventos: Cifra)`.
+
+### Campos de `VistaGeneral`
+
+| Campo | Tipo | Significado y fórmula | Supresión |
+|---|---|---|---|
+| `periodo` | `Periodo` | Mes consultado; `periodo.provisional` si es el mes en curso (mostrar «Resultados provisionales») | — |
+| `actividad.sesiones` | `Cifra` | Sesiones con `creada_en` en el mes (hora de Chile) | 1–4 → oculta |
+| `actividad.pasaportes_completados` | `Cifra` | Sesiones que visitaron todas las estaciones de **su** versión (= numerador de KPI-01) | A |
+| `actividad.tasa_completados` | `Tasa` | completados / sesiones | B |
+| `actividad.sellos` | `Cifra` | Filas de `visita_estacion` de esas sesiones cuya estación es de su versión (RN01) | A |
+| `actividad.desafios_respondidos` | `Cifra` | Respuestas en primer intento (una por sesión y desafío, RN05) = denominador del total de KPI-05 | C |
+| `actividad.acierto_primer_intento` | `Tasa` | correctas en primer intento / respondidos (= total de KPI-05) | B y C |
+| `especies_descubiertas` | `Cifra` | Pares (sesión, especie) distintos: especies de las estaciones visitadas vía `estacion_especie` (RN06; una especie en dos estaciones cuenta una vez) | D |
+| `especies_distintas` | `Cifra` | Códigos ESP-NN distintos descubiertos en el mes | D |
+| `insignias_otorgadas` | `Cifra` | Filas de `insignia_obtenida` de esas sesiones (insignia de su versión) | E |
+| `sesiones_con_insignia` | `Cifra` | Sesiones con al menos una insignia | E |
+| `avatares_creados` | `Cifra` | Filas de `avatar` con `creado_en` en el mes | 1–4 → oculta |
+| `avatares_con_respaldo` | `Cifra` | De esos, los que tienen respaldo (`version_respaldo >= 1`) | 1–4 o creados ocultos → oculta |
+| `rechazos` | `tuple[Rechazo, ...]` | Eventos `rechazado` de `evento_sincronizacion` con `recibido_en` en el mes, por motivo; siempre los 8 códigos en orden fijo (la pantalla puede omitir los que valen 0) | F |
+| `rechazos_total` | `Cifra` | Suma de los motivos | oculta si algún motivo está oculto (o 1–4) |
+| `numero_borrador` | `int \| None` | Número de la versión en borrador (a lo sumo una), o `None`. Estado actual, no del mes | — |
+| `numero_publicada` | `int \| None` | Número de la versión publicada, o `None` | — |
+| `anterior` | `Actividad` | Los mismos puntos de `actividad` para el mes anterior (`anterior.periodo`, nunca provisional), suprimido por separado | igual que `actividad` |
+| `hay_borrador` | `bool` (propiedad) | `numero_borrador is not None` | — |
+| `hay_rechazos` | `bool` (propiedad) | Hubo al menos un rechazo en el mes (aunque su número esté oculto) | — |
+
+Reglas de supresión (además de que un mes sin datos da 0 y las tasas «No calculable», sin ocultar):
+- **Base:** si las sesiones del mes son de 1 a 4, todo lo derivado de sesiones queda oculto (incluso un 0).
+- **A:** oculta si vale de 1 a 4, si la forman de 1 a 4 sesiones, o si Indicadores oculta KPI-01 o alguna fila de
+  KPI-04 del mismo mes (restar las filas visibles de un total visible destaparía la oculta).
+- **B:** una tasa se oculta si su numerador o su denominador está oculto.
+- **C:** oculta si vale de 1 a 4, si la forman de 1 a 4 sesiones, o si Indicadores oculta el total de KPI-05 (lo
+  oculta cuando algún desafío disponible tiene de 0 a 4 sesiones con primer intento). Las correctas de 1 a 4 ocultan
+  el acierto.
+- **D:** oculta si vale de 1 a 4 o la forman de 1 a 4 sesiones.
+- **E:** como D, y además si el tablero de Indicadores oculta alguna insignia.
+- **F:** cada motivo se oculta si sus eventos o sus sesiones distintas son de 1 a 4.
+
+Códigos de motivo (`MOTIVOS_RECHAZO`, con su etiqueta para la pantalla): `visita_repetida` (RN02),
+`primer_intento_repetido` (RN05), `insignia_repetida`, `estacion_inexistente`, `sin_desafio`, `opcion_inexistente`,
+`insignia_inexistente` y `otro`. El servidor guarda el motivo como texto con partes variables; el servicio lo agrupa
+en SQL y el texto nunca llega a Python ni a la pantalla. Si `servicio_eventos.py` cambia un mensaje, la prueba
+`test_motivos_reales_de_rechazo_se_clasifican` falla.
+
+El resultado no trae `uuid_sesion`, tokens, IP, apodos ni texto libre (lo comprueba la prueba).
+
+### Uso desde una vista del panel
+
+```python
+from app import reloj
+from app.servicio_indicadores import ErrorIndicadores, leer_periodo, rechazar_rango
+from app.servicio_vista_general import consultar_vista_general
+
+rechazar_rango(request.query_params)
+periodo = leer_periodo(request.query_params.get("mes"), reloj.ahora())
+vista = consultar_vista_general(bd, id_usuario, periodo)  # ErrorIndicadores 403/422/503
+# Plantilla: {{ vista.actividad.sesiones.texto }}, {{ vista.actividad.tasa_completados.texto }},
+# {{ vista.anterior.sellos.texto }}, {% for r in vista.rechazos if r.eventos.valor != 0 %}{{ r.etiqueta }}:
+# {{ r.eventos.texto }}{% endfor %}, {% if vista.hay_borrador %}Versión {{ vista.numero_borrador }} en
+# borrador sin publicar{% endif %}
+```
+
+La vista no calcula nada: solo muestra `.texto` (o los números de una `Tasa` calculada) y aclara, junto a cada
+total, que solo cuenta a quien usa la app con el envío de datos aceptado.
+
 ## 4. Fuera de alcance (con su razón)
 
 - Visitantes recurrentes, cohortes y «usuarios registrados» como personas: exige identificar (RNF09, RN11). Los
