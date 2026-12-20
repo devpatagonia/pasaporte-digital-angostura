@@ -25,6 +25,7 @@ from pruebas.contenido_ayuda import Entorno
 from pruebas.panel_ayuda import ingresar
 
 CSS = (Path(RUTA_ESTATICOS) / "panel.css").read_text(encoding="utf-8")
+JS = (Path(RUTA_ESTATICOS) / "panel.js").read_text(encoding="utf-8")
 TITULO = "Pasaporte Digital · Centro de Visitantes Angostura"
 
 
@@ -146,7 +147,13 @@ def test_estaticos_propios_sin_cdn(panel: TestClient) -> None:
 def test_reglas_para_pantallas_angostas() -> None:
     angosto = CSS[CSS.index("@media (max-width: 48rem)") :]
     assert '.js .barra-menu[data-abierto="no"] { display: none; }' in angosto
-    assert "table { display: block; overflow-x: auto;" in angosto
+    # Tablas anchas: con JS, panel.js envuelve toda tabla en .tabla-desplazable (siempre
+    # desplazable); sin JS, el respaldo vale desde tablet (64rem), lo que incluye los telefonos.
+    desplazable = CSS[CSS.index(".tabla-desplazable {") :]
+    assert "overflow-x: auto;" in desplazable[: desplazable.index("}")]
+    tablet = CSS[CSS.index("@media (max-width: 64rem)") : CSS.index("@media (max-width: 48rem)")]
+    assert "html:not(.js) table { display: block; overflow-x: auto;" in tablet
+    assert "tabla-desplazable" in JS
     # Tactiles de al menos 44 px en botones, menu, campos y paginas.
     assert CSS.count("min-height: 44px") >= 6 and "min-height: 48px" in CSS
 

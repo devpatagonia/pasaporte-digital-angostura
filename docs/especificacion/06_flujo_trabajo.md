@@ -188,6 +188,16 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   lo descartado por RNF09 y el reparto: Claude datos y contrato, Codex vistas, agy estilos y gráficos, cada uno en su
   worktree (`C:\proyecto_titulo_codex` rama `panel-codex`, `C:\proyecto_titulo_agy` rama `panel-agy`). Reglas en
   `AGENTS.md` y `GEMINI.md`. **Pendiente:** fase 1 (función de la vista general, Claude).
+- **Panel web, fase 6 estilos y accesibilidad (20-12, rama `panel-agy`, agy):** solo en `api/app/panel/estaticos/`
+  (`panel.css` y `panel.js`), sin colores fuera de `:root` y conservando `@media print`. Contraste ≥ 4,5:1
+  (`.aviso.exito::before` en `--texto`, `::placeholder` en `--texto-suave`, `a:visited`, `[aria-invalid="true"]`,
+  `:disabled` sin baja de contraste y contorno ≥ 3:1 en barras claras); táctiles ≥ 44 px en tablet y teléfono
+  (enlaces en tablas, formularios, acciones, paginación, `::file-selector-button` y `.saltar:focus`); dos cortes
+  (`64rem` tablet y `48rem` teléfono, más `26rem`), sincronización de menú con `matchMedia` y cierre fuera/Escape, y
+  tablas con desbordamiento envueltas en `.tabla-desplazable` con `tabindex="0"`, `role="region"` y `aria-label`
+  desde `caption` o el título anterior (también al abrir `<details>`). Validados `node --check` y reglas CSS/LF;
+  **pendiente:** correr todas las pruebas `pytest` del panel (incluidas `test_panel_seguridad.py` y
+  `test_panel_rutas.py`) cuando Gerald autorice.
 - **Pendiente:** prueba en el teléfono de la Fase B, de la pantalla compacta con pista y de las preguntas de la app
   al asistente, revisión independiente (`revisor`) de todo lo del 19-12, APK
   final, PR de `etapa-7-entrega` a `main` y tag.
