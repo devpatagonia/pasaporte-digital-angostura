@@ -1,6 +1,7 @@
 """Vista «Indicadores» del panel (HU18, CU-16; parte 6d). Servicio: app/servicio_indicadores.py.
 
 - GET /admin/vista-general: actividad del mes y del anterior, participación y avisos de operación.
+- POST /admin/vista-general/csv: exporta la misma información con una auditoría de exportación.
 - GET /admin/indicadores: formulario (mes y estacion) y resultados de UN mes. Solo el rol
   encargado (accion LIST de la matriz). Cada consulta se audita como «consultar» en la misma
   transaccion que la lectura. GET sin permiso: 403 sin auditar (decision de la 6b). HEAD no
@@ -23,6 +24,8 @@
   graficos SVG salen del resultado ya suprimido (app/panel/tablero.py). El CSV no los usa.
 """
 
+import csv
+import io
 from functools import partial
 from typing import Any
 
@@ -35,6 +38,7 @@ from starlette.responses import Response
 
 from app import reloj
 from app.panel import autorizacion, tablero
+from app.panel.formato import ZONA_CHILE
 from app.panel.vistas import _RechazosAuditados, ejecutar, negar_post
 from app.servicio_indicadores import (
     ACCION_EXPORTAR,
@@ -47,6 +51,7 @@ from app.servicio_indicadores import (
     ErrorIndicadores,
     Periodo,
     Publicable,
+    celda_segura,
     consultar,
     formato_porcentaje,
     generar_csv,
@@ -56,15 +61,20 @@ from app.servicio_indicadores import (
     nombre_csv,
     rechazar_rango,
 )
-from app.servicio_vista_general import consultar_vista_general
+from app.servicio_vista_general import ENTIDAD as ENTIDAD_GENERAL
+from app.servicio_vista_general import Tasa, VistaGeneral, consultar_vista_general
 
 IDENTIDAD_CSV = "indicadores_csv"
 LARGO_CONSERVADO = 20
 
 
-def _leer(datos: QueryParams | FormData) -> tuple[Periodo, str | None]:
+def _periodo(datos: QueryParams | FormData) -> Periodo:
     rechazar_rango(datos)
-    return leer_periodo(datos.get("mes"), reloj.ahora()), leer_estacion(datos.get("estacion"))
+    return leer_periodo(datos.get("mes"), reloj.ahora())
+
+
+def _leer(datos: QueryParams | FormData) -> tuple[Periodo, str | None]:
+    return _periodo(datos), leer_estacion(datos.get("estacion"))
 
 
 def _escrito(datos: QueryParams | FormData) -> dict[str, str]:
@@ -89,6 +99,87 @@ def _id_rechazo(datos: QueryParams | FormData) -> str:
     except ErrorIndicadores:
         return "-"
     return id_entidad(periodo, estacion)
+
+
+def _valor_tasa(tasa: Tasa) -> str:
+    # La unidad va en su propia columna para que Excel lea el porcentaje como número.
+    if tasa.porcentaje is None:
+        return tasa.texto
+    return formato_porcentaje(tasa.porcentaje)
+
+
+def _csv_general(vista: VistaGeneral) -> bytes:
+    """Solo valores publicables del servicio, con el formato regional de Indicadores."""
+    salida = io.StringIO(newline="")
+    escritor = csv.writer(salida, delimiter=";", lineterminator="\r\n")
+
+    def fila(seccion: str, indicador: str, mes: str, valor: str, unidad: str) -> None:
+        escritor.writerow(celda_segura(c) for c in (seccion, indicador, mes, valor, unidad))
+
+    fila("Sección", "Indicador", "Mes", "Valor", "Unidad")
+    mes = vista.periodo.texto()
+    if vista.periodo.provisional:
+        fila("Aviso", AVISO_PROVISIONAL, mes, "", "")
+    for actividad in (vista.actividad, vista.anterior):
+        periodo = actividad.periodo.texto()
+        fila("Actividad", "Sesiones", periodo, actividad.sesiones.texto, "Sesiones")
+        fila(
+            "Actividad",
+            "Pasaportes completados",
+            periodo,
+            actividad.pasaportes_completados.texto,
+            "Pasaportes",
+        )
+        fila(
+            "Actividad",
+            "Tasa de finalización",
+            periodo,
+            _valor_tasa(actividad.tasa_completados),
+            "%",
+        )
+        fila("Actividad", "Sellos", periodo, actividad.sellos.texto, "Sellos")
+        fila(
+            "Actividad",
+            "Desafíos respondidos",
+            periodo,
+            actividad.desafios_respondidos.texto,
+            "Desafíos",
+        )
+        fila(
+            "Actividad",
+            "Acierto en el primer intento",
+            periodo,
+            _valor_tasa(actividad.acierto_primer_intento),
+            "%",
+        )
+
+    for nombre, cifra, unidad in (
+        ("Especies descubiertas", vista.especies_descubiertas, "Descubrimientos"),
+        ("Especies distintas", vista.especies_distintas, "Especies"),
+        ("Insignias otorgadas", vista.insignias_otorgadas, "Insignias"),
+        ("Sesiones con insignia", vista.sesiones_con_insignia, "Sesiones"),
+        ("Avatares creados", vista.avatares_creados, "Avatares"),
+        ("Avatares con respaldo", vista.avatares_con_respaldo, "Avatares"),
+    ):
+        fila("Participación", nombre, mes, cifra.texto, unidad)
+
+    fila("Operación", "Eventos rechazados", mes, vista.rechazos_total.texto, "Eventos")
+    for motivo in vista.rechazos:
+        if motivo.eventos.valor != 0:
+            fila("Operación", motivo.etiqueta, mes, motivo.eventos.texto, "Eventos")
+
+    # El estado del contenido es actual, incluso al consultar un mes histórico.
+    publicada = vista.numero_publicada
+    fila(
+        "Contenido actual",
+        "Versión publicada",
+        "",
+        str(publicada) if publicada is not None else "Sin publicar",
+        "",
+    )
+    if vista.hay_borrador:
+        fila("Contenido actual", "Versión en borrador", "", str(vista.numero_borrador), "")
+    return salida.getvalue().encode("utf-8-sig")
 
 
 class VistaIndicadores(_RechazosAuditados, BaseView):
@@ -161,26 +252,64 @@ class VistaIndicadores(_RechazosAuditados, BaseView):
             return Response(status_code=200)
 
         try:
-            rechazar_rango(request.query_params)
-            periodo = leer_periodo(request.query_params.get("mes"), reloj.ahora())
+            periodo = _periodo(request.query_params)
             vista = await ejecutar(
                 consultar_vista_general, request.state.usuario_panel.id_usuario, periodo
             )
         except ErrorIndicadores as error:
-            return await self.templates.TemplateResponse(
-                request,
-                "panel/vista_general.html",
-                {
-                    "vista": None,
-                    "error": error.mensaje,
-                    "mes": _escrito(request.query_params)["mes"],
-                },
-                status_code=error.codigo,
-            )
+            return await self._error_general(request, error, request.query_params)
         return await self.templates.TemplateResponse(
             request,
             "panel/vista_general.html",
-            {"vista": vista, "mes": periodo.texto(), "aviso_provisional": AVISO_PROVISIONAL},
+            {
+                "vista": vista,
+                "mes": periodo.texto(),
+                "aviso_provisional": AVISO_PROVISIONAL,
+                "puede_exportar": self.has_permission(request, autorizacion.EXPORTAR),
+            },
+        )
+
+    async def _error_general(
+        self, request: Request, error: ErrorIndicadores, datos: QueryParams | FormData
+    ) -> Response:
+        return await self.templates.TemplateResponse(
+            request,
+            "panel/vista_general.html",
+            {"vista": None, "error": error.mensaje, "mes": _escrito(datos)["mes"]},
+            status_code=error.codigo,
+        )
+
+    @expose("/vista-general/csv", methods=["POST"], identity="vista-general_csv")
+    async def vista_general_csv(self, request: Request) -> Response:
+        formulario = await request.form()
+        permitido = self.has_permission(request, autorizacion.EXPORTAR)
+        try:
+            periodo = _periodo(formulario)
+        except ErrorIndicadores as error:
+            if not permitido:
+                await negar_post(request, ACCION_EXPORTAR, ENTIDAD_GENERAL, "-")
+            return await self._error_general(request, error, formulario)
+
+        if not permitido:
+            await negar_post(request, ACCION_EXPORTAR, ENTIDAD_GENERAL, periodo.texto())
+        try:
+            vista = await ejecutar(
+                consultar_vista_general,
+                request.state.usuario_panel.id_usuario,
+                periodo,
+                ACCION_EXPORTAR,
+            )
+        except ErrorIndicadores as error:
+            if error.codigo == 403:
+                await negar_post(request, ACCION_EXPORTAR, ENTIDAD_GENERAL, periodo.texto())
+            return await self._error_general(request, error, formulario)
+
+        marca = reloj.ahora().astimezone(ZONA_CHILE).strftime("%Y%m%d-%H%M")
+        nombre = f"vista_general_{periodo.texto()}_{marca}.csv"
+        return Response(
+            _csv_general(vista),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
         )
 
     @expose("/indicadores/csv", methods=["POST"], identity=IDENTIDAD_CSV)
