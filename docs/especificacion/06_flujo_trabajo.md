@@ -135,8 +135,16 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   204) y, si otro teléfono guardó antes, 409 `respaldo_desactualizado` con `version_actual` sin escribir nada
   (gana el primero en guardar). Crear devuelve `version_respaldo: 0` y recuperar la incluye. Verificado en Docker
   contra `pasaporte_pruebas`: ruff, `ruff format --check`, mypy y pytest completo (1.486 aprobadas, 2 omitidas); `openapi.json`
-  regenerado; desarrollo en `0015 (head)` y `/salud` 200. **Pendiente:** el cliente de la app (`especialista-datos`)
-  debe guardar `version_respaldo`, enviarlo como `version_base` y dejar de respaldar ante un 409.
+  regenerado; desarrollo en `0015 (head)` y `/salud` 200.
+- **Avatar, control de versión del respaldo, app (20-12, `02_datos_locales.md` «migración 015» y `08_avatar.md`):**
+  migración local 015 (`avatar_local.version_respaldo`, NULL = desconocida en filas previas, y `desplazado`). El
+  cliente guarda la versión al crear, recuperar y tras cada 200 (acepta 204), la manda como `version_base` y, ante
+  409 `respaldo_desactualizado`, marca el avatar `desplazado` y no vuelve a llamar a la red (automático, reintento,
+  al abrir ni «Respaldar ahora»). Al importar un pasaporte recuperado respalda al tiro con `forzar`.
+  `useAvatar().estado` (`con_avatar`) expone `desplazado`. Verificado: `tsc --noEmit`, lint, `format:check` y Jest
+  (1.689 pruebas en 112 suites) en verde. La tarjeta «Tu avatar» muestra el aviso «Tu pasaporte se abrió en otro
+  teléfono…» con «Quitar el avatar de este teléfono» (español e inglés; Jest 1.690). **Pendiente:** probarlo en dos
+  emuladores o teléfonos.
 - **Avatar del pasaporte, capa de datos de la app (20-12, `02_datos_locales.md` «Avatar»):** migración local 014
   (`avatar_local` ligada a su sesión y filas `importada` sin evento, con triggers en lugar de la clave foránea a
   `evento`), `dominio/avatar.ts`, respaldo por códigos (`datos/respaldoAvatar.ts`), cliente con candado e intervalo

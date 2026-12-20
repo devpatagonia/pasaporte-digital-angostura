@@ -49,7 +49,21 @@ sobre la versión instalada y se omite lo que no exista en ella.
 - `DELETE /api/v1/avatares` con `Authorization: Bearer <codigo>` → `204` (borra avatar y respaldo).
 Migración del servidor `0014` (tabla `avatar`: id, apodo, icono, codigo_sha256 único, respaldo JSONB, versión,
 creado_en, actualizado_en) y `0015` (`version_respaldo`: 0 sin respaldo, ≥ 1 con respaldo; las filas previas
-quedaron en 1 si tenían respaldo) y migración local `014` (tabla `avatar_local`: id_avatar, apodo, icono, respaldado_en).
+quedaron en 1 si tenían respaldo) y migraciones locales `014` (tabla `avatar_local`: id_avatar, apodo, icono,
+respaldado_en) y `015` (`version_respaldo`, NULL = desconocida en filas previas, y `desplazado`).
+
+### Cliente de la app (control de versión; detalle en `02_datos_locales.md`, migración 015)
+- Guarda `version_respaldo` al crear (0), al importar lo recuperado (la versión recibida) y tras cada `200` del
+  respaldo, y la manda como `version_base` en cada PUT. Sin versión conocida (fila anterior a la 015, o un servidor
+  antiguo que no la informó) el PUT va sin `version_base`. Acepta `204` de servidores antiguos sin cambiar la versión.
+- Ante `409 respaldo_desactualizado` marca el avatar local como **desplazado**, devuelve `{ tipo: 'desplazado' }`
+  y no vuelve a respaldar mientras lo esté: ni el automático tras un avance, ni el reintento cada minuto, ni al
+  abrir. «Respaldar ahora» devuelve `desplazado` sin llamar a la red. `useAvatar().estado` (`con_avatar`) expone
+  `desplazado: boolean`. Para salir, recupera el pasaporte de nuevo u «olvídalo en este teléfono»
+  (`olvidarEnEsteTelefono()`).
+- **Tomar el control al recuperar:** al importar un pasaporte recuperado, el teléfono nuevo respalda al tiro
+  (forzado) con la versión recibida. Así el teléfono anterior queda desplazado en su próximo intento. Sin red,
+  queda pendiente y lo sube el reintento.
 
 ## Pantallas
 - **Pasaporte:** tarjeta «Tu avatar». Sin avatar: «Guarda tu pasaporte en la nube para recuperarlo en otro teléfono»

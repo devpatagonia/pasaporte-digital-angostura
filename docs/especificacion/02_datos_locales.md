@@ -323,7 +323,8 @@ CREATE TABLE avatar_local (
 - **Cliente (`src/avatar/clienteAvatar.ts`), contrato de `05_api.md`:** `crearAvatar`, `respaldar`,
   `respaldarAvatarSiCorresponde`, `recuperar`, `importarAvatarRecuperado`, `borrarAvatar` y `olvidarAvatarLocal`.
   Usa la misma URL base y el mismo tiempo máximo (15 s) que la sincronización. Ninguno lanza: todos devuelven `ok` o
-  un fallo (`sin_conexion`, `codigo_invalido`, `no_encontrado`, `limite`, `demasiado_grande`, `error`). El
+  un fallo (`sin_conexion`, `codigo_invalido`, `no_encontrado`, `limite`, `demasiado_grande`, `error`; el respaldo
+  además `desplazado`, migración 015). El
   respaldo automático usa un candado por base (sin envíos solapados) y hace a lo más un intento cada 30 s, salvo
   `forzar`. Un aviso que cae dentro del intervalo programa un intento al vencer. Va aparte del consentimiento RN09
   y de la cola.
@@ -333,10 +334,43 @@ CREATE TABLE avatar_local (
 - **HU14 y HU20:** `borrarVisitaLocal` y `reiniciarDispositivoLocal` borran `avatar_local` en su transacción. El
   sincronizador borra el código de SecureStore después del COMMIT. El respaldo del servidor no se toca: eso es
   «Borrar mi avatar» (`DELETE /api/v1/avatares`, que borra lo local solo tras un 204).
-- **Pruebas:** `migraciones/migracion014.test.ts`, `respaldoAvatar.test.ts` (ida y vuelta con avance real v105:
+- **Control de versión del respaldo (migración `015_version_respaldo_avatar.sql`, 20-12-2026):** ver más abajo.
+- **Pruebas:** `migraciones/migracion014.test.ts`, `migraciones/migracion015.test.ts`, `respaldoAvatar.test.ts` (ida y vuelta con avance real v105:
   pasaporte, avance, colección, insignias, plumas, Gran Travesía, diploma y falladas idénticos, con cero eventos, y
   CP-09 tras reabrir), `dominio/avatar.test.ts`, `avatar/clienteAvatar.test.ts`, `avatar/borradoYDisparo.test.ts` y
   `avatar/ProveedorAvatar.test.tsx`.
+
+#### Migración `015_version_respaldo_avatar.sql`: control de versión optimista (20-12-2026)
+
+Acompaña a la migración `0015` del servidor (`08_avatar.md`, «Contrato»): gana el primer teléfono en guardar.
+
+```sql
+ALTER TABLE avatar_local ADD COLUMN version_respaldo INTEGER
+  CHECK (version_respaldo IS NULL OR version_respaldo >= 0);   -- última versión confirmada; NULL = desconocida
+ALTER TABLE avatar_local ADD COLUMN desplazado INTEGER NOT NULL DEFAULT 0
+  CHECK (desplazado IN (0, 1));                               -- 1 tras un 409: otro teléfono tomó el pasaporte
+```
+
+- **`version_respaldo` admite NULL (decisión del especialista de datos):** una fila anterior a la 015 ya pudo
+  respaldarse y en el servidor está en la versión ≥ 1. Si se le pusiera 0, el teléfono mandaría `version_base: 0`
+  y quedaría desplazado por error. Con NULL el PUT va **sin** `version_base`, el servidor lo acepta sin comparar,
+  como antes, y la versión devuelta queda guardada. Toda fila nueva lleva versión: 0 al crear (o la del `201`),
+  la de `recuperar` al importar (NULL solo si un servidor antiguo no la informa) y la del `200` tras cada
+  respaldo. Un `204` (servidor antiguo) o un `200` sin versión válida cuentan como respaldo aceptado sin cambiarla.
+- **Desplazado:** un `409` con `codigo: "respaldo_desactualizado"` deja `desplazado = 1`, no toca `respaldado_en`
+  y devuelve `{ tipo: 'desplazado' }`. Cualquier otro `409` es `error`. Mientras `desplazado = 1`,
+  `respaldar` y `respaldarAvatarSiCorresponde` devuelven `desplazado` sin llamar a la red ni contar el intervalo,
+  también con `forzar`. `ProveedorAvatar` lo trata como fin del pendiente: no hay reintento cada minuto ni al
+  abrir. Solo se sale con `olvidarAvatarLocal`, que borra la fila y el código, o recuperando el pasaporte de nuevo.
+  `marcarAvatarRespaldado` y `marcarAvatarDesplazado` filtran por `id_avatar`, así que un avatar reemplazado entre
+  la petición y la respuesta no se toca.
+- **Tomar el control al recuperar:** tras `importarAvatarRecuperado` con éxito, `ProveedorAvatar.importar` lanza un
+  respaldo forzado con la sesión importada y la versión recibida. Así el teléfono anterior queda desplazado en su
+  próximo intento. Sin red queda pendiente y lo sube el reintento. Ese respaldo sube lo importado, por lo que lo que
+  se omitió por no existir en la versión instalada ya no queda en la nube. Pasaba igual con el respaldo al abrir.
+- **Interfaz:** `useAvatar().estado` en `con_avatar` agrega `desplazado: boolean`. `ResultadoRespaldo` agrega
+  `{ tipo: 'desplazado' }`, pero `FalloAvatar` no cambia.
+- **Si la 015 falla a mitad**, la base queda en la 014 sin columnas nuevas (prueba en `migracion015.test.ts`).
 
 Nota sobre `especie.grupo` (migración `002_grupo_especie.sql`, etapa 4): SQLite no permite `ADD COLUMN ... NOT NULL`
 sin valor por omisión y no corresponde inventar el grupo de especies ya instaladas. Por eso la columna admite NULL
@@ -525,7 +559,7 @@ Reglas adicionales (decididas en la etapa 1):
   `003_claves_estables.sql`, `004_traducir_cola.sql`, `005_registro_sesion.sql`,
   `006_borrado_pendiente.sql`, `007_registro_despachado.sql`, `008_avisos_borrado.sql`,
   `009_configuracion_local.sql`, `010_imagenes_contenido.sql`, `011_ronda_quiz.sql`, `012_insignias_rondas.sql`,
-  `013_gran_travesia.sql`, `014_avatar.sql`). Un cambio
+  `013_gran_travesia.sql`, `014_avatar.sql`, `015_version_respaldo_avatar.sql`). Un cambio
   de esquema es una migración nueva (nunca se edita una ya publicada); tras agregarla, `npm run migraciones:generar`.
 
 ## Carga del evento (`carga`, JSON)
