@@ -700,7 +700,6 @@
   "Vuelve a escribir el código": "Lets you type the code again",
   "¿ES TU PASAPORTE?": "IS THIS YOUR PASSPORT?",
   "RECUPERA TU PASAPORTE": "RESTORE YOUR PASSPORT",
-  "Escribe el código de recuperación que guardaste al crear tu avatar. Necesitas internet.": "Type the recovery code you saved when you created your avatar. You need internet.",
   "16 letras y números, con o sin guiones": "16 letters and numbers, with or without dashes",
   "Buscar mi pasaporte": "Find my passport",
   "Busca en la nube el pasaporte de ese código": "Looks for the passport with that code in the cloud",
@@ -711,5 +710,18 @@
   "Tu pasaporte se abrió en otro teléfono, así que este ya no lo respalda.": "Your passport was opened on another phone, so this one no longer backs it up.",
   "Tu avance sigue guardado aquí. Para seguir con el del otro teléfono, recupéralo con tu código.": "Your progress is still saved here. To continue with the other phone's progress, restore it with your code.",
   "Quitar el avatar de este teléfono": "Remove the avatar from this phone",
-  "Este teléfono deja de usar el avatar; tu avance se mantiene": "This phone stops using the avatar; your progress is kept"
+  "Este teléfono deja de usar el avatar; tu avance se mantiene": "This phone stops using the avatar; your progress is kept",
+  "Escribe o escanea el código de recuperación que guardaste al crear tu avatar. Necesitas internet.": "Type or scan the recovery code you saved when you created your avatar. You need internet.",
+  "Escanear mi código": "Scan my code",
+  "Abre la cámara para leer el QR de tu código de recuperación": "Opens the camera to read the QR of your recovery code",
+  "ESCANEA TU CÓDIGO": "SCAN YOUR CODE",
+  "Apunta la cámara al QR de tu código de recuperación, por ejemplo en la captura que guardaste.": "Point the camera at the QR of your recovery code, for example in the screenshot you saved.",
+  "Cámara para leer el QR de tu código": "Camera to read the QR of your code",
+  "La cámara está bloqueada para esta app. Puedes escribir el código o permitirla en los ajustes del teléfono.": "The camera is blocked for this app. You can type the code or allow it in the phone settings.",
+  "Abrir ajustes del teléfono": "Open phone settings",
+  "Para leer el QR, la app necesita usar la cámara. No guarda fotos.": "To read the QR, the app needs to use the camera. It does not save photos.",
+  "Permitir la cámara": "Allow the camera",
+  "Escribir el código": "Type the code",
+  "Cierra la cámara para escribir el código": "Closes the camera to type the code",
+  "Este QR no es un código de recuperación.": "This QR is not a recovery code."
 }

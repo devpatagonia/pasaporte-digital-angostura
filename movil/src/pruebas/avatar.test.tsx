@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 
 import CodigoAvatar from '@/app/avatar/codigo';
 import CrearAvatar from '@/app/avatar/crear';
-import RecuperarAvatar from '@/app/avatar/recuperar';
+import RecuperarAvatar, { TEXTO_QR_AJENO } from '@/app/avatar/recuperar';
 import Bienvenida from '@/app/bienvenida';
 import {
   VALOR_SIN_AVATAR,
@@ -37,6 +37,9 @@ const mockRouter = {
 };
 let mockParams: Record<string, string> = {};
 let mockAvatar: ValorAvatar = VALOR_SIN_AVATAR;
+let mockPermisoCamara: { granted: boolean; status: string; canAskAgain: boolean } | null = null;
+const mockPedirPermiso = jest.fn();
+let mockPropsCamara: { onBarcodeScanned: (e: { data: string }) => void } | null = null;
 const mockUseDatos = jest.fn();
 
 jest.mock('@expo/vector-icons', () => {
@@ -57,6 +60,16 @@ jest.mock('expo-router', () => {
     },
     useLocalSearchParams: () => mockParams,
     Redirect: ({ href }: { href: string }) => <Text testID="redireccion">{href}</Text>,
+  };
+});
+jest.mock('expo-camera', () => {
+  const { View } = jest.requireActual('react-native');
+  return {
+    useCameraPermissions: () => [mockPermisoCamara, mockPedirPermiso],
+    CameraView: (props: { onBarcodeScanned: (e: { data: string }) => void }) => {
+      mockPropsCamara = props;
+      return <View testID="recuperar-camara" />;
+    },
   };
 });
 jest.mock('@/avatar/useAvatar', () => ({
@@ -122,6 +135,9 @@ beforeEach(() => {
   mockRouter.canDismiss.mockReturnValue(true);
   mockParams = {};
   mockAvatar = VALOR_SIN_AVATAR;
+  mockPermisoCamara = { granted: true, status: 'granted', canAskAgain: true };
+  mockPedirPermiso.mockClear();
+  mockPropsCamara = null;
   mockUseDatos.mockReturnValue({
     db: {},
     dependencias: {},
@@ -349,6 +365,41 @@ describe('Recuperar pasaporte', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Sí, es mi pasaporte' }));
     expect(importar).toHaveBeenCalledWith(RECUPERADO);
     await waitFor(() => expect(mockRouter.dismissAll).toHaveBeenCalled());
+  });
+
+  it('escanear el QR del código lo busca solo; un QR ajeno se avisa sin llamar al servidor', async () => {
+    mockAvatar = avatarActivo({
+      recuperar: jest.fn().mockResolvedValue({ tipo: 'ok', avatar: RECUPERADO }),
+    });
+    await render(<RecuperarAvatar />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Escanear mi código' }));
+    expect(screen.getByTestId('recuperar-camara')).toBeTruthy();
+    await act(async () => {
+      mockPropsCamara!.onBarcodeScanned({ data: 'https://pasaporte.ejemplo.cl/e/EST-01' });
+    });
+    expect(screen.getByText(TEXTO_QR_AJENO)).toBeTruthy();
+    expect(mockAvatar.recuperar).not.toHaveBeenCalled();
+    await act(async () => {
+      mockPropsCamara!.onBarcodeScanned({ data: 'abcd efgh jkmn pqrs' });
+    });
+    expect(mockAvatar.recuperar).toHaveBeenCalledWith(CODIGO);
+    expect(await screen.findByText('Garza del Biobío 1234')).toBeTruthy();
+  });
+
+  it('sin permiso de cámara lo pide; bloqueada ofrece ajustes y volver a escribir', async () => {
+    mockAvatar = avatarActivo();
+    mockPermisoCamara = { granted: false, status: 'undetermined', canAskAgain: true };
+    await render(<RecuperarAvatar />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Escanear mi código' }));
+    expect(mockPedirPermiso).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Permitir la cámara' })).toBeTruthy();
+    expect(screen.queryByTestId('recuperar-camara')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Escribir el código' }));
+    mockPermisoCamara = { granted: false, status: 'denied', canAskAgain: false };
+    await fireEvent.press(screen.getByRole('button', { name: 'Escanear mi código' }));
+    expect(screen.getByRole('button', { name: 'Abrir ajustes del teléfono' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Escribir el código' }));
+    expect(screen.getByLabelText('Código de recuperación')).toBeTruthy();
   });
 
   it('«No es el mío» vuelve a escribir el código', async () => {

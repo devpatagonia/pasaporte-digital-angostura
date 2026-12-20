@@ -1,11 +1,28 @@
 import { useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Linking,
+  Platform,
+  StyleSheet,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { Redirect, useRouter } from 'expo-router';
 
 import { useAvatar, type AvatarRecuperado } from '@/avatar/useAvatar';
 import { normalizarCodigoRecuperacion } from '@/dominio/avatar';
 import { useTraduccion } from '@/idiomas/Idioma';
-import { altoBoton, colores, espaciado, grosorBorde, radio, tipografia } from '@/tema';
+import {
+  altoBoton,
+  anchoMaximoContenido,
+  colores,
+  espaciado,
+  grosorBorde,
+  radio,
+  tipografia,
+} from '@/tema';
 import {
   Boton,
   BotonCircular,
@@ -30,6 +47,9 @@ const TEXTO_HAY_SESION =
 const TEXTO_RESPALDO_INVALIDO = 'No pudimos leer el avance guardado de ese pasaporte.';
 const TEXTO_SIN_CONTENIDO =
   'Falta el contenido del recorrido en este teléfono. Cierra y vuelve a abrir la app.';
+export const TEXTO_QR_AJENO = 'Este QR no es un código de recuperación.';
+/** Lado máximo del visor de la cámara al escanear el código. */
+const LADO_MAXIMO_VISOR = 280;
 
 /**
  * Recuperar pasaporte (08_avatar.md), desde Bienvenida → «Ya tengo un pasaporte». Escribir el código
@@ -47,7 +67,13 @@ export default function RecuperarAvatar() {
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [encontrado, setEncontrado] = useState<AvatarRecuperado | null>(null);
+  const [escaneando, setEscaneando] = useState(false);
+  const [errorEscaner, setErrorEscaner] = useState<string | null>(null);
+  const [permiso, pedirPermiso] = useCameraPermissions();
+  const { width } = useWindowDimensions();
   const enCurso = useRef(false);
+  // Último QR leído: la cámara entrega el mismo varias veces por segundo; no se reprocesa.
+  const ultimoQr = useRef<string | null>(null);
 
   if (!avatar.activo) return <Redirect href="/" />;
 
@@ -56,9 +82,9 @@ export default function RecuperarAvatar() {
     else router.replace('/');
   };
 
-  const buscar = async () => {
+  const buscar = async (texto: string = valor) => {
     if (enCurso.current) return;
-    const codigo = normalizarCodigoRecuperacion(valor);
+    const codigo = normalizarCodigoRecuperacion(texto);
     if (codigo === null) {
       setError(TEXTO_FORMATO_CODIGO);
       return;
@@ -109,6 +135,102 @@ export default function RecuperarAvatar() {
   };
 
   const errorVista = error !== null ? <MensajeError mensaje={error} /> : null;
+
+  const abrirEscaner = () => {
+    ultimoQr.current = null;
+    setErrorEscaner(null);
+    setError(null);
+    setEscaneando(true);
+    if (permiso !== null && !permiso.granted && permiso.canAskAgain) void pedirPermiso();
+  };
+
+  // Lectura del QR: si es un código de recuperación, se llena el campo y se busca al tiro.
+  const alEscanear = (data: string) => {
+    if (ultimoQr.current === data || enCurso.current) return;
+    ultimoQr.current = data;
+    const codigo = normalizarCodigoRecuperacion(data);
+    if (codigo === null) {
+      setErrorEscaner(TEXTO_QR_AJENO);
+      return;
+    }
+    setEscaneando(false);
+    setValor(codigo);
+    void buscar(codigo);
+  };
+
+  if (escaneando && encontrado === null) {
+    const concedido = permiso?.granted === true;
+    const bloqueado = permiso !== null && !permiso.granted && !permiso.canAskAgain;
+    const lado = Math.min(
+      LADO_MAXIMO_VISOR,
+      Math.min(width, anchoMaximoContenido) - 2 * espaciado.md,
+    );
+    return (
+      <Pantalla
+        testID="pantalla-escanear-codigo-avatar"
+        pie={
+          <Boton
+            testID="recuperar-escribir"
+            titulo="Escribir el código"
+            icono="create-outline"
+            variante="secundario"
+            accessibilityHint="Cierra la cámara para escribir el código"
+            onPress={() => setEscaneando(false)}
+          />
+        }
+      >
+        <View style={estilos.columna}>
+          <View style={estilos.bloque}>
+            <Titulo display="mediano">ESCANEA TU CÓDIGO</Titulo>
+            <Texto tono="suave">
+              Apunta la cámara al QR de tu código de recuperación, por ejemplo en la captura que
+              guardaste.
+            </Texto>
+          </View>
+          {concedido ? (
+            <View
+              style={[estilos.visor, { width: lado, height: lado }]}
+              accessible
+              accessibilityLabel={traducir('Cámara para leer el QR de tu código')}
+            >
+              <CameraView
+                testID="recuperar-camara"
+                style={StyleSheet.absoluteFill}
+                facing="back"
+                barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+                onBarcodeScanned={({ data }) => alEscanear(data)}
+              />
+            </View>
+          ) : bloqueado ? (
+            <View style={estilos.bloque}>
+              <Texto>
+                La cámara está bloqueada para esta app. Puedes escribir el código o permitirla en
+                los ajustes del teléfono.
+              </Texto>
+              <Boton
+                testID="recuperar-abrir-ajustes"
+                titulo="Abrir ajustes del teléfono"
+                icono="settings-outline"
+                variante="secundario"
+                onPress={() => void Linking.openSettings()}
+              />
+            </View>
+          ) : (
+            <View style={estilos.bloque}>
+              <Texto>Para leer el QR, la app necesita usar la cámara. No guarda fotos.</Texto>
+              <Boton
+                testID="recuperar-permitir-camara"
+                titulo="Permitir la cámara"
+                icono="camera-outline"
+                onPress={() => void pedirPermiso()}
+              />
+            </View>
+          )}
+          {errorEscaner !== null ? <MensajeError mensaje={errorEscaner} /> : null}
+        </View>
+      </Pantalla>
+    );
+  }
 
   if (encontrado !== null) {
     return (
@@ -168,8 +290,8 @@ export default function RecuperarAvatar() {
           <View style={estilos.bloque}>
             <Titulo display="mediano">RECUPERA TU PASAPORTE</Titulo>
             <Texto tono="suave">
-              Escribe el código de recuperación que guardaste al crear tu avatar. Necesitas
-              internet.
+              Escribe o escanea el código de recuperación que guardaste al crear tu avatar.
+              Necesitas internet.
             </Texto>
           </View>
           <View style={estilos.bloque}>
@@ -216,6 +338,15 @@ export default function RecuperarAvatar() {
               accessibilityHint="Busca en la nube el pasaporte de ese código"
               onPress={() => void buscar()}
             />
+            <Boton
+              testID="recuperar-escanear"
+              titulo="Escanear mi código"
+              icono="qr-code-outline"
+              variante="secundario"
+              deshabilitado={ocupado}
+              accessibilityHint="Abre la cámara para leer el QR de tu código de recuperación"
+              onPress={abrirEscaner}
+            />
           </View>
         </View>
       </Pantalla>
@@ -227,6 +358,14 @@ const estilos = StyleSheet.create({
   raiz: { flex: 1, backgroundColor: colores.fondo },
   columna: { gap: espaciado.lg },
   bloque: { gap: espaciado.md },
+  visor: {
+    alignSelf: 'center',
+    overflow: 'hidden',
+    borderRadius: radio.md,
+    borderWidth: grosorBorde.grueso,
+    borderColor: colores.primario,
+    backgroundColor: colores.texto,
+  },
   campo: {
     ...tipografia.codigo,
     color: colores.texto,
