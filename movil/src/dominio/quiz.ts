@@ -7,6 +7,13 @@
 // El banco viene de contenido/banco_preguntas.json, generado desde contenido/banco_preguntas.csv por
 // `npm run banco:cargar` (carga masiva). Cada pregunta pertenece a una estación (su tema) y a una
 // dificultad; la primera opción del CSV es la correcta y el orden se mezcla al armar cada quiz.
+//
+// Pistas (comodín «Pista del guía», 19/12/2026): cada pregunta trae `pista`, una oración de hasta
+// `LARGO_MAXIMO_PISTA` caracteres que orienta sin decir la respuesta, y el banco trae `pistas_desafio` con
+// la pista del desafío oficial de cada estación autoguiada (de contenido/pistas_desafios.csv).
+// `pistaDesafio` es la única función de este archivo que lee el banco empaquetado.
+
+import bancoEmpaquetadoJson from '../../assets/contenido/banco_preguntas.json';
 
 export type Dificultad = 'facil' | 'medio' | 'dificil';
 export const DIFICULTADES: readonly Dificultad[] = ['facil', 'medio', 'dificil'];
@@ -37,12 +44,18 @@ export interface PreguntaBanco {
   opciones: OpcionBanco[]; // 3 o 4, exactamente una correcta
   retroalimentacion: string;
   fuente: string;
+  pista: string; // comodín «Pista del guía»: no contiene el texto de la opción correcta
 }
 
 export interface BancoPreguntas {
   version: number;
   preguntas: PreguntaBanco[];
+  /** Pista del desafío oficial por código de estación (`EST-01`); la estación guiada no tiene. */
+  pistas_desafio?: Record<string, string>;
 }
+
+/** Largo máximo de una pista (comodín «Pista del guía»). */
+export const LARGO_MAXIMO_PISTA = 120;
 
 export type ResultadoValidacionBanco =
   { valido: true; banco: BancoPreguntas } | { valido: false; errores: string[] };
@@ -52,6 +65,7 @@ export const MINIMO_POR_DIFICULTAD = CANTIDADES_QUIZ[CANTIDADES_QUIZ.length - 1]
 
 const FORMATO_CODIGO = /^PRG-\d{3}$/;
 const FORMATO_ESTACION = /^EST-\d{2}$/;
+const normalizar = (texto: string) => texto.trim().toLocaleLowerCase('es');
 
 function textoNoVacio(valor: unknown): valor is string {
   return typeof valor === 'string' && valor.trim().length > 0;
@@ -60,7 +74,9 @@ function textoNoVacio(valor: unknown): valor is string {
 /**
  * Valida el banco: códigos `PRG-NNN` únicos, estación `EST-NN` (y, si se entregan, una de
  * `codigosEstacion`), dificultad conocida, textos no vacíos, 3 o 4 opciones distintas con exactamente
- * una correcta, y al menos `MINIMO_POR_DIFICULTAD` preguntas por dificultad.
+ * una correcta, pista de hasta `LARGO_MAXIMO_PISTA` caracteres que no contenga el texto de la opción
+ * correcta, `pistas_desafio` (si viene) con textos de hasta ese largo, y al menos
+ * `MINIMO_POR_DIFICULTAD` preguntas por dificultad.
  */
 export function validarBanco(
   datos: unknown,
@@ -70,7 +86,11 @@ export function validarBanco(
   if (typeof datos !== 'object' || datos === null) {
     return { valido: false, errores: ['El banco debe ser un objeto'] };
   }
-  const { version, preguntas } = datos as { version?: unknown; preguntas?: unknown };
+  const { version, preguntas, pistas_desafio } = datos as {
+    version?: unknown;
+    preguntas?: unknown;
+    pistas_desafio?: unknown;
+  };
   if (typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
     errores.push('"version" debe ser un entero mayor que 0');
   }
@@ -104,6 +124,11 @@ export function validarBanco(
     for (const campo of ['enunciado', 'retroalimentacion', 'fuente'] as const) {
       if (!textoNoVacio(p[campo])) errores.push(`${lugar}: falta "${campo}"`);
     }
+    if (!textoNoVacio(p.pista)) {
+      errores.push(`${lugar}: falta "pista"`);
+    } else if (p.pista.length > LARGO_MAXIMO_PISTA) {
+      errores.push(`${lugar}: "pista" supera ${LARGO_MAXIMO_PISTA} caracteres`);
+    }
     if (!Array.isArray(p.opciones) || p.opciones.length < 3 || p.opciones.length > 4) {
       errores.push(`${lugar}: debe tener 3 o 4 opciones`);
       return;
@@ -127,10 +152,40 @@ export function validarBanco(
         errores.push(`${lugar}: la opcion ${o + 1} debe indicar "es_correcta"`);
       } else if (op.es_correcta) {
         correctas += 1;
+        if (
+          textoNoVacio(op.texto) &&
+          textoNoVacio(p.pista) &&
+          normalizar(p.pista).includes(normalizar(op.texto))
+        ) {
+          errores.push(`${lugar}: "pista" contiene el texto de la opcion correcta`);
+        }
       }
     });
     if (correctas !== 1) errores.push(`${lugar}: debe tener exactamente una opcion correcta`);
   });
+
+  if (pistas_desafio !== undefined) {
+    if (
+      typeof pistas_desafio !== 'object' ||
+      pistas_desafio === null ||
+      Array.isArray(pistas_desafio)
+    ) {
+      errores.push('"pistas_desafio" debe ser un objeto { "EST-01": "..." }');
+    } else {
+      for (const [codigo, pista] of Object.entries(pistas_desafio)) {
+        if (!FORMATO_ESTACION.test(codigo)) {
+          errores.push(`pistas_desafio: "${codigo}" debe tener formato EST-NN`);
+        } else if (estaciones && !estaciones.has(codigo)) {
+          errores.push(`pistas_desafio: la estacion ${codigo} no existe en el contenido`);
+        }
+        if (!textoNoVacio(pista) || pista.length > LARGO_MAXIMO_PISTA) {
+          errores.push(
+            `pistas_desafio ${codigo}: la pista debe tener entre 1 y ${LARGO_MAXIMO_PISTA} caracteres`,
+          );
+        }
+      }
+    }
+  }
 
   for (const dificultad of DIFICULTADES) {
     if (porDificultad[dificultad] < MINIMO_POR_DIFICULTAD) {
@@ -142,6 +197,20 @@ export function validarBanco(
   return errores.length > 0
     ? { valido: false, errores }
     : { valido: true, banco: datos as BancoPreguntas };
+}
+
+/** Pista del desafío oficial de una estación en `banco`, o `null` si no tiene (p. ej. EST-08, guiada). */
+export function pistaDesafioEn(banco: BancoPreguntas, codigoEstacion: string): string | null {
+  const pista = banco.pistas_desafio?.[codigoEstacion];
+  return textoNoVacio(pista) ? pista : null;
+}
+
+/**
+ * Pista del desafío oficial de una estación según el banco empaquetado con la app
+ * (assets/contenido/banco_preguntas.json), o `null` si no tiene (EST-08 es guiada y sin desafío).
+ */
+export function pistaDesafio(codigoEstacion: string): string | null {
+  return pistaDesafioEn(bancoEmpaquetadoJson as BancoPreguntas, codigoEstacion);
 }
 
 /** Preguntas del alcance (todo el recorrido o una estación) y la dificultad elegidos. */
@@ -182,6 +251,7 @@ export interface PreguntaQuiz {
   correcta: number;
   retroalimentacion: string;
   fuente: string;
+  pista: string;
 }
 
 /**
@@ -218,6 +288,7 @@ export function armarQuiz(
       correcta: opciones.findIndex((o) => o.es_correcta),
       retroalimentacion: p.retroalimentacion,
       fuente: p.fuente,
+      pista: p.pista,
     };
   });
 }

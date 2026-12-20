@@ -2,7 +2,10 @@ import {
   ALCANCE_TODAS,
   armarQuiz,
   cantidadesDisponibles,
+  LARGO_MAXIMO_PISTA,
   mezclar,
+  pistaDesafio,
+  pistaDesafioEn,
   preguntasDisponibles,
   registrarVistas,
   textoPuntaje,
@@ -29,6 +32,7 @@ function pregunta(
     ],
     retroalimentacion: `Porque ${numero}`,
     fuente: 'Fuente',
+    pista: `Pista ${numero}`,
   };
 }
 
@@ -155,6 +159,60 @@ describe('armarQuiz', () => {
     const copia = JSON.stringify(disponibles);
     armarQuiz(disponibles, 20, { aleatorio: semilla(5) });
     expect(JSON.stringify(disponibles)).toBe(copia);
+  });
+});
+
+describe('pistas (comodín «Pista del guía»)', () => {
+  it('validarBanco exige pista, de hasta 120 caracteres y sin el texto de la opción correcta', () => {
+    const banco = bancoValido();
+    const [sinPista, larga, conRespuesta] = banco.preguntas;
+    (sinPista as Partial<PreguntaBanco>).pista = undefined;
+    larga.pista = 'a'.repeat(LARGO_MAXIMO_PISTA + 1);
+    conRespuesta.pista = `Piensa en la ${conRespuesta.opciones[0].texto.toLowerCase()}.`;
+    const resultado = validarBanco(banco);
+    expect(resultado.valido).toBe(false);
+    const errores = resultado.valido ? [] : resultado.errores;
+    expect(errores).toEqual(
+      expect.arrayContaining([
+        'Pregunta PRG-001: falta "pista"',
+        'Pregunta PRG-002: "pista" supera 120 caracteres',
+        'Pregunta PRG-003: "pista" contiene el texto de la opcion correcta',
+      ]),
+    );
+  });
+
+  it('validarBanco acepta pistas_desafio válidas y rechaza estaciones desconocidas o pistas vacías', () => {
+    const bien = { ...bancoValido(), pistas_desafio: { 'EST-01': 'Mira el texto.' } };
+    expect(validarBanco(bien, ['EST-01', 'EST-02'])).toMatchObject({ valido: true });
+    const mal = { ...bancoValido(), pistas_desafio: { 'EST-09': 'Hola', 'EST-01': '' } };
+    const resultado = validarBanco(mal, ['EST-01', 'EST-02']);
+    expect(resultado.valido ? [] : resultado.errores).toEqual([
+      'pistas_desafio: la estacion EST-09 no existe en el contenido',
+      'pistas_desafio EST-01: la pista debe tener entre 1 y 120 caracteres',
+    ]);
+  });
+
+  it('armarQuiz lleva la pista de cada pregunta', () => {
+    const disponibles = bancoValido().preguntas.slice(0, 5);
+    const quiz = armarQuiz(disponibles, 5, { aleatorio: semilla(2) });
+    for (const p of quiz) {
+      expect(p.pista).toBe(disponibles.find((d) => d.codigo === p.codigo)?.pista);
+    }
+  });
+
+  it('pistaDesafioEn lee pistas_desafio y devuelve null si la estación no tiene', () => {
+    const banco = { ...bancoValido(), pistas_desafio: { 'EST-01': 'Mira el texto.' } };
+    expect(pistaDesafioEn(banco, 'EST-01')).toBe('Mira el texto.');
+    expect(pistaDesafioEn(banco, 'EST-08')).toBeNull();
+    expect(pistaDesafioEn(bancoValido(), 'EST-01')).toBeNull();
+  });
+
+  it('pistaDesafio usa el banco empaquetado: EST-01 tiene pista y EST-08 (guiada) no', () => {
+    const pista = pistaDesafio('EST-01');
+    expect(typeof pista).toBe('string');
+    expect(pista!.length).toBeGreaterThan(0);
+    expect(pista!.length).toBeLessThanOrEqual(LARGO_MAXIMO_PISTA);
+    expect(pistaDesafio('EST-08')).toBeNull();
   });
 });
 

@@ -18,6 +18,7 @@ const pregunta = (n: number): PreguntaBanco => ({
   ],
   retroalimentacion: '[PRUEBA]',
   fuente: '[PRUEBA]',
+  pista: '[PRUEBA]',
 });
 const veinte = Array.from({ length: 20 }, (_, i) => pregunta(i + 1));
 const codigos = (desde: number, hasta: number) =>

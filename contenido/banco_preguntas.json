@@ -21,7 +21,8 @@
         }
       ],
       "retroalimentacion": "Con el calor del sol, el agua de ríos, lagos y mares se evapora y sube como vapor.",
-      "fuente": "Wikipedia, Ciclo hidrológico"
+      "fuente": "Wikipedia, Ciclo hidrológico",
+      "pista": "Piensa en lo que hace el calor del sol con el agua de ríos, lagos y mares."
     },
     {
       "codigo": "PRG-002",
@@ -43,7 +44,8 @@
         }
       ],
       "retroalimentacion": "La lluvia y la nieve derretida bajan por esteros y ríos hasta el Biobío y llenan el embalse.",
-      "fuente": "Wikipedia, Ciclo hidrológico; Wikipedia, Río Biobío"
+      "fuente": "Wikipedia, Ciclo hidrológico; Wikipedia, Río Biobío",
+      "pista": "Mira hacia la cordillera: piensa en lo que cae del cielo y en lo que se derrite."
     },
     {
       "codigo": "PRG-003",
@@ -65,7 +67,8 @@
         }
       ],
       "retroalimentacion": "El agua existe como hielo o nieve, como agua líquida y como vapor.",
-      "fuente": "Wikipedia, Ciclo hidrológico"
+      "fuente": "Wikipedia, Ciclo hidrológico",
+      "pista": "Piensa en el hielo o la nieve, en el agua que bebes y en el vapor: ¿cuántas formas son?"
     },
     {
       "codigo": "PRG-004",
@@ -87,7 +90,8 @@
         }
       ],
       "retroalimentacion": "El embalse está en el Biobío, que pasa junto a las comunas de Quilaco y Santa Bárbara.",
-      "fuente": "Wikipedia, Río Biobío"
+      "fuente": "Wikipedia, Río Biobío",
+      "pista": "Es el mismo río que pasa junto a las comunas de Quilaco y Santa Bárbara."
     },
     {
       "codigo": "PRG-005",
@@ -109,7 +113,8 @@
         }
       ],
       "retroalimentacion": "La pitra es un árbol pequeño al que le gusta el agua: crece en pantanos y terrenos anegados.",
-      "fuente": "Wikipedia, Myrceugenia exsucca"
+      "fuente": "Wikipedia, Myrceugenia exsucca",
+      "pista": "Busca el árbol pequeño al que le gusta mucho el agua."
     },
     {
       "codigo": "PRG-006",
@@ -131,7 +136,8 @@
         }
       ],
       "retroalimentacion": "Al enfriarse, el vapor vuelve a ser agua líquida: es la condensación, que forma las nubes.",
-      "fuente": "Wikipedia, Ciclo hidrológico"
+      "fuente": "Wikipedia, Ciclo hidrológico",
+      "pista": "Piensa en lo que le pasa al vapor cuando se enfría y vuelve a ser agua líquida."
     },
     {
       "codigo": "PRG-007",
@@ -153,7 +159,8 @@
         }
       ],
       "retroalimentacion": "La escorrentía es el agua que discurre por la superficie hasta un río, un lago o el océano.",
-      "fuente": "Wikipedia, Ciclo hidrológico"
+      "fuente": "Wikipedia, Ciclo hidrológico",
+      "pista": "Piensa en el agua que va corriendo por la superficie del terreno."
     },
     {
       "codigo": "PRG-008",
@@ -175,7 +182,8 @@
         }
       ],
       "retroalimentacion": "La huala es un ave buceadora de ojos rojos y cuello castaño; su nombre viene del mapudungun «wala».",
-      "fuente": "Wikipedia, Podiceps major"
+      "fuente": "Wikipedia, Podiceps major",
+      "pista": "Busca el ave de ojos rojos y cuello castaño, cuyo nombre viene del mapudungun."
     },
     {
       "codigo": "PRG-009",
@@ -197,7 +205,8 @@
         }
       ],
       "retroalimentacion": "El Biobío nace en la cordillera de los Andes, en la laguna Galletué y el lago Icalma, en La Araucanía.",
-      "fuente": "Wikipedia, Río Biobío"
+      "fuente": "Wikipedia, Río Biobío",
+      "pista": "Nace en la cordillera de los Andes, en La Araucanía, entre una laguna y un lago."
     },
     {
       "codigo": "PRG-010",
@@ -219,7 +228,8 @@
         }
       ],
       "retroalimentacion": "Con frío el agua precipita como nieve o granizo; si el aire es más cálido, cae como lluvia.",
-      "fuente": "Wikipedia, Ciclo hidrológico"
+      "fuente": "Wikipedia, Ciclo hidrológico",
+      "pista": "Piensa en cómo cae el agua cuando el aire está muy, muy frío."
     },
     {
       "codigo": "PRG-011",
@@ -241,7 +251,8 @@
         }
       ],
       "retroalimentacion": "Con la infiltración el agua forma acuíferos o capas freáticas, que a veces brotan como vertientes.",
-      "fuente": "Wikipedia, Ciclo hidrológico"
+      "fuente": "Wikipedia, Ciclo hidrológico",
+      "pista": "Piensa en el agua que se mete en el suelo y que a veces brota como vertiente."
     },
     {
       "codigo": "PRG-012",
@@ -263,7 +274,8 @@
         }
       ],
       "retroalimentacion": "Con unos 380 km, el Biobío es el segundo río más largo de Chile y el más ancho del país.",
-      "fuente": "Wikipedia, Río Biobío"
+      "fuente": "Wikipedia, Río Biobío",
+      "pista": "Recuerda que es el segundo río más largo de Chile y el más ancho del país."
     },
     {
       "codigo": "PRG-013",
@@ -285,7 +297,8 @@
         }
       ],
       "retroalimentacion": "El Laja desemboca en el Biobío cerca de San Rosendo y La Laja, y es su mayor afluente por caudal.",
-      "fuente": "Wikipedia, Río Biobío"
+      "fuente": "Wikipedia, Río Biobío",
+      "pista": "Busca el río que se junta con el Biobío cerca de San Rosendo."
     },
     {
       "codigo": "PRG-014",
@@ -307,7 +320,8 @@
         }
       ],
       "retroalimentacion": "El alto Biobío tiene régimen pluvio-nival: crece con las lluvias de julio y los deshielos de noviembre.",
-      "fuente": "Wikipedia, Río Biobío"
+      "fuente": "Wikipedia, Río Biobío",
+      "pista": "Piensa en cuándo llueve más y en cuándo se derrite la nieve de la cordillera."
     },
     {
       "codigo": "PRG-015",
@@ -329,7 +343,8 @@
         }
       ],
       "retroalimentacion": "En el ciclo el agua se traslada y cambia de estado, pero la cantidad total en el planeta no cambia.",
-      "fuente": "Wikipedia, Ciclo hidrológico"
+      "fuente": "Wikipedia, Ciclo hidrológico",
+      "pista": "El agua viaja y cambia de forma: ¿se crea agua nueva o se pierde en el camino?"
     },
     {
       "codigo": "PRG-016",
@@ -351,7 +366,8 @@
         }
       ],
       "retroalimentacion": "El Arboretum reúne árboles nativos plantados para conservar y dar a conocer la flora local.",
-      "fuente": "Diario Concepción, 26/10/2017 (Arboretum del Parque Angostura)"
+      "fuente": "Diario Concepción, 26/10/2017 (Arboretum del Parque Angostura)",
+      "pista": "Piensa en un lugar creado para conservar y dar a conocer la flora local."
     },
     {
       "codigo": "PRG-017",
@@ -373,7 +389,8 @@
         }
       ],
       "retroalimentacion": "El Arboretum está en la ribera sur del Biobío, en la comuna de Quilaco.",
-      "fuente": "Diario Concepción, 26/10/2017 (Arboretum del Parque Angostura)"
+      "fuente": "Diario Concepción, 26/10/2017 (Arboretum del Parque Angostura)",
+      "pista": "Está en la ribera sur del Biobío."
     },
     {
       "codigo": "PRG-018",
@@ -395,7 +412,8 @@
         }
       ],
       "retroalimentacion": "El digüeñe es un hongo comestible muy conocido que crece en las ramas del roble.",
-      "fuente": "Wikipedia, Nothofagus obliqua"
+      "fuente": "Wikipedia, Nothofagus obliqua",
+      "pista": "Busca el hongo comestible muy conocido que nace en las ramas de ese árbol."
     },
     {
       "codigo": "PRG-019",
@@ -417,7 +435,8 @@
         }
       ],
       "retroalimentacion": "El coihue es siempreverde, mide hasta 35 metros y puede vivir cerca de 600 años.",
-      "fuente": "Wikipedia, Nothofagus dombeyi"
+      "fuente": "Wikipedia, Nothofagus dombeyi",
+      "pista": "Busca el árbol siempreverde que puede medir hasta 35 metros."
     },
     {
       "codigo": "PRG-020",
@@ -439,7 +458,8 @@
         }
       ],
       "retroalimentacion": "A fines del verano el guindo santo da flores blancas y perfumadas, de cuatro pétalos.",
-      "fuente": "Wikipedia, Eucryphia glutinosa"
+      "fuente": "Wikipedia, Eucryphia glutinosa",
+      "pista": "Aparecen a fines del verano, perfumadas y de cuatro pétalos, y son de un color muy claro."
     },
     {
       "codigo": "PRG-021",
@@ -461,7 +481,8 @@
         }
       ],
       "retroalimentacion": "En sus 4,2 hectáreas se plantaron cerca de 2.000 árboles nativos.",
-      "fuente": "Diario Concepción, 26/10/2017 (Arboretum del Parque Angostura)"
+      "fuente": "Diario Concepción, 26/10/2017 (Arboretum del Parque Angostura)",
+      "pista": "Allí se plantaron cerca de 2.000 árboles: piensa en un terreno de unas pocas hectáreas."
     },
     {
       "codigo": "PRG-022",
@@ -483,7 +504,8 @@
         }
       ],
       "retroalimentacion": "Un sendero interpretativo de 350 metros permite recorrer el Arboretum y aprender a reconocer los árboles.",
-      "fuente": "Diario Concepción, 26/10/2017 (Arboretum del Parque Angostura)"
+      "fuente": "Diario Concepción, 26/10/2017 (Arboretum del Parque Angostura)",
+      "pista": "Es un paseo corto que se recorre a pie mientras aprendes a reconocer los árboles."
     },
     {
       "codigo": "PRG-023",
@@ -505,7 +527,8 @@
         }
       ],
       "retroalimentacion": "De joven el roble se llama hualle y de adulto pellín, de madera rojiza.",
-      "fuente": "Wikipedia, Nothofagus obliqua"
+      "fuente": "Wikipedia, Nothofagus obliqua",
+      "pista": "El roble cambia de nombre al crecer: busca el que recibe cuando aún es joven."
     },
     {
       "codigo": "PRG-024",
@@ -527,7 +550,8 @@
         }
       ],
       "retroalimentacion": "Sus hojas verde oscuro y brillantes se vuelven rojas en otoño.",
-      "fuente": "Wikipedia, Eucryphia glutinosa"
+      "fuente": "Wikipedia, Eucryphia glutinosa",
+      "pista": "Sus hojas verde oscuro y brillantes cambian a un color cálido cuando llega el otoño."
     },
     {
       "codigo": "PRG-025",
@@ -549,7 +573,8 @@
         }
       ],
       "retroalimentacion": "El ciprés de la cordillera es una conífera de hojas en forma de escamas pequeñas.",
-      "fuente": "Wikipedia, Austrocedrus chilensis"
+      "fuente": "Wikipedia, Austrocedrus chilensis",
+      "pista": "Es una conífera de hojas muy pequeñas: fíjate en su forma."
     },
     {
       "codigo": "PRG-026",
@@ -571,7 +596,8 @@
         }
       ],
       "retroalimentacion": "Su madera flota bien y se usó en canoas antes de la llegada de los europeos.",
-      "fuente": "Wikipedia, Austrocedrus chilensis"
+      "fuente": "Wikipedia, Austrocedrus chilensis",
+      "pista": "Piensa en una cualidad de su madera en el agua, útil antes de la llegada de los europeos."
     },
     {
       "codigo": "PRG-027",
@@ -593,7 +619,8 @@
         }
       ],
       "retroalimentacion": "El Reglamento de Clasificación de Especies lo clasifica como Casi amenazada al sur del Maule.",
-      "fuente": "MMA, Reglamento de Clasificación de Especies, proceso 14"
+      "fuente": "MMA, Reglamento de Clasificación de Especies, proceso 14",
+      "pista": "Fíjate en lo que dice el Reglamento de Clasificación de Especies para la zona al sur del Maule."
     },
     {
       "codigo": "PRG-028",
@@ -615,7 +642,8 @@
         }
       ],
       "retroalimentacion": "El raulí y el roble son del mismo género, Nothofagus, y pueden cruzarse formando híbridos.",
-      "fuente": "Wikipedia, Nothofagus alpina"
+      "fuente": "Wikipedia, Nothofagus alpina",
+      "pista": "Busca un árbol de su mismo género, Nothofagus."
     },
     {
       "codigo": "PRG-029",
@@ -637,7 +665,8 @@
         }
       ],
       "retroalimentacion": "El raulí, de tronco recto y corteza grisácea, tiene madera de tono rosado.",
-      "fuente": "Wikipedia, Nothofagus alpina"
+      "fuente": "Wikipedia, Nothofagus alpina",
+      "pista": "Su tronco es recto, su corteza grisácea y su madera tiene un tono suave y cálido."
     },
     {
       "codigo": "PRG-030",
@@ -659,7 +688,8 @@
         }
       ],
       "retroalimentacion": "Corcolén es el nombre de arbustos o árboles pequeños del género Azara, de flores amarillas muy perfumadas.",
-      "fuente": "Wikipedia, Azara (planta)"
+      "fuente": "Wikipedia, Azara (planta)",
+      "pista": "Fíjate en el género de esos arbustos de flores amarillas muy perfumadas."
     },
     {
       "codigo": "PRG-031",
@@ -681,7 +711,8 @@
         }
       ],
       "retroalimentacion": "La turca, endémica de Chile, corre con la cola levantada por laderas con matorral.",
-      "fuente": "Aves de Chile; Wikipedia, Pteroptochos megapodius"
+      "fuente": "Aves de Chile; Wikipedia, Pteroptochos megapodius",
+      "pista": "Busca un ave que solo vive en Chile y corre entre el matorral de las laderas."
     },
     {
       "codigo": "PRG-032",
@@ -703,7 +734,8 @@
         }
       ],
       "retroalimentacion": "La garza grande es blanca, alta y esbelta, con pico amarillo y patas negras.",
-      "fuente": "Wikipedia, Ardea alba"
+      "fuente": "Wikipedia, Ardea alba",
+      "pista": "Es alta y esbelta, de pico amarillo y patas negras, y su plumaje es muy claro."
     },
     {
       "codigo": "PRG-033",
@@ -725,7 +757,8 @@
         }
       ],
       "retroalimentacion": "Observar en silencio y a distancia, sin alimentarlas, evita molestar a las aves.",
-      "fuente": "Angostura del Biobío, Parque Angostura"
+      "fuente": "Angostura del Biobío, Parque Angostura",
+      "pista": "Piensa en cómo mirarlas sin asustarlas ni cambiar lo que comen."
     },
     {
       "codigo": "PRG-034",
@@ -747,7 +780,8 @@
         }
       ],
       "retroalimentacion": "Entre los mamíferos de la zona están el puma, el zorro, el chingue, el pudú y el coipo.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Busca al único animal de la lista que no es un ave."
     },
     {
       "codigo": "PRG-035",
@@ -769,7 +803,8 @@
         }
       ],
       "retroalimentacion": "Cámaras conectadas en vivo con el Centro de Visitantes permiten verlas sin molestarlas.",
-      "fuente": "Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Piensa en una forma de verlas en vivo desde el Centro de Visitantes, sin acercarse."
     },
     {
       "codigo": "PRG-036",
@@ -791,7 +826,8 @@
         }
       ],
       "retroalimentacion": "Los monitoreos de 2017 a 2020 registraron 93 especies de aves, entre ellas tres endémicas.",
-      "fuente": "Angostura del Biobío, Parque Angostura"
+      "fuente": "Angostura del Biobío, Parque Angostura",
+      "pista": "Es un número cercano a cien, y entre ellas hay tres aves endémicas."
     },
     {
       "codigo": "PRG-037",
@@ -813,7 +849,8 @@
         }
       ],
       "retroalimentacion": "El cormorán yeco es casi negro, de cola larga, y suele curvar el cuello en forma de S.",
-      "fuente": "Wikipedia, Phalacrocorax brasilianus"
+      "fuente": "Wikipedia, Phalacrocorax brasilianus",
+      "pista": "Busca el ave casi negra, de cola larga, que sabe pescar."
     },
     {
       "codigo": "PRG-038",
@@ -835,7 +872,8 @@
         }
       ],
       "retroalimentacion": "Su nido está al fondo de un túnel horizontal de medio metro, difícil de encontrar.",
-      "fuente": "Aves de Chile"
+      "fuente": "Aves de Chile",
+      "pista": "Su nido es muy difícil de encontrar: queda escondido dentro de la tierra."
     },
     {
       "codigo": "PRG-039",
@@ -857,7 +895,8 @@
         }
       ],
       "retroalimentacion": "Una especie endémica vive solo en un lugar: la perdiz chilena, solo en Chile.",
-      "fuente": "Aves de Chile; Wikipedia, Nothoprocta perdicaria"
+      "fuente": "Aves de Chile; Wikipedia, Nothoprocta perdicaria",
+      "pista": "Endémica tiene que ver con el lugar donde vive una especie."
     },
     {
       "codigo": "PRG-040",
@@ -879,7 +918,8 @@
         }
       ],
       "retroalimentacion": "La garza grande vuela con el cuello recogido y lo estira al caminar.",
-      "fuente": "Wikipedia, Ardea alba"
+      "fuente": "Wikipedia, Ardea alba",
+      "pista": "Fíjate qué hace con su cuello largo: lo estira al caminar, pero en el aire cambia."
     },
     {
       "codigo": "PRG-041",
@@ -901,7 +941,8 @@
         }
       ],
       "retroalimentacion": "La guía y Colbún informan 101 especies de aves en el sector de avistamiento del embalse.",
-      "fuente": "1ª Guía de Aves del embalse Angostura; Colbún (2024)"
+      "fuente": "1ª Guía de Aves del embalse Angostura; Colbún (2024)",
+      "pista": "Colbún informa una cifra de tres dígitos para el sector de avistamiento del embalse."
     },
     {
       "codigo": "PRG-042",
@@ -923,7 +964,8 @@
         }
       ],
       "retroalimentacion": "La garza grande vive en humedales de gran parte del mundo; la turca y el churrín solo viven en Chile.",
-      "fuente": "Wikipedia, Ardea alba; Aves de Chile"
+      "fuente": "Wikipedia, Ardea alba; Aves de Chile",
+      "pista": "Busca el ave que vive en humedales de gran parte del mundo."
     },
     {
       "codigo": "PRG-043",
@@ -945,7 +987,8 @@
         }
       ],
       "retroalimentacion": "En los ríos de Santa Bárbara hay peces nativos como el bagre grande, la pocha y el puye.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Piensa en peces de río, no de mar."
     },
     {
       "codigo": "PRG-044",
@@ -967,7 +1010,8 @@
         }
       ],
       "retroalimentacion": "El puma suele verse ocasionalmente en invierno en la precordillera de Santa Bárbara.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Se deja ver solo de vez en cuando en la precordillera de Santa Bárbara, en la época de frío."
     },
     {
       "codigo": "PRG-045",
@@ -989,7 +1033,8 @@
         }
       ],
       "retroalimentacion": "Colbún hace campañas periódicas de monitoreo de la fauna íctica, es decir, de los peces.",
-      "fuente": "Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Piensa en los animales que viven bajo el agua del embalse."
     },
     {
       "codigo": "PRG-046",
@@ -1011,7 +1056,8 @@
         }
       ],
       "retroalimentacion": "La central usa la fuerza del agua de los ríos Biobío y Huequecura para mover sus turbinas.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Piensa en lo que bajan los ríos Biobío y Huequecura para mover las turbinas."
     },
     {
       "codigo": "PRG-047",
@@ -1033,7 +1079,8 @@
         }
       ],
       "retroalimentacion": "La central comenzó su operación comercial en abril de 2014 y se inauguró ese año.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014); Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014); Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Comenzó su operación comercial en abril de un año de la década de 2010."
     },
     {
       "codigo": "PRG-048",
@@ -1055,7 +1102,8 @@
         }
       ],
       "retroalimentacion": "La central está entre Santa Bárbara y Quilaco, en la provincia de Biobío.",
-      "fuente": "Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Son las dos comunas de la provincia de Biobío que rodean la central."
     },
     {
       "codigo": "PRG-049",
@@ -1077,7 +1125,8 @@
         }
       ],
       "retroalimentacion": "Colbún construyó la central y la opera desde 2014.",
-      "fuente": "Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Es la empresa eléctrica chilena que la opera desde que se inauguró."
     },
     {
       "codigo": "PRG-050",
@@ -1099,7 +1148,8 @@
         }
       ],
       "retroalimentacion": "Es un embalse de mínima regulación: su nivel no varía más de un metro.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Recuerda que es un embalse de mínima regulación."
     },
     {
       "codigo": "PRG-051",
@@ -1121,7 +1171,8 @@
         }
       ],
       "retroalimentacion": "Las faenas se iniciaron en febrero de 2010 y la construcción tomó cerca de cuatro años.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Las obras tomaron cerca de cuatro años antes de que la central empezara a operar."
     },
     {
       "codigo": "PRG-052",
@@ -1143,7 +1194,8 @@
         }
       ],
       "retroalimentacion": "Trabajaron más de 4.000 personas, privilegiando la contratación de mano de obra local.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Fueron miles, y se prefirió contratar a gente de la zona."
     },
     {
       "codigo": "PRG-053",
@@ -1165,7 +1217,8 @@
         }
       ],
       "retroalimentacion": "Los dos primeros años se dedicaron a reponer caminos, túneles y minería; luego vino la presa.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Antes de levantar la presa hubo que preparar los accesos y el terreno."
     },
     {
       "codigo": "PRG-054",
@@ -1187,7 +1240,8 @@
         }
       ],
       "retroalimentacion": "El embalse cubre 641 hectáreas y almacena unos 100 millones de metros cúbicos de agua.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Es una superficie de cientos de hectáreas."
     },
     {
       "codigo": "PRG-055",
@@ -1209,7 +1263,8 @@
         }
       ],
       "retroalimentacion": "La central aprovecha las aguas del Biobío y de su afluente, el Huequecura.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Uno es el gran río de la zona y el otro es su afluente."
     },
     {
       "codigo": "PRG-056",
@@ -1231,7 +1286,8 @@
         }
       ],
       "retroalimentacion": "Con 59 m de alto, 177 de largo y 30 de ancho, era la caverna de máquinas más grande del país al inaugurarse.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Al inaugurarse, era la caverna de máquinas más grande del país."
     },
     {
       "codigo": "PRG-057",
@@ -1253,7 +1309,8 @@
         }
       ],
       "retroalimentacion": "En promedio, el 65 % de los trabajadores fue de la región y el 34 % de Santa Bárbara y Quilaco.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Fue una parte importante de los trabajadores, pero menos de la mitad."
     },
     {
       "codigo": "PRG-058",
@@ -1275,7 +1332,8 @@
         }
       ],
       "retroalimentacion": "El estudio se presentó en 2008 y se aprobó en noviembre de 2009, antes de iniciar las obras.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Se aprobó antes de iniciar las obras, que partieron en 2010."
     },
     {
       "codigo": "PRG-059",
@@ -1297,7 +1355,8 @@
         }
       ],
       "retroalimentacion": "El embalse almacena unos 100 millones de metros cúbicos en 641 hectáreas.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Piensa en millones de metros cúbicos repartidos en 641 hectáreas."
     },
     {
       "codigo": "PRG-060",
@@ -1319,7 +1378,8 @@
         }
       ],
       "retroalimentacion": "Colbún informa 323,8 MW de capacidad instalada; al inaugurarse se informaban 316 MW.",
-      "fuente": "Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Al inaugurarse se informaban 316 MW, y hoy la cifra es un poco mayor."
     },
     {
       "codigo": "PRG-061",
@@ -1341,7 +1401,8 @@
         }
       ],
       "retroalimentacion": "Quilaco está en la ribera sur del Biobío; Santa Bárbara, en la norte.",
-      "fuente": "Wikipedia, Quilaco"
+      "fuente": "Wikipedia, Quilaco",
+      "pista": "Quilaco y Santa Bárbara están en riberas opuestas del río, una frente a la otra."
     },
     {
       "codigo": "PRG-062",
@@ -1363,7 +1424,8 @@
         }
       ],
       "retroalimentacion": "Una teoría lo explica por quila y ko, «agua de quila»; otra, por la unión de tres ríos.",
-      "fuente": "Wikipedia, Quilaco"
+      "fuente": "Wikipedia, Quilaco",
+      "pista": "Piensa en una planta llamada quila y en la palabra mapuche ko."
     },
     {
       "codigo": "PRG-063",
@@ -1385,7 +1447,8 @@
         }
       ],
       "retroalimentacion": "La Feria Costumbrista de la Cereza de Loncopangue es una de las fiestas de las localidades de Quilaco.",
-      "fuente": "Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030"
+      "fuente": "Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030",
+      "pista": "Es una feria costumbrista dedicada a una fruta."
     },
     {
       "codigo": "PRG-064",
@@ -1407,7 +1470,8 @@
         }
       ],
       "retroalimentacion": "En Quilaco destacan la artesanía en lana (telar, mantas) y en madera.",
-      "fuente": "Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030"
+      "fuente": "Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030",
+      "pista": "Piensa en telares y mantas, y en objetos hechos con un material que dan los árboles."
     },
     {
       "codigo": "PRG-065",
@@ -1429,7 +1493,8 @@
         }
       ],
       "retroalimentacion": "La comuna desarrolla sobre todo la artesanía y la producción de miel y otros productos naturales.",
-      "fuente": "Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030"
+      "fuente": "Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030",
+      "pista": "Piensa en un producto dulce y natural que hacen las abejas."
     },
     {
       "codigo": "PRG-066",
@@ -1451,7 +1516,8 @@
         }
       ],
       "retroalimentacion": "La misión se fundó el 13 de diciembre de 1760 y en torno a ella creció el pueblo.",
-      "fuente": "Wikipedia, Quilaco"
+      "fuente": "Wikipedia, Quilaco",
+      "pista": "La misión se fundó un 13 de diciembre, a mediados del siglo XVIII."
     },
     {
       "codigo": "PRG-067",
@@ -1473,7 +1539,8 @@
         }
       ],
       "retroalimentacion": "La Fiesta del Chivo nace de la tradición ganadera y es el mayor hito cultural de esa localidad.",
-      "fuente": "Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030"
+      "fuente": "Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030",
+      "pista": "Nace de la tradición ganadera: piensa en un animal de granja."
     },
     {
       "codigo": "PRG-068",
@@ -1495,7 +1562,8 @@
         }
       ],
       "retroalimentacion": "En localidades como Bellavista se realiza la fiesta costumbrista de la Cruz de Mayo.",
-      "fuente": "Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030"
+      "fuente": "Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030",
+      "pista": "Su nombre une un símbolo religioso con un mes del año."
     },
     {
       "codigo": "PRG-069",
@@ -1517,7 +1585,8 @@
         }
       ],
       "retroalimentacion": "La misión la fundó el franciscano fray Juan Matud.",
-      "fuente": "Wikipedia, Quilaco"
+      "fuente": "Wikipedia, Quilaco",
+      "pista": "Su fundador fue fray Juan Matud."
     },
     {
       "codigo": "PRG-070",
@@ -1539,7 +1608,8 @@
         }
       ],
       "retroalimentacion": "Las tradiciones ganaderas, como la crianza de bovinos y la doma de caballos, son frecuentes en la zona.",
-      "fuente": "Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030"
+      "fuente": "Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030",
+      "pista": "Piensa en tradiciones ganaderas como la crianza de bovinos y otra con animales de montar."
     },
     {
       "codigo": "PRG-071",
@@ -1561,7 +1631,8 @@
         }
       ],
       "retroalimentacion": "La misión se fundó en el reducto del lonco Mallacán, vecino de Pichipillán y Coñuepán.",
-      "fuente": "Wikipedia, Quilaco"
+      "fuente": "Wikipedia, Quilaco",
+      "pista": "Era vecino de los loncos Pichipillán y Coñuepán."
     },
     {
       "codigo": "PRG-072",
@@ -1583,7 +1654,8 @@
         }
       ],
       "retroalimentacion": "Un misionero lo tradujo como «la casa del diablo», pero en mapudungun significa «lugar para la casa».",
-      "fuente": "Wikipedia, Quilaco"
+      "fuente": "Wikipedia, Quilaco",
+      "pista": "Un misionero le dio otro sentido, pero en mapudungun habla de un lugar."
     },
     {
       "codigo": "PRG-073",
@@ -1605,7 +1677,8 @@
         }
       ],
       "retroalimentacion": "Viene de «Pineyke-we», lugar de murciélagos, por las muchas cuevas del sector.",
-      "fuente": "Wikipedia, Quilaco"
+      "fuente": "Wikipedia, Quilaco",
+      "pista": "El sector tiene muchas cuevas: piensa en quién vive en ellas."
     },
     {
       "codigo": "PRG-074",
@@ -1627,7 +1700,8 @@
         }
       ],
       "retroalimentacion": "La comuna carece de celebraciones comunes, pero en sus sectores rurales se mantienen costumbres del centro sur.",
-      "fuente": "Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030; Wikipedia, Quilaco"
+      "fuente": "Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030; Wikipedia, Quilaco",
+      "pista": "En sus sectores rurales se mantienen costumbres del centro sur, cada uno a su manera."
     },
     {
       "codigo": "PRG-075",
@@ -1649,7 +1723,8 @@
         }
       ],
       "retroalimentacion": "Quilaco tenía muchas fuentes de agua sagradas, donde los sanadores mapuche buscaban agua para sanar el kutran.",
-      "fuente": "Wikipedia, Quilaco"
+      "fuente": "Wikipedia, Quilaco",
+      "pista": "Los sanadores mapuche buscaban esa agua para sanar el kutran."
     },
     {
       "codigo": "PRG-076",
@@ -1671,7 +1746,8 @@
         }
       ],
       "retroalimentacion": "Santa Bárbara está en la ribera norte del Biobío, frente a Quilaco.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Está justo frente a Quilaco, al otro lado del río."
     },
     {
       "codigo": "PRG-077",
@@ -1693,7 +1769,8 @@
         }
       ],
       "retroalimentacion": "Santa Bárbara es conocida como la Capital Nacional de la Miel por su producción apícola.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Su producción apícola la hizo famosa en todo Chile."
     },
     {
       "codigo": "PRG-078",
@@ -1715,7 +1792,8 @@
         }
       ],
       "retroalimentacion": "Cada 4 de diciembre llegan peregrinos de todo el país a la fiesta patronal.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Es la fecha de su fiesta patronal, cuando llegan peregrinos de todo el país, a fin de año."
     },
     {
       "codigo": "PRG-079",
@@ -1737,7 +1815,8 @@
         }
       ],
       "retroalimentacion": "El Festival de la Miel se celebra en febrero, con música en vivo y danza tradicional.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Celebra el producto por el que la comuna es Capital Nacional."
     },
     {
       "codigo": "PRG-080",
@@ -1759,7 +1838,8 @@
         }
       ],
       "retroalimentacion": "Los pehuenches, parte del pueblo mapuche, habitaban la cordillera junto a la antigua frontera.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile); Ministerio de las Culturas, lanzamiento de Ül (09/12/2024)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile); Ministerio de las Culturas, lanzamiento de Ül (09/12/2024)",
+      "pista": "Era parte del pueblo mapuche y habitaba la cordillera junto a la antigua frontera."
     },
     {
       "codigo": "PRG-081",
@@ -1781,7 +1861,8 @@
         }
       ],
       "retroalimentacion": "El fuerte se levantó en 1756 y el pueblo se fundó en 1758.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "El fuerte se levantó dos años antes de fundar el pueblo, en 1758."
     },
     {
       "codigo": "PRG-082",
@@ -1803,7 +1884,8 @@
         }
       ],
       "retroalimentacion": "Su santuario es el único del país dedicado a la santa y recibe peregrinos cada 4 de diciembre.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Recibe peregrinos cada 4 de diciembre y no hay otro igual en el país."
     },
     {
       "codigo": "PRG-083",
@@ -1825,7 +1907,8 @@
         }
       ],
       "retroalimentacion": "Ül reúne ocho cantos pewenche que transmiten saberes ancestrales, interpretados por estudiantes.",
-      "fuente": "Ministerio de las Culturas, lanzamiento de Ül (09/12/2024)"
+      "fuente": "Ministerio de las Culturas, lanzamiento de Ül (09/12/2024)",
+      "pista": "Reúne ocho cantos que transmiten saberes ancestrales."
     },
     {
       "codigo": "PRG-084",
@@ -1847,7 +1930,8 @@
         }
       ],
       "retroalimentacion": "La guerra la dejó despoblada en 1819; en 1821 fue incendiada y se repobló desde 1833.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "La guerra la golpeó dos veces y recién se repobló en 1833."
     },
     {
       "codigo": "PRG-085",
@@ -1869,7 +1953,8 @@
         }
       ],
       "retroalimentacion": "Era una gran fortificación de empalizada para proteger la frontera del Biobío.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Era una gran fortificación de empalizada junto al río."
     },
     {
       "codigo": "PRG-086",
@@ -1891,7 +1976,8 @@
         }
       ],
       "retroalimentacion": "Después de ser despoblada e incendiada, Santa Bárbara se repobló desde 1833.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Piensa en el siglo en que Chile se hizo independiente."
     },
     {
       "codigo": "PRG-087",
@@ -1913,7 +1999,8 @@
         }
       ],
       "retroalimentacion": "La fiesta en honor a Santa Bárbara se celebra desde 1756, el año del fuerte.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Comenzó el mismo año en que se levantó el fuerte."
     },
     {
       "codigo": "PRG-088",
@@ -1935,7 +2022,8 @@
         }
       ],
       "retroalimentacion": "El Festival de la Miel tiene más de 45 años de tradición.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Es un festival con varias décadas de historia."
     },
     {
       "codigo": "PRG-089",
@@ -1957,7 +2045,8 @@
         }
       ],
       "retroalimentacion": "Desde 2016 la Oficina Municipal de la Miel promueve una apicultura que protege a las abejas y sus hábitats.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Su nombre lleva el producto por el que la comuna es Capital Nacional."
     },
     {
       "codigo": "PRG-090",
@@ -1979,7 +2068,8 @@
         }
       ],
       "retroalimentacion": "La Universidad de Concepción ratificó en 2013 hallazgos de los complejos Pitrén y Vergel.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Piensa en asentamientos de esta misma zona, no de otros lugares de América."
     },
     {
       "codigo": "PRG-091",
@@ -2001,7 +2091,8 @@
         }
       ],
       "retroalimentacion": "Las dos playas públicas están a orillas del embalse: una en Quilaco y otra en Santa Bárbara.",
-      "fuente": "Angostura del Biobío, Parque Angostura"
+      "fuente": "Angostura del Biobío, Parque Angostura",
+      "pista": "Las dos están a orillas del embalse, cada una en una comuna distinta."
     },
     {
       "codigo": "PRG-092",
@@ -2023,7 +2114,8 @@
         }
       ],
       "retroalimentacion": "El mirador Huequecura ofrece vista al embalse y al muro de la central.",
-      "fuente": "Angostura del Biobío, Parque Angostura"
+      "fuente": "Angostura del Biobío, Parque Angostura",
+      "pista": "Desde allí se ve el agua almacenada y la obra de la central."
     },
     {
       "codigo": "PRG-093",
@@ -2045,7 +2137,8 @@
         }
       ],
       "retroalimentacion": "El martín pescador vive a orillas de ríos y lagos y se zambulle para pescar.",
-      "fuente": "Wikipedia, Megaceryle torquata"
+      "fuente": "Wikipedia, Megaceryle torquata",
+      "pista": "Vive a orillas de ríos y lagos, y su nombre cuenta lo que sabe hacer."
     },
     {
       "codigo": "PRG-094",
@@ -2067,7 +2160,8 @@
         }
       ],
       "retroalimentacion": "Cada atractivo tiene su horario: conviene revisarlo antes de salir.",
-      "fuente": "Angostura del Biobío, Parque Angostura"
+      "fuente": "Angostura del Biobío, Parque Angostura",
+      "pista": "Cada atractivo tiene sus propios tiempos de atención."
     },
     {
       "codigo": "PRG-095",
@@ -2089,7 +2183,8 @@
         }
       ],
       "retroalimentacion": "«Angostura del Biobío» es el destino turístico de la zona, reconocido y apoyado por Sernatur.",
-      "fuente": "Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Su nombre une el nombre de la central con el del gran río de la zona."
     },
     {
       "codigo": "PRG-096",
@@ -2111,7 +2206,8 @@
         }
       ],
       "retroalimentacion": "El parque atrae a más de 130.000 visitantes cada año.",
-      "fuente": "Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Es una cifra de seis dígitos cada año."
     },
     {
       "codigo": "PRG-097",
@@ -2133,7 +2229,8 @@
         }
       ],
       "retroalimentacion": "El sendero Huequecura, de 400 metros, permite observar flora y fauna local.",
-      "fuente": "Angostura del Biobío, Parque Angostura"
+      "fuente": "Angostura del Biobío, Parque Angostura",
+      "pista": "Es un sendero corto para recorrer a pie mientras miras flora y fauna."
     },
     {
       "codigo": "PRG-098",
@@ -2155,7 +2252,8 @@
         }
       ],
       "retroalimentacion": "Ofrece 6 atractivos: playas de libre acceso, campings, mirador y centro de visitantes, entre otros.",
-      "fuente": "Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Cuenta playas, campings, mirador y centro de visitantes, entre otros."
     },
     {
       "codigo": "PRG-099",
@@ -2177,7 +2275,8 @@
         }
       ],
       "retroalimentacion": "Se construyeron tres campings concesionados a emprendedores locales.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Piensa en quiénes viven y emprenden cerca del parque."
     },
     {
       "codigo": "PRG-100",
@@ -2199,7 +2298,8 @@
         }
       ],
       "retroalimentacion": "El destino turístico «Angostura del Biobío» está reconocido y apoyado por Sernatur.",
-      "fuente": "Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Es el servicio público dedicado al turismo en Chile."
     },
     {
       "codigo": "PRG-101",
@@ -2221,7 +2321,8 @@
         }
       ],
       "retroalimentacion": "En sus primeros diez años el parque acumuló 1.400.000 visitas.",
-      "fuente": "Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Son más de un millón de visitas en esa década."
     },
     {
       "codigo": "PRG-102",
@@ -2243,7 +2344,8 @@
         }
       ],
       "retroalimentacion": "El Centro de Emprendimiento de Colbún ha incubado más de 600 proyectos de la zona.",
-      "fuente": "Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Son cientos de proyectos de la zona."
     },
     {
       "codigo": "PRG-103",
@@ -2265,7 +2367,8 @@
         }
       ],
       "retroalimentacion": "El gasto promedio por turista pasó de 7.500 a 18.800 pesos, unos 2.500 millones al año para la zona.",
-      "fuente": "Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Piensa en si los turistas gastan hoy más o menos que antes."
     },
     {
       "codigo": "PRG-104",
@@ -2287,7 +2390,8 @@
         }
       ],
       "retroalimentacion": "En el sendero Huequecura se pueden observar más de 15 especies nativas.",
-      "fuente": "Angostura del Biobío, Parque Angostura"
+      "fuente": "Angostura del Biobío, Parque Angostura",
+      "pista": "Son más de una decena de especies nativas."
     },
     {
       "codigo": "PRG-105",
@@ -2309,7 +2413,8 @@
         }
       ],
       "retroalimentacion": "El área de conservación Laguna Cañicura está en el sector Santa Luisa, en Santa Bárbara.",
-      "fuente": "Angostura del Biobío, Área de conservación Laguna Cañicura"
+      "fuente": "Angostura del Biobío, Área de conservación Laguna Cañicura",
+      "pista": "Está en el sector Santa Luisa, en Santa Bárbara."
     },
     {
       "codigo": "PRG-106",
@@ -2331,7 +2436,8 @@
         }
       ],
       "retroalimentacion": "La octava estación es guiada: un guía del parque acompaña al grupo a la central y su represa.",
-      "fuente": "Chile es TUYO, Centro de Visitantes"
+      "fuente": "Chile es TUYO, Centro de Visitantes",
+      "pista": "Recuerda que la octava estación es guiada."
     },
     {
       "codigo": "PRG-107",
@@ -2353,7 +2459,8 @@
         }
       ],
       "retroalimentacion": "El agua presiona las palas de la turbina y la hace girar.",
-      "fuente": "Wikipedia, Central hidroeléctrica"
+      "fuente": "Wikipedia, Central hidroeléctrica",
+      "pista": "El agua presiona sus palas y las hace girar."
     },
     {
       "codigo": "PRG-108",
@@ -2375,7 +2482,8 @@
         }
       ],
       "retroalimentacion": "La turbina hace girar un generador, que produce la electricidad.",
-      "fuente": "Wikipedia, Central hidroeléctrica"
+      "fuente": "Wikipedia, Central hidroeléctrica",
+      "pista": "Es la máquina que la turbina hace girar para producir la corriente."
     },
     {
       "codigo": "PRG-109",
@@ -2397,7 +2505,8 @@
         }
       ],
       "retroalimentacion": "Su fuente, el agua en movimiento, se renueva cada año con el deshielo y las precipitaciones.",
-      "fuente": "Wikipedia, Central hidroeléctrica"
+      "fuente": "Wikipedia, Central hidroeléctrica",
+      "pista": "Piensa en de dónde viene cada año el agua de los ríos."
     },
     {
       "codigo": "PRG-110",
@@ -2419,7 +2528,8 @@
         }
       ],
       "retroalimentacion": "El recorrido tiene ocho estaciones; las siete primeras son autoguiadas y la octava es guiada.",
-      "fuente": "Chile es TUYO, Centro de Visitantes"
+      "fuente": "Chile es TUYO, Centro de Visitantes",
+      "pista": "Cuenta las estaciones de tu pasaporte, incluida la última."
     },
     {
       "codigo": "PRG-111",
@@ -2441,7 +2551,8 @@
         }
       ],
       "retroalimentacion": "La central tiene tres turbinas Francis de eje vertical.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Son turbinas Francis: dos de 135 MW y una más pequeña."
     },
     {
       "codigo": "PRG-112",
@@ -2463,7 +2574,8 @@
         }
       ],
       "retroalimentacion": "Son tres turbinas Francis de eje vertical: dos de 135 MW y una de 46 MW.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Son de eje vertical y mueven el agua de una central hidroeléctrica: busca su nombre propio."
     },
     {
       "codigo": "PRG-113",
@@ -2485,7 +2597,8 @@
         }
       ],
       "retroalimentacion": "La central está en el eje del Biobío, a 65 km de Los Ángeles hacia la cordillera.",
-      "fuente": "MCH, Instituto de Ingenieros analiza la puesta en marcha de Angostura (24/04/2014)"
+      "fuente": "MCH, Instituto de Ingenieros analiza la puesta en marcha de Angostura (24/04/2014)",
+      "pista": "Está en el eje del Biobío, camino a la cordillera, a unas decenas de kilómetros."
     },
     {
       "codigo": "PRG-114",
@@ -2507,7 +2620,8 @@
         }
       ],
       "retroalimentacion": "Su capacidad equivale al consumo de 806 mil personas o 278 mil viviendas.",
-      "fuente": "Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Equivale también al consumo de unas 278 mil viviendas."
     },
     {
       "codigo": "PRG-115",
@@ -2529,7 +2643,8 @@
         }
       ],
       "retroalimentacion": "Aprovecha la energía del agua que cae entre dos niveles de un cauce, llamada salto.",
-      "fuente": "Wikipedia, Central hidroeléctrica"
+      "fuente": "Wikipedia, Central hidroeléctrica",
+      "pista": "Piensa en el «salto»: el agua que cae entre dos niveles de un río."
     },
     {
       "codigo": "PRG-116",
@@ -2551,7 +2666,8 @@
         }
       ],
       "retroalimentacion": "Dos turbinas de 135 MW y una de 46 MW sumaban los 316 MW informados al inaugurarse.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Sumaban los 316 MW informados al inaugurarse."
     },
     {
       "codigo": "PRG-117",
@@ -2573,7 +2689,8 @@
         }
       ],
       "retroalimentacion": "La central se diseñó para un caudal máximo de 700 metros cúbicos por segundo.",
-      "fuente": "MCH, Instituto de Ingenieros analiza la puesta en marcha de Angostura (24/04/2014)"
+      "fuente": "MCH, Instituto de Ingenieros analiza la puesta en marcha de Angostura (24/04/2014)",
+      "pista": "Son cientos de metros cúbicos por segundo."
     },
     {
       "codigo": "PRG-118",
@@ -2595,7 +2712,8 @@
         }
       ],
       "retroalimentacion": "Sus 323,8 MW de capacidad equivalen al consumo de unas 806 mil personas o 278 mil viviendas.",
-      "fuente": "Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Equivale también al consumo de unas 806 mil personas."
     },
     {
       "codigo": "PRG-119",
@@ -2617,7 +2735,8 @@
         }
       ],
       "retroalimentacion": "El llenado del embalse partió el 3 de septiembre de 2013, antes de la operación comercial.",
-      "fuente": "MCH, «Angostura: la primera gran hidroeléctrica en casi diez años» (25/09/2013)"
+      "fuente": "MCH, «Angostura: la primera gran hidroeléctrica en casi diez años» (25/09/2013)",
+      "pista": "El llenado partió antes de la operación comercial, que comenzó en 2014."
     },
     {
       "codigo": "PRG-120",
@@ -2639,7 +2758,8 @@
         }
       ],
       "retroalimentacion": "Puede ajustar su generación para acompañar la variabilidad de la energía solar y eólica.",
-      "fuente": "Colbún, 10 años de Central Angostura (2024)"
+      "fuente": "Colbún, 10 años de Central Angostura (2024)",
+      "pista": "Piensa en que esta central puede ajustar cuánto genera."
     },
     {
       "codigo": "PRG-121",
@@ -2661,7 +2781,8 @@
         }
       ],
       "retroalimentacion": "El Biobío termina su recorrido en el océano Pacífico, entre San Pedro de la Paz y Hualpén, en el Gran Concepción.",
-      "fuente": "Wikipedia, Río Biobío"
+      "fuente": "Wikipedia, Río Biobío",
+      "pista": "Termina su recorrido entre San Pedro de la Paz y Hualpén."
     },
     {
       "codigo": "PRG-122",
@@ -2683,7 +2804,8 @@
         }
       ],
       "retroalimentacion": "La evaporación se debe al calentamiento solar: casi toda la energía del ciclo la aporta el Sol.",
-      "fuente": "Wikipedia, Ciclo hidrológico"
+      "fuente": "Wikipedia, Ciclo hidrológico",
+      "pista": "Piensa en lo que calienta el agua de mares y ríos cada día."
     },
     {
       "codigo": "PRG-123",
@@ -2705,7 +2827,8 @@
         }
       ],
       "retroalimentacion": "Cerca del 97 % del agua del planeta está en los océanos; el agua dulce de la superficie es solo una pequeña parte.",
-      "fuente": "Wikipedia, Ciclo hidrológico"
+      "fuente": "Wikipedia, Ciclo hidrológico",
+      "pista": "Cerca del 97 % del agua del planeta está en un solo tipo de lugar."
     },
     {
       "codigo": "PRG-124",
@@ -2727,7 +2850,8 @@
         }
       ],
       "retroalimentacion": "El agua de la atmósfera se recicla en solo unos días; en cambio, el agua subterránea profunda puede quedarse miles de años.",
-      "fuente": "Wikipedia, Ciclo hidrológico"
+      "fuente": "Wikipedia, Ciclo hidrológico",
+      "pista": "El agua de la atmósfera se recicla muy rápido."
     },
     {
       "codigo": "PRG-125",
@@ -2749,7 +2873,8 @@
         }
       ],
       "retroalimentacion": "El fío-fío repite un «fío» al cantar, y por ese pájaro se habría nombrado el río Biobío.",
-      "fuente": "Wikipedia, Río Biobío; Wikipedia, Elaenia albiceps"
+      "fuente": "Wikipedia, Río Biobío; Wikipedia, Elaenia albiceps",
+      "pista": "El pájaro repite su propio nombre al cantar."
     },
     {
       "codigo": "PRG-126",
@@ -2771,7 +2896,8 @@
         }
       ],
       "retroalimentacion": "El Biobío fue el límite de hecho entre españoles y mapuche, oficializado en 1647; de ahí el nombre «La Frontera».",
-      "fuente": "Wikipedia, Río Biobío"
+      "fuente": "Wikipedia, Río Biobío",
+      "pista": "Piensa en dos pueblos que se encontraron a cada lado del río."
     },
     {
       "codigo": "PRG-127",
@@ -2793,7 +2919,8 @@
         }
       ],
       "retroalimentacion": "Los seres vivos, especialmente las plantas, aportan cerca del 10 % del agua que se incorpora a la atmósfera.",
-      "fuente": "Wikipedia, Ciclo hidrológico"
+      "fuente": "Wikipedia, Ciclo hidrológico",
+      "pista": "Es una parte pequeña del total."
     },
     {
       "codigo": "PRG-128",
@@ -2815,7 +2942,8 @@
         }
       ],
       "retroalimentacion": "Con unos 24.262 km², es la tercera cuenca más grande del país, después de las del Loa y el Baker.",
-      "fuente": "Wikipedia, Río Biobío"
+      "fuente": "Wikipedia, Río Biobío",
+      "pista": "Es muy grande, pero las cuencas del Loa y el Baker la superan."
     },
     {
       "codigo": "PRG-129",
@@ -2837,7 +2965,8 @@
         }
       ],
       "retroalimentacion": "En su desembocadura el caudal del Biobío alcanza casi 1.000 metros cúbicos por segundo en promedio anual.",
-      "fuente": "Wikipedia, Río Biobío"
+      "fuente": "Wikipedia, Río Biobío",
+      "pista": "Es un río muy ancho: su caudal se mide en cientos de metros cúbicos por segundo."
     },
     {
       "codigo": "PRG-130",
@@ -2859,7 +2988,8 @@
         }
       ],
       "retroalimentacion": "La pitra da una baya de 6 a 8 mm, de color amarillo o naranjo con tono café, comestible y de sabor dulce.",
-      "fuente": "Wikipedia, Myrceugenia exsucca"
+      "fuente": "Wikipedia, Myrceugenia exsucca",
+      "pista": "Mide de 6 a 8 mm y es de color amarillo o naranjo con tono café."
     },
     {
       "codigo": "PRG-131",
@@ -2881,7 +3011,8 @@
         }
       ],
       "retroalimentacion": "El roble es caducifolio: pierde sus hojas cada año, a diferencia del coihue, que las conserva todo el año.",
-      "fuente": "Wikipedia, Nothofagus obliqua; Wikipedia, Nothofagus dombeyi"
+      "fuente": "Wikipedia, Nothofagus obliqua; Wikipedia, Nothofagus dombeyi",
+      "pista": "El roble es caducifolio, a diferencia del coihue."
     },
     {
       "codigo": "PRG-132",
@@ -2903,7 +3034,8 @@
         }
       ],
       "retroalimentacion": "El Arboretum ofrece visitas autoguiadas para público general y grupos, por un sendero interpretativo de 350 metros.",
-      "fuente": "Angostura del Biobío, Arboretum"
+      "fuente": "Angostura del Biobío, Arboretum",
+      "pista": "Tiene un sendero interpretativo de 350 metros que cada visitante sigue a su ritmo."
     },
     {
       "codigo": "PRG-133",
@@ -2925,7 +3057,8 @@
         }
       ],
       "retroalimentacion": "Nothofagus significa «falsa haya»; a ese género pertenecen el roble, el raulí y el coihue.",
-      "fuente": "Wikipedia, Nothofagus dombeyi"
+      "fuente": "Wikipedia, Nothofagus dombeyi",
+      "pista": "Su nombre dice que estos árboles se parecen a otro, pero no son ese árbol."
     },
     {
       "codigo": "PRG-134",
@@ -2947,7 +3080,8 @@
         }
       ],
       "retroalimentacion": "Se plantaron cerca de 2.000 ejemplares de coihue, guindo santo, pitra, roble, raulí, ciprés de la cordillera y corcolén, entre otros.",
-      "fuente": "Diario Concepción, 26/10/2017 (Arboretum del Parque Angostura)"
+      "fuente": "Diario Concepción, 26/10/2017 (Arboretum del Parque Angostura)",
+      "pista": "Piensa en un bosque plantado con muchas especies: son unos pocos miles."
     },
     {
       "codigo": "PRG-135",
@@ -2969,7 +3103,8 @@
         }
       ],
       "retroalimentacion": "Coigüe viene de koywe, palabra del mapudungun.",
-      "fuente": "Wikipedia, Nothofagus dombeyi"
+      "fuente": "Wikipedia, Nothofagus dombeyi",
+      "pista": "Viene de la palabra koywe."
     },
     {
       "codigo": "PRG-136",
@@ -2991,7 +3126,8 @@
         }
       ],
       "retroalimentacion": "El ciprés de la cordillera es la única especie del género Austrocedrus, de la familia de los cipreses.",
-      "fuente": "Wikipedia, Austrocedrus chilensis"
+      "fuente": "Wikipedia, Austrocedrus chilensis",
+      "pista": "Fíjate en cuántas especies más hay en su género."
     },
     {
       "codigo": "PRG-137",
@@ -3013,7 +3149,8 @@
         }
       ],
       "retroalimentacion": "El duramen del coihue se llama cure: es más duro y resiste mejor la humedad; hualle y pellín son nombres del roble.",
-      "fuente": "Wikipedia, Nothofagus dombeyi; Wikipedia, Nothofagus obliqua"
+      "fuente": "Wikipedia, Nothofagus dombeyi; Wikipedia, Nothofagus obliqua",
+      "pista": "Es una palabra corta que nombra el duramen, que resiste bien la humedad."
     },
     {
       "codigo": "PRG-138",
@@ -3035,7 +3172,8 @@
         }
       ],
       "retroalimentacion": "El Arboretum se inauguró en octubre de 2017, como un compromiso ambiental de la Central Angostura.",
-      "fuente": "Diario Concepción, 26/10/2017 (Arboretum del Parque Angostura)"
+      "fuente": "Diario Concepción, 26/10/2017 (Arboretum del Parque Angostura)",
+      "pista": "Se inauguró en octubre, como un compromiso ambiental de la Central Angostura."
     },
     {
       "codigo": "PRG-139",
@@ -3057,7 +3195,8 @@
         }
       ],
       "retroalimentacion": "El cóndor andino es uno de los animales nacionales de Chile y protagonista de su escudo.",
-      "fuente": "Wikipedia, Vultur gryphus; 1ª Guía de Aves del embalse Angostura"
+      "fuente": "Wikipedia, Vultur gryphus; 1ª Guía de Aves del embalse Angostura",
+      "pista": "Es uno de los animales nacionales de Chile."
     },
     {
       "codigo": "PRG-140",
@@ -3079,7 +3218,8 @@
         }
       ],
       "retroalimentacion": "El macho tiene la cabeza y el copete rojos; la hembra tiene la cabeza casi negra, con algo de rojo junto al pico.",
-      "fuente": "Wikipedia, Campephilus magellanicus; 1ª Guía de Aves del embalse Angostura"
+      "fuente": "Wikipedia, Campephilus magellanicus; 1ª Guía de Aves del embalse Angostura",
+      "pista": "La hembra tiene apenas un toque de ese color junto al pico."
     },
     {
       "codigo": "PRG-141",
@@ -3101,7 +3241,8 @@
         }
       ],
       "retroalimentacion": "Cuando se alarma, el queltehue da un grito estridente y repetido, muy conocido en los campos del centro y sur de Chile.",
-      "fuente": "Wikipedia, Vanellus chilensis; 1ª Guía de Aves del embalse Angostura"
+      "fuente": "Wikipedia, Vanellus chilensis; 1ª Guía de Aves del embalse Angostura",
+      "pista": "Su llamado es muy conocido en los campos del centro y sur de Chile."
     },
     {
       "codigo": "PRG-142",
@@ -3123,7 +3264,8 @@
         }
       ],
       "retroalimentacion": "El cóndor andino es carroñero: come sobre todo animales muertos, de preferencia grandes.",
-      "fuente": "Wikipedia, Vultur gryphus"
+      "fuente": "Wikipedia, Vultur gryphus",
+      "pista": "Busca comida que no tiene que cazar, de preferencia de animales grandes."
     },
     {
       "codigo": "PRG-143",
@@ -3145,7 +3287,8 @@
         }
       ],
       "retroalimentacion": "El picaflor gigante mide entre 21 y 24 cm y es el colibrí más grande del mundo; se alimenta del néctar de las flores.",
-      "fuente": "Wikipedia, Patagona gigas; 1ª Guía de Aves del embalse Angostura"
+      "fuente": "Wikipedia, Patagona gigas; 1ª Guía de Aves del embalse Angostura",
+      "pista": "Mide entre 21 y 24 cm, algo enorme para un colibrí."
     },
     {
       "codigo": "PRG-144",
@@ -3167,7 +3310,8 @@
         }
       ],
       "retroalimentacion": "Machos y hembras tienen espolones rojizos en los codos de las alas, que pueden rozar al intruso cuando defienden su nido.",
-      "fuente": "Wikipedia, Vanellus chilensis"
+      "fuente": "Wikipedia, Vanellus chilensis",
+      "pista": "Los usa para rozar al intruso cuando defiende su nido."
     },
     {
       "codigo": "PRG-145",
@@ -3189,7 +3333,8 @@
         }
       ],
       "retroalimentacion": "Su envergadura máxima es de 3,3 metros: por peso y envergadura es una de las aves voladoras más grandes del mundo.",
-      "fuente": "Wikipedia, Vultur gryphus"
+      "fuente": "Wikipedia, Vultur gryphus",
+      "pista": "Por su envergadura es una de las aves voladoras más grandes del mundo."
     },
     {
       "codigo": "PRG-146",
@@ -3211,7 +3356,8 @@
         }
       ],
       "retroalimentacion": "Al tomar el néctar de sus flores, el picaflor gigante poliniza el chagual: en Chile es uno de sus principales polinizadores.",
-      "fuente": "Wikipedia, Patagona gigas"
+      "fuente": "Wikipedia, Patagona gigas",
+      "pista": "Toma el néctar de las flores de esta planta y así la poliniza."
     },
     {
       "codigo": "PRG-147",
@@ -3233,7 +3379,8 @@
         }
       ],
       "retroalimentacion": "Mide entre 35 y 45 cm y es el carpintero más grande de América del Sur; come sobre todo larvas que perforan la madera.",
-      "fuente": "Wikipedia, Campephilus magellanicus"
+      "fuente": "Wikipedia, Campephilus magellanicus",
+      "pista": "Mide entre 35 y 45 cm."
     },
     {
       "codigo": "PRG-148",
@@ -3255,7 +3402,8 @@
         }
       ],
       "retroalimentacion": "La presa principal es de hormigón compactado con rodillo, una técnica que permite levantar grandes muros de concreto.",
-      "fuente": "13.cl, Megaproyectos: Central Angostura"
+      "fuente": "13.cl, Megaproyectos: Central Angostura",
+      "pista": "Es una técnica para levantar grandes muros muy resistentes."
     },
     {
       "codigo": "PRG-149",
@@ -3277,7 +3425,8 @@
         }
       ],
       "retroalimentacion": "El vertedero, con seis compuertas radiales, deja salir el agua que supera lo que se puede almacenar y turbinar.",
-      "fuente": "13.cl, Megaproyectos: Central Angostura"
+      "fuente": "13.cl, Megaproyectos: Central Angostura",
+      "pista": "Dejan salir el agua que supera lo que se puede guardar y turbinar."
     },
     {
       "codigo": "PRG-150",
@@ -3299,7 +3448,8 @@
         }
       ],
       "retroalimentacion": "Las rejas de la bocatoma retienen troncos y otros materiales arrastrados por el río antes de que el agua siga hacia las turbinas.",
-      "fuente": "13.cl, Megaproyectos: Central Angostura"
+      "fuente": "13.cl, Megaproyectos: Central Angostura",
+      "pista": "Piensa en lo que arrastra el río antes de llegar a las turbinas."
     },
     {
       "codigo": "PRG-151",
@@ -3321,7 +3471,8 @@
         }
       ],
       "retroalimentacion": "La central tiene tres túneles de conducción, uno por cada unidad generadora, que llevan el agua bajo tierra hasta la caverna.",
-      "fuente": "13.cl, Megaproyectos: Central Angostura"
+      "fuente": "13.cl, Megaproyectos: Central Angostura",
+      "pista": "Hay un túnel por cada unidad generadora."
     },
     {
       "codigo": "PRG-152",
@@ -3343,7 +3494,8 @@
         }
       ],
       "retroalimentacion": "La presa principal de hormigón compactado con rodillo tiene unos 50 metros de altura.",
-      "fuente": "13.cl, Megaproyectos: Central Angostura"
+      "fuente": "13.cl, Megaproyectos: Central Angostura",
+      "pista": "Su altura se mide en decenas de metros."
     },
     {
       "codigo": "PRG-153",
@@ -3365,7 +3517,8 @@
         }
       ],
       "retroalimentacion": "Al inaugurarse, en julio de 2014, era el mayor proyecto hidroeléctrico construido en Chile desde 2004.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Destacó por su tamaño entre los proyectos hidroeléctricos del país."
     },
     {
       "codigo": "PRG-154",
@@ -3387,7 +3540,8 @@
         }
       ],
       "retroalimentacion": "Además de la presa principal, la central tiene un muro de cierre de 1.600 metros de longitud, fundado en roca.",
-      "fuente": "13.cl, Megaproyectos: Central Angostura"
+      "fuente": "13.cl, Megaproyectos: Central Angostura",
+      "pista": "Es un muro muy largo, fundado en roca, además de la presa principal."
     },
     {
       "codigo": "PRG-155",
@@ -3409,7 +3563,8 @@
         }
       ],
       "retroalimentacion": "Durante el proyecto se capacitaron 900 trabajadores, y 750 de ellos eran de la zona.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "La mayoría de las personas capacitadas eran de la zona."
     },
     {
       "codigo": "PRG-156",
@@ -3431,7 +3586,8 @@
         }
       ],
       "retroalimentacion": "Con sus 316 MW de entonces, se informó una generación media anual de 1.542 GWh.",
-      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)"
+      "fuente": "El Dínamo, «Colbún inaugura Central Angostura» (08/07/2014)",
+      "pista": "Piensa en 316 MW funcionando durante todo un año."
     },
     {
       "codigo": "PRG-157",
@@ -3453,7 +3609,8 @@
         }
       ],
       "retroalimentacion": "El Puente Quilaco une las dos riberas del Biobío; los puentes Llacolén y Juan Pablo II están en el Gran Concepción.",
-      "fuente": "Angostura del Biobío, Puente Quilaco; Wikipedia, Río Biobío"
+      "fuente": "Angostura del Biobío, Puente Quilaco; Wikipedia, Río Biobío",
+      "pista": "Lleva el nombre de una de las dos comunas que une."
     },
     {
       "codigo": "PRG-158",
@@ -3475,7 +3632,8 @@
         }
       ],
       "retroalimentacion": "La economía de Quilaco se basa en la agricultura y la ganadería.",
-      "fuente": "Wikipedia, Quilaco"
+      "fuente": "Wikipedia, Quilaco",
+      "pista": "Piensa en trabajos del campo."
     },
     {
       "codigo": "PRG-159",
@@ -3497,7 +3655,8 @@
         }
       ],
       "retroalimentacion": "El Balneario Higuera parece una laguna natural, con áreas verdes y agua cristalina, y se visita todo el año.",
-      "fuente": "Angostura del Biobío, Balneario Higuera"
+      "fuente": "Angostura del Biobío, Balneario Higuera",
+      "pista": "Tiene áreas verdes y se visita todo el año."
     },
     {
       "codigo": "PRG-160",
@@ -3519,7 +3678,8 @@
         }
       ],
       "retroalimentacion": "El Balneario Higuera está a orillas del río Lirquén, en la comuna de Quilaco.",
-      "fuente": "Angostura del Biobío, Balneario Higuera"
+      "fuente": "Angostura del Biobío, Balneario Higuera",
+      "pista": "Es un río de la misma comuna de Quilaco."
     },
     {
       "codigo": "PRG-161",
@@ -3541,7 +3701,8 @@
         }
       ],
       "retroalimentacion": "El Censo 2017 contó 3.988 habitantes en Quilaco; unas 1.700 personas viven en Quilaco urbano.",
-      "fuente": "Wikipedia, Quilaco"
+      "fuente": "Wikipedia, Quilaco",
+      "pista": "Son unos pocos miles de habitantes."
     },
     {
       "codigo": "PRG-162",
@@ -3563,7 +3724,8 @@
         }
       ],
       "retroalimentacion": "Desde el Balneario Higuera, senderos demarcados de unos 400 metros río arriba llegan a El Remolino, otro paraje natural de Quilaco.",
-      "fuente": "Angostura del Biobío, Balneario Higuera"
+      "fuente": "Angostura del Biobío, Balneario Higuera",
+      "pista": "Es otro paraje natural de Quilaco, río arriba."
     },
     {
       "codigo": "PRG-163",
@@ -3585,7 +3747,8 @@
         }
       ],
       "retroalimentacion": "La comuna de Quilaco tiene una superficie de unos 1.124 kilómetros cuadrados.",
-      "fuente": "Wikipedia, Quilaco"
+      "fuente": "Wikipedia, Quilaco",
+      "pista": "Piensa en una comuna rural extensa, con cuatro cifras de kilómetros cuadrados."
     },
     {
       "codigo": "PRG-164",
@@ -3607,7 +3770,8 @@
         }
       ],
       "retroalimentacion": "El Puente Quilaco mide 214 metros de largo y 8 de ancho, y está en la ruta Q-71.",
-      "fuente": "Angostura del Biobío, Puente Quilaco; Wikipedia, Quilaco"
+      "fuente": "Angostura del Biobío, Puente Quilaco; Wikipedia, Quilaco",
+      "pista": "Está en la ruta Q-71 y une las dos riberas del río."
     },
     {
       "codigo": "PRG-165",
@@ -3629,7 +3793,8 @@
         }
       ],
       "retroalimentacion": "Loncopangue está a unos 28 km de Quilaco urbano.",
-      "fuente": "Wikipedia, Quilaco; Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030"
+      "fuente": "Wikipedia, Quilaco; Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030",
+      "pista": "Se llega en un viaje corto, de unas decenas de kilómetros."
     },
     {
       "codigo": "PRG-166",
@@ -3651,7 +3816,8 @@
         }
       ],
       "retroalimentacion": "El Parque Apícola, dedicado a la identidad de la miel de Santa Bárbara, tiene vista al volcán Callaqui.",
-      "fuente": "Angostura del Biobío, Parque Apícola"
+      "fuente": "Angostura del Biobío, Parque Apícola",
+      "pista": "Es un volcán de la cordillera cercana a Santa Bárbara."
     },
     {
       "codigo": "PRG-167",
@@ -3673,7 +3839,8 @@
         }
       ],
       "retroalimentacion": "El diseño del Centro Histórico Cultural muestra la unión de las culturas pehuenche y chilena, y lo atienden guías turísticos.",
-      "fuente": "Angostura del Biobío, Centro Histórico Cultural"
+      "fuente": "Angostura del Biobío, Centro Histórico Cultural",
+      "pista": "Piensa en el pueblo cordillerano de la zona y en el país."
     },
     {
       "codigo": "PRG-168",
@@ -3695,7 +3862,8 @@
         }
       ],
       "retroalimentacion": "La plaza está sobre el terreno donde se encontraba el fuerte de Santa Bárbara.",
-      "fuente": "Angostura del Biobío, Plaza de Armas Isabel Riquelme"
+      "fuente": "Angostura del Biobío, Plaza de Armas Isabel Riquelme",
+      "pista": "La plaza está sobre el lugar de una antigua construcción defensiva."
     },
     {
       "codigo": "PRG-169",
@@ -3717,7 +3885,8 @@
         }
       ],
       "retroalimentacion": "En enero se celebra el Festival de la Bandurria; en febrero, el Festival de la Miel.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Se celebra en enero, un mes antes del Festival de la Miel."
     },
     {
       "codigo": "PRG-170",
@@ -3739,7 +3908,8 @@
         }
       ],
       "retroalimentacion": "Más del 50 % del territorio de la comuna está destinado al uso forestal.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Piensa en el uso de los bosques."
     },
     {
       "codigo": "PRG-171",
@@ -3761,7 +3931,8 @@
         }
       ],
       "retroalimentacion": "El aniversario comunal es el 9 de octubre; el 4 de diciembre es la fiesta patronal de Santa Bárbara.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Es una fecha del segundo semestre, antes de la fiesta patronal."
     },
     {
       "codigo": "PRG-172",
@@ -3783,7 +3954,8 @@
         }
       ],
       "retroalimentacion": "El pueblo se pobló por orden de la reina María Bárbara de Braganza, y la fundación se hizo en honor a Santa Bárbara.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "La reina tenía un nombre parecido al de la santa."
     },
     {
       "codigo": "PRG-173",
@@ -3805,7 +3977,8 @@
         }
       ],
       "retroalimentacion": "El fuerte lo levantó Manuel de Amat y Junyent en 1756, y la ciudad se erigió el 4 de julio de 1758.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Busca el nombre de la época colonial, no el de un conquistador ni el de un prócer."
     },
     {
       "codigo": "PRG-174",
@@ -3827,7 +4000,8 @@
         }
       ],
       "retroalimentacion": "Santa Bárbara está a unos 42 km al sureste de Los Ángeles, la capital provincial.",
-      "fuente": "Wikipedia, Santa Bárbara (Chile)"
+      "fuente": "Wikipedia, Santa Bárbara (Chile)",
+      "pista": "Está al sureste de Los Ángeles, a unas decenas de kilómetros."
     },
     {
       "codigo": "PRG-175",
@@ -3849,7 +4023,8 @@
         }
       ],
       "retroalimentacion": "La entrada al Centro de Visitantes es liberada para todo público; abre de martes a domingo.",
-      "fuente": "Angostura del Biobío, Centro de Visitantes"
+      "fuente": "Angostura del Biobío, Centro de Visitantes",
+      "pista": "Piensa en que el centro abre de martes a domingo para todo público."
     },
     {
       "codigo": "PRG-176",
@@ -3871,7 +4046,8 @@
         }
       ],
       "retroalimentacion": "Las playas públicas tienen salvavidas, baños públicos, embarcadero y contenedores de basura.",
-      "fuente": "Angostura del Biobío, Playas públicas"
+      "fuente": "Angostura del Biobío, Playas públicas",
+      "pista": "Las playas también tienen baños públicos, embarcadero y contenedores de basura."
     },
     {
       "codigo": "PRG-177",
@@ -3893,7 +4069,8 @@
         }
       ],
       "retroalimentacion": "En las playas, emprendedores locales arriendan kayak, ofrecen paseos por el embalse y venden productos locales.",
-      "fuente": "Angostura del Biobío, Playas públicas"
+      "fuente": "Angostura del Biobío, Playas públicas",
+      "pista": "Piensa en una embarcación pequeña para pasear por el embalse."
     },
     {
       "codigo": "PRG-178",
@@ -3915,7 +4092,8 @@
         }
       ],
       "retroalimentacion": "Las playas públicas y gratuitas del embalse abren entre el 15 de diciembre y el 15 de marzo.",
-      "fuente": "Angostura del Biobío, Playas públicas"
+      "fuente": "Angostura del Biobío, Playas públicas",
+      "pista": "Abren durante el verano."
     },
     {
       "codigo": "PRG-179",
@@ -3937,7 +4115,8 @@
         }
       ],
       "retroalimentacion": "Los operadores del Balsadero Callaqui trasladan la balsa a pulso, sin motor.",
-      "fuente": "Angostura del Biobío, Balsadero Callaqui"
+      "fuente": "Angostura del Biobío, Balsadero Callaqui",
+      "pista": "Los operadores la trasladan sin motor."
     },
     {
       "codigo": "PRG-180",
@@ -3959,7 +4138,8 @@
         }
       ],
       "retroalimentacion": "El Mirador Central Angostura, un punto para ver el embalse en todo su esplendor, abre durante la temporada de verano.",
-      "fuente": "Angostura del Biobío, Mirador Central Angostura"
+      "fuente": "Angostura del Biobío, Mirador Central Angostura",
+      "pista": "Es un punto para ver el embalse, abierto en la época de más calor."
     },
     {
       "codigo": "PRG-181",
@@ -3981,7 +4161,8 @@
         }
       ],
       "retroalimentacion": "El balsadero, un servicio gratuito del MOP, cruza hasta 2 vehículos; lo usan vecinos y turistas que van a la Reserva Nacional Altos de Pemehue.",
-      "fuente": "Angostura del Biobío, Balsadero Callaqui"
+      "fuente": "Angostura del Biobío, Balsadero Callaqui",
+      "pista": "Es un servicio gratuito del MOP con una balsa pequeña."
     },
     {
       "codigo": "PRG-182",
@@ -4003,7 +4184,8 @@
         }
       ],
       "retroalimentacion": "El cerro La Pepa mide 1.853 metros, está rodeado de bosque nativo y es uno de los mejores miradores del volcán Callaqui.",
-      "fuente": "Angostura del Biobío, Cerro La Pepa"
+      "fuente": "Angostura del Biobío, Cerro La Pepa",
+      "pista": "Es un cerro alto, rodeado de bosque nativo, frente al volcán."
     },
     {
       "codigo": "PRG-183",
@@ -4025,7 +4207,17 @@
         }
       ],
       "retroalimentacion": "Su nombre en chedungün, el idioma pehuenche, alude a Trentren Vilu, una serpiente gigante que domina la tierra, el fuego y los volcanes.",
-      "fuente": "Angostura del Biobío, Cordillera Siete Picos"
+      "fuente": "Angostura del Biobío, Cordillera Siete Picos",
+      "pista": "Piensa en un ser gigante que domina la tierra, el fuego y los volcanes."
     }
-  ]
+  ],
+  "pistas_desafio": {
+    "EST-01": "Piensa en lo que se forma en el cielo con el vapor y en lo que después cae de él.",
+    "EST-02": "Piensa en las 4,2 hectáreas del Arboretum, llenas de árboles nativos plantados.",
+    "EST-03": "Recuerda las tres aves endémicas que nombra el texto de esta estación.",
+    "EST-04": "Lee el final del texto de la estación: cuenta qué pasa con el nivel del embalse.",
+    "EST-05": "Busca en el texto qué se fundó en 1760 y quién lo fundó.",
+    "EST-06": "Mira el primer año que nombra el texto de esta estación y qué se levantó entonces.",
+    "EST-07": "Cuenta en cuántas comunas hay playas a orillas del embalse."
+  }
 }

@@ -3,7 +3,14 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { DIFICULTADES, preguntasDisponibles, validarBanco, type BancoPreguntas } from './quiz';
+import {
+  DIFICULTADES,
+  LARGO_MAXIMO_PISTA,
+  pistaDesafio,
+  preguntasDisponibles,
+  validarBanco,
+  type BancoPreguntas,
+} from './quiz';
 
 const raiz = resolve(__dirname, '../../..');
 const leer = (ruta: string) => readFileSync(resolve(raiz, ruta), 'utf8');
@@ -12,8 +19,13 @@ describe('banco_preguntas.json', () => {
   const crudo = leer('contenido/banco_preguntas.json');
   const banco = JSON.parse(crudo) as BancoPreguntas;
   const contenido = JSON.parse(leer('contenido/contenido_real.json')) as {
-    estaciones: { codigo: string }[];
+    estaciones: {
+      codigo: string;
+      autoguiada: boolean;
+      desafio: { opciones: { texto: string; es_correcta: boolean }[] } | null;
+    }[];
   };
+  const normal = (texto: string) => texto.trim().toLocaleLowerCase('es');
   const codigos = contenido.estaciones.map((e) => e.codigo);
 
   it('la copia de la app es idéntica byte a byte', () => {
@@ -50,5 +62,35 @@ describe('banco_preguntas.json', () => {
       .split('\n')
       .filter((linea) => /^PRG-\d{3};/.test(linea));
     expect(banco.preguntas).toHaveLength(filas.length);
+  });
+
+  describe('pistas (comodín «Pista del guía»)', () => {
+    it('cada pregunta tiene pista de hasta 120 caracteres, sin la respuesta ni «prueba»', () => {
+      for (const p of banco.preguntas) {
+        const correcta = p.opciones.find((o) => o.es_correcta)!.texto;
+        expect({ codigo: p.codigo, vacia: p.pista.trim() === '' }).toEqual({
+          codigo: p.codigo,
+          vacia: false,
+        });
+        expect(p.pista.length).toBeLessThanOrEqual(LARGO_MAXIMO_PISTA);
+        expect(normal(p.pista)).not.toContain(normal(correcta));
+        expect(p.pista).not.toMatch(/prueba/i);
+      }
+    });
+
+    it('las 7 estaciones autoguiadas tienen pista de desafío válida y EST-08 no', () => {
+      const autoguiadas = contenido.estaciones.filter((e) => e.autoguiada && e.desafio);
+      expect(autoguiadas).toHaveLength(7);
+      for (const estacion of autoguiadas) {
+        const pista = banco.pistas_desafio?.[estacion.codigo] ?? '';
+        const correcta = estacion.desafio!.opciones.find((o) => o.es_correcta)!.texto;
+        expect(pista.trim().length).toBeGreaterThan(0);
+        expect(pista.length).toBeLessThanOrEqual(LARGO_MAXIMO_PISTA);
+        expect(normal(pista)).not.toContain(normal(correcta));
+        expect(pista).not.toMatch(/prueba/i);
+        expect(pistaDesafio(estacion.codigo)).toBe(pista);
+      }
+      expect(pistaDesafio('EST-08')).toBeNull();
+    });
   });
 });
