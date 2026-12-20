@@ -173,6 +173,11 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   y QR en PNG por la hoja de compartir) y pide guardarlo fuera del teléfono; «Ya tengo un pasaporte» suma «Leer
   desde una foto» (QR desde la galería). Sin dependencias nuevas; Jest 1.695 y bundle Android en verde.
   **Pendiente:** probar en el teléfono que la hoja ofrezca guardar en Fotos y que lea la captura.
+- **Panel, fase 1 · Vista general (20-12, Codex, `panel-codex`):** `/admin/vista-general` para el encargado
+  (`admin:view-vista-general`), filtro mensual, comparación de actividad, participación y avisos con
+  `consultar_vista_general`. Ruff, formato, renderizado aislado de Jinja y `npm run format:check` correctos.
+  Pendientes: autorización de Gerald para ejecutar pytest, redirección inicial en `aplicacion.py` (Claude)
+  y verificación en navegador tras integrar.
 - **Panel, fase 1 · datos de la Vista general (20-12, `09_panel.md` «Fase 1 · contrato del servicio»):**
   `api/app/servicio_vista_general.py` con `consultar_vista_general(bd, id_actor, periodo)` (solo encargado, una
   transacción REPEATABLE READ con `statement_timeout`, auditoría `consultar`/`vista_general`/`AAAA-MM`): sesiones,
@@ -182,12 +187,12 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   por grupo, coherente con Indicadores (si allí se oculta KPI-01, KPI-04, el total de KPI-05 o una insignia,
   aquí también). Sin migraciones ni cambios en `api/app/panel/`. Verificado en Docker contra
   `pasaporte_pruebas`: `test_vista_general.py` (21), pytest completo (1.507 aprobadas, 2 omitidas), ruff,
-  `ruff format --check` y `mypy app`. **Pendiente:** la pantalla (Codex).
+  `ruff format --check` y `mypy app`.
 - **Plan del panel web (20-12, `09_panel.md`):** el panel sigue web; fases 0 a 6 con lo posible según nuestros
   datos (un mes por consulta, supresión de menos de 5; rondas y plumas no llegan al servidor y pasan a la fase 5),
   lo descartado por RNF09 y el reparto: Claude datos y contrato, Codex vistas, agy estilos y gráficos, cada uno en su
   worktree (`C:\proyecto_titulo_codex` rama `panel-codex`, `C:\proyecto_titulo_agy` rama `panel-agy`). Reglas en
-  `AGENTS.md` y `GEMINI.md`. **Pendiente:** fase 1 (función de la vista general, Claude).
+  `AGENTS.md` y `GEMINI.md`.
 - **Pendiente:** prueba en el teléfono de la Fase B, de la pantalla compacta con pista y de las preguntas de la app
   al asistente, revisión independiente (`revisor`) de todo lo del 19-12, APK
   final, PR de `etapa-7-entrega` a `main` y tag.

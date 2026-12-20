@@ -1,0 +1,91 @@
+{% extends "panel/base.html" %}
+{% block titulo %}Vista general{% endblock %}
+
+{% macro fila(nombre, actual, anterior) %}
+<tr>
+  <th scope="row">{{ nombre }}</th>
+  <td class="numero">{{ actual.texto }}</td>
+  <td class="numero">{{ anterior.texto }}</td>
+</tr>
+{% endmacro %}
+
+{% macro tarjeta(nombre, cifra, detalle, complemento) %}
+<li class="kpi">
+  <p class="kpi-nombre">{{ nombre }}</p>
+  <p class="kpi-valor">{{ cifra.texto }}</p>
+  <p class="kpi-detalle">{{ detalle }}: {{ complemento.texto }}</p>
+</li>
+{% endmacro %}
+
+{% block contenido %}
+<h1>Vista general</h1>
+<form class="tarjeta filtros" method="get" action="{{ url_for('admin:view-vista-general') }}">
+  <p class="campo"><label for="mes">Mes</label>
+    <input id="mes" name="mes" type="text" maxlength="7" pattern="[0-9]{4}-[0-9]{2}" autocomplete="off"
+      placeholder="AAAA-MM" value="{{ mes }}" aria-describedby="ayuda-periodo"></p>
+  <p class="campo-boton"><button type="submit" class="boton">Consultar</button></p>
+  <p id="ayuda-periodo" class="nota">Indique un mes calendario en formato AAAA-MM, en hora de Chile.
+    Deje el campo vacío para consultar el mes en curso. El mes debe ser actual o anterior.</p>
+</form>
+{% if vista %}
+{% set actual = vista.actividad %}
+{% set anterior = vista.anterior %}
+{% if vista.periodo.provisional %}
+<p class="aviso" role="status"><strong>{{ aviso_provisional }}</strong>.
+  El mes sigue en curso y las cifras pueden cambiar con los envíos pendientes.</p>
+{% endif %}
+<h2>Actividad del recorrido</h2>
+<p>Las cifras del recorrido incluyen solo sesiones de la aplicación con envío de datos aceptado.
+  Un dispositivo compartido cuenta como una sesión.</p>
+<table>
+  <caption>Comparación con el mes anterior. Cada pasaporte completo incluye todas las estaciones de su versión.</caption>
+  <thead>
+    <tr>
+      <th scope="col">Indicador</th>
+      <th scope="col" class="numero">Mes consultado ({{ mes }})</th>
+      <th scope="col" class="numero">Mes anterior ({{ anterior.periodo.texto() }})</th>
+    </tr>
+  </thead>
+  <tbody>
+    {{ fila("Sesiones", actual.sesiones, anterior.sesiones) }}
+    {{ fila("Pasaportes completados", actual.pasaportes_completados, anterior.pasaportes_completados) }}
+    {{ fila("Tasa de finalización", actual.tasa_completados, anterior.tasa_completados) }}
+    {{ fila("Sellos", actual.sellos, anterior.sellos) }}
+    {{ fila("Desafíos respondidos", actual.desafios_respondidos, anterior.desafios_respondidos) }}
+    {{ fila("Acierto en el primer intento", actual.acierto_primer_intento, anterior.acierto_primer_intento) }}
+  </tbody>
+</table>
+<p class="nota">«Menos de 5» protege a grupos pequeños y las cifras que permitirían deducirlos.
+  El 0 indica un conteo de cero. «No calculable» indica que falta una base para calcular la tasa.</p>
+<a href="{{ url_for('admin:view-indicadores') }}?mes={{ mes }}">Ver indicadores por estación de {{ mes }}</a>
+
+<h2>Descubrimientos y participación en {{ mes }}</h2>
+<p class="nota">Las especies y las insignias corresponden a sesiones con envío aceptado.
+  Cada especie se cuenta una vez por sesión. Los respaldos corresponden a avatares creados en el mes.</p>
+<ul class="kpis" aria-label="Participación del mes">
+  {{ tarjeta("Especies descubiertas", vista.especies_descubiertas, "Especies distintas", vista.especies_distintas) }}
+  {{ tarjeta("Insignias otorgadas", vista.insignias_otorgadas, "Sesiones con insignia", vista.sesiones_con_insignia) }}
+  {{ tarjeta("Avatares creados", vista.avatares_creados, "Con respaldo", vista.avatares_con_respaldo) }}
+</ul>
+
+<h2>Avisos de operación</h2>
+<h3>Eventos recibidos en {{ mes }}</h3>
+<p><strong>Eventos rechazados:</strong> {{ vista.rechazos_total.texto }}</p>
+{% if vista.hay_rechazos %}
+<ul>
+  {% for motivo in vista.rechazos if motivo.eventos.valor != 0 %}
+  <li>{{ motivo.etiqueta }}: {{ motivo.eventos.texto }}</li>
+  {% endfor %}
+</ul>
+{% endif %}
+<h3>Estado actual del contenido</h3>
+{% if vista.numero_publicada is not none %}
+<p>Versión publicada: {{ vista.numero_publicada }}</p>
+{% else %}
+<p class="aviso">Aún no hay una versión publicada.</p>
+{% endif %}
+{% if vista.hay_borrador %}
+<p class="aviso">Versión {{ vista.numero_borrador }} en borrador sin publicar.</p>
+{% endif %}
+{% endif %}
+{% endblock %}
