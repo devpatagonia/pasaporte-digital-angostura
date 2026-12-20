@@ -173,6 +173,7 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   y QR en PNG por la hoja de compartir) y pide guardarlo fuera del teléfono; «Ya tengo un pasaporte» suma «Leer
   desde una foto» (QR desde la galería). Sin dependencias nuevas; Jest 1.695 y bundle Android en verde.
   **Pendiente:** probar en el teléfono que la hoja ofrezca guardar en Fotos y que lea la captura.
+- **Modo voz, lógica móvil (20-12, `voz-codex`):** detector, reductor, grabación temporal, cliente y lectura por turnos con pausa al salir de la app. Pasaron TypeScript, ESLint de `src`, formato y Jest de voz y asistente (51 pruebas). ESLint global marca `Buffer` en `scripts/copiar-contenido.mjs:28`. Falta conectar la pantalla y el chat (`mensajes`, `dependencias`, `alAgregarTurnos`) y calibrar en teléfono.
 - **Modo voz, servidor (20-12, `10_voz.md` «Contrato» y `05_api.md`):** `POST /api/v1/chat/voz` (`ConsultaVoz`,
   `AudioVoz` con firma por formato, `RespuestaVoz`); `transcribir_y_clasificar` (una llamada con JSON validado,
   Gemini y luego OpenRouter) reemplaza al filtro en ese turno; la respuesta reutiliza el flujo de `/chat` (web
