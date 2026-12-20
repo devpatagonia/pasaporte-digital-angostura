@@ -1,5 +1,6 @@
 """Vista «Indicadores» del panel (HU18, CU-16; parte 6d). Servicio: app/servicio_indicadores.py.
 
+- GET /admin/vista-general: actividad del mes y del anterior, participación y avisos de operación.
 - GET /admin/indicadores: formulario (mes y estacion) y resultados de UN mes. Solo el rol
   encargado (accion LIST de la matriz). Cada consulta se audita como «consultar» en la misma
   transaccion que la lectura. GET sin permiso: 403 sin auditar (decision de la 6b). HEAD no
@@ -55,6 +56,7 @@ from app.servicio_indicadores import (
     nombre_csv,
     rechazar_rango,
 )
+from app.servicio_vista_general import consultar_vista_general
 
 IDENTIDAD_CSV = "indicadores_csv"
 LARGO_CONSERVADO = 20
@@ -94,7 +96,7 @@ class VistaIndicadores(_RechazosAuditados, BaseView):
     identity = autorizacion.INDICADORES
 
     def has_permission(self, request: Request, action: str, obj: Any | None = None) -> bool:
-        # SQLAdmin cambia `identity` por cada ruta de un BaseView: las dos rutas preguntan por la
+        # SQLAdmin cambia `identity` por cada ruta de un BaseView: todas preguntan por la
         # misma vista de la matriz.
         return self._authorization_backend().has_permission(
             request, autorizacion.INDICADORES, action, obj
@@ -150,6 +152,36 @@ class VistaIndicadores(_RechazosAuditados, BaseView):
                 escrito=_escrito(request.query_params),
             )
         return await self._pagina(request, resultado)
+
+    @expose("/vista-general", methods=["GET"], identity="vista-general")
+    async def vista_general(self, request: Request) -> Response:
+        if not self.has_permission(request, Action.LIST):
+            raise HTTPException(status_code=403)
+        if request.method == "HEAD":
+            return Response(status_code=200)
+
+        try:
+            rechazar_rango(request.query_params)
+            periodo = leer_periodo(request.query_params.get("mes"), reloj.ahora())
+            vista = await ejecutar(
+                consultar_vista_general, request.state.usuario_panel.id_usuario, periodo
+            )
+        except ErrorIndicadores as error:
+            return await self.templates.TemplateResponse(
+                request,
+                "panel/vista_general.html",
+                {
+                    "vista": None,
+                    "error": error.mensaje,
+                    "mes": _escrito(request.query_params)["mes"],
+                },
+                status_code=error.codigo,
+            )
+        return await self.templates.TemplateResponse(
+            request,
+            "panel/vista_general.html",
+            {"vista": vista, "mes": periodo.texto(), "aviso_provisional": AVISO_PROVISIONAL},
+        )
 
     @expose("/indicadores/csv", methods=["POST"], identity=IDENTIDAD_CSV)
     async def indicadores_csv(self, request: Request) -> Response:

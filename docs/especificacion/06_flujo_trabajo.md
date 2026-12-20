@@ -173,6 +173,14 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   y QR en PNG por la hoja de compartir) y pide guardarlo fuera del teléfono; «Ya tengo un pasaporte» suma «Leer
   desde una foto» (QR desde la galería). Sin dependencias nuevas; Jest 1.695 y bundle Android en verde.
   **Pendiente:** probar en el teléfono que la hoja ofrezca guardar en Fotos y que lea la captura.
+- **Panel, fase 1 · Vista general (20-12, Codex, `panel-codex`):** `/admin/vista-general` para el encargado
+  (`admin:view-vista-general`), filtro mensual, comparación de actividad, participación y avisos con
+  `consultar_vista_general`. Ruff, formato, renderizado aislado de Jinja y `npm run format:check` correctos.
+  Pytest en `pasaporte_pruebas` (`test_panel_*.py` y `test_vista_general.py`): 310 casos aprobados y uno
+  aprobado al repetirlo tras excluir el origen de los enlaces de la comprobación de textos.
+  Unida por Claude: el Inicio (`/admin/`) lleva al encargado a la Vista general (en `autenticacion.py`, al ingresar y
+  al volver al inicio; los demás roles siguen en Inicio), con 3 pruebas de menú y matriz ajustadas y 2 nuevas
+  (313 pruebas del panel en verde). **Pendiente:** verla en el navegador.
 - **Panel, fase 1 · datos de la Vista general (20-12, `09_panel.md` «Fase 1 · contrato del servicio»):**
   `api/app/servicio_vista_general.py` con `consultar_vista_general(bd, id_actor, periodo)` (solo encargado, una
   transacción REPEATABLE READ con `statement_timeout`, auditoría `consultar`/`vista_general`/`AAAA-MM`): sesiones,
@@ -182,12 +190,12 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   por grupo, coherente con Indicadores (si allí se oculta KPI-01, KPI-04, el total de KPI-05 o una insignia,
   aquí también). Sin migraciones ni cambios en `api/app/panel/`. Verificado en Docker contra
   `pasaporte_pruebas`: `test_vista_general.py` (21), pytest completo (1.507 aprobadas, 2 omitidas), ruff,
-  `ruff format --check` y `mypy app`. **Pendiente:** la pantalla (Codex).
+  `ruff format --check` y `mypy app`.
 - **Plan del panel web (20-12, `09_panel.md`):** el panel sigue web; fases 0 a 6 con lo posible según nuestros
   datos (un mes por consulta, supresión de menos de 5; rondas y plumas no llegan al servidor y pasan a la fase 5),
   lo descartado por RNF09 y el reparto: Claude datos y contrato, Codex vistas, agy estilos y gráficos, cada uno en su
   worktree (`C:\proyecto_titulo_codex` rama `panel-codex`, `C:\proyecto_titulo_agy` rama `panel-agy`). Reglas en
-  `AGENTS.md` y `GEMINI.md`. **Pendiente:** fase 1 (función de la vista general, Claude).
+  `AGENTS.md` y `GEMINI.md`.
 - **Panel web, fase 6 estilos y accesibilidad (20-12, rama `panel-agy`, agy):** solo en `api/app/panel/estaticos/`
   (`panel.css` y `panel.js`), sin colores fuera de `:root` y conservando `@media print`. Contraste ≥ 4,5:1
   (`.aviso.exito::before` en `--texto`, `::placeholder` en `--texto-suave`, `a:visited`, `[aria-invalid="true"]`,
@@ -195,9 +203,8 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   (enlaces en tablas, formularios, acciones, paginación, `::file-selector-button` y `.saltar:focus`); dos cortes
   (`64rem` tablet y `48rem` teléfono, más `26rem`), sincronización de menú con `matchMedia` y cierre fuera/Escape, y
   tablas con desbordamiento envueltas en `.tabla-desplazable` con `tabindex="0"`, `role="region"` y `aria-label`
-  desde `caption` o el título anterior (también al abrir `<details>`). Validados `node --check` y reglas CSS/LF;
-  **pendiente:** correr todas las pruebas `pytest` del panel (incluidas `test_panel_seguridad.py` y
-  `test_panel_rutas.py`) cuando Gerald autorice.
+  desde `caption` o el título anterior (también al abrir `<details>`). Unida a `etapa-7-entrega` por Claude, que
+  ajustó `test_panel_imagen.py` al mecanismo nuevo de tablas; 305 pruebas del panel en verde.
 - **Pendiente:** prueba en el teléfono de la Fase B, de la pantalla compacta con pista y de las preguntas de la app
   al asistente, revisión independiente (`revisor`) de todo lo del 19-12, APK
   final, PR de `etapa-7-entrega` a `main` y tag.

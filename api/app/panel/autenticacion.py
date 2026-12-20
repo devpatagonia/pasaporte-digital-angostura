@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 import anyio.to_thread
 from sqladmin.authentication import AuthenticationBackend
+from sqladmin.authorization import Action
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from starlette.requests import Request
@@ -23,7 +24,7 @@ from starlette.responses import RedirectResponse, Response
 from app.bd import fabrica_sesiones
 from app.modelos import UsuarioAdmin
 from app.panel.acceso import huella
-from app.panel.autorizacion import permisos
+from app.panel.autorizacion import INDICADORES, permisos
 from app.panel.sesiones import FirmaCookie, RegistroSesiones
 
 
@@ -79,17 +80,27 @@ class AutenticacionPanel(AuthenticationBackend):
         if fila is None or not fila.activo or fila.huella != sesion.huella:
             self.registro.revocar(sid)
             return False
-        request.state.usuario_panel = UsuarioPanel(
+        usuario = UsuarioPanel(
             id_usuario=sesion.id_usuario,
             roles=fila.roles,
             debe_cambiar_contrasena=fila.debe_cambiar_contrasena,
             permisos=permisos(fila.roles, fila.debe_cambiar_contrasena),
             sid=sid,
         )
+        request.state.usuario_panel = usuario
         if fila.debe_cambiar_contrasena:
             destino = request.url_for("admin:view-mi-contrasena")
             if request.url.path != destino.path:
                 return RedirectResponse(destino, status_code=303)
+        # Portada del encargado (09_panel.md, fase 1): el Inicio lo lleva a la Vista general.
+        # Vale al ingresar (el ingreso redirige a admin:index) y al volver al inicio; los demas
+        # roles siguen en Inicio.
+        if (
+            request.method in ("GET", "HEAD")
+            and Action.LIST in usuario.permisos.get(INDICADORES, frozenset())
+            and request.url.path == request.url_for("admin:index").path
+        ):
+            return RedirectResponse(request.url_for("admin:view-vista-general"), status_code=303)
         return True
 
     async def get_user_id(self, request: Request) -> int | None:

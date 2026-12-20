@@ -37,7 +37,12 @@
   {% if usuario %}
   <nav class="barra-menu" id="menu-principal" aria-label="Secciones del panel">
     <ul class="menu">
+      {% if "list" in usuario.permisos.get("indicadores", []) %}
+      {% set general = url_for('admin:view-vista-general') %}
+      <li><a href="{{ general }}"{% if request.url.path == general.path %} aria-current="page"{% endif %}>Vista general</a></li>
+      {% else %}
       <li><a href="{{ url_for('admin:index') }}"{% if request.url.path == url_for('admin:index').path %} aria-current="page"{% endif %}>Inicio</a></li>
+      {% endif %}
       {% for item in admin._menu.items %}
         {% if item.is_visible(request) and item.is_accessible(request) %}
         <li><a href="{{ item.url(request) }}"{% if item.is_active(request) %} aria-current="page"{% endif %}>{{ item.display_name }}</a></li>

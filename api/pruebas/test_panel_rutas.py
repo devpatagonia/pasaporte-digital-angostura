@@ -40,6 +40,7 @@ INVENTARIO = {
     ("/contenido/qr", "GET HEAD"),
     # Parte 6d: indicadores (la exportacion es una ruta propia, no la «export» de SQLAdmin).
     ("/indicadores", "GET HEAD"),
+    ("/vista-general", "GET HEAD"),
     ("/indicadores/csv", "POST"),
     # Parte 6g: configuracion del PIN de reinicio del centro (solo administrador).
     ("/configuracion", "GET HEAD POST"),
@@ -176,6 +177,8 @@ CASOS = [
     ("POST", "/admin/contenido/qr", "metodo", 405),
     # Indicadores (parte 6d): solo el encargado; sin datos, el mes en curso.
     ("GET", "/admin/indicadores", "encargado", 200),
+    ("GET", "/admin/vista-general", "encargado", 200),
+    ("POST", "/admin/vista-general", "metodo", 405),
     ("GET", "/admin/indicadores?mes=2026-13", "encargado", 422),
     ("GET", "/admin/indicadores?desde=2026-10", "encargado", 422),
     ("POST", "/admin/indicadores/csv", "encargado", 200),
@@ -243,6 +246,11 @@ def test_matriz_completa_de_rol_por_ruta(
             ruta = plantilla.format(obj=obj, reg=reg, ver=ver)
             respuesta = cliente.request(metodo, ruta)
             esperado = _esperado(actor, quien, codigo)
+            # Portada del encargado: el Inicio lo lleva a la Vista general (09_panel.md, fase 1).
+            portada = actor == "encargado" and metodo == "GET" and ruta == "/admin/"
+            if portada:
+                esperado = 303
+                assert respuesta.headers.get("location") == f"{ORIGEN_PANEL}/admin/vista-general"
             obtenido = respuesta.status_code
             if obtenido != esperado:
                 diferencias.append((actor, metodo, ruta, esperado, obtenido))
@@ -258,12 +266,14 @@ def test_el_menu_solo_muestra_lo_permitido(clientes: dict[str, TestClient]) -> N
     for enlace in ("Usuarios", "Roles", "Auditoría", "Configuración", "Cambiar mi contraseña"):
         assert f">{enlace}</a>" in administrador
     for actor in ("sin_rol", "editor", "publicador", "encargado"):
-        html = clientes[actor].get("/admin/").text
+        html = clientes[actor].get("/admin/", follow_redirects=True).text
         assert ">Cambiar mi contraseña</a>" in html
         for enlace in ("Usuarios", "Roles", "Auditoría", "Configuración"):
             assert f">{enlace}</a>" not in html, (actor, enlace)
         assert (">Contenido</a>" in html) == (actor in ("editor", "publicador")), actor
         assert (">Indicadores</a>" in html) == (actor == "encargado"), actor
+        assert (">Vista general</a>" in html) == (actor == "encargado"), actor
+    assert ">Vista general</a>" not in administrador
     assert ">Contenido</a>" not in administrador
     assert ">Indicadores</a>" not in administrador
 

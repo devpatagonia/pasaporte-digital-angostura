@@ -424,7 +424,8 @@ def test_con_contrasena_temporal_solo_puede_cambiarla(entorno: Entorno) -> None:
 
 def test_el_menu_y_la_pagina_de_roles(entorno: Entorno, clientes: dict[str, TestClient]) -> None:
     for actor in ACTORES:
-        html = clientes[actor].get("/admin/").text
+        # El encargado llega a la Vista general (su portada); los demas, al Inicio.
+        html = clientes[actor].get("/admin/", follow_redirects=True).text
         enlace = f'<a href="{ORIGEN_PANEL}{RUTA}"' in html and ">Indicadores</a>" in html
         assert enlace == (actor == "encargado"), actor
         assert "próximas partes" not in html
