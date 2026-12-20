@@ -5,8 +5,9 @@ import Constants from 'expo-constants';
 import { Image } from 'expo-image';
 
 import { useDatos } from '@/datos/expo/ProveedorDatos';
-import { estadoRecorrido } from '@/datos/consultas';
-import { cerrarSesion } from '@/datos/repoSesion';
+import { estadoEstaciones, estadoRecorrido } from '@/datos/consultas';
+import { registrarRonda } from '@/datos/repoRondas';
+import { cerrarSesion, iniciarSesion } from '@/datos/repoSesion';
 import { registrarVisita } from '@/datos/repoVisitas';
 import { esModoEquipoCentro } from '@/dominio/pin';
 import { altoLogo, anchoLogo, escalaTextoUnaColumna, espaciado, tipografia } from '@/tema';
@@ -150,6 +151,71 @@ export default function Ajustes() {
       }
     } catch {
       setMensajeSimulacion('No se pudo simular la visita.');
+    } finally {
+      enCurso.current = false;
+    }
+  };
+
+  // SOLO DESARROLLO: cierra la visita y empieza otra al tiro, con el contenido instalado más nuevo (una sesión
+  // queda en su versión hasta cerrarse, RN01). Mismas transacciones reales que «Cerrar sesión» y Bienvenida.
+  const nuevaVisita = async () => {
+    if (enCurso.current) return;
+    enCurso.current = true;
+    setMensajeSimulacion(null);
+    try {
+      await cerrarSesion(db, uuidSesion, dependencias);
+      await iniciarSesion(db, dependencias);
+      await refrescarSesion();
+      notificar(
+        actualizacion.versionInstalada !== null
+          ? `Nueva visita con el contenido ${actualizacion.versionInstalada}.`
+          : 'Nueva visita iniciada.',
+      );
+    } catch {
+      setMensajeSimulacion('No se pudo iniciar una visita nueva.');
+    } finally {
+      enCurso.current = false;
+    }
+  };
+
+  // SOLO DESARROLLO: visita cada estación con desafío que falte y registra una ronda superada con 1 pluma
+  // (Explorador, 5 preguntas) con las transacciones reales (visita + evento, ronda + insignias). Deja la
+  // Gran Travesía desbloqueada sin jugar las 7 rondas a mano; las plumas quedan por mejorar.
+  const prepararGranTravesia = async () => {
+    if (enCurso.current) return;
+    enCurso.current = true;
+    setMensajeSimulacion(null);
+    try {
+      const estaciones = await estadoEstaciones(db, sesion);
+      let superadas = 0;
+      for (const estacion of estaciones.filter((e) => e.tiene_desafio)) {
+        if (!estacion.visitada) {
+          await registrarVisita(db, { entrada: estacion.codigo, metodo: 'manual' }, dependencias);
+        }
+        if (estacion.plumas === 0) {
+          const resultado = await registrarRonda(
+            db,
+            {
+              codigo_estacion: estacion.codigo,
+              modo: 'explorador',
+              cantidad: 5,
+              aciertos: 3,
+              errores: 2,
+              gotas_restantes: 3,
+              plumas: 1,
+              superada: true,
+              mejor_racha: 2,
+              falladas: [],
+            },
+            dependencias,
+          );
+          if (resultado.estado !== 'registrada') throw new Error(resultado.estado);
+        }
+        superadas += 1;
+      }
+      notificar(`Gran Travesía desbloqueada: ${superadas} estaciones con ronda superada.`);
+    } catch {
+      setMensajeSimulacion('No se pudo preparar la Gran Travesía.');
     } finally {
       enCurso.current = false;
     }
@@ -301,6 +367,20 @@ export default function Ajustes() {
               <Texto variante="pequeno">{mensajeSimulacion}</Texto>
             </View>
           ) : null}
+          <Boton
+            titulo="Nueva visita con el contenido vigente"
+            variante="secundario"
+            accessibilityHint="Cierra esta visita y empieza otra con la versión de contenido más nueva"
+            onPress={() => void nuevaVisita()}
+            testID="boton-nueva-visita"
+          />
+          <Boton
+            titulo="Desbloquear la Gran Travesía"
+            variante="secundario"
+            accessibilityHint="Visita y supera con 1 pluma las estaciones con desafío que falten"
+            onPress={() => void prepararGranTravesia()}
+            testID="boton-preparar-gran-travesia"
+          />
           <Boton
             titulo="Cerrar sesión (desarrollo)"
             variante="secundario"
