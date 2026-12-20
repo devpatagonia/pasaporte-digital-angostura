@@ -7,6 +7,10 @@ Claude Code hasta ahora. Léelo completo y con calma antes de hacer cualquier co
 documento contradice `CLAUDE.md` o los informes de `docs/informes/`, **mandan ellos** y debes avisarlo
 antes de decidir.
 
+> **Punto actual (19-12-2026):** este documento es histórico (corte del 25-11-2026). El estado vigente está en
+> `docs/especificacion/06_flujo_trabajo.md`, sección «Estado al 19-12-2026», y en `git log`. Rama de trabajo:
+> `etapa-7-entrega`. Contenido real: versión 105 con 18 insignias. Migraciones: servidor hasta 0013, app hasta 013.
+
 ---
 
 ## 0. Cómo usar este documento

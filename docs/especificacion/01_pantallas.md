@@ -227,10 +227,15 @@ src/app/
 - **CP-07:** responder mal el desafío oficial, quedarse sin gotas o terminar, «Intentar de nuevo» / «Jugar otra vez» y
   responder bien → retroalimentación en ambos; la segunda respuesta se guarda como práctica (`es_primer_intento` 0).
 - **Comodines del parque (Fase B, 19/12/2026):** Explorador 2, Guardaparques 1 y Experto 0 por ronda (la
-  descripción del modo lo dice). Sobre las opciones, «Comodines: 1 comodín» y dos botones: **Binoculares** descarta
+  descripción del modo lo dice). Junto a «Pregunta N de M», «Comodines: 1» con ícono (el lector dice «1 comodín»);
+  sobre las opciones, en una fila, dos botones que desaparecen al acabarse o al responder: **Binoculares** descarta
   al azar una opción incorrecta (queda tachada, con ícono y «Descartada con binoculares», y no se puede tocar; deja
-  al menos dos opciones) y **Pista del guía** muestra «Pista del guía: …» (columna `pista` del banco y
+  al menos dos opciones) y **Pista** (Pista del guía) muestra «Pista del guía: …» (columna `pista` del banco y
   `pistas_desafios.csv` para el desafío oficial). No cambian las plumas; no hay comodines en la práctica.
+- **Pantalla compacta de la ronda (19/12/2026):** en el desafío y la Gran Travesía la pregunta, los comodines y las
+  cuatro opciones caben sin desplazarse a tamaño de letra normal: sin la línea «Toca la respuesta…», banda,
+  tarjeta y opciones con menos relleno (cada opción sigue midiendo al menos 44 pt). Con letra ampliada sí se
+  desplaza (RNF06).
 - **Gran Travesía (`/gran-travesia`, Fase B):** tarjeta en el Pasaporte (bajo las plumas). Bloqueada: candado,
   hexágono punteado, «Supera la ronda de las 7 estaciones con desafío para desbloquearla: llevas N de 7» y botón
   deshabilitado. Desbloqueada: bote y «Jugar la Gran Travesía». La pantalla (banda «GRAN TRAVESÍA», «Volver al

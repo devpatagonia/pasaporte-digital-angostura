@@ -71,6 +71,36 @@ React ni de SQLite.
   especialista-datos implementa la sincronización idempotente.»
 - Al final de cada una: «Usa el revisor para revisar la etapa N.»
 
+## Estado al 19-12-2026 (rama `etapa-7-entrega`)
+
+Congelamiento de código y APK final v1.0.0: 20-12-2026. Presentación: lunes 21-12-2026. El merge a `main` y el tag
+se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada pantalla está en
+`01_pantallas.md`; el de los datos, en `02_datos_locales.md`, `03_contenido.md` y `05_api.md`.
+
+- **Del 12 al 18-12:** pruebas automáticas CP-01 a CP-09 con Maestro; plano oficial del destino y guía de
+  servicios en el Mapa (la vista «Estaciones» no se toca); asistente del Centro (`/chat` con Gemini y respaldo
+  OpenRouter, búsqueda web, imagen opcional, menú de chats; ver `docs/handoff/asistente.md`). Desde el 17-12 la app
+  y el panel no muestran textos que digan «prueba».
+- **Guía de aves (19-12, HU07):** las 100 aves de la 1ª Guía de Aves del embalse, con buscador, filtro por grupo y
+  ficha con foto libre de Commons, desde la Colección.
+- **Desafío unificado con el quiz (HU08):** el desafío oficial es la pregunta 1 de una ronda del banco
+  (`contenido/banco_preguntas.csv`, 183 preguntas con fuente y pista). Se retiró el quiz aparte del Pasaporte.
+- **Ronda «Travesía del Biobío» (Fase A):** gotas, modos Explorador, Guardaparques y Experto, curva adaptativa,
+  corriente (vibración y animación que respetan «reducir movimiento»), repaso y plumas. **Cambio de RN03 decidido
+  por Gerald:** la estación con desafío se completa solo al superar una ronda; solo el primer intento del desafío
+  oficial cuenta (RN05). Hay que actualizar el Informe 1 (RN03, CP-07).
+- **Fase B:** comodines del parque (Binoculares y Pista del guía: 2, 1 o 0 según el modo); Gran Travesía de 20
+  preguntas (se desbloquea con las 7 estaciones superadas y primero repite las falladas) y diploma con honores.
+- **Insignias:** 18 en el contenido real, versión 105, ordenadas por familia y dificultad. Tipos de regla nuevos:
+  `rondas_superadas` y `plumas_obtenidas` (migraciones 0012 del servidor y 012 local) y `vuelo_perfecto`,
+  `racha_maxima` y `gran_travesia` (0013 y 013). Hay que actualizar el Informe 2 (Tabla 26 y Anexo A).
+- **Desarrollo:** en Ajustes, «Nueva visita con el contenido vigente» y «Desbloquear la Gran Travesía» (solo en
+  modo desarrollo). La v105 está publicada en el servidor de desarrollo.
+- **Verificación del 19-12:** Jest 1.578 pruebas, TypeScript, ESLint y Prettier en verde; pytest 1.377 aprobadas y
+  2 omitidas contra `pasaporte_pruebas`; Ruff y mypy limpios; el bundle de Android compila.
+- **Pendiente:** prueba en el teléfono de la Fase B, revisión independiente (`revisor`) de todo lo del 19-12, APK
+  final, PR de `etapa-7-entrega` a `main` y tag.
+
 ## Fase 4b · Panel y diploma (12-12-2026)
 
 - El tablero conserva el rol encargado, la consulta mensual auditada y la supresión de HU18.
