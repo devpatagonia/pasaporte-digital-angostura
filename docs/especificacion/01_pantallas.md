@@ -305,7 +305,9 @@ src/app/
   coleccionan, no cuentan para el pasaporte, el porcentaje ni las insignias (RN06, RN07 y CP-06 no cambian), no exigen
   sesión y no registran nada del visitante. Todo es local y funciona sin conexión.
 - Lista agrupada en los 9 grupos de la guía, con miniatura, nombre común y científico (cursiva). Buscador por nombre
-  común, científico, en inglés o familia, sin distinguir tildes; chips de filtro por grupo; contador «N especies» con
+  común, científico, en inglés o familia, sin distinguir tildes; botón desplegable «Filtrar por grupo» (`≥ 44 pt`,
+  `expanded` accesible) que oculta por defecto los chips de los 9 grupos más «Todas», los pliega al elegir y ofrece
+  «Quitar filtro» cuando hay un grupo activo; contador «N especies» con
   región viva; estado vacío con texto. Cada fila es un botón (≥ 44 pt) con etiqueta «nombre, científico[, también en
   tu Colección]» y la indicación «Abre la ficha del ave».
 - Ficha (`/ave/AVE-001`): foto con «Imagen: autor / Wikimedia Commons · licencia», chips de grupo y «En tu Colección»

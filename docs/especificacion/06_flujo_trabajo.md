@@ -229,6 +229,12 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   la galería, el horario y los contactos del centro, Colbún S.A. y los créditos de las fotos, todo con fuente en
   `docs/fuentes/README.md` («Panel web: fotos, tipografía y pie de página»). Se unió `panel-codex` (CSV de la Vista
   general). Verificación: capturas a 1440 y 390 px y suite del panel (ver commit).
+- **Guía de aves, filtro desplegable por grupo (20-12, HU07):** en `VistaGuiaAves.tsx` el buscador de texto sigue
+  visible arriba y los 10 chips de grupo (`Todas` + los 9 grupos) quedan ocultos por defecto dentro del botón
+  desplegable accesible `Filtrar por grupo: <grupo>` (`≥ 44 pt`, `expanded`), que se pliega al elegir una opción y
+  muestra «Quitar filtro» cuando hay un grupo activo. Traducciones en `movil/src/idiomas/interfaz.json` y pruebas en
+  `guiaAves.test.tsx` (español e inglés). Verificado en `movil/`: `tsc --noEmit`, `npm run lint`,
+  `npm run format:check` y Jest completo (1.696 pruebas en 112 suites) en verde; pendiente verlo en el teléfono.
 - **Pendiente:** prueba en el teléfono de la Fase B, de la pantalla compacta con pista y de las preguntas de la app
   al asistente, revisión independiente (`revisor`) de todo lo del 19-12, APK
   final, PR de `etapa-7-entrega` a `main` y tag.
