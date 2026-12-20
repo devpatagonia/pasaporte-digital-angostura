@@ -243,6 +243,16 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   muestra «Quitar filtro» cuando hay un grupo activo. Traducciones en `movil/src/idiomas/interfaz.json` y pruebas en
   `guiaAves.test.tsx` (español e inglés). Verificado en `movil/`: `tsc --noEmit`, `npm run lint`,
   `npm run format:check` y Jest completo (1.696 pruebas en 112 suites) en verde; pendiente verlo en el teléfono.
+- **Modo voz del asistente, interfaz (20-12, rama `voz-agy`, agy, `10_voz.md`):** `movil/src/ui/EsferaVoz.tsx`
+  con Reanimated (reacciona a `nivel`, respeta reducir movimiento y usa solo colores de `src/tema/`),
+  `movil/src/app/asistente-voz.tsx` con `PantallaVoz({ conversacion })` exportado y el aviso exacto de voz antes del
+  primer uso («Aceptar y conversar» / «Prefiero escribir», en memoria como el del asistente), botón «Conversar por
+  voz» en `HojaAsistente.tsx` (solo con `EXPO_PUBLIC_VOZ_ACTIVO=1` y fase `chat` con conexión, conectado en
+  `AsistenteFlotante.tsx`), traducciones en `movil/src/idiomas/interfaz.json` y pruebas Jest (`EsferaVoz.test.tsx`,
+  `HojaAsistenteVoz.test.tsx`, `asistenteVoz.test.tsx`). Verificado en `movil/`: `tsc --noEmit`, `eslint src`,
+  `npm run format:check` y Jest (`src/ui`, `src/app`, `src/idiomas`, `asistenteVoz.test.tsx`, `asistente.test.tsx`:
+  27 suites, 491 pruebas en verde). **Pendiente:** conectar `useConversacionVoz` de `voz-codex` al integrar y probar
+  en teléfono real (contraste, 200 % y lector de pantalla).
 - **Pendiente:** prueba en el teléfono de la Fase B, de la pantalla compacta con pista y de las preguntas de la app
   al asistente, revisión independiente (`revisor`) de todo lo del 19-12, APK
   final, PR de `etapa-7-entrega` a `main` y tag.

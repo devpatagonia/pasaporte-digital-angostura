@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useIdioma } from '@/idiomas/Idioma';
 import { Linking } from 'react-native';
-import { usePathname } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Crypto from 'expo-crypto';
 import { File, Paths } from 'expo-file-system';
@@ -425,6 +425,12 @@ export function AsistenteFlotante({
         onAbrirFuente={(fuente) => {
           if (abrirFuente) abrirFuente(fuente);
           else Linking.openURL(fuente.url).catch(() => undefined);
+        }}
+        onAbrirVoz={() => {
+          descartarImagen();
+          setAbierta(false);
+          setBusquedaWeb(false);
+          router?.push('/asistente-voz');
         }}
       />
     </>
