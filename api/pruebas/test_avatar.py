@@ -1,15 +1,16 @@
 """Avatar del pasaporte (20-12-2026, docs/especificacion/08_avatar.md).
 
-Crear -> respaldar -> recuperar -> borrar; normalizacion del codigo; 401, 404, 413, 422 y 429; el
-codigo y la IP no aparecen en los registros; solo el SHA-256 del codigo queda en la base. Cada
-prueba parte y termina sin avatares (la reversa de la 0014 se niega si queda alguno) y con las
-cuotas en memoria vacias.
+Crear -> respaldar -> recuperar -> borrar; normalizacion del codigo; 401, 404, 409, 413, 422 y 429;
+control de version optimista del respaldo (0015); el codigo y la IP no aparecen en los registros;
+solo el SHA-256 del codigo queda en la base. Cada prueba parte y termina sin avatares (la reversa
+de la 0014 se niega si queda alguno) y con las cuotas en memoria vacias.
 """
 
 import hashlib
 import logging
 import re
 from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 import pytest
@@ -104,7 +105,8 @@ def test_crear_respaldar_recuperar_borrar(bd: Session) -> None:
     creado = _crear(cliente, icono="martin_pescador", apodo="Martín pescador 17")
     assert creado.status_code == 201, creado.text
     datos = creado.json()
-    assert set(datos) == {"id_avatar", "apodo", "icono", "codigo"}
+    assert set(datos) == {"id_avatar", "apodo", "icono", "codigo", "version_respaldo"}
+    assert datos["version_respaldo"] == 0
     assert datos["icono"] == "martin_pescador" and datos["apodo"] == "Martín pescador 17"
     codigo = datos["codigo"]
     assert FORMATO.fullmatch(codigo)
@@ -119,16 +121,20 @@ def test_crear_respaldar_recuperar_borrar(bd: Session) -> None:
         "version_contenido": None,
         "respaldo": None,
         "actualizado_en": None,
+        "version_respaldo": 0,
     }
 
     guardado = cliente.put(
         RESPALDO, json={"version_contenido": 105, "respaldo": AVANCE}, headers=_bearer(codigo)
     )
-    assert guardado.status_code == 204 and guardado.content == b""
+    assert guardado.status_code == 200, guardado.text
+    assert guardado.json()["version_respaldo"] == 1
 
     recuperado = cliente.post(RECUPERAR, json={"codigo": codigo}).json()
     assert "codigo" not in recuperado
     assert recuperado["version_contenido"] == 105
+    assert recuperado["version_respaldo"] == 1
+    assert recuperado["actualizado_en"] == guardado.json()["actualizado_en"]
     assert recuperado["respaldo"] == AVANCE
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z", recuperado["actualizado_en"])
 
@@ -138,7 +144,7 @@ def test_crear_respaldar_recuperar_borrar(bd: Session) -> None:
         cliente.put(
             RESPALDO, json={"version_contenido": 106, "respaldo": nuevo}, headers=_bearer(codigo)
         ).status_code
-        == 204
+        == 200
     )
     otra = cliente.post(RECUPERAR, json={"codigo": codigo}).json()
     assert (otra["version_contenido"], otra["respaldo"]) == (106, nuevo)
@@ -161,6 +167,7 @@ def test_crear_respaldar_recuperar_borrar(bd: Session) -> None:
         "version_contenido",
         "creado_en",
         "actualizado_en",
+        "version_respaldo",
     }
 
     assert cliente.delete(CREAR, headers=_bearer(codigo)).status_code == 204
@@ -177,7 +184,7 @@ def test_codigo_con_minusculas_espacios_y_guiones_vale_en_todas_las_rutas() -> N
     sin_guiones = codigo.replace("-", "").lower()
 
     cuerpo = {"version_contenido": 1, "respaldo": {"a": 1}}
-    assert cliente.put(RESPALDO, json=cuerpo, headers=_bearer(sin_guiones)).status_code == 204
+    assert cliente.put(RESPALDO, json=cuerpo, headers=_bearer(sin_guiones)).status_code == 200
     assert cliente.post(RECUPERAR, json={"codigo": variante}).status_code == 200
     assert cliente.delete(CREAR, headers=_bearer(sin_guiones)).status_code == 204
 
@@ -253,6 +260,10 @@ def test_respaldo_y_borrado_con_codigo_invalido_dan_401(cabeceras: dict[str, str
         {"version_contenido": 1},
         {"respaldo": {}},
         {"version_contenido": 1, "respaldo": {}, "extra": 1},
+        {"version_contenido": 1, "respaldo": {}, "version_base": -1},
+        {"version_contenido": 1, "respaldo": {}, "version_base": "0"},
+        {"version_contenido": 1, "respaldo": {}, "version_base": 1.5},
+        {"version_contenido": 1, "respaldo": {}, "version_base": 2**31},
     ],
 )
 def test_respaldo_invalido_da_422(cuerpo: dict[str, Any]) -> None:
@@ -296,7 +307,7 @@ def test_respaldo_justo_bajo_el_tope_se_acepta() -> None:
         content=crudo,
         headers={**_bearer(codigo), "Content-Type": "application/json"},
     )
-    assert respuesta.status_code == 204
+    assert respuesta.status_code == 200
 
 
 def test_respaldo_sin_content_length_sobre_el_tope_da_413() -> None:
@@ -328,6 +339,150 @@ def test_recuperar_con_cuerpo_invalido_da_422_sin_repetir_el_valor() -> None:
     respuesta = _cliente().post(RECUPERAR, json={"codigo": 12345678})
     assert respuesta.status_code == 422
     assert "12345678" not in respuesta.text
+
+
+# ---------------------------------------------------------------------------
+# Control de version optimista del respaldo (migracion 0015)
+# ---------------------------------------------------------------------------
+MENSAJE_409 = (
+    "Otro teléfono guardó un respaldo más reciente de este pasaporte. Este teléfono dejó de "
+    "respaldar; recupera el pasaporte con el código para seguir desde el avance guardado."
+)
+
+
+def _respaldar(
+    cliente: TestClient,
+    codigo: str,
+    respaldo: dict[str, Any],
+    version_base: int | None = None,
+    version_contenido: int = 105,
+):
+    cuerpo: dict[str, Any] = {"version_contenido": version_contenido, "respaldo": respaldo}
+    if version_base is not None:
+        cuerpo["version_base"] = version_base
+    return cliente.put(RESPALDO, json=cuerpo, headers=_bearer(codigo))
+
+
+def _estado(bd: Session) -> tuple[int, Any]:
+    bd.rollback()
+    fila = bd.execute(text("SELECT version_respaldo, respaldo FROM avatar")).one()
+    return fila.version_respaldo, fila.respaldo
+
+
+def test_crear_devuelve_version_respaldo_0() -> None:
+    respuesta = _crear(_cliente())
+    assert respuesta.status_code == 201
+    assert respuesta.json()["version_respaldo"] == 0
+
+
+def test_respaldo_con_version_base_correcta_incrementa(bd: Session) -> None:
+    cliente = _cliente()
+    codigo = _crear(cliente).json()["codigo"]
+    for esperada in (1, 2, 3):
+        r = _respaldar(cliente, codigo, {"n": esperada}, version_base=esperada - 1)
+        assert r.status_code == 200, r.text
+        datos = r.json()
+        assert set(datos) == {"version_respaldo", "actualizado_en"}
+        assert datos["version_respaldo"] == esperada
+        assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z", datos["actualizado_en"])
+    assert _estado(bd) == (3, {"n": 3})
+
+
+@pytest.mark.parametrize("version_base", [0, 1, 5])
+def test_respaldo_con_version_base_distinta_da_409_sin_cambios(
+    bd: Session, version_base: int
+) -> None:
+    cliente = _cliente()
+    codigo = _crear(cliente).json()["codigo"]
+    assert _respaldar(cliente, codigo, {"n": 1}, version_base=0).status_code == 200
+    assert _respaldar(cliente, codigo, {"n": 2}, version_base=1).status_code == 200
+    antes = cliente.post(RECUPERAR, json={"codigo": codigo}).json()
+
+    r = _respaldar(cliente, codigo, {"pisar": True}, version_base=version_base, version_contenido=9)
+    assert r.status_code == 409
+    assert r.json() == {
+        "detalle": MENSAJE_409,
+        "errores": None,
+        "codigo": "respaldo_desactualizado",
+        "version_actual": 2,
+    }
+    assert _estado(bd) == (2, {"n": 2})
+    despues = cliente.post(RECUPERAR, json={"codigo": codigo}).json()
+    assert despues == antes  # ni el respaldo, ni la version del contenido, ni la fecha cambiaron
+
+
+def test_dos_telefonos_gana_el_primero_en_guardar(bd: Session) -> None:
+    telefono_a = _cliente("203.0.113.21")
+    telefono_b = _cliente("203.0.113.22")
+    codigo = _crear(telefono_a).json()["codigo"]
+    version_a = 0
+    r = _respaldar(telefono_a, codigo, {"de": "A", "n": 1}, version_base=version_a)
+    version_a = r.json()["version_respaldo"]
+    assert version_a == 1
+
+    # B recupera el pasaporte con el codigo y sigue desde la version del servidor.
+    recuperado = telefono_b.post(RECUPERAR, json={"codigo": codigo}).json()
+    assert recuperado["version_respaldo"] == 1
+    assert recuperado["respaldo"] == {"de": "A", "n": 1}
+    r = _respaldar(telefono_b, codigo, {"de": "B"}, version_base=recuperado["version_respaldo"])
+    assert r.status_code == 200 and r.json()["version_respaldo"] == 2
+
+    # A sigue respaldando solo con su version vieja: 409 y no pisa a B.
+    r = _respaldar(telefono_a, codigo, {"de": "A", "n": 2}, version_base=version_a)
+    assert r.status_code == 409
+    assert r.json()["codigo"] == "respaldo_desactualizado"
+    assert r.json()["version_actual"] == 2
+    assert _estado(bd) == (2, {"de": "B"})
+
+    # B sigue respaldando sin problema.
+    r = _respaldar(telefono_b, codigo, {"de": "B", "n": 2}, version_base=2)
+    assert r.status_code == 200 and r.json()["version_respaldo"] == 3
+
+
+def test_respaldo_sin_version_base_se_acepta_e_incrementa(bd: Session) -> None:
+    """Clientes antiguos: sin version_base no se compara, pero la version sube igual."""
+    cliente = _cliente()
+    codigo = _crear(cliente).json()["codigo"]
+    assert _respaldar(cliente, codigo, {"n": 1}, version_base=0).status_code == 200
+    assert _respaldar(cliente, codigo, {"n": 2}, version_base=1).status_code == 200
+    r = _respaldar(cliente, codigo, {"viejo": True})
+    assert r.status_code == 200 and r.json()["version_respaldo"] == 3
+    assert _estado(bd) == (3, {"viejo": True})
+    # Un telefono nuevo con la version 2 ya no puede pisarlo.
+    assert _respaldar(cliente, codigo, {"n": 3}, version_base=2).status_code == 409
+
+
+def test_recuperar_devuelve_la_version_respaldo() -> None:
+    cliente = _cliente()
+    codigo = _crear(cliente).json()["codigo"]
+    assert cliente.post(RECUPERAR, json={"codigo": codigo}).json()["version_respaldo"] == 0
+    _respaldar(cliente, codigo, {"n": 1}, version_base=0)
+    _respaldar(cliente, codigo, {"n": 2}, version_base=1)
+    assert cliente.post(RECUPERAR, json={"codigo": codigo}).json()["version_respaldo"] == 2
+
+
+def test_codigo_invalido_con_version_base_da_401_y_no_409() -> None:
+    cliente = _cliente()
+    _crear(cliente)
+    r = _respaldar(cliente, "ABCD-EFGH-JKMN-PQRS", {"n": 1}, version_base=7)
+    assert r.status_code == 401
+    assert r.json()["detalle"] == "Código de recuperación inválido o ausente."
+    assert "version_actual" not in r.json()
+
+
+def test_respaldos_simultaneos_con_la_misma_version_solo_uno_gana(bd: Session) -> None:
+    cliente = _cliente()
+    codigo = _crear(cliente).json()["codigo"]
+    telefonos = 6
+
+    def respaldar(n: int) -> int:
+        return _respaldar(_cliente(), codigo, {"telefono": n}, version_base=0).status_code
+
+    with ThreadPoolExecutor(max_workers=telefonos) as grupo:
+        codigos = list(grupo.map(respaldar, range(telefonos)))
+    assert sorted(codigos) == [200] + [409] * (telefonos - 1)
+    version, respaldo = _estado(bd)
+    assert version == 1 and set(respaldo) == {"telefono"}
 
 
 # ---------------------------------------------------------------------------
@@ -440,6 +595,10 @@ def test_openapi_documenta_las_rutas_del_avatar() -> None:
     assert set(rutas["/api/v1/avatares/recuperar"]) == {"post"}
     assert rutas["/api/v1/avatares"]["delete"]["security"] == [{"codigoRecuperacion": []}]
     assert "codigo" not in esquema["components"]["schemas"]["AvatarRecuperado"]["properties"]
+    put = rutas["/api/v1/avatares/respaldo"]["put"]
+    assert {"200", "401", "409", "413", "422"} <= set(put["responses"])
+    assert "version_base" in esquema["components"]["schemas"]["RespaldoEntrada"]["properties"]
+    assert "version_base" not in esquema["components"]["schemas"]["RespaldoEntrada"]["required"]
     iconos = esquema["components"]["schemas"]["AvatarEntrada"]["properties"]["icono"]["enum"]
     assert iconos == ["huala", "garza", "martin_pescador", "perdiz", "turca", "yeco"]
 

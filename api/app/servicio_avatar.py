@@ -4,6 +4,10 @@ El codigo lo genera el servidor con `secrets` (16 simbolos de un alfabeto de 31,
 solo se entrega en la respuesta de creacion. En la base queda su SHA-256 hex del codigo
 normalizado; el codigo en claro nunca se registra ni se guarda. Las operaciones con el codigo son
 una sola sentencia (UPDATE/DELETE ... RETURNING): sin carrera entre comprobar y escribir.
+
+Control optimista del respaldo (migracion 0015): el UPDATE exige en su WHERE que
+version_respaldo sea la version_base del cliente. Si otro telefono escribio antes, PostgreSQL
+vuelve a evaluar el WHERE sobre la fila nueva y no escribe: gana el primero en guardar.
 """
 
 import hashlib
@@ -81,6 +85,7 @@ class AvatarNuevo:
     apodo: str
     icono: str
     codigo: str
+    version_respaldo: int = 0
 
 
 def crear_avatar(bd: Session, icono: str, apodo: str) -> AvatarNuevo:
@@ -93,25 +98,70 @@ def crear_avatar(bd: Session, icono: str, apodo: str) -> AvatarNuevo:
     return AvatarNuevo(avatar.id_avatar, apodo, icono, codigo)
 
 
+MENSAJE_409 = (
+    "Otro teléfono guardó un respaldo más reciente de este pasaporte. Este teléfono dejó de "
+    "respaldar; recupera el pasaporte con el código para seguir desde el avance guardado."
+)
+CODIGO_DESACTUALIZADO = "respaldo_desactualizado"
+
+
+@dataclass(frozen=True)
+class RespaldoHecho:
+    version_respaldo: int
+    actualizado_en: datetime
+
+
+def respaldo_desactualizado(version_actual: int) -> ErrorApi:
+    return ErrorApi(
+        409,
+        MENSAJE_409,
+        extra={"codigo": CODIGO_DESACTUALIZADO, "version_actual": version_actual},
+    )
+
+
 def guardar_respaldo(
-    bd: Session, huella: str, version_contenido: int, respaldo: dict[str, Any]
-) -> bool:
-    """Reemplaza el respaldo; False si no hay avatar con esa huella."""
+    bd: Session,
+    huella: str,
+    version_contenido: int,
+    respaldo: dict[str, Any],
+    version_base: int | None = None,
+) -> RespaldoHecho:
+    """Reemplaza el respaldo e incrementa version_respaldo en una sola sentencia.
+
+    Sin version_base (clientes antiguos) no compara. 401 si no hay avatar con esa huella; 409 si
+    version_base no es la version actual (no escribe nada).
+    """
+    condicion = [Avatar.codigo_sha256 == huella]
+    if version_base is not None:
+        condicion.append(Avatar.version_respaldo == version_base)
     try:
         fila = bd.execute(
             update(Avatar)
-            .where(Avatar.codigo_sha256 == huella)
+            .where(*condicion)
             .values(
-                respaldo=respaldo, version_contenido=version_contenido, actualizado_en=func.now()
+                respaldo=respaldo,
+                version_contenido=version_contenido,
+                actualizado_en=func.now(),
+                version_respaldo=Avatar.version_respaldo + 1,
             )
-            .returning(Avatar.id_avatar)
+            .returning(Avatar.version_respaldo, Avatar.actualizado_en)
         ).first()
     except DataError:
         # PostgreSQL rechaza en JSONB lo que JSON admite (p. ej. \u0000 en un texto).
         bd.rollback()
         raise ErrorApi(422, "El respaldo contiene valores que no se pueden guardar.") from None
-    bd.commit()
-    return fila is not None
+    if fila is not None:
+        bd.commit()
+        return RespaldoHecho(fila.version_respaldo, fila.actualizado_en.astimezone(UTC))
+    # No se escribio nada: o el codigo no existe (401) o la version no coincide (409). Esta
+    # lectura solo elige la respuesta; la decision de escribir ya la tomo el UPDATE.
+    actual = bd.execute(
+        select(Avatar.version_respaldo).where(Avatar.codigo_sha256 == huella)
+    ).scalar_one_or_none()
+    bd.rollback()
+    if actual is None:
+        raise no_autorizado()
+    raise respaldo_desactualizado(actual)
 
 
 @dataclass(frozen=True)
@@ -122,6 +172,7 @@ class AvatarGuardado:
     version_contenido: int | None
     respaldo: dict[str, Any] | None
     actualizado_en: datetime | None
+    version_respaldo: int
 
 
 def recuperar_avatar(bd: Session, huella: str) -> AvatarGuardado | None:
@@ -133,13 +184,20 @@ def recuperar_avatar(bd: Session, huella: str) -> AvatarGuardado | None:
             Avatar.version_contenido,
             Avatar.respaldo,
             Avatar.actualizado_en,
+            Avatar.version_respaldo,
         ).where(Avatar.codigo_sha256 == huella)
     ).first()
     if fila is None:
         return None
     actualizado = fila.actualizado_en.astimezone(UTC) if fila.actualizado_en else None
     return AvatarGuardado(
-        fila.id_avatar, fila.apodo, fila.icono, fila.version_contenido, fila.respaldo, actualizado
+        fila.id_avatar,
+        fila.apodo,
+        fila.icono,
+        fila.version_contenido,
+        fila.respaldo,
+        actualizado,
+        fila.version_respaldo,
     )
 
 

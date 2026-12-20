@@ -709,8 +709,8 @@
         "tags": [
           "avatar"
         ],
-        "summary": "Reemplaza el respaldo del avance del avatar",
-        "description": "Requiere `Authorization: Bearer <código>` (se aceptan minúsculas y guiones). Reemplaza el respaldo anterior y fija `actualizado_en`. Cuerpo completo ≤ 256 KiB (413); `respaldo` debe ser un objeto JSON. 401 con mensaje genérico si el código es inválido o falta.",
+        "summary": "Reemplaza el respaldo del avance del avatar (control de versión optimista)",
+        "description": "Requiere `Authorization: Bearer <código>` (se aceptan minúsculas y guiones). Reemplaza el respaldo anterior, fija `actualizado_en` e incrementa `version_respaldo`, en una sola sentencia. Con `version_base` solo escribe si coincide con la versión del servidor: gana el primero en guardar y el teléfono con una versión vieja recibe 409 `respaldo_desactualizado` (con `version_actual`) sin que se escriba nada. Sin `version_base` (clientes antiguos) se acepta sin comparar. Cuerpo completo ≤ 256 KiB (413); `respaldo` debe ser un objeto JSON. 401 con mensaje genérico si el código es inválido o falta.",
         "operationId": "guardar_respaldo_ruta_api_v1_avatares_respaldo_put",
         "requestBody": {
           "content": {
@@ -723,8 +723,15 @@
           "required": true
         },
         "responses": {
-          "204": {
-            "description": "Respaldo guardado, sin cuerpo"
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespaldoGuardado"
+                }
+              }
+            }
           },
           "401": {
             "description": "Credencial de sesión inválida o ausente.",
@@ -759,6 +766,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Otro teléfono guardó antes; no se escribió nada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespaldoDesactualizado"
                 }
               }
             }
@@ -864,6 +881,12 @@
             "pattern": "^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}(-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}){3}$",
             "title": "Codigo",
             "description": "Código de recuperación XXXX-XXXX-XXXX-XXXX (alfabeto sin 0/O/1/I/L). El servidor guarda solo su SHA-256: si se pierde, no se puede recuperar."
+          },
+          "version_respaldo": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version Respaldo",
+            "description": "Versión del respaldo: 0 al crear (aún no hay respaldo)"
           }
         },
         "type": "object",
@@ -871,7 +894,8 @@
           "id_avatar",
           "apodo",
           "icono",
-          "codigo"
+          "codigo",
+          "version_respaldo"
         ],
         "title": "AvatarCreado",
         "description": "Única respuesta que incluye el código de recuperación (se muestra una sola vez)."
@@ -960,6 +984,12 @@
             ],
             "title": "Actualizado En",
             "description": "Hora UTC (ISO 8601) del último respaldo; null si aún no hay respaldo"
+          },
+          "version_respaldo": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version Respaldo",
+            "description": "Versión del respaldo (0 si aún no hay); enviarla como version_base al respaldar"
           }
         },
         "type": "object",
@@ -969,7 +999,8 @@
           "icono",
           "version_contenido",
           "respaldo",
-          "actualizado_en"
+          "actualizado_en",
+          "version_respaldo"
         ],
         "title": "AvatarRecuperado"
       },
@@ -1655,6 +1686,39 @@
         ],
         "title": "RecuperarEntrada"
       },
+      "RespaldoDesactualizado": {
+        "properties": {
+          "detalle": {
+            "type": "string",
+            "title": "Detalle",
+            "description": "Mensaje en español"
+          },
+          "errores": {
+            "type": "null",
+            "title": "Errores"
+          },
+          "codigo": {
+            "type": "string",
+            "const": "respaldo_desactualizado",
+            "title": "Codigo",
+            "description": "Código fijo para que la app reconozca el caso y deje de respaldar"
+          },
+          "version_actual": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Version Actual",
+            "description": "Versión del respaldo que tiene el servidor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detalle",
+          "codigo",
+          "version_actual"
+        ],
+        "title": "RespaldoDesactualizado",
+        "description": "409 de PUT /avatares/respaldo: otro teléfono guardó antes con el mismo código."
+      },
       "RespaldoEntrada": {
         "properties": {
           "version_contenido": {
@@ -1668,6 +1732,20 @@
             "type": "object",
             "title": "Respaldo",
             "description": "Foto del avance (objeto JSON) que reemplaza a la anterior; cuerpo ≤ 256 KiB"
+          },
+          "version_base": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Base",
+            "description": "Versión del respaldo sobre la que trabaja el teléfono (la última que recibió al crear, respaldar o recuperar). Si no coincide con la del servidor, 409 `respaldo_desactualizado` y no se escribe nada. Opcional para clientes antiguos: si falta, el respaldo se acepta sin comparar."
           }
         },
         "additionalProperties": false,
@@ -1677,6 +1755,28 @@
           "respaldo"
         ],
         "title": "RespaldoEntrada"
+      },
+      "RespaldoGuardado": {
+        "properties": {
+          "version_respaldo": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version Respaldo",
+            "description": "Nueva versión del respaldo; enviarla como version_base la próxima vez"
+          },
+          "actualizado_en": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Actualizado En",
+            "description": "Hora UTC (ISO 8601) del respaldo guardado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version_respaldo",
+          "actualizado_en"
+        ],
+        "title": "RespaldoGuardado"
       },
       "RespuestaChat": {
         "properties": {

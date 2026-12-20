@@ -129,6 +129,14 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   yeco. Caddy envía `X-IP-Cliente` solo en `/api/v1/avatares*`; falta reiniciar `caddy` para que lo tome. No se
   expone en el panel. Verificado en Docker contra `pasaporte_pruebas`: ruff, `ruff format --check`, mypy y pytest
   completo (1.465 aprobadas, 2 omitidas); `openapi.json` regenerado; desarrollo en `0014 (head)` y `/salud` 200.
+- **Avatar, control de versión del respaldo, servidor (20-12, `08_avatar.md` y `05_api.md`):** migración 0015
+  (`avatar.version_respaldo`, 0 sin respaldo y ≥ 1 con respaldo; las filas previas con respaldo quedaron en 1).
+  `PUT /avatares/respaldo` acepta `version_base` opcional, responde 200 `{version_respaldo, actualizado_en}` (antes
+  204) y, si otro teléfono guardó antes, 409 `respaldo_desactualizado` con `version_actual` sin escribir nada
+  (gana el primero en guardar). Crear devuelve `version_respaldo: 0` y recuperar la incluye. Verificado en Docker
+  contra `pasaporte_pruebas`: ruff, `ruff format --check`, mypy y pytest completo (1.486 aprobadas, 2 omitidas); `openapi.json`
+  regenerado; desarrollo en `0015 (head)` y `/salud` 200. **Pendiente:** el cliente de la app (`especialista-datos`)
+  debe guardar `version_respaldo`, enviarlo como `version_base` y dejar de respaldar ante un 409.
 - **Avatar del pasaporte, capa de datos de la app (20-12, `02_datos_locales.md` «Avatar»):** migración local 014
   (`avatar_local` ligada a su sesión y filas `importada` sin evento, con triggers en lugar de la clave foránea a
   `evento`), `dominio/avatar.ts`, respaldo por códigos (`datos/respaldoAvatar.ts`), cliente con candado e intervalo

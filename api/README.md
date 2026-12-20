@@ -330,7 +330,7 @@ docker compose -f infra/docker-compose.yml run --rm --no-deps api python -m app.
 # Tras cambiar app/modelos.py: generar una migración nueva (nunca editar una ya publicada) y revisarla a mano
 docker compose -f infra/docker-compose.yml run --rm api alembic revision --autogenerate -m "descripcion" --rev-id 0004
 docker compose -f infra/docker-compose.yml run --rm api alembic upgrade head
-docker compose -f infra/docker-compose.yml exec api alembic current    # revisión aplicada (head del código: 0008)
+docker compose -f infra/docker-compose.yml exec api alembic current    # revisión aplicada (head del código: 0015)
 ```
 
 `pruebas/test_migraciones.py` baja la base de pruebas a 0002 y la vuelve a subir (upgrade/downgrade/upgrade);

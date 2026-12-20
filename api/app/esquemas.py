@@ -351,6 +351,12 @@ class AvatarCreado(BaseModel):
         ),
         pattern=PATRON_CODIGO,
     )
+    version_respaldo: int = Field(
+        description="Versión del respaldo: 0 al crear (aún no hay respaldo)", ge=0
+    )
+
+
+MAXIMO_VERSION_RESPALDO = 2_147_483_647  # tope de integer en PostgreSQL
 
 
 class RespaldoEntrada(Estricto):
@@ -358,6 +364,35 @@ class RespaldoEntrada(Estricto):
     respaldo: dict[str, Any] = Field(
         description="Foto del avance (objeto JSON) que reemplaza a la anterior; cuerpo ≤ 256 KiB"
     )
+    version_base: StrictInt | None = Field(
+        default=None,
+        ge=0,
+        le=MAXIMO_VERSION_RESPALDO,
+        description=(
+            "Versión del respaldo sobre la que trabaja el teléfono (la última que recibió al "
+            "crear, respaldar o recuperar). Si no coincide con la del servidor, 409 "
+            "`respaldo_desactualizado` y no se escribe nada. Opcional para clientes antiguos: "
+            "si falta, el respaldo se acepta sin comparar."
+        ),
+    )
+
+
+class RespaldoGuardado(BaseModel):
+    version_respaldo: int = Field(
+        ge=1, description="Nueva versión del respaldo; enviarla como version_base la próxima vez"
+    )
+    actualizado_en: datetime = Field(description="Hora UTC (ISO 8601) del respaldo guardado")
+
+
+class RespaldoDesactualizado(BaseModel):
+    """409 de PUT /avatares/respaldo: otro teléfono guardó antes con el mismo código."""
+
+    detalle: str = Field(description="Mensaje en español")
+    errores: None = None
+    codigo: Literal["respaldo_desactualizado"] = Field(
+        description="Código fijo para que la app reconozca el caso y deje de respaldar"
+    )
+    version_actual: int = Field(ge=0, description="Versión del respaldo que tiene el servidor")
 
 
 class RecuperarEntrada(Estricto):
@@ -380,4 +415,10 @@ class AvatarRecuperado(BaseModel):
     respaldo: dict[str, Any] | None = Field(description="null si aún no hay respaldo")
     actualizado_en: datetime | None = Field(
         description="Hora UTC (ISO 8601) del último respaldo; null si aún no hay respaldo"
+    )
+    version_respaldo: int = Field(
+        ge=0,
+        description=(
+            "Versión del respaldo (0 si aún no hay); enviarla como version_base al respaldar"
+        ),
     )

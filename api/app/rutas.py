@@ -21,7 +21,9 @@ from app.esquemas import (
     ConsultaChat,
     FuenteChat,
     RecuperarEntrada,
+    RespaldoDesactualizado,
     RespaldoEntrada,
+    RespaldoGuardado,
     RespuestaChat,
     RespuestaError,
     RespuestaSalud,
@@ -431,33 +433,50 @@ def crear_avatar_ruta(entrada: AvatarEntrada, request: Request, bd: BaseDatos) -
     limitar_creacion(ip_cliente(request))
     nuevo = crear_avatar(bd, entrada.icono, entrada.apodo)
     return AvatarCreado(
-        id_avatar=nuevo.id_avatar, apodo=nuevo.apodo, icono=nuevo.icono, codigo=nuevo.codigo
+        id_avatar=nuevo.id_avatar,
+        apodo=nuevo.apodo,
+        icono=nuevo.icono,
+        codigo=nuevo.codigo,
+        version_respaldo=nuevo.version_respaldo,
     )
 
 
 @router.put(
     "/avatares/respaldo",
-    status_code=204,
-    summary="Reemplaza el respaldo del avance del avatar",
+    response_model=RespaldoGuardado,
+    summary="Reemplaza el respaldo del avance del avatar (control de versión optimista)",
     description=(
         "Requiere `Authorization: Bearer <código>` (se aceptan minúsculas y guiones). Reemplaza "
-        "el respaldo anterior y fija `actualizado_en`. Cuerpo completo ≤ 256 KiB (413); "
-        "`respaldo` debe ser un objeto JSON. 401 con mensaje genérico si el código es inválido "
-        "o falta."
+        "el respaldo anterior, fija `actualizado_en` e incrementa `version_respaldo`, en una sola "
+        "sentencia. Con `version_base` solo escribe si coincide con la versión del servidor: "
+        "gana el primero en guardar y el teléfono con una versión vieja recibe 409 "
+        "`respaldo_desactualizado` (con `version_actual`) sin que se escriba nada. Sin "
+        "`version_base` (clientes antiguos) se acepta sin comparar. Cuerpo completo ≤ 256 KiB "
+        "(413); `respaldo` debe ser un objeto JSON. 401 con mensaje genérico si el código es "
+        "inválido o falta."
     ),
-    responses={204: {"description": "Respaldo guardado, sin cuerpo"}, **_errores(401, 413, 422)},
+    responses={
+        **_errores(401, 413, 422),
+        409: {
+            "model": RespaldoDesactualizado,
+            "description": "Otro teléfono guardó antes; no se escribió nada",
+        },
+    },
     openapi_extra=SEGURIDAD_CODIGO,
     tags=["avatar"],
 )
 def guardar_respaldo_ruta(
     entrada: RespaldoEntrada, bd: BaseDatos, authorization: CabeceraCodigo = None
-) -> Response:
+) -> RespaldoGuardado:
     huella = huella_desde_bearer(authorization)
-    if huella is None or not guardar_respaldo(
-        bd, huella, entrada.version_contenido, entrada.respaldo
-    ):
+    if huella is None:
         raise codigo_no_autorizado()
-    return Response(status_code=204)
+    hecho = guardar_respaldo(
+        bd, huella, entrada.version_contenido, entrada.respaldo, entrada.version_base
+    )
+    return RespaldoGuardado(
+        version_respaldo=hecho.version_respaldo, actualizado_en=hecho.actualizado_en
+    )
 
 
 @router.post(
@@ -488,6 +507,7 @@ def recuperar_avatar_ruta(
         version_contenido=guardado.version_contenido,
         respaldo=guardado.respaldo,
         actualizado_en=guardado.actualizado_en,
+        version_respaldo=guardado.version_respaldo,
     )
 
 

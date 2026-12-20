@@ -331,13 +331,15 @@ Table avatar {
   version_contenido integer [note: 'Versión del contenido del respaldo (>= 1, CHECK ck_avatar_version)']
   creado_en timestamptz [not null, default: `now()`]
   actualizado_en timestamptz [note: 'Hora del servidor del último respaldo']
+  version_respaldo integer [not null, default: 0, note: 'Migración 0015. Control de versión optimista: cuenta los respaldos aceptados (0 sin respaldo, >= 1 con respaldo; CHECK ck_avatar_version_respaldo). PUT /avatares/respaldo escribe solo si version_base coincide (UPDATE ... WHERE version_respaldo = :version_base RETURNING) y la incrementa; si no, 409 respaldo_desactualizado. Las filas previas a la 0015 quedaron en 1 si tenían respaldo y en 0 si no']
   Note: '''
-  Migración 0014. Sin relación con sesion_visita ni con los eventos: no toca los indicadores ni RN11, y
+  Migración 0014 (version_respaldo en la 0015). Sin relación con sesion_visita ni con los eventos: no toca los indicadores ni RN11, y
   recuperar no crea eventos. Sin IP ni datos personales (RNF09): las cuotas por IP viven en memoria
   (app/limite_avatar.py) como una huella HMAC con sal aleatoria del proceso.
   ck_avatar_respaldo_completo: respaldo, version_contenido y actualizado_en son todos nulos o todos no nulos.
   DELETE /api/v1/avatares borra la fila con su respaldo (HU14). No se expone en el panel /admin.
   La reversa de la 0014 se niega si queda algún avatar.
+  La reversa de la 0015 quita version_respaldo sin tocar los respaldos.
   '''
 }
 

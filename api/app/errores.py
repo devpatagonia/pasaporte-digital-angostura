@@ -1,6 +1,8 @@
 """Errores en espanol, sin trazas internas (regla 6).
 
 Toda respuesta de error tiene la forma {"detalle": str, "errores": [{campo, mensaje}] | null}.
+Algunos errores agregan campos propios (p. ej. el 409 del respaldo del avatar: codigo y
+version_actual) sin quitar los dos comunes.
 Los mensajes nunca repiten el valor recibido: asi un token mal formado no aparece en la respuesta.
 """
 
@@ -91,10 +93,11 @@ def respuesta_error(
     errores: list[dict[str, str]] | None = None,
     *,
     cabeceras: Mapping[str, str] | None = None,
+    extra: Mapping[str, Any] | None = None,
 ) -> JSONResponse:
     return JSONResponse(
         status_code=codigo,
-        content={"detalle": detalle, "errores": errores},
+        content={"detalle": detalle, "errores": errores, **(extra or {})},
         headers=cabeceras or None,
     )
 
@@ -102,11 +105,19 @@ def respuesta_error(
 class ErrorApi(Exception):
     """Error de negocio con codigo HTTP y mensaje en espanol."""
 
-    def __init__(self, codigo: int, detalle: str, cabeceras: dict[str, str] | None = None):
+    def __init__(
+        self,
+        codigo: int,
+        detalle: str,
+        cabeceras: dict[str, str] | None = None,
+        extra: dict[str, Any] | None = None,
+    ):
         super().__init__(detalle)
         self.codigo = codigo
         self.detalle = detalle
         self.cabeceras = cabeceras or {}
+        # Campos agregados al cuerpo del error, despues de detalle y errores.
+        self.extra = extra or {}
 
 
 def solicitud_para_registro(scope: Scope) -> str:
@@ -160,7 +171,7 @@ class ErroresInesperados:
 def registrar_manejadores(app: FastAPI) -> None:
     @app.exception_handler(ErrorApi)
     async def _error_api(_: Request, exc: ErrorApi) -> JSONResponse:
-        return respuesta_error(exc.codigo, exc.detalle, cabeceras=exc.cabeceras)
+        return respuesta_error(exc.codigo, exc.detalle, cabeceras=exc.cabeceras, extra=exc.extra)
 
     @app.exception_handler(RequestValidationError)
     async def _validacion(_: Request, exc: RequestValidationError) -> JSONResponse:

@@ -8,6 +8,7 @@ import uuid
 from collections.abc import Iterator
 
 import pytest
+from alembic.script import ScriptDirectory
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -15,8 +16,10 @@ from sqlalchemy.orm import Session
 from alembic import command
 from app.bd import obtener_motor
 from app.config import obtener_configuracion
-from pruebas.guardia_base import config_alembic_de_pruebas, exigir_base_de_pruebas
+from pruebas.guardia_base import config_alembic, config_alembic_de_pruebas, exigir_base_de_pruebas
 
+# Desde la 0015 la cabeza ya no es 0014: las pruebas comparan con head.
+HEAD = ScriptDirectory.from_config(config_alembic()).get_current_head()
 HUELLA = "a" * 64
 INSERTAR = "INSERT INTO avatar (id_avatar, apodo, icono, codigo_sha256) VALUES (:i, :a, :c, :h)"
 
@@ -62,7 +65,7 @@ def _rechazo(error: pytest.ExceptionInfo[IntegrityError]) -> str | None:
 
 def test_subida_y_reversa_con_la_tabla_vacia(limpia: Session) -> None:
     bd = limpia
-    assert _revision(bd) == "0014" and _existe_tabla(bd)
+    assert _revision(bd) == HEAD and _existe_tabla(bd)
     cfg = config_alembic_de_pruebas(obtener_configuracion().url_bd())
     obtener_motor().dispose()
     command.downgrade(cfg, "0013")
@@ -81,7 +84,8 @@ def test_reversa_se_niega_si_hay_avatares(limpia: Session) -> None:
         command.downgrade(cfg, "0013")
     assert "Reversa de la migracion 0014 rechazada" in str(error.value)
     assert "(avatares=1)" in str(error.value)
-    assert _revision(bd) == "0014"
+    # La reversa corre en una sola transaccion: tambien se deshace la de la 0015 (sigue en head).
+    assert _revision(bd) == HEAD
     assert bd.execute(text("SELECT count(*) FROM avatar")).scalar_one() == 1
 
 
@@ -127,6 +131,9 @@ def test_respaldo_objeto_y_completo(limpia: Session, asignacion: str, restriccio
     assert _rechazo(error) == f"ck_avatar_{restriccion}"
     limpia.rollback()
     limpia.execute(
-        text("UPDATE avatar SET respaldo = '{}', version_contenido = 1, actualizado_en = now()")
+        text(
+            "UPDATE avatar SET respaldo = '{}', version_contenido = 1, actualizado_en = now(), "
+            "version_respaldo = 1"
+        )
     )
     limpia.commit()

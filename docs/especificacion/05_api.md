@@ -480,19 +480,31 @@ sesión ni con los eventos: no cambia indicadores, RN05 ni RN11, y recuperar no 
   (mayúsculas, sin espacios ni guiones); si no quedan 16 símbolos válidos se trata como inexistente. Se guarda solo
   el SHA-256 hex del código normalizado (`avatar.codigo_sha256`, único). Nunca se registra en logs ni vuelve a
   entregarse después de crearlo.
-- **`POST /api/v1/avatares`** `{"icono", "apodo"}` → `201 {"id_avatar", "apodo", "icono", "codigo"}`. `icono` ∈
+- **`POST /api/v1/avatares`** `{"icono", "apodo"}` → `201 {"id_avatar", "apodo", "icono", "codigo",
+  "version_respaldo": 0}`. `icono` ∈
   `huala`, `garza`, `martin_pescador`, `perdiz`, `turca`, `yeco`. `apodo`: 3 a 40 caracteres, solo letras (con
   tildes, diéresis y ñ), dígitos y espacios; se normaliza a NFC y no puede ser solo espacios. Sin campos extra (422).
   429 con `Retry-After`: más de 10 creaciones por IP en una hora (o 300 por hora en total).
 - **`PUT /api/v1/avatares/respaldo`** con `Authorization: Bearer <código>` y `{"version_contenido": int >= 1,
-  "respaldo": {objeto}}` → `204`. Reemplaza el respaldo anterior y fija `actualizado_en` (hora del servidor). Cuerpo
+  "respaldo": {objeto}, "version_base": int >= 0 (opcional)}` → `200 {"version_respaldo": int, "actualizado_en":
+  ISO-8601 UTC}` (hasta el 20-12-2026 respondía 204 sin cuerpo). Reemplaza el respaldo anterior, fija `actualizado_en`
+  (hora del servidor) e incrementa `version_respaldo`. **Control de versión optimista (migración 0015):** con
+  `version_base`, la sentencia es `UPDATE … WHERE codigo_sha256 = :h AND version_respaldo = :version_base …
+  RETURNING version_respaldo, actualizado_en`, sin carrera entre leer y escribir. **Gana el primero en guardar**:
+  si otro teléfono con el mismo código respaldó antes, la versión ya no coincide y se responde **409** `{"detalle":
+  "Otro teléfono guardó un respaldo más reciente de este pasaporte. Este teléfono dejó de respaldar; recupera el
+  pasaporte con el código para seguir desde el avance guardado.", "errores": null, "codigo":
+  "respaldo_desactualizado", "version_actual": int}` sin escribir nada; el teléfono con la versión vieja deja de
+  respaldar (puede recuperar para seguir desde el avance guardado). Sin `version_base` (clientes antiguos) se acepta
+  sin comparar, como antes, y la versión sube igual. `version_base` negativa, no entera o > 2 147 483 647: 422. Cuerpo
   completo ≤ 256 KiB (262.144 bytes): 413 «El respaldo supera el máximo de 256 KiB.» antes de leer el JSON (también
   sin `Content-Length`). `respaldo` no objeto, versión < 1 o campos extra: 422; un texto con `\u0000` (que JSONB no
   admite): 422. Código inválido, ausente o de un avatar borrado: 401 «Código de recuperación inválido o ausente.»
-  con `WWW-Authenticate: Bearer`. Es una sola sentencia `UPDATE … RETURNING`.
+  con `WWW-Authenticate: Bearer` (también con `version_base`: el 401 tiene prioridad y no revela versiones).
 - **`POST /api/v1/avatares/recuperar`** `{"codigo": str}` (≤ 200 caracteres) → `200 {"id_avatar", "apodo", "icono",
-  "version_contenido": int|null, "respaldo": objeto|null, "actualizado_en": ISO-8601 UTC|null}` (nulos si aún no se
-  respaldó). Inexistente o mal formado: 404 con el mensaje genérico «Recurso no encontrado.». 429 con `Retry-After`:
+  "version_contenido": int|null, "respaldo": objeto|null, "actualizado_en": ISO-8601 UTC|null, "version_respaldo":
+  int}` (nulos y versión 0 si aún no se respaldó). El teléfono guarda `version_respaldo` y la manda como
+  `version_base` en su próximo respaldo. Inexistente o mal formado: 404 con el mensaje genérico «Recurso no encontrado.». 429 con `Retry-After`:
   más de 10 intentos por IP en 15 minutos, correctos o no (el límite se aplica antes de buscar).
 - **`DELETE /api/v1/avatares`** con `Authorization: Bearer <código>` → `204` (borra la fila con su respaldo, HU14);
   inválido o ya borrado: 401.
@@ -502,7 +514,8 @@ sesión ni con los eventos: no cambia indicadores, RN05 ni RN11, y recuperar no 
   la acepta solo si la conexión viene de la IP de Caddy (`PROXY_CONFIABLE`); en cualquier otro caso usa la IP de la
   conexión. Con Docker Desktop todos los dispositivos de la LAN pueden llegar con la misma IP (la de la red de
   Docker), y entonces comparten la cuota.
-- **Base:** tabla `avatar` (migración 0014, ver el DBML). No se expone en el panel `/admin`.
+- **Base:** tabla `avatar` (migración 0014; `version_respaldo` en la 0015, ver el DBML). No se expone en el panel
+  `/admin`.
 
 ## Proxy inverso y HTTPS (parte 5d)
 

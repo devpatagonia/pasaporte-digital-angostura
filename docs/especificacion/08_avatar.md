@@ -34,13 +34,22 @@ duplicar indicadores). Si el respaldo es de una versión de contenido que el tel
 sobre la versión instalada y se omite lo que no exista en ella.
 
 ## Contrato propuesto (lo define `especialista-api`, ver `05_api.md`)
-- `POST /api/v1/avatares` `{icono, apodo}` → `201 {id_avatar, apodo, icono, codigo}` (el código solo aquí).
-- `PUT /api/v1/avatares/respaldo` con `Authorization: Bearer <codigo>` `{version_contenido, respaldo}` → `204`.
-- `POST /api/v1/avatares/recuperar` `{codigo}` → `200 {apodo, icono, version_contenido, respaldo, actualizado_en}`;
-  `404` genérico si no existe; `429` si se superan los intentos.
+- `POST /api/v1/avatares` `{icono, apodo}` → `201 {id_avatar, apodo, icono, codigo, version_respaldo: 0}` (el código
+  solo aquí).
+- `PUT /api/v1/avatares/respaldo` con `Authorization: Bearer <codigo>` `{version_contenido, respaldo, version_base?}`
+  → `200 {version_respaldo, actualizado_en}`. **Control de versión optimista (20-12-2026, migración 0015):** el
+  teléfono manda como `version_base` la última `version_respaldo` que recibió (al crear, respaldar o recuperar). El
+  servidor escribe solo si coincide, en una sola sentencia, e incrementa la versión. **Gana el primero en guardar:**
+  si el pasaporte se recuperó en otro teléfono y ese ya respaldó, el teléfono con la versión vieja recibe `409
+  {detalle, errores: null, codigo: "respaldo_desactualizado", version_actual}`, no se escribe nada y **deja de
+  respaldar** (puede recuperar el pasaporte para seguir desde el avance guardado). Sin `version_base` (clientes
+  antiguos) se acepta sin comparar. `401` si el código es inválido; `413` sobre 256 KiB.
+- `POST /api/v1/avatares/recuperar` `{codigo}` → `200 {id_avatar, apodo, icono, version_contenido, respaldo,
+  actualizado_en, version_respaldo}`; `404` genérico si no existe; `429` si se superan los intentos.
 - `DELETE /api/v1/avatares` con `Authorization: Bearer <codigo>` → `204` (borra avatar y respaldo).
 Migración del servidor `0014` (tabla `avatar`: id, apodo, icono, codigo_sha256 único, respaldo JSONB, versión,
-creado_en, actualizado_en) y migración local `014` (tabla `avatar_local`: id_avatar, apodo, icono, respaldado_en).
+creado_en, actualizado_en) y `0015` (`version_respaldo`: 0 sin respaldo, ≥ 1 con respaldo; las filas previas
+quedaron en 1 si tenían respaldo) y migración local `014` (tabla `avatar_local`: id_avatar, apodo, icono, respaldado_en).
 
 ## Pantallas
 - **Pasaporte:** tarjeta «Tu avatar». Sin avatar: «Guarda tu pasaporte en la nube para recuperarlo en otro teléfono»

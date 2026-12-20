@@ -15,7 +15,8 @@ especie.codigo y los triggers que dejan escribir contenido solo en un borrador (
 0009_indicadores_del_encargado.py agrega la accion «consultar» y el indice por fecha de registro
 de la sesion (parte 6d, HU18) y 0010_configuracion_centro_pin.py asegura la fila unica y el
 formato hexadecimal de configuracion_centro (parte 6g, HU20). 0014_avatar_del_pasaporte.py crea
-la tabla avatar (respaldo opcional del avance, 20-12-2026; docs/especificacion/08_avatar.md).
+la tabla avatar (respaldo opcional del avance, 20-12-2026; docs/especificacion/08_avatar.md) y
+0015_version_respaldo_avatar.py le agrega version_respaldo (control optimista del respaldo).
 """
 
 import uuid
@@ -561,6 +562,12 @@ class Avatar(Base):
             "AND actualizado_en IS NOT NULL)",
             name="respaldo_completo",
         ),
+        # Cuenta los respaldos aceptados: 0 sin respaldo, >= 1 con respaldo (migracion 0015).
+        CheckConstraint(
+            "(respaldo IS NULL AND version_respaldo = 0) OR "
+            "(respaldo IS NOT NULL AND version_respaldo >= 1)",
+            name="version_respaldo",
+        ),
     )
 
     id_avatar: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
@@ -571,3 +578,4 @@ class Avatar(Base):
     version_contenido: Mapped[int | None] = mapped_column(Integer)
     creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     actualizado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    version_respaldo: Mapped[int] = mapped_column(Integer, server_default=text("0"), default=0)
