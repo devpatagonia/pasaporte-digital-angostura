@@ -184,6 +184,10 @@ Mirador Central Angostura (?p=4385), Playas públicas (?p=4387), Puente Quilaco 
 Riquelme (?p=4932), Centro Histórico Cultural (?p=4909), Parque Apícola (?p=5662), Balneario Higuera (?p=5609),
 Balsadero Callaqui (?p=5628), Cerro La Pepa (?p=5640) y Cordillera Siete Picos (?p=5366).
 
+**Pistas del comodín «Pista del guía» (19/12/2026):** la columna `pista` del banco y `contenido/pistas_desafios.csv`
+no agregan datos: cada pista se deriva solo de la retroalimentación y la fuente de su misma pregunta (o, en los siete
+desafíos oficiales, del texto de la estación y la retroalimentación del desafío), sin decir la respuesta.
+
 **Decisión del equipo (12/12/2026):** el contenido se completa de forma autónoma con fuentes web confiables y
 citadas; no se espera información del Centro.
 

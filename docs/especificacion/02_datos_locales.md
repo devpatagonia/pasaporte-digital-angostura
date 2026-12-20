@@ -74,7 +74,8 @@ CREATE TABLE insignia (
   descripcion TEXT NOT NULL,
   tipo_regla  TEXT NOT NULL CHECK (tipo_regla IN
               ('estaciones_visitadas','recorrido_completo','especies_descubiertas','desafios_respondidos',
-               'rondas_superadas','plumas_obtenidas')),   -- los dos últimos: migración 012 (versión 104)
+               'rondas_superadas','plumas_obtenidas',      -- migración 012 (versión 104)
+               'vuelo_perfecto','racha_maxima','gran_travesia')),  -- migración 013 (versión 105)
   umbral      INTEGER NOT NULL CHECK (umbral > 0),
   codigo      TEXT                    -- migración 003: 'INS-NN', único en su versión; clave estable
 );
@@ -197,8 +198,8 @@ CREATE INDEX ix_ronda_quiz_sesion_estacion ON ronda_quiz (uuid_sesion, id_estaci
 valores coherentes: superada ⇒ plumas 1–3, no superada ⇒ 0, aciertos + errores ≤ cantidad), inserta y, tras **toda
 ronda superada** (no solo la primera de la estación), evalúa y otorga en la misma transacción las insignias nuevas (con
 su evento `insignia_obtenida`, una sola vez por insignia). Motivo (19/12/2026, versión 104): con `plumas_obtenidas`,
-una ronda posterior que mejora las plumas de una estación ya completada también puede desbloquear una insignia. Una
-ronda no superada no cambia ningún conteo y no evalúa. Devuelve las insignias nuevas en `insigniasNuevas`. El borrado
+una ronda posterior que mejora las plumas de una estación ya completada también puede desbloquear una insignia. Desde
+la migración 013 (versión 105) también se evalúa tras una ronda no superada (ver «Fase B»). Devuelve las insignias nuevas en `insigniasNuevas`. El borrado
 de la visita (HU14) y el reinicio del equipo (HU20) borran también sus rondas. Sin datos personales (RNF09).
 
 Migración `012_insignias_rondas.sql` (19/12/2026, contenido versión 104): amplía el CHECK de `insignia.tipo_regla` con
@@ -213,6 +214,66 @@ de la transacción de la migración y con `foreign_keys = ON` (no se puede apaga
    todo; la base queda en la 011).
 No toca eventos, sesiones, visitas, respuestas ni rondas. Prueba: `migraciones.test.ts` («012»), incluido un fallo a
 mitad de la reconstrucción.
+
+### Fase B del juego: migración `013_gran_travesia.sql` (19/12/2026, contenido versión 105)
+
+1. `ronda_quiz.mejor_racha INTEGER NOT NULL DEFAULT 0 CHECK (typeof(mejor_racha) = 'integer' AND mejor_racha >= 0)`:
+   aciertos seguidos máximos de la ronda. Las rondas anteriores a la migración quedan en 0.
+2. Tabla `gran_travesia`: ronda final de 20 preguntas fijas. Solo local, como `ronda_quiz` (sin evento propio).
+3. Tabla `pregunta_fallada`: cuántas veces la sesión falló cada pregunta del banco.
+4. CHECK de `insignia.tipo_regla` ampliado a 9 tipos con la misma reconstrucción segura de la 012 (si falla, la base
+   queda en la 012).
+
+```sql
+CREATE TABLE gran_travesia (
+  id              TEXT PRIMARY KEY,                -- UUID v4 del dispositivo
+  uuid_sesion     TEXT NOT NULL REFERENCES sesion (uuid_sesion) ON DELETE CASCADE,
+  modo            TEXT NOT NULL CHECK (modo IN ('explorador','guardaparques','experto')),
+  aciertos        INTEGER NOT NULL CHECK (aciertos >= 0),  -- toda columna entera exige ademas typeof integer
+  errores         INTEGER NOT NULL CHECK (errores >= 0),
+  gotas_restantes INTEGER NOT NULL CHECK (gotas_restantes >= 0),
+  mejor_racha     INTEGER NOT NULL CHECK (mejor_racha >= 0),
+  plumas          INTEGER NOT NULL CHECK (plumas IN (0,1,2,3)),
+  superada        INTEGER NOT NULL CHECK (superada IN (0,1)),
+  ocurrido_en     TEXT NOT NULL,                   -- hora del dispositivo, ISO 8601
+  CHECK (aciertos + errores <= 20),
+  CHECK (mejor_racha <= 20),
+  CHECK (superada = 1 OR plumas = 0)
+);
+CREATE INDEX ix_gran_travesia_sesion ON gran_travesia (uuid_sesion);
+
+CREATE TABLE pregunta_fallada (
+  uuid_sesion TEXT NOT NULL REFERENCES sesion (uuid_sesion) ON DELETE CASCADE,
+  codigo      TEXT NOT NULL CHECK (codigo GLOB 'PRG-[0-9][0-9][0-9]'),
+  veces       INTEGER NOT NULL CHECK (typeof(veces) = 'integer' AND veces >= 1),
+  PRIMARY KEY (uuid_sesion, codigo)
+);
+```
+
+API (sin datos personales, RNF09):
+
+- `registrarRonda(db, entrada, deps)` suma a la entrada `mejor_racha` (entero 0..cantidad) y `falladas` (códigos
+  PRG-NNN del banco fallados en la ronda). Los repetidos cuentan una vez por ronda. Cualquier otro código, incluido
+  `'DESAFIO'` del desafío oficial, devuelve `{ estado: 'invalida' }` sin guardar nada: el llamador debe filtrarlo. En la
+  misma transacción: inserta la ronda con `mejor_racha`, suma `veces` en `pregunta_fallada`
+  (`INSERT … ON CONFLICT (uuid_sesion, codigo) DO UPDATE SET veces = veces + 1`) y evalúa insignias tras **toda** ronda
+  registrada, superada o no, porque `racha_maxima` puede cumplirse en una ronda perdida. El resultado no cambia.
+- `registrarGranTravesia(db, entrada, deps)` (`src/datos/repoGranTravesia.ts`; entrada `{ modo, aciertos, errores,
+  gotas_restantes, mejor_racha, plumas, superada, falladas }`) exige sesión activa (si no hay, lanza
+  `sin_sesion_activa`) y valores coherentes (aciertos + errores ≤ 20, mejor_racha ≤ 20, superada ⇒ 1–3 plumas, no
+  superada ⇒ 0). También exige que la travesía esté **desbloqueada**: todas las estaciones con desafío de la versión de
+  la sesión con al menos una ronda superada (una versión sin estaciones con desafío nunca la desbloquea). En una
+  transacción inserta la travesía, suma las falladas y otorga las insignias (evento `insignia_obtenida` + fila).
+  Devuelve `{ estado: 'registrada', superadaAhora, mejoresPlumas, insigniasNuevas }`, `{ estado: 'bloqueada' }` o
+  `{ estado: 'invalida' }`. `superadaAhora` es la primera travesía superada de la sesión.
+- Lecturas: `estadoGranTravesia(ejecutor, uuidSesion)` y `estadoGranTravesiaSesion(db, sesion)` devuelven
+  `{ desbloqueada, estacionesSuperadas, totalEstaciones, superada, mejoresPlumas }` (los totales cuentan solo las
+  estaciones con desafío). `preguntasFalladas(ejecutor, uuidSesion)` y `preguntasFalladasSesion(db, sesion)` devuelven
+  un `Map<codigo, veces>`. `granTravesiasDeSesion` entrega el historial.
+- Diploma: `aciertosPrimerIntento(db, sesion)` (`src/datos/consultas.ts`), la consulta propia de `diploma.tsx`,
+  agrega `conHonores: boolean` (la sesión tiene alguna Gran Travesía superada).
+- El borrado (HU14) y el reinicio (HU20) borran de forma explícita `gran_travesia` y `pregunta_fallada`, además de la
+  cascada. La purga de versiones no cambia: estas tablas dependen de la sesión, no de la versión.
 
 Nota sobre `especie.grupo` (migración `002_grupo_especie.sql`, etapa 4): SQLite no permite `ADD COLUMN ... NOT NULL`
 sin valor por omisión y no corresponde inventar el grupo de especies ya instaladas. Por eso la columna admite NULL
@@ -357,9 +418,16 @@ recientes publicadas en el servicio central (`src/actualizacion/actualizadorCont
     superada (`ronda_quiz.superada = 1`). El validador exige 1 ≤ umbral ≤ estaciones con desafío.
   - `plumas_obtenidas` (versión 104): suma, por estación, de las mejores plumas de sus rondas superadas (igual que
     `mejoresPlumasPorEstacion`); cada estación aporta 0 a 3. El validador exige 1 ≤ umbral ≤ 3 × estaciones con desafío.
+  - `vuelo_perfecto` (versión 105): nº de estaciones distintas de la versión de la sesión con alguna ronda superada en
+    modo `'experto'` y con 3 plumas. El validador exige 1 ≤ umbral ≤ estaciones con desafío.
+  - `racha_maxima` (versión 105): máximo `mejor_racha` de la sesión entre `ronda_quiz` y `gran_travesia`, superadas o
+    no. El validador exige 1 ≤ umbral ≤ 20.
+  - `gran_travesia` (versión 105): 1 si la sesión tiene una Gran Travesía superada; si no, 0. El validador exige
+    umbral = 1.
   - Todos salen de una sola consulta, `conteosProgreso` (`src/datos/repoInsignias.ts`), que usan el otorgamiento y
     la vista del Pasaporte. Textos de `condicionInsignia`: «Supera la ronda de 1 estación» / «Supera las rondas de 4
-    estaciones», «Reúne 1 pluma» / «Reúne 10 plumas».
+    estaciones», «Reúne 1 pluma» / «Reúne 10 plumas», «Consigue 3 plumas en modo Experto en 1 estación» / «… en N
+    estaciones», «Logra 1 acierto seguido» / «Logra N aciertos seguidos», «Supera la Gran Travesía».
 - **Insignias de la sesión (HU10, RN07, CP-08, `src/datos/insignias.ts`):** `insigniasSesion(db, sesion)` lee todo
   en una transacción y no escribe ni otorga nada. Devuelve `{ insignias, obtenidas, total }`: todas las insignias de
   la versión de la sesión (RN01), ordenadas por `id_insignia` (el orden del contenido), y `total` sale del contenido.
@@ -376,7 +444,8 @@ recientes publicadas en el servicio central (`src/actualizacion/actualizadorCont
 |---|---|
 | Habilitar estación | `evento(visita_estacion)` + `visita_estacion` + evaluar insignias → `evento(insignia_obtenida)` + `insignia_obtenida` por cada nueva |
 | Responder desafío | calcular `es_primer_intento` + `evento(respuesta_desafio)` + `respuesta_desafio` + evaluar insignias |
-| Registrar ronda superada | `ronda_quiz` + evaluar insignias → `evento(insignia_obtenida)` + `insignia_obtenida` por cada nueva (la ronda no genera evento) |
+| Registrar ronda (superada o no) | `ronda_quiz` (con `mejor_racha`) + `pregunta_fallada` (UPSERT) + evaluar insignias → `evento(insignia_obtenida)` + `insignia_obtenida` por cada nueva (la ronda no genera evento) |
+| Registrar Gran Travesía | comprobar desbloqueo + `gran_travesia` + `pregunta_fallada` (UPSERT) + evaluar insignias (la travesía no genera evento) |
 | Cerrar sesión | `evento(cierre_sesion)` + `sesion.cerrada_en` |
 
 Si la estación ya estaba visitada: no se crea nada (ni visita ni evento) y se abre el contenido.
@@ -391,7 +460,8 @@ Reglas adicionales (decididas en la etapa 1):
 - El esquema vive solo en `src/datos/migraciones/NNN_*.sql` (`001_inicial.sql`, `002_grupo_especie.sql`,
   `003_claves_estables.sql`, `004_traducir_cola.sql`, `005_registro_sesion.sql`,
   `006_borrado_pendiente.sql`, `007_registro_despachado.sql`, `008_avisos_borrado.sql`,
-  `009_configuracion_local.sql`). Un cambio
+  `009_configuracion_local.sql`, `010_imagenes_contenido.sql`, `011_ronda_quiz.sql`, `012_insignias_rondas.sql`,
+  `013_gran_travesia.sql`). Un cambio
   de esquema es una migración nueva (nunca se edita una ya publicada); tras agregarla, `npm run migraciones:generar`.
 
 ## Carga del evento (`carga`, JSON)
@@ -565,6 +635,13 @@ para silenciar avisos de borrados previos de HU14 tras un reinicio de equipo.
   se repitan visitas) y la consulta cuenta 1 obtenida; total desde el contenido (caso de 3 insignias y 5
   estaciones); coincide con `avanceSesion.insignias`; solo datos de la sesión y de su versión; igual tras reabrir
   la base (CP-09).
+- Fase B (`migraciones.test.ts` «013», `repoGranTravesia.test.ts`, `repoRondas.test.ts`, `insigniasRondas.test.ts`):
+  migración 013 sobre una base 012 con datos (rondas con `mejor_racha = 0`, insignias y obtenidas con su `rowid`, CHECK
+  de las tablas nuevas, cascada) y fallo a mitad que deja la 012; `mejor_racha` y falladas guardadas y sumadas (los
+  repetidos no suman, `'DESAFIO'` u otros formatos invalidan); Gran Travesía bloqueada, inválida, perdida, superada y
+  mejorada; «Corriente imparable» con una ronda o travesía perdida con racha 10; «Vuelo perfecto» solo en experto con
+  3 plumas; «Guardián del Biobío» una sola vez con su evento; rollback ante fallo; CP-09 tras cierre forzado; diploma
+  `conHonores`; HU14 y HU20 limpian las tablas nuevas.
 - Migración 002 sobre una base existente: filas previas con `grupo` NULL; toda fila nueva exige grupo válido.
 - Migración 003: relleno por posición de `orden` y `codigo` en versiones ya instaladas; contenido sin `orden` o
   `codigo`, o con valores repetidos, no se instala (`cargaContenido.test.ts`, `contenido.test.ts`).

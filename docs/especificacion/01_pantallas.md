@@ -226,6 +226,20 @@ src/app/
   esta fase (no hay tipo de evento nuevo ni cambio en el servidor); el servidor sigue recibiendo `respuesta_desafio`.
 - **CP-07:** responder mal el desafío oficial, quedarse sin gotas o terminar, «Intentar de nuevo» / «Jugar otra vez» y
   responder bien → retroalimentación en ambos; la segunda respuesta se guarda como práctica (`es_primer_intento` 0).
+- **Comodines del parque (Fase B, 19/12/2026):** Explorador 2, Guardaparques 1 y Experto 0 por ronda (la
+  descripción del modo lo dice). Sobre las opciones, «Comodines: 1 comodín» y dos botones: **Binoculares** descarta
+  al azar una opción incorrecta (queda tachada, con ícono y «Descartada con binoculares», y no se puede tocar; deja
+  al menos dos opciones) y **Pista del guía** muestra «Pista del guía: …» (columna `pista` del banco y
+  `pistas_desafios.csv` para el desafío oficial). No cambian las plumas; no hay comodines en la práctica.
+- **Gran Travesía (`/gran-travesia`, Fase B):** tarjeta en el Pasaporte (bajo las plumas). Bloqueada: candado,
+  hexágono punteado, «Supera la ronda de las 7 estaciones con desafío para desbloquearla: llevas N de 7» y botón
+  deshabilitado. Desbloqueada: bote y «Jugar la Gran Travesía». La pantalla (banda «GRAN TRAVESÍA», «Volver al
+  Pasaporte») elige el modo; son 20 preguntas del banco de las 7 estaciones, repartidas entre ellas y con las
+  falladas antes primero (tabla local `pregunta_fallada`), con gotas, curva, corriente, repaso y comodines. Al
+  superarla: «Gran Travesía superada: diploma con honores», la insignia «Guardián del Biobío» y «Ver mi diploma».
+  Se guarda con `registrarGranTravesia` (solo local).
+- **Diploma con honores:** con la Gran Travesía superada, el trofeo pasa a medalla y aparece la cinta naranja
+  «Con honores · Gran Travesía superada» (texto oscuro).
 - **Estación:** «Responder desafío» mientras no se supera; luego «Ronda superada · Jugar de nuevo». **Pasaporte:**
   tarjeta «Plumas de la Travesía» con la mejor marca de cada estación con desafío y el total («7 de 21 plumas»).
 

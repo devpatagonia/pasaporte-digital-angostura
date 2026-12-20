@@ -96,7 +96,7 @@ que vive en `movil/src/app/`. Detalle de carpetas internas en `docs/especificaci
 - RN07 Insignias por reglas configurables; digitales, sin valor, sin rankings.
   Tipos: `estaciones_visitadas`, `recorrido_completo`, `especies_descubiertas`, `desafios_respondidos` + `umbral`.
   Desde el 19/12/2026 (decisión del usuario; actualizar el Informe 2, Tabla 26): `rondas_superadas` y `plumas_obtenidas`
-  (migraciones 0012 del servidor y 012 local).
+  (migraciones 0012 del servidor y 012 local), y `vuelo_perfecto`, `racha_maxima` y `gran_travesia` (0013 y 013).
 - RN08 Uso voluntario; la visita presencial y el guía se mantienen.
 - RN09 El envío al servidor requiere aceptación informada; sin ella la app funciona igual.
 - RN10 Solo personas autorizadas publican contenido; todo queda auditado.
@@ -119,7 +119,7 @@ EST-01 Ciclo de la vida · EST-02 Flora local · EST-03 Fauna local · EST-04 Pr
 EST-05 Comuna de Quilaco · EST-06 Comuna de Santa Bárbara · EST-07 Destino turístico ·
 EST-08 Tour de la Energía (guiada).
 Contenido que empaqueta la app: `contenido/contenido_real.json`. Para pruebas: `contenido/contenido_prueba.json`
-(ambos con 7 desafíos y 14 especies; el real, versión 104, tiene 15 insignias y el de pruebas 4).
+(ambos con 7 desafíos y 14 especies; el real, versión 105, tiene 18 insignias y el de pruebas 4).
 
 ## Identidad visual
 Logo y colores de Colbún autorizados (`docs/fuentes/marca/`). Paleta oficial y reglas de contraste en

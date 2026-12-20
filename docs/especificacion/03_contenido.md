@@ -1,9 +1,9 @@
 # 03 · Contenido del recorrido
 
-La app empaqueta `contenido/contenido_real.json` (versión **104**; copia en `movil/assets/contenido/`, con
+La app empaqueta `contenido/contenido_real.json` (versión **105**; copia en `movil/assets/contenido/`, con
 `npm run contenido:copiar`; una prueba exige que sean idénticas). Va sin marcas `[PRUEBA]`; la app avisa en Ajustes que
 está pendiente de validación del Centro. `contenido/contenido_prueba.json` (todo marcado `[PRUEBA]`, versión 3) se
-conserva para Jest, pytest y los guiones e2e. Las versiones nuevas del panel deben ser mayores que 104.
+conserva para Jest, pytest y los guiones e2e. Las versiones nuevas del panel deben ser mayores que 105.
 La 101 (12/12/2026) aplica la revisión de temas contra el museo: cada especie va en la estación de su tema,
 los textos de las estaciones 3 a 6 se completaron con fuentes citadas y la 8.ª nombra la represa.
 La 102 (12/12/2026) agrega una foto con licencia libre a cada una de las 14 especies (créditos en
@@ -12,6 +12,8 @@ La 103 (12/12/2026) agrega una foto con licencia libre (16:9) a cada una de las 
 README).
 La 104 (19/12/2026) pasa de 4 a 15 insignias (INS-05 a INS-15) y usa los tipos de regla nuevos `rondas_superadas` y
 `plumas_obtenidas` (ver «Tipos de regla de las insignias»).
+La 105 (19/12/2026) pasa a 18 insignias: INS-16 `vuelo_perfecto` (umbral 1), INS-17 `racha_maxima` (umbral 10) e
+INS-18 `gran_travesia` (umbral 1), tipos nuevos de la migración 0013.
 Al iniciar, la app lo carga en SQLite si no hay versión instalada (HU02) o si su `version.numero` es **mayor** que el
 instalado. Con el mismo número no recarga nada, aunque el JSON haya cambiado. Un número menor o un JSON inválido
 (con algo ya instalado) se descarta. El detalle y el trato de RN01 están en `02_datos_locales.md`, «Recarga del
@@ -140,12 +142,22 @@ ni se sincroniza, y funciona sin conexión (RNF01, RNF09).
 - **Fuente editable:** `contenido/banco_preguntas.csv` (UTF-8, separador `;`, comillas dobles cuando hace falta).
   Columnas: `codigo` (`PRG-NNN`), `estacion` (`EST-NN` del contenido real), `dificultad` (`facil`, `medio`,
   `dificil`), `enunciado`, `correcta`, `distractor_1`, `distractor_2`, `distractor_3` (opcional), `retroalimentacion`
-  y `fuente`. La correcta va siempre en su columna: la app mezcla el orden de las opciones.
-- **Carga masiva:** `npm run banco:cargar` (en `movil/`) valida la planilla y escribe `contenido/banco_preguntas.json`
-  y su copia idéntica en `movil/assets/contenido/`. Si hay errores no escribe nada y los lista por fila.
+  `fuente` y `pista` (19/12/2026). La correcta va siempre en su columna: la app mezcla el orden de las opciones.
+- **Pistas (comodín «Pista del guía», 19/12/2026):** `pista` es una oración de hasta 120 caracteres, amable con
+  niños, que orienta sin decir la respuesta ni descartar opciones por nombre; sale solo de la retroalimentación y la
+  fuente de esa misma pregunta. Las pistas de los desafíos oficiales van en `contenido/pistas_desafios.csv`
+  (columnas `estacion;pista`, una fila por estación autoguiada EST-01 a EST-07), basadas solo en el texto de la
+  estación y la retroalimentación del desafío; EST-08 (guiada, sin desafío) no tiene. En la app: `pista` en
+  `PreguntaBanco` y `PreguntaQuiz`, y `pistaDesafio(codigoEstacion)` en `src/dominio/quiz.ts` (`null` si no hay).
+- **Carga masiva:** `npm run banco:cargar` (en `movil/`) valida la planilla y `pistas_desafios.csv`, y escribe
+  `contenido/banco_preguntas.json` (con `pista` en cada pregunta y el objeto `pistas_desafio`,
+  `{"EST-01": "...", ...}`) y su copia idéntica en `movil/assets/contenido/`. Si hay errores no escribe nada y los
+  lista por fila.
 - **Validaciones** (script y `validarBanco` en `src/dominio/quiz.ts`): códigos únicos, estación existente, dificultad
   conocida, textos y fuente no vacíos, 3 o 4 opciones distintas con una sola correcta, sin `[PRUEBA]` y al menos
-  **20 preguntas por dificultad** (alcanza para un quiz de 20 en todo el recorrido).
+  **20 preguntas por dificultad** (alcanza para un quiz de 20 en todo el recorrido). Pistas: presentes, de hasta 120
+  caracteres, sin el texto literal de la opción correcta y (en el script) sin la palabra «prueba»; las 7 estaciones
+  autoguiadas con pista de desafío.
 - **Banco actual (versión 1, ampliado el 19/12/2026):** 183 preguntas, todas con fuente citada
   (`docs/fuentes/README.md`): 24 por estación en EST-01 a EST-07 (8 por dificultad) y 15 en EST-08 (5 por
   dificultad). Las rondas de una sola estación sacan de ahí sus preguntas; las cantidades que no alcanzan se muestran
@@ -155,9 +167,9 @@ ni se sincroniza, y funciona sin conexión (RNF01, RNF09).
 
 ## Tipos de regla de las insignias
 
-Desde el 19/12/2026 (contenido v104, 15 insignias) hay seis tipos. La app calcula el otorgamiento y envía
-`insignia_obtenida` con el código `INS-NN`; el servidor solo acepta, valida y guarda el tipo (CHECK
-`ck_insignia_tipo_regla`, migración 0012).
+Desde el 19/12/2026 hay nueve tipos: seis desde la v104 (15 insignias, migración 0012) y tres más desde la v105
+(18 insignias, migración 0013). La app calcula el otorgamiento y envía `insignia_obtenida` con el código `INS-NN`; el
+servidor solo acepta, valida y guarda el tipo (CHECK `ck_insignia_tipo_regla`).
 
 | `tipo_regla` | Qué cuenta en la sesión | Umbral válido |
 |---|---|---|
@@ -167,9 +179,13 @@ Desde el 19/12/2026 (contenido v104, 15 insignias) hay seis tipos. La app calcul
 | `desafios_respondidos` | Desafíos distintos con respuesta | 1 a estaciones con desafío |
 | `rondas_superadas` | Estaciones distintas de la versión con al menos una ronda del desafío superada | 1 a estaciones con desafío (7 en la v104) |
 | `plumas_obtenidas` | Suma, por estación, de las mejores plumas (0 a 3) de la sesión | 1 a 3 × estaciones con desafío (21 en la v104) |
+| `vuelo_perfecto` | Estaciones distintas con una ronda superada con 3 plumas en modo Experto | 1 a estaciones con desafío (7 en la v105) |
+| `racha_maxima` | Mejor racha de aciertos seguidos de la sesión, en una ronda o en la Gran Travesía de 20 preguntas | 1 a 20 |
+| `gran_travesia` | La sesión superó la Gran Travesía | Exactamente 1 |
 
 El umbral siempre va de 1 a 32767 (error fuera de ese rango). Un umbral mayor que el máximo de la tabla no impide
-cargar ni publicar, igual que en los cuatro tipos anteriores: el servidor y el panel lo muestran como advertencia
+cargar ni publicar (tampoco en `gran_travesia`, solo `recorrido_completo` exige su valor), igual que en los cuatro
+tipos anteriores: el servidor y el panel lo muestran como advertencia
 («Insignia INS-15: pide 22 plumas, pero la versión tiene 7 estaciones con desafío (21 plumas como máximo); nadie
 podría obtenerla.»).
 

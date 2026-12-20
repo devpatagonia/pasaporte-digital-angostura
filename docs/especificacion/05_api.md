@@ -211,6 +211,14 @@ contenido publicada.» si no hay ninguna publicada.
   con cualquier tipo, y se valida igual (insignia existente en la versión de la sesión, una vez por sesión). La
   reversa de la 0012 se niega si alguna insignia usa un tipo nuevo. La versión 104 de `contenido_real.json` es la
   primera que los usa.
+- **Tres tipos de regla más (19/12/2026, migración 0013).** `tipo_regla` admite además `vuelo_perfecto`,
+  `racha_maxima` y `gran_travesia` (nueve valores en total; mismo rechazo de cualquier otro en archivo, panel y
+  CHECK). `vuelo_perfecto` cuenta las estaciones distintas en las que la sesión superó una ronda con 3 plumas en modo
+  Experto (umbral de 1 a las estaciones con desafío); `racha_maxima` es la mejor racha de aciertos seguidos de la
+  sesión, en una ronda o en la Gran Travesía de 20 preguntas (umbral de 1 a 20); `gran_travesia` indica que la sesión
+  superó la Gran Travesía (umbral 1). Un umbral por sobre ese máximo es advertencia no bloqueante; menor que 1 es
+  error. El otorgamiento lo sigue calculando la app (`insignia_obtenida`). La reversa de la 0013 se niega si alguna
+  insignia usa uno de estos tipos. La versión 105 de `contenido_real.json` (18 insignias) es la primera que los usa.
 - **Referencia de bytes exactos (I1), compartida por la API y la app.** En `contenido/referencia/` (en Docker,
   `/contenido/referencia`, el mismo montaje de solo lectura que el contenido de prueba):
   `contenido_fuente.json` (contenido de prueba pequeño y válido, escrito a mano: tildes, `ñ`, `\n`, `\t`, comillas,
