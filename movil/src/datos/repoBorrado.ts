@@ -76,6 +76,10 @@ export function borrarVisitaLocal(db: BaseDatos, uuidSesion: string): Promise<bo
     await tx.ejecutar('DELETE FROM ronda_quiz WHERE uuid_sesion = ?', [uuidSesion]);
     await tx.ejecutar('DELETE FROM gran_travesia WHERE uuid_sesion = ?', [uuidSesion]);
     await tx.ejecutar('DELETE FROM pregunta_fallada WHERE uuid_sesion = ?', [uuidSesion]);
+    // Avatar del pasaporte (migracion 014): se borra la fila local sea de la sesion que sea. El codigo de
+    // SecureStore lo borra el sincronizador tras el COMMIT; el respaldo del servidor NO se toca (eso es
+    // «Borrar mi avatar», src/avatar/clienteAvatar.ts).
+    await tx.ejecutar('DELETE FROM avatar_local');
     await tx.ejecutar('DELETE FROM sesion WHERE uuid_sesion = ?', [uuidSesion]);
     await borrarAjuste(tx, CLAVE_ULTIMO_ENVIO);
     const vigente = await versionVigente(tx);
@@ -115,6 +119,8 @@ export function reiniciarDispositivoLocal(db: BaseDatos): Promise<string[]> {
     await tx.ejecutar('DELETE FROM ronda_quiz');
     await tx.ejecutar('DELETE FROM gran_travesia');
     await tx.ejecutar('DELETE FROM pregunta_fallada');
+    // El avatar del visitante anterior no debe quedar para el grupo siguiente (ni respaldarse con su avance).
+    await tx.ejecutar('DELETE FROM avatar_local');
     await tx.ejecutar('DELETE FROM sesion');
     await tx.ejecutar('DELETE FROM aviso_borrado');
     await borrarAjuste(tx, CLAVE_ULTIMO_ENVIO);

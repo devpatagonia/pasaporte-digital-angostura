@@ -23,6 +23,7 @@
 // Disparadores (los conecta ProveedorSincronizacion): apertura, vuelta a primer plano, cambio de
 // sesion o consentimiento, ~2 s despues de un evento nuevo (debounce) y «Enviar ahora».
 // Nunca lanza hacia la interfaz y nunca expone el token (ni en estado, ni en errores, ni en logs).
+import { borrarCodigoAvatar } from '@/avatar/almacenCodigo';
 import type { BaseDatos } from '@/datos/baseDatos';
 import type { DependenciasSincronizacion, RespuestaHttp } from '@/datos/dependencias';
 import {
@@ -528,6 +529,10 @@ export function crearSincronizador(
           return false;
         }
         bloqueadas.delete(uuidSesion);
+        // HU14 tambien olvida el avatar en este telefono: la fila ya cayo en la transaccion; el codigo
+        // de recuperacion se borra de SecureStore despues del COMMIT (nunca lanza). El respaldo del
+        // servidor se conserva (eso es «Borrar mi avatar»).
+        void borrarCodigoAvatar(deps.almacenTokens);
         void refrescar();
         // Mientras dure el ciclo anterior no se vuelve a usar su token ni su respuesta.
         void Promise.resolve(enCurso).then(async () => {
@@ -550,6 +555,8 @@ export function crearSincronizador(
       let uuids: string[] = [];
       try {
         uuids = await reiniciarDispositivoLocal(db);
+        // HU20: el avatar del grupo anterior tampoco queda en el equipo (fila borrada en la transaccion).
+        void borrarCodigoAvatar(deps.almacenTokens);
         for (const uuid of uuids) {
           borrando.add(uuid);
           bloqueadas.delete(uuid);

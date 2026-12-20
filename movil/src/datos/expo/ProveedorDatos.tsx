@@ -4,6 +4,9 @@ import type { ReactNode } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { ProveedorActualizacion } from '@/actualizacion/expo/ProveedorActualizacion';
+import { avatarActivo } from '@/avatar/clienteAvatar';
+import { dependenciasAvatarExpo } from '@/avatar/expo/dependenciasAvatarExpo';
+import { ProveedorAvatar } from '@/avatar/ProveedorAvatar';
 import { ProveedorSincronizacion } from '@/sincronizacion/expo/ProveedorSincronizacion';
 import { Cargando, MensajeError, Pantalla } from '@/ui';
 
@@ -29,6 +32,9 @@ export type ContextoDatos = {
 };
 
 const Contexto = createContext<ContextoDatos | null>(null);
+
+// Se lee una vez: Expo reemplaza EXPO_PUBLIC_* al empaquetar.
+const AVATAR_ACTIVO = avatarActivo();
 
 export function useDatos(): ContextoDatos {
   const contexto = useContext(Contexto);
@@ -126,7 +132,19 @@ export function ProveedorDatos({ children }: { children: ReactNode }) {
       {/* Sincronizacion (HU13): envio en segundo plano; las pantallas usan useSincronizacion(). */}
       <ProveedorSincronizacion db={valor.db} sesion={valor.sesion}>
         {/* Contenido nuevo del servidor (5c): al abrir y en primer plano; useActualizacionContenido(). */}
-        <ProveedorActualizacion db={valor.db}>{children}</ProveedorActualizacion>
+        <ProveedorActualizacion db={valor.db}>
+          {/* Avatar del pasaporte (08_avatar.md): neutro sin EXPO_PUBLIC_AVATAR_ACTIVO=1; useAvatar(). */}
+          <ProveedorAvatar
+            db={valor.db}
+            sesion={valor.sesion}
+            dependencias={valor.dependencias}
+            refrescarSesion={refrescarSesion}
+            activo={AVATAR_ACTIVO}
+            crearDependencias={dependenciasAvatarExpo}
+          >
+            {children}
+          </ProveedorAvatar>
+        </ProveedorActualizacion>
       </ProveedorSincronizacion>
     </Contexto.Provider>
   );

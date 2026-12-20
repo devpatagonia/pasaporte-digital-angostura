@@ -4,6 +4,7 @@
 import { normalizarCodigo } from '@/dominio/codigos';
 import type { MetodoVisita } from '@/dominio/eventos';
 
+import { avisarAvanceRegistrado } from './avisosAvance';
 import { avisarEventoRegistrado } from './avisosCola';
 import { ErrorDatos, type BaseDatos } from './baseDatos';
 import type { Dependencias } from './dependencias';
@@ -84,7 +85,10 @@ export function registrarVisita(
   });
   // Fuera de la transaccion, ya confirmada: avisa que hay eventos nuevos en la cola.
   return registro.then((resultado) => {
-    if (resultado.estado === 'registrada') avisarEventoRegistrado(dependencias);
+    if (resultado.estado === 'registrada') {
+      avisarEventoRegistrado(dependencias);
+      avisarAvanceRegistrado(dependencias);
+    }
     return resultado;
   });
 }

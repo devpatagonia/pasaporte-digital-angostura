@@ -8,6 +8,7 @@
 // Sin datos personales (RNF09): solo el UUID anonimo de la sesion y numeros del juego.
 import { esUuidV4 } from '@/dominio/uuid';
 
+import { avisarAvanceRegistrado } from './avisosAvance';
 import { avisarEventoRegistrado } from './avisosCola';
 import { ErrorDatos, type BaseDatos, type Ejecutor } from './baseDatos';
 import type { Dependencias } from './dependencias';
@@ -217,6 +218,7 @@ export function registrarGranTravesia(
     if (resultado.estado === 'registrada' && resultado.insigniasNuevas.length > 0) {
       avisarEventoRegistrado(dependencias);
     }
+    if (resultado.estado === 'registrada') avisarAvanceRegistrado(dependencias);
     return resultado;
   });
 }

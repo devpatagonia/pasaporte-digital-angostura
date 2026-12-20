@@ -120,13 +120,12 @@ describe('responderDesafio (RN05, CP-07)', () => {
            VALUES (?, ?, 'respuesta_desafio', '{}', ?)`,
           [uuid, sesion.uuid_sesion, evento.ocurrido_en],
         );
-        await tx.ejecutar(`INSERT INTO respuesta_desafio VALUES (?, ?, ?, ?, 1, 1, ?)`, [
-          uuid,
-          sesion.uuid_sesion,
-          id_desafio,
-          correcta,
-          evento.ocurrido_en,
-        ]);
+        await tx.ejecutar(
+          `INSERT INTO respuesta_desafio
+           (uuid_evento, uuid_sesion, id_desafio, id_opcion, es_correcta, es_primer_intento, ocurrido_en)
+           VALUES (?, ?, ?, ?, 1, 1, ?)`,
+          [uuid, sesion.uuid_sesion, id_desafio, correcta, evento.ocurrido_en],
+        );
       }),
     ).rejects.toThrow(/UNIQUE/);
     expect(await db.primero('SELECT COUNT(*) AS n FROM evento')).toEqual({ n: 2 });

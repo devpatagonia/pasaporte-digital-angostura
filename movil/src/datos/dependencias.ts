@@ -14,6 +14,11 @@ export interface Dependencias {
    * lo usa para programar el envio unos segundos despues. Si lanza, el error se ignora.
    */
   alRegistrarEvento?: () => void;
+  /**
+   * Opcional: se llama DESPUES del COMMIT de una visita, ronda o Gran Travesia registradas (haya o no
+   * eventos). La app lo usa para el respaldo automatico del avatar (src/avatar). Si lanza, se ignora.
+   */
+  alRegistrarAvance?: () => void;
 }
 
 /** Respuesta HTTP minima que usa el cliente (la de fetch la cumple). */

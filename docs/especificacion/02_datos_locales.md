@@ -275,6 +275,69 @@ API (sin datos personales, RNF09):
 - El borrado (HU14) y el reinicio (HU20) borran de forma explícita `gran_travesia` y `pregunta_fallada`, además de la
   cascada. La purga de versiones no cambia: estas tablas dependen de la sesión, no de la versión.
 
+### Avatar del pasaporte: migración `014_avatar.sql` (20-12-2026; diseño en `08_avatar.md`)
+
+Se activa con `EXPO_PUBLIC_AVATAR_ACTIVO=1` (`avatarActivo()`). Sin la bandera nada se llama ni se escribe. El
+esquema sí se migra, porque las migraciones no dependen de banderas.
+
+```sql
+CREATE TABLE avatar_local (
+  id            INTEGER PRIMARY KEY CHECK (id = 1),          -- a lo más una fila
+  id_avatar     TEXT NOT NULL,                               -- del servidor (entero o texto, guardado como texto)
+  uuid_sesion   TEXT NOT NULL REFERENCES sesion(uuid_sesion) ON DELETE CASCADE,
+  apodo         TEXT NOT NULL CHECK (length(apodo) BETWEEN 1 AND 60),   -- generado, no texto libre
+  icono         TEXT NOT NULL CHECK (icono IN ('huala','garza','martin_pescador','perdiz','turca','yeco')),
+  creado_en     TEXT NOT NULL,
+  respaldado_en TEXT                                          -- último respaldo aceptado; NULL = ninguno
+);
+-- visita_estacion, respuesta_desafio e insignia_obtenida: + importada INTEGER NOT NULL DEFAULT 0 CHECK (importada IN (0,1))
+```
+
+- **Código de recuperación:** solo en `expo-secure-store`, clave `pasaporte.avatar.codigo`, guardado como
+  `{id_avatar, codigo}`. Nunca va a SQLite, a logs, a errores ni a estados. Un código de otro avatar o huérfano (sin
+  fila) no se usa, y `leerEstadoAvatar` lo limpia.
+- **Avatar ligado a su sesión (decisión del especialista de datos):** el avatar solo se muestra y se respalda con la
+  sesión en que se creó o se recuperó. Una visita nueva en el mismo teléfono (otra persona, RN11) no sobrescribe el
+  respaldo en la nube del avatar anterior.
+- **Filas importadas sin evento (decisión del especialista de datos):** `08_avatar.md` exige que lo importado no genere eventos.
+  Antes, la clave foránea `uuid_evento → evento` lo impedía. SQLite no admite una clave foránea condicional, así que
+  la 014 reconstruye las tres tablas (mismo `rowid`, mismos UNIQUE, mismo `uq_primer_intento`) y reemplaza esa clave
+  foránea por triggers equivalentes. `tr_<tabla>_exige_evento` (INSERT y UPDATE) exige el evento si `importada = 0`.
+  `tr_evento_borra_dominio` hace el antiguo `ON DELETE CASCADE`. Las demás claves foráneas siguen igual. Toda acción
+  de la app sigue con su evento en la misma transacción (regla de oro). Solo `importarRespaldo` escribe
+  `importada = 1`. Si la 014 falla a mitad, la base queda en la 013.
+- **Respaldo (`src/datos/respaldoAvatar.ts`, formato 1):** `exportarRespaldo(db, sesion)` devuelve
+  `{formato, version_contenido, exportado_en, visitas[{codigo_estacion, metodo, fecha}], respuestas[{codigo_estacion,
+  orden_opcion, es_correcta, es_primer_intento, fecha}], insignias[{codigo, fecha}], rondas[{codigo_estacion, modo,
+  cantidad, aciertos, errores, gotas_restantes, plumas, superada, mejor_racha, fecha}], gran_travesia[…],
+  preguntas_falladas[{codigo, veces}]}`. Usa solo códigos, nunca ids locales ni UUID.
+- **`importarRespaldo(db, respaldo|null, deps, {avatar?})`:** valida el respaldo entero (`validarRespaldo`). Con un
+  solo elemento inválido responde `respaldo_invalido` y no escribe nada. Exige que no haya sesión activa
+  (`hay_sesion_activa`; la recuperación se ofrece desde Bienvenida). En **una** transacción crea una sesión nueva
+  sobre la versión vigente e inserta, por código, visitas, respuestas, insignias, rondas, travesías, falladas y el
+  avatar. No crea eventos, no avisa a la cola y no devuelve insignias «nuevas». Omite y cuenta (`omitidosPorTipo`,
+  `omitidos`) lo que no existe en la versión instalada o se repite: visita repetida (RN02), segundo primer intento
+  (RN05), respuesta o ronda de una estación sin visita o sin desafío, opción inexistente, insignia repetida o
+  inexistente. No reevalúa insignias, porque eso crearía eventos. Las que falten en la versión instalada se otorgan
+  con la próxima acción real.
+- **Cliente (`src/avatar/clienteAvatar.ts`), contrato de `05_api.md`:** `crearAvatar`, `respaldar`,
+  `respaldarAvatarSiCorresponde`, `recuperar`, `importarAvatarRecuperado`, `borrarAvatar` y `olvidarAvatarLocal`.
+  Usa la misma URL base y el mismo tiempo máximo (15 s) que la sincronización. Ninguno lanza: todos devuelven `ok` o
+  un fallo (`sin_conexion`, `codigo_invalido`, `no_encontrado`, `limite`, `demasiado_grande`, `error`). El
+  respaldo automático usa un candado por base (sin envíos solapados) y hace a lo más un intento cada 30 s, salvo
+  `forzar`. Un aviso que cae dentro del intervalo programa un intento al vencer. Va aparte del consentimiento RN09
+  y de la cola.
+- **Disparador:** `Dependencias.alRegistrarAvance` se llama **después del COMMIT** de `registrarVisita`,
+  `registrarRonda` y `registrarGranTravesia` (`src/datos/avisosAvance.ts`). `ProveedorAvatar` lo escucha y además
+  respalda al abrir la app. Un fallo o la falta de red nunca rompen ni retrasan la acción.
+- **HU14 y HU20:** `borrarVisitaLocal` y `reiniciarDispositivoLocal` borran `avatar_local` en su transacción. El
+  sincronizador borra el código de SecureStore después del COMMIT. El respaldo del servidor no se toca: eso es
+  «Borrar mi avatar» (`DELETE /api/v1/avatares`, que borra lo local solo tras un 204).
+- **Pruebas:** `migraciones/migracion014.test.ts`, `respaldoAvatar.test.ts` (ida y vuelta con avance real v105:
+  pasaporte, avance, colección, insignias, plumas, Gran Travesía, diploma y falladas idénticos, con cero eventos, y
+  CP-09 tras reabrir), `dominio/avatar.test.ts`, `avatar/clienteAvatar.test.ts`, `avatar/borradoYDisparo.test.ts` y
+  `avatar/ProveedorAvatar.test.tsx`.
+
 Nota sobre `especie.grupo` (migración `002_grupo_especie.sql`, etapa 4): SQLite no permite `ADD COLUMN ... NOT NULL`
 sin valor por omisión y no corresponde inventar el grupo de especies ya instaladas. Por eso la columna admite NULL
 **solo** en filas que existían antes de la migración; el trigger exige `grupo` en toda fila nueva y el CHECK limita
@@ -447,6 +510,7 @@ recientes publicadas en el servicio central (`src/actualizacion/actualizadorCont
 | Registrar ronda (superada o no) | `ronda_quiz` (con `mejor_racha`) + `pregunta_fallada` (UPSERT) + evaluar insignias → `evento(insignia_obtenida)` + `insignia_obtenida` por cada nueva (la ronda no genera evento) |
 | Registrar Gran Travesía | comprobar desbloqueo + `gran_travesia` + `pregunta_fallada` (UPSERT) + evaluar insignias (la travesía no genera evento) |
 | Cerrar sesión | `evento(cierre_sesion)` + `sesion.cerrada_en` |
+| Importar respaldo del avatar (014) | `sesion` nueva + filas con `importada = 1` + `ronda_quiz` + `gran_travesia` + `pregunta_fallada` + `avatar_local` (sin eventos: ya se contaron en el teléfono original) |
 
 Si la estación ya estaba visitada: no se crea nada (ni visita ni evento) y se abre el contenido.
 
@@ -461,7 +525,7 @@ Reglas adicionales (decididas en la etapa 1):
   `003_claves_estables.sql`, `004_traducir_cola.sql`, `005_registro_sesion.sql`,
   `006_borrado_pendiente.sql`, `007_registro_despachado.sql`, `008_avisos_borrado.sql`,
   `009_configuracion_local.sql`, `010_imagenes_contenido.sql`, `011_ronda_quiz.sql`, `012_insignias_rondas.sql`,
-  `013_gran_travesia.sql`). Un cambio
+  `013_gran_travesia.sql`, `014_avatar.sql`). Un cambio
   de esquema es una migración nueva (nunca se edita una ya publicada); tras agregarla, `npm run migraciones:generar`.
 
 ## Carga del evento (`carga`, JSON)

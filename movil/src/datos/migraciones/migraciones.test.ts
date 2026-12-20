@@ -42,6 +42,7 @@ describe('prepararBaseDatos', () => {
     );
     expect(tablas.map((t) => t.name)).toEqual([
       'ajuste',
+      'avatar_local',
       'aviso_borrado',
       'borrado_pendiente',
       'configuracion_local',
@@ -835,7 +836,7 @@ describe('prepararBaseDatos', () => {
       try {
         const insigniasAntes = await db.consultar('SELECT * FROM insignia ORDER BY id_insignia');
         const obtenidasAntes = await db.consultar(
-          'SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid',
+          'SELECT rowid AS fila, uuid_evento, uuid_sesion, id_insignia, ocurrido_en FROM insignia_obtenida ORDER BY rowid',
         );
         const eventosAntes = await db.consultar('SELECT * FROM evento ORDER BY uuid_evento');
 
@@ -846,7 +847,9 @@ describe('prepararBaseDatos', () => {
           insigniasAntes,
         );
         expect(
-          await db.consultar('SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid'),
+          await db.consultar(
+            'SELECT rowid AS fila, uuid_evento, uuid_sesion, id_insignia, ocurrido_en FROM insignia_obtenida ORDER BY rowid',
+          ),
         ).toEqual(obtenidasAntes);
         expect(await db.consultar('SELECT * FROM evento ORDER BY uuid_evento')).toEqual(
           eventosAntes,
@@ -935,7 +938,7 @@ describe('prepararBaseDatos', () => {
       const db = await base011(carpeta);
       try {
         const obtenidasAntes = await db.consultar(
-          'SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid',
+          'SELECT rowid AS fila, uuid_evento, uuid_sesion, id_insignia, ocurrido_en FROM insignia_obtenida ORDER BY rowid',
         );
         const sql012 = MIGRACIONES[11].sql;
         const rota = [
@@ -954,7 +957,9 @@ describe('prepararBaseDatos', () => {
         expect(await versionEsquema(db)).toBe(11);
         expect(await db.primero('SELECT COUNT(*) AS n FROM insignia')).toEqual({ n: 3 });
         expect(
-          await db.consultar('SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid'),
+          await db.consultar(
+            'SELECT rowid AS fila, uuid_evento, uuid_sesion, id_insignia, ocurrido_en FROM insignia_obtenida ORDER BY rowid',
+          ),
         ).toEqual(obtenidasAntes);
         expect(
           await db.primero("SELECT name FROM sqlite_master WHERE name = 'insignia_nueva'"),
@@ -962,7 +967,9 @@ describe('prepararBaseDatos', () => {
         // Y la migracion correcta se aplica despues sin problema.
         expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
         expect(
-          await db.consultar('SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid'),
+          await db.consultar(
+            'SELECT rowid AS fila, uuid_evento, uuid_sesion, id_insignia, ocurrido_en FROM insignia_obtenida ORDER BY rowid',
+          ),
         ).toEqual(obtenidasAntes);
       } finally {
         await db.cerrar();
@@ -1048,12 +1055,12 @@ describe('prepararBaseDatos', () => {
         );
         const insigniasAntes = await db.consultar('SELECT * FROM insignia ORDER BY id_insignia');
         const obtenidasAntes = await db.consultar(
-          'SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid',
+          'SELECT rowid AS fila, uuid_evento, uuid_sesion, id_insignia, ocurrido_en FROM insignia_obtenida ORDER BY rowid',
         );
         const eventosAntes = await db.consultar('SELECT * FROM evento ORDER BY uuid_evento');
 
         expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
-        expect(await versionEsquema(db)).toBe(13);
+        expect(await versionEsquema(db)).toBe(MIGRACIONES.length);
 
         expect(await db.consultar('SELECT * FROM ronda_quiz ORDER BY rowid')).toEqual(
           rondasAntes.map((ronda) => ({ ...ronda, mejor_racha: 0 })),
@@ -1062,7 +1069,9 @@ describe('prepararBaseDatos', () => {
           insigniasAntes,
         );
         expect(
-          await db.consultar('SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid'),
+          await db.consultar(
+            'SELECT rowid AS fila, uuid_evento, uuid_sesion, id_insignia, ocurrido_en FROM insignia_obtenida ORDER BY rowid',
+          ),
         ).toEqual(obtenidasAntes);
         expect(await db.consultar('SELECT * FROM evento ORDER BY uuid_evento')).toEqual(
           eventosAntes,
@@ -1244,7 +1253,7 @@ describe('prepararBaseDatos', () => {
       const db = await base012(carpeta);
       try {
         const obtenidasAntes = await db.consultar(
-          'SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid',
+          'SELECT rowid AS fila, uuid_evento, uuid_sesion, id_insignia, ocurrido_en FROM insignia_obtenida ORDER BY rowid',
         );
         const rondasAntes = await db.consultar('SELECT * FROM ronda_quiz ORDER BY rowid');
         const sql013 = MIGRACIONES[12].sql;
@@ -1263,7 +1272,9 @@ describe('prepararBaseDatos', () => {
         expect(await versionEsquema(db)).toBe(12);
         expect(await db.consultar('SELECT * FROM ronda_quiz ORDER BY rowid')).toEqual(rondasAntes);
         expect(
-          await db.consultar('SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid'),
+          await db.consultar(
+            'SELECT rowid AS fila, uuid_evento, uuid_sesion, id_insignia, ocurrido_en FROM insignia_obtenida ORDER BY rowid',
+          ),
         ).toEqual(obtenidasAntes);
         expect(
           await db.consultar(
@@ -1272,7 +1283,9 @@ describe('prepararBaseDatos', () => {
         ).toEqual([]);
         expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
         expect(
-          await db.consultar('SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid'),
+          await db.consultar(
+            'SELECT rowid AS fila, uuid_evento, uuid_sesion, id_insignia, ocurrido_en FROM insignia_obtenida ORDER BY rowid',
+          ),
         ).toEqual(obtenidasAntes);
       } finally {
         await db.cerrar();

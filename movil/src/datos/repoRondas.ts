@@ -15,6 +15,7 @@
 import { normalizarCodigo } from '@/dominio/codigos';
 import { esUuidV4 } from '@/dominio/uuid';
 
+import { avisarAvanceRegistrado } from './avisosAvance';
 import { avisarEventoRegistrado } from './avisosCola';
 import { ErrorDatos, type BaseDatos, type Ejecutor } from './baseDatos';
 import type { Dependencias } from './dependencias';
@@ -208,6 +209,7 @@ export function registrarRonda(
     if (resultado.estado === 'registrada' && resultado.insigniasNuevas.length > 0) {
       avisarEventoRegistrado(dependencias);
     }
+    if (resultado.estado === 'registrada') avisarAvanceRegistrado(dependencias);
     return resultado;
   });
 }
