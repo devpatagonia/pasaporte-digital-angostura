@@ -522,6 +522,39 @@ describe('validarContenido (03_contenido.md)', () => {
       });
     });
 
+    describe('tipos de la version 105 (Fase B del juego)', () => {
+      const conRegla = (tipo: string, umbral: number) => (c: Json) => {
+        c.insignias[0].tipo_regla = tipo;
+        c.insignias[0].umbral = umbral;
+      };
+
+      it('vuelo_perfecto: 1 a estaciones con desafio', () => {
+        expect(errores(conRegla('vuelo_perfecto', 1))).toEqual([]);
+        expect(errores(conRegla('vuelo_perfecto', 7))).toEqual([]);
+        expect(errores(conRegla('vuelo_perfecto', 8))).toEqual([
+          'Insignia 1: "vuelo_perfecto" debe tener umbral entre 1 y las estaciones con desafio (7)',
+        ]);
+        expect(errores(conRegla('vuelo_perfecto', 0))).toEqual([
+          'Insignia 1: "umbral" debe ser un entero mayor que 0',
+        ]);
+      });
+
+      it('racha_maxima: 1 a 20', () => {
+        expect(errores(conRegla('racha_maxima', 1))).toEqual([]);
+        expect(errores(conRegla('racha_maxima', 20))).toEqual([]);
+        expect(errores(conRegla('racha_maxima', 21))).toEqual([
+          'Insignia 1: "racha_maxima" debe tener umbral entre 1 y 20',
+        ]);
+      });
+
+      it('gran_travesia: umbral = 1', () => {
+        expect(errores(conRegla('gran_travesia', 1))).toEqual([]);
+        expect(errores(conRegla('gran_travesia', 2))).toEqual([
+          'Insignia 1: "gran_travesia" debe tener umbral igual a 1',
+        ]);
+      });
+    });
+
     it('codigo INS-NN obligatorio (clave estable de los eventos, parte 5b)', () => {
       expect(errores((c) => delete c.insignias[1].codigo)).toEqual([
         'Insignia 2: "codigo" debe tener formato INS-NN',

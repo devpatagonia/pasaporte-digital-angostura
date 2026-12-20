@@ -19,6 +19,10 @@ export interface InsigniaOtorgada {
  * - rondasSuperadas: estaciones distintas de la version de la sesion con al menos una ronda superada.
  * - plumasObtenidas: suma por estacion de MAX(plumas) de sus rondas superadas, igual que
  *   mejoresPlumasPorEstacion (repoRondas.ts); una estacion aporta 0 a 3.
+ * - vueloPerfecto: estaciones distintas de la version de la sesion con alguna ronda superada en modo
+ *   'experto' y 3 plumas.
+ * - rachaMaxima: MAX(mejor_racha) de la sesion entre ronda_quiz y gran_travesia, superadas o no.
+ * - granTravesia: 1 si la sesion tiene alguna Gran Travesia superada; si no, 0.
  */
 export async function conteosProgreso(
   ejecutor: Ejecutor,
@@ -32,6 +36,9 @@ export async function conteosProgreso(
     desafios: number;
     rondas: number;
     plumas: number | null;
+    perfectas: number;
+    racha: number | null;
+    travesia: number;
   }>(
     `SELECT
        (SELECT COUNT(*) FROM visita_estacion WHERE uuid_sesion = ?) AS visitadas,
@@ -48,8 +55,31 @@ export async function conteosProgreso(
           SELECT MAX(q.plumas) AS mejores
             FROM ronda_quiz q JOIN estacion e ON e.id_estacion = q.id_estacion
            WHERE q.uuid_sesion = ? AND q.superada = 1 AND e.id_version = ?
-           GROUP BY q.id_estacion)) AS plumas`,
-    [uuidSesion, idVersion, uuidSesion, uuidSesion, uuidSesion, idVersion, uuidSesion, idVersion],
+           GROUP BY q.id_estacion)) AS plumas,
+       (SELECT COUNT(DISTINCT q.id_estacion)
+          FROM ronda_quiz q JOIN estacion e ON e.id_estacion = q.id_estacion
+         WHERE q.uuid_sesion = ? AND q.superada = 1 AND q.modo = 'experto' AND q.plumas = 3
+           AND e.id_version = ?) AS perfectas,
+       (SELECT MAX(racha) FROM (
+          SELECT mejor_racha AS racha FROM ronda_quiz WHERE uuid_sesion = ?
+          UNION ALL
+          SELECT mejor_racha AS racha FROM gran_travesia WHERE uuid_sesion = ?)) AS racha,
+       EXISTS (SELECT 1 FROM gran_travesia WHERE uuid_sesion = ? AND superada = 1) AS travesia`,
+    [
+      uuidSesion,
+      idVersion,
+      uuidSesion,
+      uuidSesion,
+      uuidSesion,
+      idVersion,
+      uuidSesion,
+      idVersion,
+      uuidSesion,
+      idVersion,
+      uuidSesion,
+      uuidSesion,
+      uuidSesion,
+    ],
   );
   return {
     estacionesVisitadas: fila?.visitadas ?? 0,
@@ -58,6 +88,9 @@ export async function conteosProgreso(
     desafiosRespondidos: fila?.desafios ?? 0,
     rondasSuperadas: fila?.rondas ?? 0,
     plumasObtenidas: fila?.plumas ?? 0,
+    vueloPerfecto: fila?.perfectas ?? 0,
+    rachaMaxima: fila?.racha ?? 0,
+    granTravesia: fila?.travesia === 1 ? 1 : 0,
   };
 }
 

@@ -32,6 +32,8 @@ const BASE: EntradaRonda = {
   gotas_restantes: 1,
   plumas: 2,
   superada: true,
+  mejor_racha: 4,
+  falladas: [],
 };
 
 describe('rondaCoherente (valores de la ronda)', () => {
@@ -124,6 +126,7 @@ describe('registrarRonda (SQLite)', () => {
       gotas_restantes: 1,
       plumas: 2,
       superada: true,
+      mejor_racha: 4,
       ocurrido_en: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/),
     });
     // Fase A: la ronda no va a la cola de sincronizacion ni avisa al sincronizador.
@@ -321,15 +324,19 @@ describe('registrarRonda (SQLite)', () => {
       expect(avisos).toBe(1);
     });
 
-    it('una ronda no superada no evalua insignias', async () => {
+    it('una ronda no superada tambien evalua insignias (Fase B: racha_maxima puede cumplirse perdiendo)', async () => {
       await dejarInsigniaSinOtorgar();
       const perdida = await superarRonda(db, 'EST-01', deps, {
         superada: false,
         plumas: 0,
         gotas_restantes: 0,
       });
-      expect(perdida).toMatchObject({ completadaAhora: false, insigniasNuevas: [] });
-      expect(await contarIns01()).toBe(0);
+      expect(perdida).toMatchObject({ completadaAhora: false, mejoresPlumas: 0 });
+      expect(
+        perdida.estado === 'registrada' && perdida.insigniasNuevas.map((i) => i.nombre),
+      ).toEqual(['Primeros pasos']);
+      expect(await contarIns01()).toBe(1);
+      expect(avisos).toBe(1);
     });
 
     it('fallo al otorgar la insignia: se revierten la ronda, el evento y la insignia', async () => {

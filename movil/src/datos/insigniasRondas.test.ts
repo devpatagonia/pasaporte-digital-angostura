@@ -1,10 +1,11 @@
-// Insignias de rondas y plumas (contenido real version 104, decision del usuario del 19/12/2026).
+// Insignias de rondas y plumas (contenido real version 104, decision del usuario del 19/12/2026; desde
+// la Fase B el contenido empaquetado es la 105, que conserva INS-01..INS-15 y agrega INS-16..INS-18).
 //   - Extremo a extremo con el contenido real: «Primer vuelo» (rondas_superadas 1) al superar la
 //     primera ronda, «Bandada» (rondas_superadas 4) y «Plumaje» (plumas_obtenidas 10), cada una una
 //     sola vez, con su evento insignia_obtenida en la misma transaccion que la ronda.
 //   - Una ronda superada POSTERIOR en una estacion ya completada que mejora las plumas tambien otorga.
-//   - Actualizacion: base en el esquema 011 con la version 103 y una sesion en curso -> migracion 012
-//     + version 104. La sesion sigue en la 103 (RN01); la siguiente usa la 104.
+//   - Actualizacion: base en el esquema 011 con la version 103 y una sesion en curso -> migraciones 012
+//     y 013 + version 105. La sesion sigue en la 103 (RN01); la siguiente usa la 105.
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -24,11 +25,11 @@ import { registrarVisita } from './repoVisitas';
 
 type Json = Record<string, any>;
 
-const REAL_104 = leerContenidoReal() as Json;
+const REAL = leerContenidoReal() as Json;
 
-/** La version 103 tal como se publico: la 104 sin INS-05..INS-15 (comprobado contra git). */
+/** La version 103 tal como se publico: la 105 sin INS-05..INS-18 (comprobado contra git). */
 function contenido103(): Json {
-  const copia = JSON.parse(JSON.stringify(REAL_104)) as Json;
+  const copia = JSON.parse(JSON.stringify(REAL)) as Json;
   copia.version.numero = 103;
   copia.insignias = copia.insignias.slice(0, 4);
   return copia;
@@ -56,7 +57,58 @@ async function codigosObtenidos(ejecutor: Ejecutor, uuidSesion: string): Promise
   return filas.map((fila) => fila.codigo);
 }
 
-describe('insignias de rondas y plumas (version 104)', () => {
+/**
+ * Lo que dejaba la app anterior (esquema 011, contenido 103) tras visitar EST-01..EST-03 y superar una
+ * ronda de EST-01 con 3 plumas: visitas con su evento, la ronda (solo local) y las insignias INS-01
+ * (3 visitas) e INS-02 (especies de esas estaciones) con su evento.
+ */
+async function actividadAppAnterior(db: BaseDatos, uuidSesion: string): Promise<void> {
+  const deps = dependenciasDePrueba();
+  const estacion = async (codigo: string) =>
+    (await db.primero<{ id_estacion: number }>(
+      `SELECT e.id_estacion FROM estacion e JOIN sesion s ON s.id_version = e.id_version
+        WHERE s.uuid_sesion = ? AND e.codigo = ?`,
+      [uuidSesion, codigo],
+    ))!.id_estacion;
+  const evento = async (carga: object) => {
+    const uuid = deps.generarUuid();
+    await db.ejecutar(
+      'INSERT INTO evento (uuid_evento, uuid_sesion, tipo, carga, ocurrido_en) VALUES (?, ?, ?, ?, ?)',
+      [uuid, uuidSesion, (carga as { tipo: string }).tipo, JSON.stringify(carga), deps.ahora()],
+    );
+    return uuid;
+  };
+  for (const codigo of ['EST-01', 'EST-02', 'EST-03']) {
+    const uuid = await evento({
+      tipo: 'visita_estacion',
+      codigo_estacion: codigo,
+      metodo: 'manual',
+    });
+    await db.ejecutar(
+      `INSERT INTO visita_estacion (uuid_evento, uuid_sesion, id_estacion, metodo, ocurrido_en)
+       VALUES (?, ?, ?, 'manual', ?)`,
+      [uuid, uuidSesion, await estacion(codigo), deps.ahora()],
+    );
+  }
+  await db.ejecutar(
+    `INSERT INTO ronda_quiz (id, uuid_sesion, id_estacion, modo, cantidad, aciertos, errores,
+                             gotas_restantes, plumas, superada, ocurrido_en)
+     VALUES (?, ?, ?, 'explorador', 5, 5, 0, 5, 3, 1, ?)`,
+    [deps.generarUuid(), uuidSesion, await estacion('EST-01'), deps.ahora()],
+  );
+  for (const codigo of ['INS-01', 'INS-02']) {
+    const uuid = await evento({ tipo: 'insignia_obtenida', codigo_insignia: codigo });
+    await db.ejecutar(
+      `INSERT INTO insignia_obtenida (uuid_evento, uuid_sesion, id_insignia, ocurrido_en)
+       SELECT ?, s.uuid_sesion, i.id_insignia, ?
+         FROM sesion s JOIN insignia i ON i.id_version = s.id_version
+        WHERE s.uuid_sesion = ? AND i.codigo = ?`,
+      [uuid, deps.ahora(), uuidSesion, codigo],
+    );
+  }
+}
+
+describe('insignias de rondas y plumas (version 104, contenido 105)', () => {
   let carpeta: string;
   let ruta: string;
   let deps: Dependencias;
@@ -97,14 +149,14 @@ describe('insignias de rondas y plumas (version 104)', () => {
     rmSync(carpeta, { recursive: true, force: true });
   });
 
-  it('el contenido real empaquetado es la version 104 con 15 insignias', () => {
-    expect(REAL_104.version.numero).toBe(104);
-    expect(REAL_104.insignias).toHaveLength(15);
+  it('el contenido real empaquetado es la version 105 con 18 insignias', () => {
+    expect(REAL.version.numero).toBe(105);
+    expect(REAL.insignias).toHaveLength(18);
   });
 
   it('extremo a extremo: Primer vuelo, Bandada y Plumaje una sola vez, con su evento', async () => {
-    const { db, carga } = await arrancar(REAL_104);
-    expect(carga).toMatchObject({ estado: 'instalada', numero: 104 });
+    const { db, carga } = await arrancar(REAL);
+    expect(carga).toMatchObject({ estado: 'instalada', numero: 105 });
     const { sesion } = await iniciarSesion(db, deps);
 
     await visitar(db, '1');
@@ -179,11 +231,11 @@ describe('insignias de rondas y plumas (version 104)', () => {
 
     // Cierre forzado: todo se recupera (RNF01) y la vista coincide.
     await db.cerrar();
-    const reabierta = await arrancar(REAL_104);
-    expect(reabierta.carga).toMatchObject({ estado: 'ya_instalada', numero: 104 });
+    const reabierta = await arrancar(REAL);
+    expect(reabierta.carga).toMatchObject({ estado: 'ya_instalada', numero: 105 });
     expect(await codigosObtenidos(reabierta.db, sesion.uuid_sesion)).toEqual(obtenidas);
     const vista = await insigniasSesion(reabierta.db, sesion);
-    expect(vista.total).toBe(15);
+    expect(vista.total).toBe(18);
     expect(vista.insignias.find((i) => i.nombre === 'Plumaje')).toMatchObject({
       obtenida: true,
       progreso: 10,
@@ -197,7 +249,7 @@ describe('insignias de rondas y plumas (version 104)', () => {
   });
 
   it('si otorgar falla, no queda ni la ronda ni la insignia (misma transaccion)', async () => {
-    const { db } = await arrancar(REAL_104);
+    const { db } = await arrancar(REAL);
     const { sesion } = await iniciarSesion(db, deps);
     await visitar(db, '1');
     const rondasAntes = await db.primero<{ n: number }>('SELECT COUNT(*) AS n FROM ronda_quiz');
@@ -208,14 +260,15 @@ describe('insignias de rondas y plumas (version 104)', () => {
     expect(await codigosObtenidos(db, sesion.uuid_sesion)).toEqual(['INS-05']);
   });
 
-  it('base 011 con la 103 y sesion en curso: migra a 012, conserva la 103 para la sesion y la siguiente usa la 104', async () => {
+  it('base 011 con la 103 y sesion en curso: migra a 013, conserva la 103 para la sesion y la siguiente usa la 105', async () => {
     // Telefono con la app anterior: esquema 011 y contenido 103.
     const antigua = await arrancar(contenido103(), MIGRACIONES.slice(0, 11));
     expect(antigua.carga).toMatchObject({ estado: 'instalada', numero: 103 });
     expect(await versionEsquema(antigua.db)).toBe(11);
     const { sesion } = await iniciarSesion(antigua.db, deps);
-    for (const codigo of ['1', '2', '3']) await visitar(antigua.db, codigo);
-    expect(nombres(await superarRonda(antigua.db, 'EST-01', deps, { plumas: 3 }))).toEqual([]);
+    // El codigo actual ya lee tablas de la 013 (conteosProgreso): lo que hizo la app anterior se
+    // escribe con SQL, igual que lo dejaba ella (accion + evento).
+    await actividadAppAnterior(antigua.db, sesion.uuid_sesion);
     const obtenidasAntes = await codigosObtenidos(antigua.db, sesion.uuid_sesion);
     // Primeros pasos (3 visitas) y Naturalista (especies de esas estaciones); solo las 4 de la 103.
     expect([...obtenidasAntes].sort()).toEqual(['INS-01', 'INS-02']);
@@ -223,13 +276,16 @@ describe('insignias de rondas y plumas (version 104)', () => {
     const rondasAntes = await antigua.db.consultar('SELECT * FROM ronda_quiz ORDER BY rowid');
     await antigua.db.cerrar();
 
-    // App actualizada: migracion 012 y contenido 104.
-    const { db, carga } = await arrancar(REAL_104);
+    // App actualizada: migraciones 012 y 013 y contenido 105.
+    const { db, carga } = await arrancar(REAL);
     expect(await versionEsquema(db)).toBe(MIGRACIONES.length);
-    expect(carga).toMatchObject({ estado: 'instalada', numero: 104, conservadas: [103] });
+    expect(carga).toMatchObject({ estado: 'instalada', numero: 105, conservadas: [103] });
     expect(await db.consultar('PRAGMA foreign_key_check')).toEqual([]);
     expect(await db.consultar('SELECT * FROM evento ORDER BY rowid')).toEqual(eventosAntes);
-    expect(await db.consultar('SELECT * FROM ronda_quiz ORDER BY rowid')).toEqual(rondasAntes);
+    // La 013 agrega mejor_racha: las rondas previas quedan en 0 y lo demas no cambia.
+    expect(await db.consultar('SELECT * FROM ronda_quiz ORDER BY rowid')).toEqual(
+      rondasAntes.map((ronda) => ({ ...(ronda as object), mejor_racha: 0 })),
+    );
 
     // RN01: la sesion sigue en la 103 con sus 4 insignias; los tipos nuevos no existen para ella.
     expect(await sesionActiva(db)).toEqual(sesion);
@@ -248,11 +304,11 @@ describe('insignias de rondas y plumas (version 104)', () => {
       ),
     ).toEqual({ n: 0 });
 
-    // Al cerrarla, la sesion nueva toma la 104 y gana Primer vuelo con su primera ronda.
+    // Al cerrarla, la sesion nueva toma la 105 y gana Primer vuelo con su primera ronda.
     expect(await cerrarSesion(db, sesion.uuid_sesion, deps)).toBe(true);
     const { sesion: nueva } = await iniciarSesion(db, deps);
     expect(nueva.id_version).toBe(carga.id_version);
-    expect((await insigniasSesion(db, nueva)).total).toBe(15);
+    expect((await insigniasSesion(db, nueva)).total).toBe(18);
     await visitar(db, '1');
     expect(nombres(await superarRonda(db, 'EST-01', deps, { plumas: 1 }))).toEqual([
       'Primer vuelo',
@@ -260,15 +316,15 @@ describe('insignias de rondas y plumas (version 104)', () => {
     await db.cerrar();
 
     // Reabrir: nada que migrar ni instalar; 103 sigue conservada por la sesion cerrada.
-    const reabierta = await arrancar(REAL_104);
-    expect(reabierta.carga).toMatchObject({ estado: 'ya_instalada', numero: 104 });
+    const reabierta = await arrancar(REAL);
+    expect(reabierta.carga).toMatchObject({ estado: 'ya_instalada', numero: 105 });
     expect(
       (
         await reabierta.db.consultar<{ numero: number }>(
           'SELECT numero FROM version_recorrido ORDER BY numero',
         )
       ).map((fila) => fila.numero),
-    ).toEqual([103, 104]);
+    ).toEqual([103, 105]);
     expect(await codigosObtenidos(reabierta.db, nueva.uuid_sesion)).toEqual(['INS-05', 'INS-11']);
   });
 });

@@ -22,6 +22,9 @@ const conteos = (parcial: Partial<ConteosProgreso>): ConteosProgreso => ({
   desafiosRespondidos: 0,
   rondasSuperadas: 0,
   plumasObtenidas: 0,
+  vueloPerfecto: 0,
+  rachaMaxima: 0,
+  granTravesia: 0,
   ...parcial,
 });
 
@@ -144,7 +147,54 @@ describe('reglas de insignias (RN07)', () => {
     });
   });
 
+  describe('tipos de la version 105: vuelo_perfecto, racha_maxima y gran_travesia', () => {
+    const vuelo: ReglaInsignia = { id_insignia: 16, tipo_regla: 'vuelo_perfecto', umbral: 1 };
+    const racha: ReglaInsignia = { id_insignia: 17, tipo_regla: 'racha_maxima', umbral: 10 };
+    const travesia: ReglaInsignia = { id_insignia: 18, tipo_regla: 'gran_travesia', umbral: 1 };
+
+    it('cada tipo mira solo su conteo', () => {
+      const todoMenos = conteos({
+        rondasSuperadas: 7,
+        plumasObtenidas: 21,
+        estacionesVisitadas: 8,
+      });
+      expect(insigniasPorOtorgar([vuelo, racha, travesia], todoMenos, [])).toEqual([]);
+      expect(cumpleRegla(vuelo, conteos({ vueloPerfecto: 1 }))).toBe(true);
+      expect(cumpleRegla(racha, conteos({ rachaMaxima: 9 }))).toBe(false);
+      expect(cumpleRegla(racha, conteos({ rachaMaxima: 10 }))).toBe(true);
+      expect(progresoRegla(racha, conteos({ rachaMaxima: 15 }))).toEqual({
+        actual: 10,
+        meta: 10,
+        cumplida: true,
+      });
+      expect(cumpleRegla(travesia, conteos({ granTravesia: 0 }))).toBe(false);
+      expect(cumpleRegla(travesia, conteos({ granTravesia: 1 }))).toBe(true);
+      expect(
+        insigniasPorOtorgar(
+          [travesia, racha, vuelo],
+          conteos({ vueloPerfecto: 2, rachaMaxima: 20, granTravesia: 1 }),
+          [17],
+        ).map((r) => r.id_insignia),
+      ).toEqual([16, 18]);
+    });
+
+    it('condicionInsignia en singular y plural', () => {
+      expect(condicionInsignia(vuelo)).toBe('Consigue 3 plumas en modo Experto en 1 estación');
+      expect(condicionInsignia({ tipo_regla: 'vuelo_perfecto', umbral: 3 })).toBe(
+        'Consigue 3 plumas en modo Experto en 3 estaciones',
+      );
+      expect(condicionInsignia(racha)).toBe('Logra 10 aciertos seguidos');
+      expect(condicionInsignia({ tipo_regla: 'racha_maxima', umbral: 1 })).toBe(
+        'Logra 1 acierto seguido',
+      );
+      expect(condicionInsignia(travesia)).toBe('Supera la Gran Travesía');
+    });
+  });
+
   it('esTipoRegla', () => {
+    for (const tipo of ['vuelo_perfecto', 'racha_maxima', 'gran_travesia']) {
+      expect(esTipoRegla(tipo)).toBe(true);
+    }
     expect(esTipoRegla('rondas_superadas')).toBe(true);
     expect(esTipoRegla('plumas_obtenidas')).toBe(true);
     expect(esTipoRegla('recorrido_completo')).toBe(true);

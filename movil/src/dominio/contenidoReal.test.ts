@@ -17,14 +17,14 @@ describe('contenido_real.json', () => {
     expect(resultado.valido ? [] : resultado.errores).toEqual([]);
   });
 
-  it('tiene 8 estaciones, 14 especies, 7 desafios y 15 insignias (version 104)', () => {
-    expect(real.version.numero).toBeGreaterThanOrEqual(104);
+  it('tiene 8 estaciones, 14 especies, 7 desafios y 18 insignias (version 105)', () => {
+    expect(real.version.numero).toBeGreaterThanOrEqual(105);
     expect(real.estaciones).toHaveLength(8);
     expect(real.especies).toHaveLength(14);
     expect(real.estaciones.filter((estacion) => estacion.desafio !== null)).toHaveLength(7);
-    expect(real.insignias).toHaveLength(15);
+    expect(real.insignias).toHaveLength(18);
     expect(real.insignias.map((insignia) => insignia.codigo)).toEqual(
-      Array.from({ length: 15 }, (_, i) => `INS-${String(i + 1).padStart(2, '0')}`),
+      Array.from({ length: 18 }, (_, i) => `INS-${String(i + 1).padStart(2, '0')}`),
     );
     expect(real.estaciones[7]).toMatchObject({ autoguiada: false, desafio: null, especies: [] });
   });
@@ -41,6 +41,10 @@ describe('contenido_real.json', () => {
       ['INS-14', 10],
       ['INS-15', 21],
     ]);
+    // Fase B del juego (version 105).
+    expect(porTipo('vuelo_perfecto')).toEqual([['INS-16', 1]]);
+    expect(porTipo('racha_maxima')).toEqual([['INS-17', 10]]);
+    expect(porTipo('gran_travesia')).toEqual([['INS-18', 1]]);
   });
 
   it('tiene una version mayor que la de prueba y no lleva marcas [PRUEBA]', () => {

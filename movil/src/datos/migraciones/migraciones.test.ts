@@ -50,9 +50,11 @@ describe('prepararBaseDatos', () => {
       'estacion',
       'estacion_especie',
       'evento',
+      'gran_travesia',
       'insignia',
       'insignia_obtenida',
       'opcion',
+      'pregunta_fallada',
       'registro_sesion_despachado',
       'respuesta_desafio',
       'ronda_quiz',
@@ -688,6 +690,7 @@ describe('prepararBaseDatos', () => {
           'plumas',
           'superada',
           'ocurrido_en',
+          'mejor_racha', // migracion 013
         ]);
         // La ronda cae en cascada con su sesion.
         await db.ejecutar('DELETE FROM sesion WHERE uuid_sesion = ?', [SESION]);
@@ -837,7 +840,7 @@ describe('prepararBaseDatos', () => {
         const eventosAntes = await db.consultar('SELECT * FROM evento ORDER BY uuid_evento');
 
         expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
-        expect(await versionEsquema(db)).toBe(12);
+        expect(await versionEsquema(db)).toBe(MIGRACIONES.length);
 
         expect(await db.consultar('SELECT * FROM insignia ORDER BY id_insignia')).toEqual(
           insigniasAntes,
@@ -957,6 +960,316 @@ describe('prepararBaseDatos', () => {
           await db.primero("SELECT name FROM sqlite_master WHERE name = 'insignia_nueva'"),
         ).toBeNull();
         // Y la migracion correcta se aplica despues sin problema.
+        expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
+        expect(
+          await db.consultar('SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid'),
+        ).toEqual(obtenidasAntes);
+      } finally {
+        await db.cerrar();
+        rmSync(carpeta, { recursive: true, force: true });
+      }
+    });
+  });
+
+  describe('013 · Gran Travesia, preguntas falladas, mejor_racha y 3 tipos de regla (version 105)', () => {
+    const SESION = '11111111-1111-4111-8111-111111111111';
+    const EVENTO_A = '33333333-3333-4333-8333-333333333333';
+    const EVENTO_B = '44444444-4444-4444-8444-444444444444';
+    const RONDA_A = '55555555-5555-4555-8555-555555555555';
+    const RONDA_B = '66666666-6666-4666-8666-666666666666';
+
+    /** Base en la 012 con version 104, una estacion, 3 insignias, sesion, 2 obtenidas y 2 rondas. */
+    async function base012(carpeta: string) {
+      const db = await prepararBaseDatos(
+        abrirConexionNode(join(carpeta, 'vieja012.db')),
+        MIGRACIONES.slice(0, 12),
+      );
+      expect(await versionEsquema(db)).toBe(12);
+      await db.ejecutar(
+        "INSERT INTO version_recorrido (numero, instalada_en) VALUES (104, '2026-12-19T10:00:00.000Z')",
+      );
+      await db.ejecutar(
+        `INSERT INTO estacion (id_version, codigo, nombre, tema, orden, autoguiada, pos_x, pos_y, texto, fuente)
+         VALUES (1, 'EST-01', 'Embalse', 'Tema', 1, 1, 10, 20, 'Texto', 'Fuente')`,
+      );
+      await db.ejecutar(
+        `INSERT INTO insignia (id_version, codigo, nombre, descripcion, tipo_regla, umbral) VALUES
+           (1, 'INS-01', 'Primeros pasos', 'Visita 3 estaciones', 'estaciones_visitadas', 3),
+           (1, 'INS-11', 'Primer vuelo', 'Supera 1 ronda', 'rondas_superadas', 1),
+           (1, 'INS-14', 'Plumaje', 'Reune 10 plumas', 'plumas_obtenidas', 10)`,
+      );
+      // En la 012 el CHECK aun no admite los tipos de la Fase B.
+      await expect(
+        db.ejecutar(
+          `INSERT INTO insignia (id_version, codigo, nombre, descripcion, tipo_regla, umbral)
+           VALUES (1, 'INS-17', 'X', 'X', 'racha_maxima', 10)`,
+        ),
+      ).rejects.toThrow(/CHECK constraint failed/);
+      await db.ejecutar(
+        "INSERT INTO sesion (uuid_sesion, id_version, creada_en) VALUES (?, 1, '2026-12-19T10:01:00.000Z')",
+        [SESION],
+      );
+      for (const [uuid, idInsignia, codigo, hora] of [
+        [EVENTO_A, 2, 'INS-11', '2026-12-19T10:05:00.000Z'],
+        [EVENTO_B, 1, 'INS-01', '2026-12-19T10:06:00.000Z'],
+      ] as const) {
+        await db.ejecutar(
+          `INSERT INTO evento (uuid_evento, uuid_sesion, tipo, carga, ocurrido_en, estado)
+           VALUES (?, ?, 'insignia_obtenida', ?, ?, 'pendiente')`,
+          [
+            uuid,
+            SESION,
+            JSON.stringify({ tipo: 'insignia_obtenida', codigo_insignia: codigo }),
+            hora,
+          ],
+        );
+        await db.ejecutar(
+          `INSERT INTO insignia_obtenida (uuid_evento, uuid_sesion, id_insignia, ocurrido_en)
+           VALUES (?, ?, ?, ?)`,
+          [uuid, SESION, idInsignia, hora],
+        );
+      }
+      await db.ejecutar(
+        `INSERT INTO ronda_quiz (id, uuid_sesion, id_estacion, modo, cantidad, aciertos, errores,
+                                 gotas_restantes, plumas, superada, ocurrido_en) VALUES
+           (?, ?, 1, 'experto', 10, 10, 0, 2, 3, 1, '2026-12-19T10:04:00.000Z'),
+           (?, ?, 1, 'explorador', 5, 1, 5, 0, 0, 0, '2026-12-19T10:07:00.000Z')`,
+        [RONDA_A, SESION, RONDA_B, SESION],
+      );
+      return db;
+    }
+
+    it('migra desde 012 conservando rondas (mejor_racha 0), insignias, obtenidas, eventos, indice y trigger', async () => {
+      const carpeta = mkdtempSync(join(tmpdir(), 'pasaporte-012-'));
+      const db = await base012(carpeta);
+      try {
+        const rondasAntes = await db.consultar<Record<string, unknown>>(
+          'SELECT * FROM ronda_quiz ORDER BY rowid',
+        );
+        const insigniasAntes = await db.consultar('SELECT * FROM insignia ORDER BY id_insignia');
+        const obtenidasAntes = await db.consultar(
+          'SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid',
+        );
+        const eventosAntes = await db.consultar('SELECT * FROM evento ORDER BY uuid_evento');
+
+        expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
+        expect(await versionEsquema(db)).toBe(13);
+
+        expect(await db.consultar('SELECT * FROM ronda_quiz ORDER BY rowid')).toEqual(
+          rondasAntes.map((ronda) => ({ ...ronda, mejor_racha: 0 })),
+        );
+        expect(await db.consultar('SELECT * FROM insignia ORDER BY id_insignia')).toEqual(
+          insigniasAntes,
+        );
+        expect(
+          await db.consultar('SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid'),
+        ).toEqual(obtenidasAntes);
+        expect(await db.consultar('SELECT * FROM evento ORDER BY uuid_evento')).toEqual(
+          eventosAntes,
+        );
+        expect(await db.consultar('PRAGMA foreign_key_check')).toEqual([]);
+        expect(
+          await db.consultar(
+            "SELECT name FROM sqlite_master WHERE name IN ('insignia_nueva') OR name LIKE '%respaldo%'",
+          ),
+        ).toEqual([]);
+        expect(
+          await db.consultar("SELECT name FROM sqlite_temp_master WHERE type = 'table'"),
+        ).toEqual([]);
+        expect(await db.primero('SELECT COUNT(*) AS n FROM gran_travesia')).toEqual({ n: 0 });
+        expect(await db.primero('SELECT COUNT(*) AS n FROM pregunta_fallada')).toEqual({ n: 0 });
+
+        // Sin columnas de datos personales (RNF09).
+        const columnas = async (tabla: string) =>
+          (await db.consultar<{ name: string }>(`PRAGMA table_info(${tabla})`)).map((c) => c.name);
+        expect(await columnas('gran_travesia')).toEqual([
+          'id',
+          'uuid_sesion',
+          'modo',
+          'aciertos',
+          'errores',
+          'gotas_restantes',
+          'mejor_racha',
+          'plumas',
+          'superada',
+          'ocurrido_en',
+        ]);
+        expect(await columnas('pregunta_fallada')).toEqual(['uuid_sesion', 'codigo', 'veces']);
+
+        const insertar = (codigo: string | null, tipo: string, umbral = 1) =>
+          db.ejecutar(
+            `INSERT INTO insignia (id_version, codigo, nombre, descripcion, tipo_regla, umbral)
+             VALUES (1, ?, 'N', 'D', ?, ?)`,
+            [codigo, tipo, umbral],
+          );
+        for (const [codigo, tipo, umbral] of [
+          ['INS-16', 'vuelo_perfecto', 1],
+          ['INS-17', 'racha_maxima', 10],
+          ['INS-18', 'gran_travesia', 1],
+          ['INS-12', 'rondas_superadas', 4],
+        ] as const) {
+          await expect(insertar(codigo, tipo, umbral)).resolves.toMatchObject({ cambios: 1 });
+        }
+        await expect(insertar('INS-19', 'ranking')).rejects.toThrow(/CHECK constraint failed/);
+        await expect(insertar('INS-17', 'racha_maxima')).rejects.toThrow(/UNIQUE/);
+        await expect(insertar(null, 'gran_travesia')).rejects.toThrow(/codigo es obligatorio/);
+        await expect(db.ejecutar('DELETE FROM insignia WHERE id_insignia = 1')).rejects.toThrow(
+          /FOREIGN KEY constraint failed/,
+        );
+
+        // Todo lo de la sesion cae en cascada.
+        await db.ejecutar(
+          `INSERT INTO gran_travesia (id, uuid_sesion, modo, aciertos, errores, gotas_restantes,
+                                      mejor_racha, plumas, superada, ocurrido_en)
+           VALUES ('77777777-7777-4777-8777-777777777777', ?, 'experto', 20, 0, 2, 20, 3, 1, 'x')`,
+          [SESION],
+        );
+        await db.ejecutar(
+          "INSERT INTO pregunta_fallada (uuid_sesion, codigo, veces) VALUES (?, 'PRG-001', 2)",
+          [SESION],
+        );
+        await db.ejecutar('DELETE FROM sesion WHERE uuid_sesion = ?', [SESION]);
+        for (const tabla of [
+          'ronda_quiz',
+          'gran_travesia',
+          'pregunta_fallada',
+          'insignia_obtenida',
+        ]) {
+          expect(await db.primero(`SELECT COUNT(*) AS n FROM ${tabla}`)).toEqual({ n: 0 });
+        }
+      } finally {
+        await db.cerrar();
+        rmSync(carpeta, { recursive: true, force: true });
+      }
+    });
+
+    it('los CHECK de gran_travesia, pregunta_fallada y ronda_quiz.mejor_racha rechazan valores invalidos', async () => {
+      await base.db.ejecutar(
+        "INSERT INTO version_recorrido (numero, instalada_en) VALUES (1, '2026-12-01T10:00:00.000Z')",
+      );
+      await base.db.ejecutar(
+        `INSERT INTO estacion (id_version, codigo, nombre, tema, orden, autoguiada, pos_x, pos_y, texto, fuente)
+         VALUES (1, 'EST-01', 'N', 'T', 1, 1, 10, 20, 'X', 'F')`,
+      );
+      await base.db.ejecutar(
+        "INSERT INTO sesion (uuid_sesion, id_version, creada_en) VALUES (?, 1, '2026-12-01T10:01:00.000Z')",
+        [SESION],
+      );
+      let n = 0;
+      const travesia = (
+        valores: Partial<{
+          sesion: string;
+          modo: string;
+          aciertos: number;
+          errores: number;
+          gotas: number;
+          racha: number;
+          plumas: number;
+          superada: number;
+        }>,
+      ) => {
+        n += 1;
+        const v = {
+          sesion: SESION,
+          modo: 'guardaparques',
+          aciertos: 18,
+          errores: 2,
+          gotas: 1,
+          racha: 9,
+          plumas: 2,
+          superada: 1,
+          ...valores,
+        };
+        return base.db.ejecutar(
+          `INSERT INTO gran_travesia (id, uuid_sesion, modo, aciertos, errores, gotas_restantes,
+                                      mejor_racha, plumas, superada, ocurrido_en)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'x')`,
+          [
+            `gt-${n}`,
+            v.sesion,
+            v.modo,
+            v.aciertos,
+            v.errores,
+            v.gotas,
+            v.racha,
+            v.plumas,
+            v.superada,
+          ],
+        );
+      };
+      await expect(travesia({ modo: 'facil' })).rejects.toThrow(/CHECK constraint failed/);
+      await expect(travesia({ aciertos: 19, errores: 2 })).rejects.toThrow(
+        /CHECK constraint failed/,
+      );
+      await expect(travesia({ racha: 21 })).rejects.toThrow(/CHECK constraint failed/);
+      await expect(travesia({ racha: -1 })).rejects.toThrow(/CHECK constraint failed/);
+      await expect(travesia({ plumas: 4 })).rejects.toThrow(/CHECK constraint failed/);
+      await expect(travesia({ superada: 2 })).rejects.toThrow(/CHECK constraint failed/);
+      await expect(travesia({ gotas: -1 })).rejects.toThrow(/CHECK constraint failed/);
+      await expect(travesia({ superada: 0, plumas: 1 })).rejects.toThrow(/CHECK constraint failed/);
+      await expect(travesia({ sesion: 'otra' })).rejects.toThrow(/FOREIGN KEY constraint failed/);
+      await expect(travesia({ superada: 0, plumas: 0, gotas: 0 })).resolves.toMatchObject({
+        cambios: 1,
+      });
+      await expect(travesia({ aciertos: 20, errores: 0, racha: 20 })).resolves.toMatchObject({
+        cambios: 1,
+      });
+
+      const fallada = (codigo: string, veces: number, sesion = SESION) =>
+        base.db.ejecutar(
+          'INSERT INTO pregunta_fallada (uuid_sesion, codigo, veces) VALUES (?, ?, ?)',
+          [sesion, codigo, veces],
+        );
+      await expect(fallada('DESAFIO', 1)).rejects.toThrow(/CHECK constraint failed/);
+      await expect(fallada('PRG-01', 1)).rejects.toThrow(/CHECK constraint failed/);
+      await expect(fallada('PRG-001', 0)).rejects.toThrow(/CHECK constraint failed/);
+      await expect(fallada('PRG-001', 1, 'otra')).rejects.toThrow(/FOREIGN KEY constraint failed/);
+      await expect(fallada('PRG-001', 1)).resolves.toMatchObject({ cambios: 1 });
+      await expect(fallada('PRG-001', 1)).rejects.toThrow(/UNIQUE|PRIMARY KEY/);
+
+      const ronda = (racha: number) =>
+        base.db.ejecutar(
+          `INSERT INTO ronda_quiz (id, uuid_sesion, id_estacion, modo, cantidad, aciertos, errores,
+                                   gotas_restantes, plumas, superada, mejor_racha, ocurrido_en)
+           VALUES (?, ?, 1, 'explorador', 5, 3, 1, 2, 1, 1, ?, 'x')`,
+          [`r-${String(racha)}`, SESION, racha],
+        );
+      await expect(ronda(-1)).rejects.toThrow(/CHECK constraint failed/);
+      await expect(ronda(2.5)).rejects.toThrow(/CHECK constraint failed/);
+      await expect(ronda(5)).resolves.toMatchObject({ cambios: 1 });
+    });
+
+    it('si la migracion falla a mitad, la base queda entera en la 012', async () => {
+      const carpeta = mkdtempSync(join(tmpdir(), 'pasaporte-012-'));
+      const db = await base012(carpeta);
+      try {
+        const obtenidasAntes = await db.consultar(
+          'SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid',
+        );
+        const rondasAntes = await db.consultar('SELECT * FROM ronda_quiz ORDER BY rowid');
+        const sql013 = MIGRACIONES[12].sql;
+        const rota = [
+          ...MIGRACIONES.slice(0, 12),
+          {
+            ...MIGRACIONES[12],
+            sql: sql013.replace(
+              'ALTER TABLE insignia_nueva RENAME TO insignia;',
+              'INSERT INTO tabla_inexistente VALUES (1);',
+            ),
+          },
+        ];
+        expect(rota[12].sql).not.toBe(sql013);
+        await expect(aplicarMigraciones(db, rota)).rejects.toThrow();
+        expect(await versionEsquema(db)).toBe(12);
+        expect(await db.consultar('SELECT * FROM ronda_quiz ORDER BY rowid')).toEqual(rondasAntes);
+        expect(
+          await db.consultar('SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid'),
+        ).toEqual(obtenidasAntes);
+        expect(
+          await db.consultar(
+            "SELECT name FROM sqlite_master WHERE name IN ('gran_travesia', 'pregunta_fallada', 'insignia_nueva')",
+          ),
+        ).toEqual([]);
         expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
         expect(
           await db.consultar('SELECT rowid AS fila, * FROM insignia_obtenida ORDER BY rowid'),

@@ -471,25 +471,45 @@ describe('consultas del recorrido (etapa 2)', () => {
     };
 
     it('sin respuestas: 0 de 0', async () => {
-      expect(await aciertosPrimerIntento(db, sesion)).toEqual({ correctas: 0, respondidos: 0 });
+      expect(await aciertosPrimerIntento(db, sesion)).toEqual({
+        correctas: 0,
+        respondidos: 0,
+        conHonores: false,
+      });
       await visitar('EST-01');
-      expect(await aciertosPrimerIntento(db, sesion)).toEqual({ correctas: 0, respondidos: 0 });
+      expect(await aciertosPrimerIntento(db, sesion)).toEqual({
+        correctas: 0,
+        respondidos: 0,
+        conHonores: false,
+      });
     });
 
     it('CP-07: mal y luego bien -> 0 de 1 (el reintento es practica)', async () => {
       await visitar('EST-01');
       await responder('EST-01', false);
       await responder('EST-01', true);
-      expect(await aciertosPrimerIntento(db, sesion)).toEqual({ correctas: 0, respondidos: 1 });
+      expect(await aciertosPrimerIntento(db, sesion)).toEqual({
+        correctas: 0,
+        respondidos: 1,
+        conHonores: false,
+      });
     });
 
     it('bien al primer intento -> 1 de 1, y un reintento posterior no lo cambia', async () => {
       await visitar('EST-01');
       await responder('EST-01', true);
-      expect(await aciertosPrimerIntento(db, sesion)).toEqual({ correctas: 1, respondidos: 1 });
+      expect(await aciertosPrimerIntento(db, sesion)).toEqual({
+        correctas: 1,
+        respondidos: 1,
+        conHonores: false,
+      });
       await responder('EST-01', false);
       await responder('EST-01', true);
-      expect(await aciertosPrimerIntento(db, sesion)).toEqual({ correctas: 1, respondidos: 1 });
+      expect(await aciertosPrimerIntento(db, sesion)).toEqual({
+        correctas: 1,
+        respondidos: 1,
+        conHonores: false,
+      });
     });
 
     it('dos desafios: uno acertado al primer intento y otro no -> 1 de 2', async () => {
@@ -498,7 +518,11 @@ describe('consultas del recorrido (etapa 2)', () => {
       await responder('EST-01', true);
       await responder('EST-02', false);
       await responder('EST-02', true);
-      expect(await aciertosPrimerIntento(db, sesion)).toEqual({ correctas: 1, respondidos: 2 });
+      expect(await aciertosPrimerIntento(db, sesion)).toEqual({
+        correctas: 1,
+        respondidos: 2,
+        conHonores: false,
+      });
     });
 
     it('solo cuenta la sesion y la version indicadas (RN01)', async () => {
@@ -508,9 +532,14 @@ describe('consultas del recorrido (etapa 2)', () => {
       expect(await aciertosPrimerIntento(db, otraVersion)).toEqual({
         correctas: 0,
         respondidos: 0,
+        conHonores: false,
       });
       const otraSesion = { ...sesion, uuid_sesion: '00000000-0000-4000-8000-000000000000' };
-      expect(await aciertosPrimerIntento(db, otraSesion)).toEqual({ correctas: 0, respondidos: 0 });
+      expect(await aciertosPrimerIntento(db, otraSesion)).toEqual({
+        correctas: 0,
+        respondidos: 0,
+        conHonores: false,
+      });
     });
 
     it('es solo lectura: no crea respuestas ni eventos', async () => {

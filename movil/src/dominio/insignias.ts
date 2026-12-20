@@ -8,6 +8,10 @@ export const TIPOS_REGLA = [
   // Version 104 del contenido (decision del usuario del 19/12/2026): rondas del desafio.
   'rondas_superadas',
   'plumas_obtenidas',
+  // Version 105 (Fase B del juego, 19/12/2026).
+  'vuelo_perfecto',
+  'racha_maxima',
+  'gran_travesia',
 ] as const;
 
 export type TipoRegla = (typeof TIPOS_REGLA)[number];
@@ -33,6 +37,12 @@ export interface ConteosProgreso {
   rondasSuperadas: number;
   /** Suma, por estacion, de las mejores plumas (0 a 3) de sus rondas superadas en la sesion. */
   plumasObtenidas: number;
+  /** Estaciones distintas con alguna ronda superada en modo 'experto' con 3 plumas. */
+  vueloPerfecto: number;
+  /** Maxima `mejor_racha` de la sesion entre rondas y Gran Travesia (superadas o no). */
+  rachaMaxima: number;
+  /** 1 si la sesion tiene una Gran Travesia superada; si no, 0. */
+  granTravesia: number;
 }
 
 export interface ProgresoRegla {
@@ -68,6 +78,15 @@ export function progresoRegla(regla: ReglaInsignia, conteos: ConteosProgreso): P
     case 'plumas_obtenidas':
       actual = conteos.plumasObtenidas;
       break;
+    case 'vuelo_perfecto':
+      actual = conteos.vueloPerfecto;
+      break;
+    case 'racha_maxima':
+      actual = conteos.rachaMaxima;
+      break;
+    case 'gran_travesia':
+      actual = conteos.granTravesia;
+      break;
   }
   const cumplida = meta > 0 && actual >= meta;
   return { actual: Math.min(actual, meta), meta, cumplida };
@@ -82,7 +101,8 @@ function cantidad(n: number, singular: string, plural: string): string {
  * Condicion de una insignia en lenguaje del visitante (HU10, Pasaporte «por obtener»):
  * «Visita 3 estaciones», «Descubre 6 especies», «Responde 4 desafíos» o
  * «Completa el recorrido: visita las 8 estaciones», «Supera las rondas de 4 estaciones» o
- * «Reúne 10 plumas». En `recorrido_completo` se pasa la meta
+ * «Reúne 10 plumas», «Consigue 3 plumas en modo Experto en 1 estación», «Logra 10 aciertos
+ * seguidos» o «Supera la Gran Travesía». En `recorrido_completo` se pasa la meta
  * (total de estaciones), que el validador de contenido iguala al umbral.
  */
 export function condicionInsignia(regla: Pick<ReglaInsignia, 'tipo_regla' | 'umbral'>): string {
@@ -102,6 +122,12 @@ export function condicionInsignia(regla: Pick<ReglaInsignia, 'tipo_regla' | 'umb
       return n === 1 ? 'Supera la ronda de 1 estación' : `Supera las rondas de ${n} estaciones`;
     case 'plumas_obtenidas':
       return `Reúne ${cantidad(n, 'pluma', 'plumas')}`;
+    case 'vuelo_perfecto':
+      return `Consigue 3 plumas en modo Experto en ${cantidad(n, 'estación', 'estaciones')}`;
+    case 'racha_maxima':
+      return n === 1 ? 'Logra 1 acierto seguido' : `Logra ${n} aciertos seguidos`;
+    case 'gran_travesia':
+      return 'Supera la Gran Travesía';
   }
 }
 

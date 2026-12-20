@@ -500,10 +500,15 @@ export function avanceSesion(
   });
 }
 
-/** Desafios respondidos (uno por desafio) y cuantos se acertaron al primer intento (RN05). */
+/**
+ * Desafios respondidos (uno por desafio) y cuantos se acertaron al primer intento (RN05). Es la consulta
+ * propia del diploma, por eso trae tambien `conHonores`.
+ */
 export interface AciertosPrimerIntento {
   correctas: number;
   respondidos: number;
+  /** La sesion supero la Gran Travesia (Fase B, migracion 013): diploma con honores. */
+  conHonores: boolean;
 }
 
 /**
@@ -512,21 +517,28 @@ export interface AciertosPrimerIntento {
  * - `correctas`: de esos, los que se acertaron en el primer intento. Acertar en un reintento es
  *   practica y no cuenta.
  * Solo cuenta desafios de la version de la sesion (RN01).
+ * - `conHonores`: la sesion tiene al menos una Gran Travesia superada.
  */
 export async function aciertosPrimerIntento(
   db: BaseDatos,
   sesion: SesionConsulta,
 ): Promise<AciertosPrimerIntento> {
   const fila = await db.transaccion((tx) =>
-    tx.primero<AciertosPrimerIntento>(
+    tx.primero<{ correctas: number; respondidos: number; honores: number }>(
       `SELECT COUNT(*) FILTER (WHERE r.es_correcta = 1) AS correctas,
-              COUNT(*) AS respondidos
+              COUNT(*) AS respondidos,
+              EXISTS (SELECT 1 FROM gran_travesia g
+                       WHERE g.uuid_sesion = ? AND g.superada = 1) AS honores
          FROM respuesta_desafio r
          JOIN desafio d ON d.id_desafio = r.id_desafio
          JOIN estacion e ON e.id_estacion = d.id_estacion
         WHERE r.uuid_sesion = ? AND e.id_version = ? AND r.es_primer_intento = 1`,
-      [sesion.uuid_sesion, sesion.id_version],
+      [sesion.uuid_sesion, sesion.uuid_sesion, sesion.id_version],
     ),
   );
-  return fila ?? { correctas: 0, respondidos: 0 };
+  return {
+    correctas: fila?.correctas ?? 0,
+    respondidos: fila?.respondidos ?? 0,
+    conHonores: fila?.honores === 1,
+  };
 }

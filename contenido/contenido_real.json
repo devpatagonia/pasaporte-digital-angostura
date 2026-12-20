@@ -1,6 +1,6 @@
 {
   "version": {
-    "numero": 104,
+    "numero": 105,
     "estado": "REAL"
   },
   "aviso": "Contenido basado en fuentes públicas, pendiente de validación del Centro de Visitantes.",
@@ -683,6 +683,27 @@
       "descripcion": "Reúne las 21 plumas",
       "tipo_regla": "plumas_obtenidas",
       "umbral": 21
+    },
+    {
+      "codigo": "INS-16",
+      "nombre": "Vuelo perfecto",
+      "descripcion": "Consigue 3 plumas en una ronda en modo Experto",
+      "tipo_regla": "vuelo_perfecto",
+      "umbral": 1
+    },
+    {
+      "codigo": "INS-17",
+      "nombre": "Corriente imparable",
+      "descripcion": "Logra 10 aciertos seguidos en una ronda",
+      "tipo_regla": "racha_maxima",
+      "umbral": 10
+    },
+    {
+      "codigo": "INS-18",
+      "nombre": "Guardián del Biobío",
+      "descripcion": "Supera la Gran Travesía",
+      "tipo_regla": "gran_travesia",
+      "umbral": 1
     }
   ]
 }

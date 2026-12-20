@@ -87,7 +87,8 @@ export async function crearBaseDePrueba(): Promise<BaseDePrueba> {
 
 /**
  * Registra una ronda SUPERADA de la estacion (por omision: explorador, 5 preguntas, 4 aciertos,
- * 1 error, 2 gotas, 2 plumas). Desde el 19/12/2026 es lo que completa una estacion con desafio.
+ * 1 error, 2 gotas, 2 plumas, mejor racha 3, sin falladas). Desde el 19/12/2026 es lo que completa
+ * una estacion con desafio.
  */
 export function superarRonda(
   db: BaseDatos,
@@ -106,6 +107,8 @@ export function superarRonda(
       gotas_restantes: 2,
       plumas: 2,
       superada: true,
+      mejor_racha: 3,
+      falladas: [],
       ...cambios,
     },
     dependencias,

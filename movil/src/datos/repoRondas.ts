@@ -4,12 +4,13 @@
 // La primera pregunta de cada ronda es el desafio oficial y se guarda aparte con responderDesafio
 // (RN05, evento respuesta_desafio); este repositorio no la toca.
 //
-// Fase A: la ronda es solo local. No genera evento ni pasa por la cola de sincronizacion. Tras TODA
-// ronda superada se evaluan las insignias con el mismo mecanismo de las visitas y respuestas
-// (otorgarInsigniasNuevas: evento insignia_obtenida + fila), en la MISMA transaccion que la ronda: si
-// algo falla, no queda ni la ronda ni la insignia. No basta la primera ronda superada de la estacion:
-// con `plumas_obtenidas` (version 104), una ronda posterior que mejora las plumas tambien puede
-// desbloquear. Cada insignia se otorga una sola vez (insigniasPorOtorgar + UNIQUE en la base).
+// La ronda es solo local. No genera evento ni pasa por la cola de sincronizacion. Tras TODA ronda
+// registrada (superada o no) se evaluan las insignias con el mismo mecanismo de las visitas y
+// respuestas (otorgarInsigniasNuevas: evento insignia_obtenida + fila), en la MISMA transaccion que la
+// ronda: si algo falla, no queda ni la ronda ni la insignia. Desde la Fase B (version 105) una ronda
+// perdida tambien puede desbloquear: `racha_maxima` mira la mejor racha, superada o no. Cada insignia se
+// otorga una sola vez (insigniasPorOtorgar + UNIQUE en la base).
+// En la misma transaccion se guarda `mejor_racha` y se suma cada pregunta fallada (pregunta_fallada).
 // Sin datos personales (RNF09): solo el UUID anonimo de la sesion y numeros del juego.
 import { normalizarCodigo } from '@/dominio/codigos';
 import { esUuidV4 } from '@/dominio/uuid';
@@ -17,6 +18,7 @@ import { esUuidV4 } from '@/dominio/uuid';
 import { avisarEventoRegistrado } from './avisosCola';
 import { ErrorDatos, type BaseDatos, type Ejecutor } from './baseDatos';
 import type { Dependencias } from './dependencias';
+import { normalizarFalladas, sumarFalladas } from './preguntasFalladas';
 import { otorgarInsigniasNuevas, type InsigniaOtorgada } from './repoInsignias';
 import { sesionActiva } from './repoSesion';
 
@@ -39,6 +41,13 @@ export interface EntradaRonda {
   gotas_restantes: number;
   plumas: Plumas;
   superada: boolean;
+  /** Aciertos seguidos maximos de la ronda: entero 0..cantidad. */
+  mejor_racha: number;
+  /**
+   * Codigos PRG-NNN del banco falladas en la ronda. Los repetidos cuentan una vez. Un codigo con otro
+   * formato (p. ej. 'DESAFIO', el desafio oficial) hace la ronda invalida: el llamador debe filtrarlo.
+   */
+  falladas: readonly string[];
 }
 
 export type ResultadoRonda =
@@ -48,7 +57,7 @@ export type ResultadoRonda =
       completadaAhora: boolean;
       /** Mejores plumas de la sesion en esta estacion, contando la ronda recien guardada. */
       mejoresPlumas: Plumas;
-      /** Insignias otorgadas en la misma transaccion (solo en rondas superadas). */
+      /** Insignias otorgadas en la misma transaccion (tambien en rondas no superadas). */
       insigniasNuevas: InsigniaOtorgada[];
     }
   /** La estacion existe en la version de la sesion y tiene desafio, pero no tiene visita (RN02). */
@@ -68,7 +77,8 @@ function esEnteroNoNegativo(valor: unknown): valor is number {
  * reglas del juego (gotas por modo, umbral de plumas) son de src/dominio/ronda.ts.
  * - modo, cantidad y plumas dentro de sus valores;
  * - aciertos, errores y gotas enteros no negativos, y aciertos + errores <= cantidad;
- * - no superada => 0 plumas; superada => 1 a 3 plumas (calcularPlumas de src/dominio/ronda.ts).
+ * - no superada => 0 plumas; superada => 1 a 3 plumas (calcularPlumas de src/dominio/ronda.ts);
+ * - mejor_racha entero 0..cantidad; falladas, lista de codigos PRG-NNN (normalizarFalladas).
  * No se exige gota restante al superar: las gotas se cuentan en medias y `gotas_restantes` es la parte
  * entera, asi que una ronda superada con media gota llega con 0.
  */
@@ -83,6 +93,8 @@ export function rondaCoherente(entrada: EntradaRonda): boolean {
   if (aciertos + errores > cantidad) return false;
   if (!superada && plumas !== 0) return false;
   if (superada && plumas === 0) return false;
+  if (!esEnteroNoNegativo(entrada.mejor_racha) || entrada.mejor_racha > cantidad) return false;
+  if (normalizarFalladas(entrada.falladas) === null) return false;
   return true;
 }
 
@@ -111,8 +123,9 @@ export async function mejoresPlumasPorEstacion(
 /**
  * Registra una ronda terminada de la estacion `codigo_estacion` en la sesion activa, en UNA
  * transaccion: valida (estacion de la version de la sesion, con desafio, visitada, valores
- * coherentes), inserta la fila y, si la ronda fue superada, otorga las insignias que correspondan
- * y aun no tenga la sesion (evento insignia_obtenida + insignia_obtenida).
+ * coherentes), inserta la fila con su mejor_racha, suma las preguntas falladas y otorga las insignias
+ * que correspondan y aun no tenga la sesion (evento insignia_obtenida + insignia_obtenida), aunque la
+ * ronda no se haya superado.
  * Lanza ErrorDatos 'sin_sesion_activa' si no hay sesion activa y 'uuid_invalido' si el UUID
  * generado no es v4 (en ambos casos no se guarda nada).
  */
@@ -123,6 +136,7 @@ export function registrarRonda(
 ): Promise<ResultadoRonda> {
   const codigo = normalizarCodigo(entrada.codigo_estacion);
   const coherente = rondaCoherente(entrada);
+  const falladas = normalizarFalladas(entrada.falladas) ?? [];
 
   const registro = db.transaccion<ResultadoRonda>(async (tx) => {
     const sesion = await sesionActiva(tx);
@@ -163,8 +177,8 @@ export function registrarRonda(
     await tx.ejecutar(
       `INSERT INTO ronda_quiz
          (id, uuid_sesion, id_estacion, modo, cantidad, aciertos, errores, gotas_restantes, plumas,
-          superada, ocurrido_en)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          superada, mejor_racha, ocurrido_en)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id,
         sesion.uuid_sesion,
@@ -176,14 +190,14 @@ export function registrarRonda(
         entrada.gotas_restantes,
         entrada.plumas,
         entrada.superada ? 1 : 0,
+        entrada.mejor_racha,
         ocurridoEn,
       ],
     );
+    await sumarFalladas(tx, sesion.uuid_sesion, falladas);
     const completadaAhora = entrada.superada && !yaCompletada;
-    // Una ronda no superada no cambia ningun conteo de insignias: no se evalua.
-    const insigniasNuevas = entrada.superada
-      ? await otorgarInsigniasNuevas(tx, sesion, ocurridoEn, dependencias)
-      : [];
+    // Se evalua tras toda ronda: una ronda perdida puede cumplir `racha_maxima` (version 105).
+    const insigniasNuevas = await otorgarInsigniasNuevas(tx, sesion, ocurridoEn, dependencias);
     const anteriores = aPlumas(previa?.mejores);
     const mejoresPlumas =
       entrada.superada && entrada.plumas > anteriores ? entrada.plumas : anteriores;
@@ -210,6 +224,7 @@ export interface RondaRegistrada {
   gotas_restantes: number;
   plumas: Plumas;
   superada: boolean;
+  mejor_racha: number;
   ocurrido_en: string;
 }
 
@@ -219,7 +234,7 @@ export async function rondasDeSesion(
 ): Promise<RondaRegistrada[]> {
   const filas = await ejecutor.consultar<Omit<RondaRegistrada, 'superada'> & { superada: number }>(
     `SELECT q.id, q.id_estacion, e.codigo AS codigo_estacion, q.modo, q.cantidad, q.aciertos,
-            q.errores, q.gotas_restantes, q.plumas, q.superada, q.ocurrido_en
+            q.errores, q.gotas_restantes, q.plumas, q.superada, q.mejor_racha, q.ocurrido_en
        FROM ronda_quiz q JOIN estacion e ON e.id_estacion = q.id_estacion
       WHERE q.uuid_sesion = ?
       ORDER BY q.ocurrido_en, q.rowid`,

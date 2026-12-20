@@ -437,12 +437,18 @@ function exigirEspeciesEnEstaciones(especies: unknown[], usadas: Set<string>, er
   });
 }
 
+/** Aciertos seguidos maximos posibles: 20 preguntas (ronda de 20 o Gran Travesia). */
+export const RACHA_MAXIMA_POSIBLE = 20;
+
 /**
  * Limites del umbral por tipo de regla. Fuera de ellos la insignia seria imposible de obtener (o
  * trivial en recorrido_completo). `estacionesConDesafio` = estaciones con `desafio` no nulo.
  * - recorrido_completo: umbral = total de estaciones (02_datos_locales.md).
  * - rondas_superadas: 1 <= umbral <= estaciones con desafio (una ronda superada cuenta por estacion).
  * - plumas_obtenidas: 1 <= umbral <= 3 x estaciones con desafio (mejores plumas por estacion, 0 a 3).
+ * - vuelo_perfecto: 1 <= umbral <= estaciones con desafio (3 plumas en modo Experto, por estacion).
+ * - racha_maxima: 1 <= umbral <= 20 (la ronda mas larga y la Gran Travesia tienen 20 preguntas).
+ * - gran_travesia: umbral = 1 (se supera o no).
  */
 function validarUmbralInsignia(
   tipoRegla: unknown,
@@ -463,6 +469,14 @@ function validarUmbralInsignia(
     errores.push(
       `${lugar}: "plumas_obtenidas" debe tener umbral entre 1 y 3 por estacion con desafio (${3 * totales.estacionesConDesafio})`,
     );
+  } else if (tipoRegla === 'vuelo_perfecto' && umbral > totales.estacionesConDesafio) {
+    errores.push(
+      `${lugar}: "vuelo_perfecto" debe tener umbral entre 1 y las estaciones con desafio (${totales.estacionesConDesafio})`,
+    );
+  } else if (tipoRegla === 'racha_maxima' && umbral > RACHA_MAXIMA_POSIBLE) {
+    errores.push(`${lugar}: "racha_maxima" debe tener umbral entre 1 y ${RACHA_MAXIMA_POSIBLE}`);
+  } else if (tipoRegla === 'gran_travesia' && umbral !== 1) {
+    errores.push(`${lugar}: "gran_travesia" debe tener umbral igual a 1`);
   }
 }
 
