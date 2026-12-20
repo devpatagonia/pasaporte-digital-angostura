@@ -164,4 +164,4 @@ export const tamanoFotoAvatar = {
 } as const;
 
 // Lado máximo del QR del código de recuperación (se achica si la pantalla es más angosta).
-export const ladoQrRecuperacion = 240;
+export const ladoQrRecuperacion = 180;

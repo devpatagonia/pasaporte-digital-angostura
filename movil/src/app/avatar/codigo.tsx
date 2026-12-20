@@ -70,6 +70,7 @@ export default function CodigoAvatar() {
   return (
     <Pantalla
       testID="pantalla-codigo-avatar"
+      desplazarSoloSiDesborda
       pie={
         esNuevo ? (
           <>
@@ -127,17 +128,8 @@ export default function CodigoAvatar() {
                 accessible={false}
               />
               <Texto style={estilos.flexible}>
-                Sácale una captura de pantalla o anótalo en un lugar seguro.
+                Sácale una captura o mantén presionado el código para copiarlo.
               </Texto>
-            </View>
-            <View style={estilos.filaIcono}>
-              <Ionicons
-                name="copy-outline"
-                size={tamanoIcono.normal}
-                color={colores.primario}
-                accessible={false}
-              />
-              <Texto style={estilos.flexible}>Mantén presionado el código para copiarlo.</Texto>
             </View>
             <View style={estilos.filaIcono}>
               <Ionicons
@@ -147,7 +139,7 @@ export default function CodigoAvatar() {
                 accessible={false}
               />
               <Texto style={estilos.flexible}>
-                Es la única forma de recuperar tu pasaporte. Si lo pierdes, no se puede recuperar.
+                Es la única forma de recuperar tu pasaporte: si lo pierdes, no hay otra.
               </Texto>
             </View>
           </>
@@ -158,7 +150,7 @@ export default function CodigoAvatar() {
 }
 
 const estilos = StyleSheet.create({
-  columna: { gap: espaciado.lg },
+  columna: { gap: espaciado.md },
   qr: { alignItems: 'center', alignSelf: 'center' },
   filaIcono: { flexDirection: 'row', alignItems: 'flex-start', gap: espaciado.md },
   flexible: { flex: 1 },

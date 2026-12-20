@@ -685,9 +685,6 @@
   "Buscando tu código…": "Looking for your code…",
   "No encontramos el código en este teléfono.": "We could not find the code on this phone.",
   "Código QR de tu código de recuperación": "QR code of your recovery code",
-  "Sácale una captura de pantalla o anótalo en un lugar seguro.": "Take a screenshot or write it down somewhere safe.",
-  "Mantén presionado el código para copiarlo.": "Press and hold the code to copy it.",
-  "Es la única forma de recuperar tu pasaporte. Si lo pierdes, no se puede recuperar.": "It is the only way to restore your passport. If you lose it, the passport cannot be restored.",
   "Ya guardé mi código": "I saved my code",
   "Listo": "Done",
   "Vuelve a tu pasaporte": "Returns to your passport",
@@ -708,5 +705,7 @@
   "Buscar mi pasaporte": "Find my passport",
   "Busca en la nube el pasaporte de ese código": "Looks for the passport with that code in the cloud",
   "Ya tengo un pasaporte": "I already have a passport",
-  "Recupera tu avance con tu código de recuperación": "Restores your progress with your recovery code"
+  "Recupera tu avance con tu código de recuperación": "Restores your progress with your recovery code",
+  "Sácale una captura o mantén presionado el código para copiarlo.": "Take a screenshot, or press and hold the code to copy it.",
+  "Es la única forma de recuperar tu pasaporte: si lo pierdes, no hay otra.": "It is the only way to restore your passport: if you lose it, there is no other."
 }
