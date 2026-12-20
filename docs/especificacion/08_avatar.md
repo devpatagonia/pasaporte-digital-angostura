@@ -69,8 +69,10 @@ respaldado_en) y `015` (`version_respaldo`, NULL = desconocida en filas previas,
 - **Pasaporte:** tarjeta «Tu avatar». Sin avatar: «Guarda tu pasaporte en la nube para recuperarlo en otro teléfono»
   y «Crear mi avatar» (necesita internet). Con avatar: ícono, apodo, «Último respaldo: …» y «Respaldar ahora».
 - **Crear avatar:** elegir ícono (6 aves del embalse con foto en la app: huala, garza, martín pescador, perdiz, turca y yeco) y apodo generado con «Otro nombre»; aviso de qué se guarda y del
-  código; «Crear mi avatar». Luego la pantalla del **código**: texto grande, QR, «Copiar», instrucción de guardarlo
-  (captura de pantalla) y casilla «Ya guardé mi código» para continuar.
+  código; «Crear mi avatar». Luego la pantalla del **código**: texto grande (se mantiene presionado para copiarlo),
+  QR, «Guardar o enviar la imagen» (hoja de compartir: Fotos, WhatsApp, correo), instrucción de guardarlo fuera del
+  teléfono y casilla «Ya guardé mi código» para continuar. Recuperar acepta escribirlo, escanearlo o leerlo desde
+  una foto de la galería.
 - **Bienvenida:** botón secundario «Ya tengo un pasaporte».
 - **Ajustes:** «Ver mi código», «Borrar mi avatar de la nube».
 - **Autoguardado (el visitante nunca tiene que respaldar a mano):** se respalda solo al crear el avatar, al abrir la

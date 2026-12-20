@@ -169,6 +169,10 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
 - **Escanear el código de recuperación (20-12):** «Ya tengo un pasaporte» suma «Escanear mi código»: la cámara lee el QR
   del código, llena el campo y busca solo; rechaza otros QR sin llamar al servidor y maneja el permiso (español e
   inglés; Jest 1.692 en verde). **Pendiente:** probarlo con la cámara real (QR en otra pantalla o impreso).
+- **Guardar y leer el código como imagen (20-12):** la pantalla del código suma «Guardar o enviar la imagen» (código
+  y QR en PNG por la hoja de compartir) y pide guardarlo fuera del teléfono; «Ya tengo un pasaporte» suma «Leer
+  desde una foto» (QR desde la galería). Sin dependencias nuevas; Jest 1.695 y bundle Android en verde.
+  **Pendiente:** probar en el teléfono que la hoja ofrezca guardar en Fotos y que lea la captura.
 - **Pendiente:** prueba en el teléfono de la Fase B, de la pantalla compacta con pista y de las preguntas de la app
   al asistente, revisión independiente (`revisor`) de todo lo del 19-12, APK
   final, PR de `etapa-7-entrega` a `main` y tag.

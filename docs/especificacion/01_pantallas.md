@@ -481,7 +481,11 @@ no se traduce.
   redirige sola al Aviso de datos; «No es el mío» vuelve al campo. «Escanear mi código» abre la cámara (expo-camera, en la
   misma pantalla, sin tocar el lector de estaciones): un QR con formato de código llena el campo y busca solo; otro QR
   muestra «Este QR no es un código de recuperación.» sin llamar al servidor. Sin permiso lo pide; bloqueado ofrece
-  «Abrir ajustes del teléfono»; «Escribir el código» vuelve al campo.
+  «Abrir ajustes del teléfono»; «Escribir el código» vuelve al campo. «Leer desde una foto» abre la galería
+  (expo-image-picker) y lee el QR de la imagen (`scanFromURLAsync` de expo-camera); sin código válido lo avisa.
+- **Código** (`/avatar/codigo`): «Guardar o enviar la imagen» captura el código y su QR como PNG
+  (react-native-view-shot) y abre la hoja de compartir del sistema (expo-sharing): Fotos, Drive, WhatsApp o correo.
+  Sin dependencias nuevas; la app no escribe directo en la galería (expo-media-library no está instalado).
 - **Ajustes → «Tu avatar»** (solo con avatar): «Ver mi código» y «Borrar mi avatar de la nube» con confirmación que
   explica que se borra el respaldo del servidor y no se puede deshacer; sin conexión lo dice y no borra. Si la nube
   ya no reconoce el código (401/404), la app olvida el avatar en este teléfono y lo explica.
