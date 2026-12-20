@@ -599,6 +599,76 @@
         }
       }
     },
+    "/api/v1/chat/voz": {
+      "post": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Modo voz del asistente: un turno hablado (requiere internet en el servidor)",
+        "description": "Recibe la pregunta hablada (M4A, AAC o WAV en base64) y el historial previo en texto. Una llamada transcribe el audio y aplica el filtro de alcance (Gemini y luego OpenRouter); si es del ámbito, responde como `/chat` (base de conocimiento, búsqueda automática en la web si la base no tiene el dato) en modo voz: 2 a 4 oraciones, sin Markdown, enlaces ni sugerencias. Sin voz entendible responde `escuchado: false` sin generar respuesta. No guarda ni registra audio, transcripciones ni respuestas. Cuotas: las del chat y además 6 por minuto y 60 por día por dispositivo y CHAT_TOPE_VOZ_DIARIO (600) en total (429 con Retry-After). 503 si CHAT_VOZ=0, sin claves o si ningún proveedor transcribe. La ruta no requiere autenticación ni usa datos de la sesión.",
+        "operationId": "conversar_por_voz_api_v1_chat_voz_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsultaVoz"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaVoz"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos de entrada inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes. Intenta más tarde.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1.0
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Servicio no disponible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/avatares": {
       "post": {
         "tags": [
@@ -861,6 +931,34 @@
   },
   "components": {
     "schemas": {
+      "AudioVoz": {
+        "properties": {
+          "formato": {
+            "type": "string",
+            "enum": [
+              "m4a",
+              "aac",
+              "wav"
+            ],
+            "title": "Formato",
+            "description": "M4A AAC (el que graba la app), AAC ADTS o WAV"
+          },
+          "datos": {
+            "type": "string",
+            "maxLength": 400000,
+            "contentEncoding": "base64",
+            "title": "Datos",
+            "description": "Audio de hasta 300.000 bytes en base64 estándar, sin prefijo ni saltos de línea. Firma: M4A con `ftyp` en los bytes 4 a 8, AAC ADTS con `FF F1`/`FF F9`, WAV con `RIFF…WAVE`."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "formato",
+          "datos"
+        ],
+        "title": "AudioVoz"
+      },
       "AvatarCreado": {
         "properties": {
           "id_avatar": {
@@ -1080,6 +1178,46 @@
           "mensajes"
         ],
         "title": "ConsultaChat"
+      },
+      "ConsultaVoz": {
+        "properties": {
+          "cliente": {
+            "type": "string",
+            "format": "uuid4",
+            "title": "Cliente",
+            "description": "UUID v4 aleatorio que la app genera solo para el chat (límite de uso). No se relaciona con la sesión del pasaporte ni con datos personales."
+          },
+          "mensajes": {
+            "items": {
+              "$ref": "#/components/schemas/MensajeChat"
+            },
+            "type": "array",
+            "maxItems": 11,
+            "title": "Mensajes",
+            "description": "Historial previo en texto (0 a 11). Si no está vacío, empieza con `usuario` y termina con `asistente`. La pregunta actual es el audio."
+          },
+          "idioma": {
+            "type": "string",
+            "enum": [
+              "es",
+              "en"
+            ],
+            "title": "Idioma",
+            "description": "Idioma de la aplicación; respaldo si la transcripción no trae idioma.",
+            "default": "es"
+          },
+          "audio": {
+            "$ref": "#/components/schemas/AudioVoz",
+            "description": "La pregunta hablada del visitante"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cliente",
+          "audio"
+        ],
+        "title": "ConsultaVoz"
       },
       "ErrorCampo": {
         "properties": {
@@ -1862,6 +2000,50 @@
           "base_datos"
         ],
         "title": "RespuestaSalud"
+      },
+      "RespuestaVoz": {
+        "properties": {
+          "escuchado": {
+            "type": "boolean",
+            "title": "Escuchado",
+            "description": "false si el audio no traía voz entendible (transcripción y respuesta vacías)"
+          },
+          "transcripcion": {
+            "type": "string",
+            "title": "Transcripcion",
+            "description": "Lo que dijo el visitante (hasta 500 caracteres); vacío si no se escuchó"
+          },
+          "idioma": {
+            "type": "string",
+            "enum": [
+              "es",
+              "en"
+            ],
+            "title": "Idioma",
+            "description": "Idioma efectivo de la respuesta"
+          },
+          "respuesta": {
+            "type": "string",
+            "title": "Respuesta",
+            "description": "Texto para leer en voz alta, sin Markdown ni enlaces"
+          },
+          "fuentes": {
+            "items": {
+              "$ref": "#/components/schemas/FuenteChat"
+            },
+            "type": "array",
+            "title": "Fuentes",
+            "description": "Páginas web consultadas; vacío si no se usó la web"
+          }
+        },
+        "type": "object",
+        "required": [
+          "escuchado",
+          "transcripcion",
+          "idioma",
+          "respuesta"
+        ],
+        "title": "RespuestaVoz"
       },
       "ResultadoLote": {
         "properties": {

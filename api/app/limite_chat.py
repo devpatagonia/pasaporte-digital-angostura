@@ -26,6 +26,10 @@ TOPE_WEB_DIARIO_PREDETERMINADO = 300
 MAXIMO_IMAGEN_CLIENTE_DIA = 15
 MAXIMO_IMAGEN_CLIENTE_MINUTO = 3
 TOPE_IMAGEN_DIARIO_PREDETERMINADO = 300
+# Modo voz: cada turno transcribe un audio, ademas de responder (10_voz.md).
+MAXIMO_VOZ_CLIENTE_DIA = 60
+MAXIMO_VOZ_CLIENTE_MINUTO = 6
+TOPE_VOZ_DIARIO_PREDETERMINADO = 600
 
 _candado = Lock()
 _globales: deque[float] = deque()
@@ -34,6 +38,8 @@ _web_globales: deque[float] = deque()
 _web_por_cliente: dict[str, deque[float]] = {}
 _imagen_globales: deque[float] = deque()
 _imagen_por_cliente: dict[str, deque[float]] = {}
+_voz_globales: deque[float] = deque()
+_voz_por_cliente: dict[str, deque[float]] = {}
 
 
 def _tope_diario() -> int:
@@ -138,6 +144,18 @@ def limitar_imagen(cliente: str) -> None:
     )
 
 
+def limitar_voz(cliente: str) -> None:
+    """Cuota del modo voz, ademas de la general del chat. Solo recibe el UUID del cliente."""
+    _limitar_adicional(
+        cliente,
+        _voz_globales,
+        _voz_por_cliente,
+        _tope_adicional("CHAT_TOPE_VOZ_DIARIO", TOPE_VOZ_DIARIO_PREDETERMINADO),
+        MAXIMO_VOZ_CLIENTE_DIA,
+        MAXIMO_VOZ_CLIENTE_MINUTO,
+    )
+
+
 def reiniciar() -> None:
     """Solo para pruebas."""
     with _candado:
@@ -147,3 +165,5 @@ def reiniciar() -> None:
         _web_por_cliente.clear()
         _imagen_globales.clear()
         _imagen_por_cliente.clear()
+        _voz_globales.clear()
+        _voz_por_cliente.clear()

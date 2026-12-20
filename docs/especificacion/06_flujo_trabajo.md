@@ -173,6 +173,13 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   y QR en PNG por la hoja de compartir) y pide guardarlo fuera del teléfono; «Ya tengo un pasaporte» suma «Leer
   desde una foto» (QR desde la galería). Sin dependencias nuevas; Jest 1.695 y bundle Android en verde.
   **Pendiente:** probar en el teléfono que la hoja ofrezca guardar en Fotos y que lea la captura.
+- **Modo voz, servidor (20-12, `10_voz.md` «Contrato» y `05_api.md`):** `POST /api/v1/chat/voz` (`ConsultaVoz`,
+  `AudioVoz` con firma por formato, `RespuestaVoz`); `transcribir_y_clasificar` (una llamada con JSON validado,
+  Gemini y luego OpenRouter) reemplaza al filtro en ese turno; la respuesta reutiliza el flujo de `/chat` (web
+  automática y sus cuotas) en modo voz, sin sugerencias y con `limpiar_para_voz`. Cuotas `limitar_voz` (6/min,
+  60/día, `CHAT_TOPE_VOZ_DIARIO` 600) e interruptor `CHAT_VOZ` en `infra/.env.ejemplo`; las instrucciones del chat
+  escrito quedaron idénticas. Verificado: ruff, mypy y pytest (73 pruebas nuevas; suite completa 1.592 aprobadas y
+  2 omitidas contra `pasaporte_pruebas`). **Pendiente:** probarlo con audio real del teléfono (fase 5).
 - **Panel, fase 6 · CSV de Vista general (20-12, Codex, `panel-codex`):** «Descargar CSV» envía el mes
   por POST a `/admin/vista-general/csv`. Solo el encargado exporta. `consultar_vista_general` suprime y
   audita `exportar` para ese mes. CSV para Excel de Chile con `celda_segura` en todas las celdas.

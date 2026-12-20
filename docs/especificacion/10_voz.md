@@ -57,7 +57,7 @@ Sin autenticación, tag `asistente`, no guarda ni registra audio, transcripcione
 - **Entrada:** `{ "cliente": <UUID v4>, "mensajes": [{rol, texto}], "idioma": "es"|"en",
   "audio": { "formato": "m4a"|"aac"|"wav", "datos": "<base64>" } }`.
   - `mensajes`: historial previo en texto, de 0 a 11, mismas reglas de largo que `/chat`. Si no está vacío,
-    empieza con `usuario` y termina con `asistente`.
+    empieza con `usuario` y termina con `asistente`. Opcional (por defecto `[]`); `idioma` también (por defecto `es`).
   - `audio.datos`: base64 estándar de hasta 400.000 caracteres (≤ 300.000 bytes, unos 15 s a 32 kbps más margen).
     Se valida la firma: M4A con `ftyp` en los bytes 4 a 8, AAC ADTS con `FF F1`/`FF F9`, WAV con `RIFF…WAVE`.
     Sin campos extra; un incumplimiento da 422 sin repetir los datos (`hide_input_in_errors`).
@@ -65,8 +65,16 @@ Sin autenticación, tag `asistente`, no guarda ni registra audio, transcripcione
   (`transcribir_y_clasificar`: audio + últimas 4 intervenciones, salida JSON
   `{transcripcion, idioma, ambito}`, temperatura 0, Gemini y luego OpenRouter). Reemplaza al filtro previo de
   `/chat` para ese turno, así que el filtro sigue siendo una llamada independiente de la que responde.
-  - Transcripción vacía o de solo ruido: 200 con `escuchado: false` y sin llamar al modelo que responde.
-  - Transcripción de más de 500 caracteres: se responde un mensaje fijo pidiendo una pregunta más corta.
+  - Gemini recibe el audio como `inline_data` (m4a → `audio/mp4`, aac → `audio/aac`, wav → `audio/wav`) con
+    `responseMimeType: application/json` y `responseSchema`; OpenRouter, como `input_audio` con
+    `response_format: json_object`. Una salida que no sea ese JSON (o con idioma o ámbito fuera de los valores
+    permitidos) cuenta como fallo y se pasa al siguiente proveedor.
+  - Transcripción vacía o de solo ruido (sin letras ni cifras): 200 con `escuchado: false` y sin llamar al modelo
+    que responde. El `idioma` de la salida es entonces el de la consulta.
+  - Transcripción de más de 500 caracteres: se responde un mensaje fijo pidiendo una pregunta más corta, y
+    `transcripcion` vuelve recortada a 500 caracteres (termina en «…») para que la app pueda guardarla en el
+    historial, que no admite preguntas más largas.
+  - Idioma efectivo: el que detectó la transcripción (para la respuesta, los mensajes fijos y el campo `idioma`).
   - `ambito` distinto de `DENTRO`: mensaje fijo de fuera de alcance, como en `/chat`.
   - `DENTRO`: se genera la respuesta con el mismo `_generar` de `/chat` (base de conocimiento, regla de foco,
     `FUERA_DEL_DESTINO`, reintento con la web si la base no tiene el dato, cuotas web) en **modo voz**.
@@ -79,7 +87,11 @@ Sin autenticación, tag `asistente`, no guarda ni registra audio, transcripcione
 - **429** (`Retry-After`): cuotas del chat (8/min y 80/día por `cliente`) y además de voz: 6 por minuto y 60 por día
   por `cliente`, y `CHAT_TOPE_VOZ_DIARIO` (600 por defecto) en total.
 - **503:** «El modo de voz no está disponible ahora. Escribe tu pregunta.» si `CHAT_VOZ=0`, sin claves o si
-  ningún proveedor transcribe. Los demás 503 como en `/chat`.
+  ningún proveedor transcribe. Los demás 503 como en `/chat` (p. ej. si ningún proveedor genera la respuesta).
+  El interruptor y las claves se revisan **antes** de las cuotas, así que un modo apagado no gasta cuota.
+- Implementación: `api/app/rutas.py` (`conversar_por_voz`), `api/app/servicio_chat.py` (`responder_voz`,
+  `transcribir_y_clasificar`, `limpiar_para_voz`), `api/app/limite_chat.py` (`limitar_voz`); pruebas en
+  `api/pruebas/test_chat_voz.py`. Variables `CHAT_VOZ` y `CHAT_TOPE_VOZ_DIARIO` documentadas en `infra/.env.ejemplo`.
 
 ## App (`movil/src/voz/`)
 

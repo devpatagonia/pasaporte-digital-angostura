@@ -19,6 +19,7 @@ from app.esquemas import (
     AvatarRecuperado,
     ConfiguracionCentroPublica,
     ConsultaChat,
+    ConsultaVoz,
     FuenteChat,
     RecuperarEntrada,
     RespaldoDesactualizado,
@@ -27,6 +28,7 @@ from app.esquemas import (
     RespuestaChat,
     RespuestaError,
     RespuestaSalud,
+    RespuestaVoz,
     ResultadoLote,
     SesionEntrada,
     SesionRegistrada,
@@ -34,7 +36,7 @@ from app.esquemas import (
 )
 from app.limite_avatar import limitar_creacion, limitar_recuperacion
 from app.limite_borrado import limitar_borrado
-from app.limite_chat import limitar_busqueda_web, limitar_chat, limitar_imagen
+from app.limite_chat import limitar_busqueda_web, limitar_chat, limitar_imagen, limitar_voz
 from app.modelos import SesionVisita
 from app.seguridad import CabeceraSesion, huella_bearer, no_autorizado, sesion_autenticada
 from app.servicio_avatar import (
@@ -47,7 +49,12 @@ from app.servicio_avatar import (
     recuperar_avatar,
 )
 from app.servicio_avatar import no_autorizado as codigo_no_autorizado
-from app.servicio_chat import busqueda_web_habilitada, responder
+from app.servicio_chat import (
+    busqueda_web_habilitada,
+    responder,
+    responder_voz,
+    verificar_voz_disponible,
+)
 from app.servicio_configuracion import configuracion_publica
 from app.servicio_eventos import procesar_lote
 from app.servicio_sesiones import borrar_sesion, registrar_sesion
@@ -395,6 +402,58 @@ def preguntar_al_asistente(consulta: ConsultaChat) -> RespuestaChat:
         respuesta=respuesta.texto,
         fuentes=[FuenteChat(titulo=t, url=u) for t, u in respuesta.fuentes],
         sugerencias=list(respuesta.sugerencias),
+    )
+
+
+@router.post(
+    "/chat/voz",
+    response_model=RespuestaVoz,
+    summary="Modo voz del asistente: un turno hablado (requiere internet en el servidor)",
+    description=(
+        "Recibe la pregunta hablada (M4A, AAC o WAV en base64) y el historial previo en texto. "
+        "Una llamada transcribe el audio y aplica el filtro de alcance (Gemini y luego "
+        "OpenRouter); si es del ámbito, responde como `/chat` (base de conocimiento, búsqueda "
+        "automática en la web si la base no tiene el dato) en modo voz: 2 a 4 oraciones, sin "
+        "Markdown, enlaces ni sugerencias. Sin voz entendible responde `escuchado: false` sin "
+        "generar respuesta. No guarda ni registra audio, transcripciones ni respuestas. Cuotas: "
+        "las del chat y además 6 por minuto y 60 por día por dispositivo y "
+        "CHAT_TOPE_VOZ_DIARIO (600) en total (429 con Retry-After). 503 si CHAT_VOZ=0, sin "
+        "claves o si ningún proveedor transcribe. La ruta no requiere autenticación ni usa "
+        "datos de la sesión."
+    ),
+    responses={**_errores(422, 429, 503)},
+    openapi_extra={
+        "responses": {
+            "429": {"headers": {"Retry-After": {"schema": {"type": "integer", "minimum": 1}}}}
+        }
+    },
+    tags=["asistente"],
+)
+def conversar_por_voz(consulta: ConsultaVoz) -> RespuestaVoz:
+    # El interruptor y las claves se revisan antes de las cuotas: un modo apagado no las gasta.
+    verificar_voz_disponible()
+    cliente = str(consulta.cliente)
+    limitar_chat(cliente)
+    limitar_voz(cliente)
+    mensajes = [{"rol": m.rol, "texto": m.texto} for m in consulta.mensajes]
+
+    def pedir_web() -> bool:
+        # Si la base no tiene la respuesta, el servidor busca en la web por su cuenta (cuota web).
+        try:
+            limitar_busqueda_web(cliente)
+        except ErrorApi:
+            return False
+        return True
+
+    resultado = responder_voz(
+        mensajes, consulta.audio.datos, consulta.audio.formato, consulta.idioma, pedir_web
+    )
+    return RespuestaVoz(
+        escuchado=resultado.escuchado,
+        transcripcion=resultado.transcripcion,
+        idioma=resultado.idioma,
+        respuesta=resultado.texto,
+        fuentes=[FuenteChat(titulo=t, url=u) for t, u in resultado.fuentes],
     )
 
 

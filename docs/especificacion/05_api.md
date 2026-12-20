@@ -361,7 +361,12 @@ funcionamiento sin conexión. Solo existe con internet; sin él la app dice que 
 
 `POST /api/v1/chat` · sin autenticación (no usa datos de la sesión) · tag `asistente`.
 
-El modo voz usa `POST /api/v1/chat/voz`, con el contrato en `docs/especificacion/10_voz.md` («Contrato»).
+El modo voz usa `POST /api/v1/chat/voz` (implementado el 20/12/2026), con el contrato en
+`docs/especificacion/10_voz.md` («Contrato»). Una sola llamada transcribe el audio y aplica el filtro de alcance
+(`transcribir_y_clasificar`, que reemplaza a `esta_en_el_ambito` en ese turno) y, si es del ámbito, responde con el
+mismo flujo de `/chat` (base, regla de foco, reintento con la web y cuotas web) en modo voz, sin sugerencias y con
+el texto limpio para leerse (`limpiar_para_voz`). Interruptor `CHAT_VOZ` (encendido por defecto) y cuotas propias
+(6 por minuto y 60 por día por `cliente`, `CHAT_TOPE_VOZ_DIARIO` 600 en total) además de las del chat.
 
 - **Entrada:** `{ "cliente": <UUID v4>, "mensajes": [{ "rol": "usuario" | "asistente", "texto": str }],
   "idioma": "es" | "en", "busqueda_web": bool, "imagen": { "tipo": "image/jpeg", "datos": "<base64>" } }`.
@@ -402,8 +407,9 @@ El modo voz usa `POST /api/v1/chat/voz`, con el contrato en `docs/especificacion
   está habilitado. El interruptor no afecta a consultas de texto.
 - **Proveedores:** Gemini (Google AI Studio) primero y OpenRouter como respaldo (`app/servicio_chat.py`, solo
   biblioteca estándar). Variables en `infra/.env`: `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `CHAT_MODELO`,
-  `CHAT_MODELO_OPENROUTER`, `CHAT_TOPE_DIARIO`, `CHAT_BUSQUEDA_WEB`, `CHAT_TOPE_WEB_DIARIO`, `CHAT_IMAGENES` y
-  `CHAT_TOPE_IMAGEN_DIARIO`. Las claves nunca van en la app ni en el repositorio.
+  `CHAT_MODELO_OPENROUTER`, `CHAT_TOPE_DIARIO`, `CHAT_BUSQUEDA_WEB`, `CHAT_TOPE_WEB_DIARIO`, `CHAT_IMAGENES`,
+  `CHAT_TOPE_IMAGEN_DIARIO`, `CHAT_VOZ` y `CHAT_TOPE_VOZ_DIARIO`. Las claves nunca van en la app ni en el
+  repositorio.
 - **Búsqueda en la web (opcional, un solo uso):** con `busqueda_web: true` se activa la herramienta de búsqueda de
   Google en Gemini (`google_search`) o el complemento `web` de OpenRouter. Cuotas propias, además de las del chat:
   3 por minuto y 15 por día por `cliente`, y `CHAT_TOPE_WEB_DIARIO` (300 por defecto) por día en total (429).

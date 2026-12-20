@@ -307,6 +307,111 @@ class RespuestaChat(BaseModel):
 
 
 # ---------------------------------------------------------------------------
+# Modo voz del asistente (20-12-2026; docs/especificacion/10_voz.md, «Contrato»)
+# ---------------------------------------------------------------------------
+MAXIMO_MENSAJES_VOZ = 11
+MAXIMO_BASE64_VOZ = 400_000
+MAXIMO_BYTES_AUDIO_VOZ = 300_000
+
+
+def firma_audio_valida(formato: str, audio: bytes) -> bool:
+    """Firma inicial de cada formato; no comprueba la integridad completa del archivo."""
+    if formato == "m4a":
+        return audio[4:8] == b"ftyp"
+    if formato == "aac":
+        return audio[:2] in (b"\xff\xf1", b"\xff\xf9")
+    if formato == "wav":
+        return audio[:4] == b"RIFF" and audio[8:12] == b"WAVE"
+    return False
+
+
+class AudioVoz(Estricto):
+    model_config = ConfigDict(hide_input_in_errors=True)
+
+    formato: Literal["m4a", "aac", "wav"] = Field(
+        description="M4A AAC (el que graba la app), AAC ADTS o WAV"
+    )
+    datos: str = Field(
+        repr=False,
+        exclude=True,
+        max_length=MAXIMO_BASE64_VOZ,
+        description=(
+            "Audio de hasta 300.000 bytes en base64 estándar, sin prefijo ni saltos de línea. "
+            "Firma: M4A con `ftyp` en los bytes 4 a 8, AAC ADTS con `FF F1`/`FF F9`, WAV con "
+            "`RIFF…WAVE`."
+        ),
+        json_schema_extra={"contentEncoding": "base64"},
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def _campos_audio(cls, valor: object) -> object:
+        # Un campo extra se reflejaría en la ubicación del error, incluso si su nombre es el audio.
+        if isinstance(valor, dict) and valor.keys() - cls.model_fields.keys():
+            raise ValueError("campo no permitido")
+        return valor
+
+    @model_validator(mode="after")
+    def _validar_audio(self) -> "AudioVoz":
+        try:
+            audio = base64.b64decode(self.datos, validate=True)
+        except ValueError:
+            raise ValueError("audio en base64 no válido") from None
+        if len(audio) > MAXIMO_BYTES_AUDIO_VOZ or not firma_audio_valida(self.formato, audio):
+            raise ValueError("audio no válido para el formato indicado")
+        return self
+
+
+class ConsultaVoz(Estricto):
+    model_config = ConfigDict(hide_input_in_errors=True)
+
+    cliente: UUID4 = Field(
+        description=(
+            "UUID v4 aleatorio que la app genera solo para el chat (límite de uso). "
+            "No se relaciona con la sesión del pasaporte ni con datos personales."
+        )
+    )
+    mensajes: list[MensajeChat] = Field(
+        default_factory=list,
+        max_length=MAXIMO_MENSAJES_VOZ,
+        description=(
+            "Historial previo en texto (0 a 11). Si no está vacío, empieza con `usuario` y "
+            "termina con `asistente`. La pregunta actual es el audio."
+        ),
+    )
+    idioma: Literal["es", "en"] = Field(
+        default="es",
+        description="Idioma de la aplicación; respaldo si la transcripción no trae idioma.",
+    )
+    audio: AudioVoz = Field(repr=False, description="La pregunta hablada del visitante")
+
+    @model_validator(mode="after")
+    def _validar_historial(self) -> "ConsultaVoz":
+        if self.mensajes:
+            if self.mensajes[0].rol != "usuario":
+                raise ValueError("el historial debe empezar con un mensaje del usuario")
+            if self.mensajes[-1].rol != "asistente":
+                raise ValueError("el historial debe terminar con un mensaje del asistente")
+        if any(m.rol == "usuario" and len(m.texto) > MAXIMO_TEXTO_PREGUNTA for m in self.mensajes):
+            raise ValueError("pregunta demasiado larga")
+        return self
+
+
+class RespuestaVoz(BaseModel):
+    escuchado: bool = Field(
+        description="false si el audio no traía voz entendible (transcripción y respuesta vacías)"
+    )
+    transcripcion: str = Field(
+        description="Lo que dijo el visitante (hasta 500 caracteres); vacío si no se escuchó"
+    )
+    idioma: Literal["es", "en"] = Field(description="Idioma efectivo de la respuesta")
+    respuesta: str = Field(description="Texto para leer en voz alta, sin Markdown ni enlaces")
+    fuentes: list[FuenteChat] = Field(
+        default_factory=list, description="Páginas web consultadas; vacío si no se usó la web"
+    )
+
+
+# ---------------------------------------------------------------------------
 # Avatar del pasaporte (opcional, 20-12-2026; docs/especificacion/08_avatar.md)
 # ---------------------------------------------------------------------------
 ICONOS_AVATAR_LITERAL = Literal["huala", "garza", "martin_pescador", "perdiz", "turca", "yeco"]

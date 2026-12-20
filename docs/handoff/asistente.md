@@ -67,6 +67,9 @@ Servidor (api/app/rutas.py -> servicio_chat.py)
   (300) en total por día. Con ambas opciones se cuentan las dos. Sin imagen se puede seguir usando el chat
   aunque se agote la cuota de imágenes. El análisis está habilitado por defecto. Con `CHAT_IMAGENES=0` se responde
   «El análisis de imágenes no está disponible ahora. Intenta sin imagen.» únicamente si se adjunta una imagen.
+- Modo voz (`POST /api/v1/chat/voz`, contrato en `docs/especificacion/10_voz.md`): cuotas del chat y además 6 por
+  minuto y 60 por día por dispositivo y `CHAT_TOPE_VOZ_DIARIO` (600) en total. `CHAT_VOZ=0` lo apaga (503 «El modo
+  de voz no está disponible ahora. Escribe tu pregunta.») sin gastar cuota.
 - Límites de entrada: 1 a 12 mensajes, pregunta del usuario de hasta 500 caracteres, cada texto de hasta 2.000.
 - El contrato no admite campos extra (422). Por eso la app envía solo `rol` y `texto` de cada mensaje, nunca las
   fuentes, miniaturas ni la marca de web (`recortarConversacion`).
