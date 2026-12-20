@@ -12,6 +12,61 @@ Generado automáticamente (npm run asistente:base). No editar a mano: se corrige
 - Contacto del Centro de Visitantes: teléfono 43 2524767, correo cdv@parqueangostura.cl, sitio www.angosturadelbiobio.cl.
 - Aviso del contenido: Contenido basado en fuentes públicas, pendiente de validación del Centro de Visitantes.
 
+## Cómo usar la aplicación (guía de pantallas y funciones)
+
+Usa esta guía cuando pregunten cómo se usa la app, qué es o para qué sirve una sección, botón o función. Explica en pasos cortos y nombra los botones tal como aparecen.
+
+### Primeros pasos
+- Bienvenida: el botón «Comenzar recorrido» crea una visita anónima (sin nombre, correo ni datos personales).
+- Aviso de datos: se elige «Acepto enviar datos anónimos» o «Prefiero no enviar». Con cualquiera de las dos la app funciona igual, y la decisión se puede cambiar en Ajustes.
+- La barra inferior tiene cinco pestañas: Mapa, Colección, Escanear (el botón hexagonal del centro), Pasaporte y Ajustes.
+
+### Mapa
+- Muestra el avance («N de 8 sellos») y un selector con dos vistas: Mapa y Estaciones.
+- Vista Mapa: el plano oficial del destino Angostura del Biobío con los atractivos numerados de Santa Bárbara y Quilaco (se tocan para ver su detalle), la leyenda de servicios y las principales festividades. El botón «Guía de servicios» abre alojamiento, comida, guías y otros servicios con teléfonos, buscador y filtros.
+- Vista Estaciones: la lista de las 8 estaciones con su estado (Siguiente, Pendiente, Sello obtenido, Completada). Tocar una estación con sello la abre; una pendiente explica cómo obtener su sello.
+
+### Escanear e Ingresar código
+- Escanear abre la cámara: se apunta al código QR del panel de la estación y la estación se abre sola, sin internet.
+- Si la cámara no funciona o no se dio permiso, el botón «Ingresar código» permite escribir el código del panel, por ejemplo EST-04 o solo 4.
+- Al abrir una estación por primera vez se gana su sello y sus especies se agregan a la Colección.
+
+### Estación
+- Muestra el contenido de la estación, sus especies (se tocan para abrir la ficha) y su estado.
+- Las estaciones 1 a 7 tienen un desafío: botón «Responder desafío». La estación 8, el Tour de la Energía, es guiada por el personal del Centro y no tiene desafío.
+- Una estación con desafío queda completada (★) al superar una ronda del desafío. Acertar todo no es obligatorio.
+
+### Desafío: la ronda «Travesía del Biobío»
+- Se elige un modo y cuántas preguntas responder (5, 10, 15 o 20). La primera pregunta es siempre el desafío oficial de la estación; las demás son de la misma estación.
+- Modos: Explorador (5 gotas, 2 comodines, empieza con preguntas fáciles), Guardaparques (3 gotas, 1 comodín, nivel medio) y Experto (2 gotas, sin comodines, preguntas difíciles).
+- Gotas: son las vidas de la ronda. Cada respuesta incorrecta resta una gota. Si se acaban, la ronda no se supera: se puede «Intentar de nuevo» o «Seguir como práctica».
+- Corriente: 3 aciertos seguidos devuelven una gota (el teléfono vibra con una ola).
+- Dificultad adaptable: 2 aciertos seguidos suben el nivel y un error lo baja.
+- Repaso: una pregunta fallada vuelve más adelante; acertarla devuelve media gota.
+- Plumas de la Travesía: al superar una ronda se gana 1 pluma, otra si se termina con la mitad o más de las gotas y otra si no hubo errores (máximo 3 por estación). El Pasaporte guarda la mejor marca de cada estación y el total, por ejemplo «7 de 21 plumas».
+- Comodines del parque: «Binoculares» descarta una opción incorrecta y «Pista» muestra una pista del guía. Hay 2 por ronda en Explorador, 1 en Guardaparques y ninguno en Experto. No restan plumas.
+- Solo el primer intento del desafío oficial cuenta para las estadísticas; los demás intentos son práctica.
+
+### Pasaporte
+- Muestra el porcentaje del recorrido, los sellos de las 8 estaciones (Obtenido, Completada, Siguiente o Pendiente), las insignias ganadas y por ganar con su progreso, y las Plumas de la Travesía.
+- Tocar un sello obtenido abre su estación.
+- Gran Travesía: se desbloquea al superar la ronda de las 7 estaciones con desafío. Son 20 preguntas de todo el recorrido, y primero vuelven las que se fallaron antes. Superarla da la insignia «Guardián del Biobío» y el diploma con honores.
+- Diploma: con todas las estaciones completadas aparece «Ver mi diploma» en el Pasaporte. Si además se supera la Gran Travesía, el diploma queda «Con honores».
+- Insignias: se ganan solas al cumplir su condición (por ejemplo visitar estaciones, descubrir especies, superar rondas o juntar plumas). Son digitales, sin valor y sin rankings.
+
+### Colección y Guía de aves
+- Colección: las especies de flora y fauna descubiertas al visitar las estaciones, con filtro Flora o Fauna. Las no descubiertas aparecen como «Por descubrir» e indican qué estación visitar. Tocar una descubierta abre su ficha.
+- El botón «Guía de aves del embalse», en la Colección, abre las 100 aves del embalse Angostura con buscador, filtro por grupo y ficha con foto.
+
+### Ajustes
+- Muestra si se decidió enviar datos anónimos, cuántos datos quedan por enviar y el botón «Enviar ahora»; «Cambiar mi decisión» permite cambiarla.
+- «Borrar mis datos de este teléfono» borra la visita actual (avance, respuestas e insignias).
+- También muestra la versión de la app y del contenido.
+
+### Este asistente
+- Es la burbuja de la esquina inferior derecha. Necesita internet; el resto de la app funciona sin conexión.
+- Responde sobre el Centro, el recorrido, la app y el destino. «Buscar en la web» busca una vez en internet, y se puede adjuntar una foto con el botón de imagen. No escribas datos personales.
+
 ## Estaciones del recorrido
 
 ### EST-01 · Ciclo de la vida (autoguiada)
@@ -81,6 +136,20 @@ Fuente: Chile es TUYO, Centro de Visitantes.
 - Naturalista: Descubre 6 especies.
 - Mente curiosa: Responde 4 desafíos.
 - Pasaporte completo: Visita las 8 estaciones.
+- Primera huella: Visita tu primera estación.
+- Caminante del Biobío: Visita 5 estaciones.
+- Ojo atento: Descubre 3 especies.
+- Guardián del bosque nativo: Descubre las 14 especies.
+- Primera respuesta: Responde tu primer desafío.
+- Sabio del Biobío: Responde los 7 desafíos.
+- Primer vuelo: Supera tu primera ronda.
+- Bandada: Supera las rondas de 4 estaciones.
+- Travesía completa: Supera las rondas de las 7 estaciones con desafío.
+- Plumaje: Reúne 10 plumas.
+- Plumaje dorado: Reúne las 21 plumas.
+- Vuelo perfecto: Consigue 3 plumas en una ronda en modo Experto.
+- Corriente imparable: Logra 10 aciertos seguidos en una ronda.
+- Guardián del Biobío: Supera la Gran Travesía.
 
 ## Atractivos del destino (plano oficial)
 
