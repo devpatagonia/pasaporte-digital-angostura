@@ -3,9 +3,9 @@
 import { Alert, type AlertButton } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-import CodigoAvatar from '@/app/avatar/codigo';
+import CodigoAvatar, { TEXTO_NO_SE_PUDO_GUARDAR } from '@/app/avatar/codigo';
 import CrearAvatar from '@/app/avatar/crear';
-import RecuperarAvatar, { TEXTO_QR_AJENO } from '@/app/avatar/recuperar';
+import RecuperarAvatar, { TEXTO_FOTO_SIN_CODIGO, TEXTO_QR_AJENO } from '@/app/avatar/recuperar';
 import Bienvenida from '@/app/bienvenida';
 import {
   VALOR_SIN_AVATAR,
@@ -39,6 +39,9 @@ let mockParams: Record<string, string> = {};
 let mockAvatar: ValorAvatar = VALOR_SIN_AVATAR;
 let mockPermisoCamara: { granted: boolean; status: string; canAskAgain: boolean } | null = null;
 const mockPedirPermiso = jest.fn();
+const mockEscanearImagen = jest.fn();
+const mockElegirImagen = jest.fn();
+const mockCompartir = jest.fn();
 let mockPropsCamara: { onBarcodeScanned: (e: { data: string }) => void } | null = null;
 const mockUseDatos = jest.fn();
 
@@ -66,12 +69,19 @@ jest.mock('expo-camera', () => {
   const { View } = jest.requireActual('react-native');
   return {
     useCameraPermissions: () => [mockPermisoCamara, mockPedirPermiso],
+    scanFromURLAsync: (...a: unknown[]) => mockEscanearImagen(...a),
     CameraView: (props: { onBarcodeScanned: (e: { data: string }) => void }) => {
       mockPropsCamara = props;
       return <View testID="recuperar-camara" />;
     },
   };
 });
+jest.mock('expo-image-picker', () => ({
+  launchImageLibraryAsync: (...a: unknown[]) => mockElegirImagen(...a),
+}));
+jest.mock('@/ui/compartirImagen', () => ({
+  compartirVistaComoImagen: (...a: unknown[]) => mockCompartir(...a),
+}));
 jest.mock('@/avatar/useAvatar', () => ({
   ...jest.requireActual('@/avatar/useAvatar'),
   useAvatar: () => mockAvatar,
@@ -137,6 +147,9 @@ beforeEach(() => {
   mockAvatar = VALOR_SIN_AVATAR;
   mockPermisoCamara = { granted: true, status: 'granted', canAskAgain: true };
   mockPedirPermiso.mockClear();
+  mockEscanearImagen.mockReset();
+  mockElegirImagen.mockReset();
+  mockCompartir.mockReset();
   mockPropsCamara = null;
   mockUseDatos.mockReturnValue({
     db: {},
@@ -314,6 +327,23 @@ describe('Código de recuperación', () => {
     expect(mockRouter.back).toHaveBeenCalled();
   });
 
+  it('«Guardar o enviar la imagen» comparte el código; si falla, pide una captura', async () => {
+    mockAvatar = avatarActivo({ estado: CON_AVATAR });
+    mockCompartir.mockResolvedValueOnce('compartido').mockResolvedValueOnce('error');
+    await render(
+      <ProveedorNotificaciones>
+        <CodigoAvatar />
+      </ProveedorNotificaciones>,
+    );
+    expect(await screen.findByText(CODIGO)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar o enviar la imagen' }));
+    await waitFor(() => expect(mockCompartir).toHaveBeenCalledTimes(1));
+    expect(mockCompartir.mock.calls[0][1]).toEqual({ titulo: 'Guardar mi código de recuperación' });
+    expect(screen.queryByText(TEXTO_NO_SE_PUDO_GUARDAR)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Guardar o enviar la imagen' }));
+    expect(await screen.findByText(TEXTO_NO_SE_PUDO_GUARDAR)).toBeTruthy();
+  });
+
   it('sin código en el teléfono lo dice', async () => {
     mockAvatar = avatarActivo({ leerCodigo: jest.fn().mockResolvedValue(null) });
     await render(<CodigoAvatar />);
@@ -400,6 +430,34 @@ describe('Recuperar pasaporte', () => {
     expect(screen.getByRole('button', { name: 'Abrir ajustes del teléfono' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Escribir el código' }));
     expect(screen.getByLabelText('Código de recuperación')).toBeTruthy();
+  });
+
+  it('leer desde una foto: busca el código del QR; una foto sin código lo avisa', async () => {
+    mockAvatar = avatarActivo({
+      recuperar: jest.fn().mockResolvedValue({ tipo: 'ok', avatar: RECUPERADO }),
+    });
+    mockElegirImagen.mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///foto.png' }] });
+    mockEscanearImagen.mockResolvedValueOnce([{ data: 'https://pasaporte.ejemplo.cl/e/EST-01' }]);
+    await render(<RecuperarAvatar />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Leer desde una foto' }));
+    expect(await screen.findByText(TEXTO_FOTO_SIN_CODIGO)).toBeTruthy();
+    expect(mockAvatar.recuperar).not.toHaveBeenCalled();
+
+    mockEscanearImagen.mockResolvedValueOnce([{ data: 'abcd-efgh-jkmn-pqrs' }]);
+    await fireEvent.press(screen.getByRole('button', { name: 'Leer desde una foto' }));
+    expect(mockEscanearImagen).toHaveBeenLastCalledWith('file:///foto.png', ['qr']);
+    expect(mockAvatar.recuperar).toHaveBeenCalledWith(CODIGO);
+    expect(await screen.findByText('Garza del Biobío 1234')).toBeTruthy();
+  });
+
+  it('leer desde una foto: cancelar la galería no hace nada', async () => {
+    mockAvatar = avatarActivo();
+    mockElegirImagen.mockResolvedValue({ canceled: true, assets: null });
+    await render(<RecuperarAvatar />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Leer desde una foto' }));
+    await waitFor(() => expect(mockElegirImagen).toHaveBeenCalled());
+    expect(mockEscanearImagen).not.toHaveBeenCalled();
+    expect(screen.queryByText(TEXTO_FOTO_SIN_CODIGO)).toBeNull();
   });
 
   it('«No es el mío» vuelve a escribir el código', async () => {

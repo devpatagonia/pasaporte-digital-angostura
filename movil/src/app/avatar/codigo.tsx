@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -11,13 +11,19 @@ import {
   Cargando,
   CasillaVerificacion,
   CodigoQr,
+  compartirVistaComoImagen,
   MensajeError,
   Pantalla,
   Tarjeta,
   Texto,
   TextoCodigoRecuperacion,
   Titulo,
+  useNotificacion,
 } from '@/ui';
+
+export const TEXTO_NO_SE_PUDO_GUARDAR =
+  'No pudimos preparar la imagen. Sácale una captura de pantalla al código.';
+const TITULO_HOJA_GUARDAR = 'Guardar mi código de recuperación';
 
 type Lectura = { tipo: 'cargando' } | { tipo: 'listo'; codigo: string } | { tipo: 'sin_codigo' };
 
@@ -35,6 +41,10 @@ export default function CodigoAvatar() {
   const { width } = useWindowDimensions();
   const [lectura, setLectura] = useState<Lectura>({ tipo: 'cargando' });
   const [guardado, setGuardado] = useState(false);
+  const [preparando, setPreparando] = useState(false);
+  const { notificar } = useNotificacion();
+  // Código y QR juntos: es lo que se guarda como imagen (sirve para escanear o escribir).
+  const vistaCodigo = useRef<HostInstance | null>(null);
   const { activo, leerCodigo } = avatar;
 
   useEffect(() => {
@@ -59,6 +69,19 @@ export default function CodigoAvatar() {
   const volver = () => {
     if (router.canGoBack()) router.back();
     else router.replace('/pasaporte');
+  };
+
+  const guardarImagen = async () => {
+    if (preparando) return;
+    setPreparando(true);
+    try {
+      const resultado = await compartirVistaComoImagen(vistaCodigo, {
+        titulo: traducir(TITULO_HOJA_GUARDAR),
+      });
+      if (resultado !== 'compartido') notificar(TEXTO_NO_SE_PUDO_GUARDAR);
+    } finally {
+      setPreparando(false);
+    }
   };
 
   // El QR se achica en pantallas angostas (deja el margen de la columna y el de la tarjeta).
@@ -112,23 +135,34 @@ export default function CodigoAvatar() {
         ) : null}
         {lectura.tipo === 'listo' ? (
           <>
-            <TextoCodigoRecuperacion codigo={lectura.codigo} />
-            <Tarjeta style={estilos.qr}>
-              <CodigoQr
-                valor={lectura.codigo}
-                tamano={ladoQr}
-                accessibilityLabel={traducir('Código QR de tu código de recuperación')}
-              />
-            </Tarjeta>
+            <View ref={vistaCodigo} collapsable={false} style={estilos.imagen}>
+              <TextoCodigoRecuperacion codigo={lectura.codigo} />
+              <Tarjeta style={estilos.qr}>
+                <CodigoQr
+                  valor={lectura.codigo}
+                  tamano={ladoQr}
+                  accessibilityLabel={traducir('Código QR de tu código de recuperación')}
+                />
+              </Tarjeta>
+            </View>
+            <Boton
+              testID="codigo-guardar-imagen"
+              titulo="Guardar o enviar la imagen"
+              icono="download-outline"
+              variante="secundario"
+              cargando={preparando}
+              accessibilityHint="Guarda el código y su QR como imagen en Fotos, o envíalo por WhatsApp o correo"
+              onPress={() => void guardarImagen()}
+            />
             <View style={estilos.filaIcono}>
               <Ionicons
-                name="camera-outline"
+                name="cloud-upload-outline"
                 size={tamanoIcono.normal}
                 color={colores.primario}
                 accessible={false}
               />
               <Texto style={estilos.flexible}>
-                Sácale una captura o mantén presionado el código para copiarlo.
+                Guárdalo también fuera de este teléfono (Google Fotos, WhatsApp o correo).
               </Texto>
             </View>
             <View style={estilos.filaIcono}>
@@ -152,6 +186,7 @@ export default function CodigoAvatar() {
 const estilos = StyleSheet.create({
   columna: { gap: espaciado.md },
   qr: { alignItems: 'center', alignSelf: 'center' },
+  imagen: { gap: espaciado.md, padding: espaciado.sm, backgroundColor: colores.fondo },
   filaIcono: { flexDirection: 'row', alignItems: 'flex-start', gap: espaciado.md },
   flexible: { flex: 1 },
 });

@@ -8,7 +8,8 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { CameraView, scanFromURLAsync, useCameraPermissions } from 'expo-camera';
+import * as SelectorImagen from 'expo-image-picker';
 import { Redirect, useRouter } from 'expo-router';
 
 import { useAvatar, type AvatarRecuperado } from '@/avatar/useAvatar';
@@ -48,6 +49,8 @@ const TEXTO_RESPALDO_INVALIDO = 'No pudimos leer el avance guardado de ese pasap
 const TEXTO_SIN_CONTENIDO =
   'Falta el contenido del recorrido en este teléfono. Cierra y vuelve a abrir la app.';
 export const TEXTO_QR_AJENO = 'Este QR no es un código de recuperación.';
+export const TEXTO_FOTO_SIN_CODIGO =
+  'No encontramos un código de recuperación en esa imagen. Prueba con otra o escríbelo.';
 /** Lado máximo del visor de la cámara al escanear el código. */
 const LADO_MAXIMO_VISOR = 280;
 
@@ -135,6 +138,34 @@ export default function RecuperarAvatar() {
   };
 
   const errorVista = error !== null ? <MensajeError mensaje={error} /> : null;
+
+  // Lee el QR desde una imagen de la galería (p. ej. la captura sincronizada en Google Fotos).
+  const leerDesdeFoto = async () => {
+    if (enCurso.current) return;
+    setError(null);
+    try {
+      const eleccion = await SelectorImagen.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsMultipleSelection: false,
+        exif: false,
+        quality: 1,
+      });
+      if (eleccion.canceled) return;
+      const lecturas = await scanFromURLAsync(eleccion.assets[0].uri, ['qr']);
+      const codigo =
+        lecturas
+          .map((l) => normalizarCodigoRecuperacion(l.data))
+          .find((c): c is string => c !== null) ?? null;
+      if (codigo === null) {
+        setError(TEXTO_FOTO_SIN_CODIGO);
+        return;
+      }
+      setValor(codigo);
+      await buscar(codigo);
+    } catch {
+      setError(TEXTO_FOTO_SIN_CODIGO);
+    }
+  };
 
   const abrirEscaner = () => {
     ultimoQr.current = null;
@@ -290,8 +321,8 @@ export default function RecuperarAvatar() {
           <View style={estilos.bloque}>
             <Titulo display="mediano">RECUPERA TU PASAPORTE</Titulo>
             <Texto tono="suave">
-              Escribe o escanea el código de recuperación que guardaste al crear tu avatar.
-              Necesitas internet.
+              Escribe, escanea o elige la foto del código de recuperación que guardaste al crear tu
+              avatar. Necesitas internet.
             </Texto>
           </View>
           <View style={estilos.bloque}>
@@ -346,6 +377,15 @@ export default function RecuperarAvatar() {
               deshabilitado={ocupado}
               accessibilityHint="Abre la cámara para leer el QR de tu código de recuperación"
               onPress={abrirEscaner}
+            />
+            <Boton
+              testID="recuperar-desde-foto"
+              titulo="Leer desde una foto"
+              icono="image-outline"
+              variante="secundario"
+              deshabilitado={ocupado}
+              accessibilityHint="Elige la imagen de tu código en la galería"
+              onPress={() => void leerDesdeFoto()}
             />
           </View>
         </View>
