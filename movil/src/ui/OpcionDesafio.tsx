@@ -28,6 +28,8 @@ export type PropsOpcionDesafio = {
   /** Si se omite o `bloqueada` es true, la opción no responde al toque (p. ej. tras confirmar). */
   onPress?: () => void;
   bloqueada?: boolean;
+  /** Ronda del juego: menos relleno vertical (sigue midiendo al menos 44 pt). */
+  compacta?: boolean;
   testID?: string;
 };
 
@@ -106,6 +108,7 @@ export function OpcionDesafio({
   estado,
   onPress,
   bloqueada = false,
+  compacta = false,
   testID,
 }: PropsOpcionDesafio) {
   const d = DEFINICION[estado];
@@ -120,6 +123,7 @@ export function OpcionDesafio({
       onPress={onPress}
       style={({ pressed }) => [
         estilos.opcion,
+        compacta && estilos.opcionCompacta,
         { borderColor: colores[d.borde] },
         pressed && !inactiva && { opacity: opacidad.presionado },
       ]}
@@ -167,5 +171,6 @@ const estilos = StyleSheet.create({
     borderWidth: grosorBorde.grueso,
     backgroundColor: colores.fondo,
   },
+  opcionCompacta: { paddingVertical: espaciado.xs },
   textos: { flex: 1, gap: espaciado.xs },
 });

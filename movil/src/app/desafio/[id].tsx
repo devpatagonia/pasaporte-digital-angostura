@@ -48,6 +48,7 @@ import { recientesParaQuiz, registrarPreguntasVistas } from '@/quiz/historial';
 import { espaciado } from '@/tema';
 import {
   BarraComodines,
+  ContadorComodines,
   Boton,
   EfectoRonda,
   Cargando,
@@ -431,6 +432,12 @@ export default function Desafio() {
         }
         efecto={fase.efecto ? <EfectoRonda efecto={fase.efecto} ronda={ronda} /> : null}
         descartadas={ronda.descartadas}
+        compacta
+        contador={
+          CONFIG_MODOS[ronda.modo].comodines > 0 && !ronda.practica ? (
+            <ContadorComodines comodines={ronda.comodines} />
+          ) : undefined
+        }
         ayuda={
           <BarraComodines
             comodines={ronda.comodines}

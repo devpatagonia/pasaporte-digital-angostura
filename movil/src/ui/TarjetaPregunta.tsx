@@ -26,6 +26,8 @@ export type PropsTarjetaPregunta = {
   /** Línea corta sobre la pregunta (nombre de la estación). */
   etiqueta: string;
   enunciado: string;
+  /** Ronda del juego: relleno mínimo sobre las puntas, para que todo quepa sin desplazarse. */
+  compacta?: boolean;
   testID?: string;
 };
 
@@ -37,6 +39,7 @@ export type PropsTarjetaPregunta = {
 export function TarjetaPregunta({
   etiqueta,
   enunciado,
+  compacta = false,
   testID = 'desafio-pregunta',
 }: PropsTarjetaPregunta) {
   const [medida, setMedida] = useState({ ancho: 0, alto: 0 });
@@ -47,7 +50,11 @@ export function TarjetaPregunta({
   const altoForma = medida.alto - sombraForma.desplazamiento;
   const dibujable = medida.ancho > 0 && altoForma > 2 * PUNTA_TARJETA;
   return (
-    <View testID={testID} onLayout={alMedir} style={estilos.tarjeta}>
+    <View
+      testID={testID}
+      onLayout={alMedir}
+      style={[estilos.tarjeta, compacta && estilos.tarjetaCompacta]}
+    >
       {dibujable ? (
         <Svg
           width={medida.ancho}
@@ -88,5 +95,10 @@ const estilos = StyleSheet.create({
     paddingHorizontal: espaciado.lg,
     paddingTop: PUNTA_TARJETA + espaciado.sm,
     paddingBottom: PUNTA_TARJETA + espaciado.sm + sombraForma.desplazamiento,
+  },
+  tarjetaCompacta: {
+    gap: espaciado.xs,
+    paddingTop: PUNTA_TARJETA,
+    paddingBottom: PUNTA_TARJETA + sombraForma.desplazamiento,
   },
 });

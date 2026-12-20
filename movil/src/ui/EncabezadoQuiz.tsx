@@ -21,6 +21,8 @@ export type PropsEncabezadoQuiz = TextosEncabezadoQuiz & {
   children?: ReactNode;
   /** Deja espacio abajo para que la tarjeta de la pregunta suba sobre la banda (como en el Desafío). */
   conTarjetaEncima?: boolean;
+  /** Ronda del juego: menos separación, para que la pregunta y sus opciones quepan sin desplazarse. */
+  compacto?: boolean;
   testID?: string;
 };
 
@@ -35,12 +37,18 @@ export function EncabezadoQuiz({
   etiquetaVolver = ETIQUETA_SALIR_QUIZ,
   children,
   conTarjetaEncima = false,
+  compacto = false,
   testID = 'quiz-encabezado',
 }: PropsEncabezadoQuiz) {
   return (
     <View
       testID={testID}
-      style={[estilos.banda, conTarjetaEncima ? estilos.conTarjeta : estilos.sinTarjeta]}
+      style={[
+        estilos.banda,
+        conTarjetaEncima ? estilos.conTarjeta : estilos.sinTarjeta,
+        compacto && estilos.compacto,
+        compacto && conTarjetaEncima && estilos.conTarjetaCompacto,
+      ]}
     >
       <View style={estilos.fila}>
         <BotonCircular icono="arrow-back" etiqueta={etiquetaVolver} onPress={onVolver} />
@@ -66,6 +74,8 @@ const estilos = StyleSheet.create({
   },
   conTarjeta: { paddingBottom: espaciado.xxl },
   sinTarjeta: { paddingBottom: espaciado.lg },
+  compacto: { gap: espaciado.sm, paddingTop: espaciado.sm },
+  conTarjetaCompacto: { paddingBottom: espaciado.xl + espaciado.sm },
   fila: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
   flexible: { flex: 1 },
 });

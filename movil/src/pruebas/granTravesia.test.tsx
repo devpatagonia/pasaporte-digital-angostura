@@ -114,11 +114,14 @@ describe('Gran Travesía (Fase B)', () => {
     await render(<GranTravesia />);
     await screen.findByText('GRAN TRAVESÍA');
     await fireEvent.press(screen.getByTestId('quiz-comenzar'));
-    expect(screen.getByText('Comodines: 2 comodines')).toBeTruthy();
+    expect(screen.getByLabelText('Comodines: 2 comodines')).toBeTruthy();
+    // Ronda compacta: sin la línea de instrucción.
+    expect(screen.queryByText('Toca la respuesta que creas correcta.')).toBeNull();
     await fireEvent.press(screen.getByTestId('ronda-binoculares'));
     expect(screen.getAllByText('Descartada con binoculares').length).toBe(1);
     await fireEvent.press(screen.getByTestId('ronda-pista'));
     expect(screen.getByTestId('ronda-pista-texto')).toBeTruthy();
-    expect(screen.getByText('Comodines: sin comodines')).toBeTruthy();
+    expect(screen.getByLabelText('Comodines: sin comodines')).toBeTruthy();
+    expect(screen.queryByTestId('ronda-binoculares')).toBeNull();
   });
 });

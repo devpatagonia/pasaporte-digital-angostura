@@ -7,11 +7,35 @@ import { Texto } from './Texto';
 
 export const TEXTO_BINOCULARES = 'Binoculares';
 export const TEXTO_PISTA_GUIA = 'Pista del guía';
+export const TEXTO_PISTA_CORTO = 'Pista';
+
+/**
+ * «Comodines: 2» con ícono, junto a «Pregunta N de M» en la banda (no ocupa una línea propia). El lector
+ * anuncia «Comodines: 2 comodines».
+ */
+export function ContadorComodines({ comodines }: { comodines: number }) {
+  return (
+    <View
+      testID="ronda-comodines-quedan"
+      accessible
+      accessibilityLabel={`Comodines: ${textoComodines(comodines)}`}
+      style={estilos.contador}
+    >
+      <Ionicons
+        name="gift-outline"
+        size={tamanoIcono.normal}
+        color={colores.texto}
+        accessible={false}
+      />
+      <Texto variante="etiqueta">{`Comodines: ${comodines}`}</Texto>
+    </View>
+  );
+}
 
 export type PropsBarraComodines = {
-  /** Comodines que quedan en la ronda. */
+  /** Comodines que quedan en la ronda (el contador va en el marcador de la banda). */
   comodines: number;
-  /** El modo trae comodines (Experto no): si no, la barra no se muestra salvo que haya una pista a la vista. */
+  /** El modo trae comodines (Experto no) y no es práctica. */
   conComodines: boolean;
   puedeBinoculares: boolean;
   puedePista: boolean;
@@ -26,7 +50,8 @@ export type PropsBarraComodines = {
 
 /**
  * Comodines del parque (Fase B): «Binoculares» descarta una opción incorrecta y «Pista del guía» muestra una
- * pista de la pregunta. Dice cuántos quedan con texto («Comodines: 1 comodín»), nunca solo con íconos.
+ * pista de la pregunta. Los dos botones van en una fila y desaparecen al acabarse los comodines o al
+ * responder, para que la pregunta quepa en la pantalla; cuántos quedan lo dice el marcador con texto.
  */
 export function BarraComodines({
   comodines,
@@ -39,15 +64,13 @@ export function BarraComodines({
   onPista,
   testID = 'ronda-comodines',
 }: PropsBarraComodines) {
-  if (!conComodines && pista === null) return null;
+  const conBotones = conComodines && !respondida && comodines > 0;
+  if (!conBotones && pista === null) return null;
   return (
     <View testID={testID} style={estilos.raiz}>
-      {conComodines && !respondida ? (
-        <>
-          <View testID={`${testID}-quedan`}>
-            <Texto variante="etiqueta">{`Comodines: ${textoComodines(comodines)}`}</Texto>
-          </View>
-          <View style={estilos.botones}>
+      {conBotones ? (
+        <View style={estilos.botones}>
+          <View style={estilos.boton}>
             <Boton
               testID="ronda-binoculares"
               titulo={TEXTO_BINOCULARES}
@@ -57,27 +80,32 @@ export function BarraComodines({
               accessibilityHint="Descarta una opción incorrecta; gasta un comodín"
               onPress={onBinoculares}
             />
+          </View>
+          <View style={estilos.boton}>
             <Boton
               testID="ronda-pista"
-              titulo={TEXTO_PISTA_GUIA}
+              titulo={TEXTO_PISTA_CORTO}
               icono="compass-outline"
               variante="secundario"
               deshabilitado={!puedePista}
+              accessibilityLabel={TEXTO_PISTA_GUIA}
               accessibilityHint="Muestra una pista de la pregunta; gasta un comodín"
               onPress={onPista}
             />
           </View>
-        </>
+        </View>
       ) : null}
       {pista !== null ? (
         <View testID="ronda-pista-texto" accessible style={estilos.pista}>
           <Ionicons
             name="compass"
-            size={tamanoIcono.normal}
+            size={tamanoIcono.pequeno}
             color={colores.texto}
             accessible={false}
           />
-          <Texto style={estilos.flexible}>{`${TEXTO_PISTA_GUIA}: ${pista}`}</Texto>
+          <Texto variante="pequeno" style={estilos.flexible}>
+            {`${TEXTO_PISTA_GUIA}: ${pista}`}
+          </Texto>
         </View>
       ) : null}
     </View>
@@ -86,12 +114,16 @@ export function BarraComodines({
 
 const estilos = StyleSheet.create({
   raiz: { gap: espaciado.sm },
-  botones: { gap: espaciado.sm },
+  contador: { flexDirection: 'row', alignItems: 'center', gap: espaciado.xs },
+  // Fila que se parte en dos líneas solo si la letra ampliada no cabe.
+  botones: { flexDirection: 'row', flexWrap: 'wrap', gap: espaciado.sm },
+  boton: { flexGrow: 1, flexBasis: 140 },
   pista: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: espaciado.sm,
-    padding: espaciado.md,
+    paddingVertical: espaciado.xs,
+    paddingHorizontal: espaciado.md,
     borderRadius: radio.md,
     backgroundColor: colores.cieloClaro,
     borderWidth: 1,

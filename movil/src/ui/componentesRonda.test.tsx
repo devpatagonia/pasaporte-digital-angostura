@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import {
   BarraComodines,
+  ContadorComodines,
   MarcadorRonda,
   TarjetaGranTravesia,
   textoTarjetaGranTravesia,
@@ -116,7 +117,6 @@ describe('Componentes de la ronda', () => {
       onPista,
     };
     const vista = await render(<BarraComodines {...props} />);
-    expect(screen.getByText('Comodines: 1 comodín')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('ronda-binoculares'));
     expect(onBinoculares).toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('ronda-pista'));
@@ -124,6 +124,28 @@ describe('Componentes de la ronda', () => {
     await vista.rerender(<BarraComodines {...props} respondida pista="Piensa en el Sol" />);
     expect(screen.queryByTestId('ronda-binoculares')).toBeNull();
     expect(screen.getByText('Pista del guía: Piensa en el Sol')).toBeTruthy();
+  });
+
+  it('el contador dice cuántos comodines quedan, con texto e ícono', async () => {
+    await render(<ContadorComodines comodines={1} />);
+    expect(screen.getByLabelText('Comodines: 1 comodín')).toBeTruthy();
+    expect(screen.getByText('Comodines: 1')).toBeTruthy();
+  });
+
+  it('comodines: al acabarse desaparecen los botones (la pregunta cabe en la pantalla)', async () => {
+    await render(
+      <BarraComodines
+        comodines={0}
+        conComodines
+        puedeBinoculares={false}
+        puedePista={false}
+        pista={null}
+        respondida={false}
+        onBinoculares={jest.fn()}
+        onPista={jest.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('ronda-comodines')).toBeNull();
   });
 
   it('comodines: Experto (sin comodines) no muestra la barra', async () => {

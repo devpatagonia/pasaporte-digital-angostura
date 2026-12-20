@@ -345,7 +345,13 @@ export {
   TITULO_TARJETA_GRAN_TRAVESIA,
 } from './TarjetaGranTravesia';
 export type { GranTravesiaVista, PropsTarjetaGranTravesia } from './TarjetaGranTravesia';
-export { BarraComodines, TEXTO_BINOCULARES, TEXTO_PISTA_GUIA } from './BarraComodines';
+export {
+  BarraComodines,
+  ContadorComodines,
+  TEXTO_BINOCULARES,
+  TEXTO_PISTA_CORTO,
+  TEXTO_PISTA_GUIA,
+} from './BarraComodines';
 export type { PropsBarraComodines } from './BarraComodines';
 export { TarjetaPlumas, textoTotalPlumas } from './TarjetaPlumas';
 export type { PropsTarjetaPlumas, PlumasEstacionVista } from './TarjetaPlumas';

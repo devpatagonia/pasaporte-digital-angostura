@@ -55,10 +55,17 @@ export type PropsVistaPreguntaQuiz = {
   marcador?: ReactNode;
   /** En la hoja, bajo la explicación (p. ej. «Perdiste una gota»). */
   efecto?: ReactNode;
+  /** A la derecha de «Pregunta N de M» (p. ej. cuántos comodines quedan). */
+  contador?: ReactNode;
   /** Sobre las opciones (p. ej. los comodines de la ronda y la pista). */
   ayuda?: ReactNode;
   /** Opciones descartadas con Binoculares: se muestran tachadas y no se pueden tocar. */
   descartadas?: readonly number[];
+  /**
+   * Ronda del juego: sin la línea de instrucción y con menos separación, para que pregunta, comodines y
+   * opciones quepan en la pantalla a tamaño de letra normal (con letra ampliada se puede desplazar).
+   */
+  compacta?: boolean;
   testID?: string;
 };
 
@@ -99,7 +106,9 @@ export function VistaPreguntaQuiz({
   marcador,
   efecto,
   ayuda,
+  contador,
   descartadas = [],
+  compacta = false,
   testID,
 }: PropsVistaPreguntaQuiz) {
   const respondida = elegida !== null;
@@ -135,11 +144,14 @@ export function VistaPreguntaQuiz({
         ) : undefined
       }
     >
-      <EncabezadoQuiz onVolver={onVolver} conTarjetaEncima {...encabezado}>
-        <View style={estilos.avance}>
-          <Titulo ref={titulo} style={tipografia.subtitulo}>
-            {textoNumeroPregunta(numero, total)}
-          </Titulo>
+      <EncabezadoQuiz onVolver={onVolver} conTarjetaEncima compacto={compacta} {...encabezado}>
+        <View style={[estilos.avance, compacta && estilos.avanceCompacto]}>
+          <View style={estilos.filaNumero}>
+            <Titulo ref={titulo} style={[tipografia.subtitulo, estilos.flexible]}>
+              {textoNumeroPregunta(numero, total)}
+            </Titulo>
+            {contador}
+          </View>
           <BarraProgreso
             testID="quiz-barra"
             valor={numero}
@@ -151,10 +163,15 @@ export function VistaPreguntaQuiz({
         </View>
       </EncabezadoQuiz>
 
-      <TarjetaPregunta testID="quiz-pregunta" etiqueta={etiqueta} enunciado={enunciado} />
+      <TarjetaPregunta
+        testID="quiz-pregunta"
+        etiqueta={etiqueta}
+        enunciado={enunciado}
+        compacta={compacta}
+      />
 
-      <View style={estilos.cuerpo}>
-        {!respondida ? <Texto tono="suave">{TEXTO_INSTRUCCION_QUIZ}</Texto> : null}
+      <View style={[estilos.cuerpo, compacta && estilos.cuerpoCompacto]}>
+        {!respondida && !compacta ? <Texto tono="suave">{TEXTO_INSTRUCCION_QUIZ}</Texto> : null}
 
         {ayuda}
 
@@ -166,7 +183,7 @@ export function VistaPreguntaQuiz({
                 testID={`quiz-opcion-${letraOpcion(indice + 1)}-descartada`}
                 accessible
                 accessibilityLabel={`Opción ${letraOpcion(indice + 1)}: ${texto}. ${TEXTO_DESCARTADA}`}
-                style={estilos.descartada}
+                style={[estilos.descartada, compacta && estilos.descartadaCompacta]}
               >
                 <Ionicons
                   name="eye-off-outline"
@@ -191,6 +208,7 @@ export function VistaPreguntaQuiz({
                 texto={texto}
                 estado={estadoDeOpcion(indice, correcta, elegida)}
                 bloqueada={respondida || guardando}
+                compacta={compacta}
                 onPress={() => onElegir(indice)}
               />
             ),
@@ -248,7 +266,15 @@ export function VistaPreguntaQuiz({
 const estilos = StyleSheet.create({
   raiz: { paddingHorizontal: 0, paddingVertical: 0 },
   avance: { gap: espaciado.sm },
+  avanceCompacto: { gap: espaciado.xs },
+  filaNumero: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: espaciado.sm,
+  },
   cuerpo: { padding: espaciado.md, gap: espaciado.md },
+  cuerpoCompacto: { paddingVertical: espaciado.sm, gap: espaciado.sm },
   opciones: { gap: espaciado.sm },
   descartada: {
     flexDirection: 'row',
@@ -260,6 +286,7 @@ const estilos = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: colores.pendiente,
   },
+  descartadaCompacta: { paddingVertical: espaciado.xs },
   tachado: { textDecorationLine: 'line-through' },
   flexible: { flex: 1 },
 });
