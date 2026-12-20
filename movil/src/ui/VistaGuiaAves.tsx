@@ -51,10 +51,19 @@ export function VistaGuiaAves({ imagenes, onAbrirAve, onAtras, testID }: PropsVi
   const traducir = useTraduccion();
   const [texto, setTexto] = useState('');
   const [grupo, setGrupo] = useState<GrupoAve | null>(null);
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
   const [enfocado, setEnfocado] = useState(false);
 
   const visibles = useMemo(() => filtrarAves(AVES, { grupo, texto }), [grupo, texto]);
   const grupos = useMemo(() => agruparAves(visibles), [visibles]);
+  const grupoActivo = grupo !== null;
+  const etiquetaGrupo = grupoActivo ? NOMBRE_GRUPO_AVE[grupo] : 'Todas';
+  const etiquetaBotonFiltro = `Filtrar por grupo: ${etiquetaGrupo}`;
+
+  const elegirGrupo = (nuevo: GrupoAve | null) => {
+    setGrupo(nuevo);
+    setFiltrosAbiertos(false);
+  };
 
   return (
     <SafeAreaView testID={testID} style={estilos.raiz}>
@@ -109,24 +118,76 @@ export function VistaGuiaAves({ imagenes, onAbrirAve, onAtras, testID }: PropsVi
                 { borderColor: enfocado ? colores.primario : colores.textoSuave },
               ]}
             />
-            <View testID="aves-filtros-grupo" style={estilos.chips}>
-              <Chip
-                testID="filtro-grupo-todos"
-                texto="Todas"
-                accessibilityLabel="Todos los grupos"
-                seleccionado={grupo === null}
-                onPress={() => setGrupo(null)}
-              />
-              {GRUPOS_AVES.map((g, i) => (
-                <Chip
-                  key={g}
-                  testID={`filtro-grupo-${i}`}
-                  texto={NOMBRE_GRUPO_AVE[g]}
-                  seleccionado={grupo === g}
-                  onPress={() => setGrupo(g)}
+            <View style={estilos.filaBotonFiltro}>
+              <Pressable
+                testID="aves-boton-filtros"
+                accessibilityRole="button"
+                accessibilityLabel={traducir(etiquetaBotonFiltro)}
+                accessibilityHint={
+                  filtrosAbiertos
+                    ? traducir('Oculta los filtros por grupo')
+                    : traducir('Muestra los filtros por grupo')
+                }
+                accessibilityState={{ expanded: filtrosAbiertos }}
+                onPress={() => setFiltrosAbiertos((abierto) => !abierto)}
+                style={({ pressed }) => [
+                  estilos.botonFiltros,
+                  grupoActivo || filtrosAbiertos
+                    ? estilos.botonFiltrosActivo
+                    : estilos.botonFiltrosNormal,
+                  pressed && { opacity: opacidad.presionado },
+                ]}
+              >
+                <Ionicons
+                  name={grupoActivo ? 'filter' : 'filter-outline'}
+                  size={tamanoIcono.normal}
+                  color={colores.primario}
+                  accessible={false}
                 />
-              ))}
+                <Texto
+                  variante={grupoActivo ? 'chipSeleccionado' : 'boton'}
+                  style={estilos.textoBotonFiltro}
+                >
+                  {etiquetaBotonFiltro}
+                </Texto>
+                <Ionicons
+                  name={filtrosAbiertos ? 'chevron-up' : 'chevron-down'}
+                  size={tamanoIcono.normal}
+                  color={colores.primario}
+                  accessible={false}
+                />
+              </Pressable>
+              {grupoActivo ? (
+                <Chip
+                  testID="aves-quitar-filtro"
+                  texto="Quitar filtro"
+                  accessibilityHint="Vuelve a mostrar todos los grupos"
+                  onPress={() => elegirGrupo(null)}
+                />
+              ) : null}
             </View>
+            {filtrosAbiertos ? (
+              <View testID="aves-filtros-grupo" style={estilos.panelFiltros}>
+                <View style={estilos.chips}>
+                  <Chip
+                    testID="filtro-grupo-todos"
+                    texto="Todas"
+                    accessibilityLabel="Todos los grupos"
+                    seleccionado={grupo === null}
+                    onPress={() => elegirGrupo(null)}
+                  />
+                  {GRUPOS_AVES.map((g, i) => (
+                    <Chip
+                      key={g}
+                      testID={`filtro-grupo-${i}`}
+                      texto={NOMBRE_GRUPO_AVE[g]}
+                      seleccionado={grupo === g}
+                      onPress={() => elegirGrupo(g)}
+                    />
+                  ))}
+                </View>
+              </View>
+            ) : null}
             <View testID="aves-conteo" accessible accessibilityLiveRegion="polite">
               <Texto tono="suave">
                 {visibles.length === 1 ? '1 especie' : `${visibles.length} especies`}
@@ -244,6 +305,42 @@ const estilos = StyleSheet.create({
   textos: { gap: espaciado.xs },
   tarjeta: { gap: espaciado.sm },
   filtros: { gap: espaciado.sm },
+  filaBotonFiltro: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: espaciado.sm,
+  },
+  botonFiltros: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaciado.sm,
+    minHeight: altoBoton,
+    minWidth: 200,
+    paddingHorizontal: espaciado.md,
+    paddingVertical: espaciado.sm,
+    borderRadius: radio.md,
+  },
+  botonFiltrosNormal: {
+    backgroundColor: colores.fondo,
+    borderWidth: grosorBorde.fino,
+    borderColor: colores.textoSuave,
+  },
+  botonFiltrosActivo: {
+    backgroundColor: colores.superficie,
+    borderWidth: grosorBorde.grueso,
+    borderColor: colores.primario,
+  },
+  textoBotonFiltro: { flex: 1, flexShrink: 1 },
+  panelFiltros: {
+    padding: espaciado.sm,
+    borderRadius: radio.md,
+    backgroundColor: colores.superficie,
+    borderWidth: grosorBorde.fino,
+    borderColor: colores.borde,
+  },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espaciado.sm },
   campo: {
     ...tipografia.subtitulo,

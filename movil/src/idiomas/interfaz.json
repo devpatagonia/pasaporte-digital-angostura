@@ -730,5 +730,10 @@
   "Guarda el código y su QR como imagen en Fotos, o envíalo por WhatsApp o correo": "Saves the code and its QR as an image in Photos, or sends it by WhatsApp or email",
   "Guárdalo también fuera de este teléfono (Google Fotos, WhatsApp o correo).": "Also keep it outside this phone (Google Photos, WhatsApp or email).",
   "Guardar mi código de recuperación": "Save my recovery code",
-  "No pudimos preparar la imagen. Sácale una captura de pantalla al código.": "We couldn't prepare the image. Take a screenshot of the code."
+  "No pudimos preparar la imagen. Sácale una captura de pantalla al código.": "We couldn't prepare the image. Take a screenshot of the code.",
+  "Filtrar por grupo": "Filter by group",
+  "Muestra los filtros por grupo": "Show group filters",
+  "Oculta los filtros por grupo": "Hide group filters",
+  "Quitar filtro": "Clear filter",
+  "Vuelve a mostrar todos los grupos": "Show all groups again"
 }

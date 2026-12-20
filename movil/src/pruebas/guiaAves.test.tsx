@@ -8,6 +8,7 @@ import {
   buscarAve,
   filtrarAves,
 } from '@/dominio/guiaAves';
+import { ProveedorIdioma } from '@/idiomas/Idioma';
 import { TEXTO_UICN_SIN_DATO, VistaFichaAve, VistaGuiaAves, tituloArticulo } from '@/ui';
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
@@ -94,15 +95,52 @@ describe('Guía de aves (pantalla)', () => {
     expect(abrir).toHaveBeenCalledWith('AVE-001');
   });
 
-  it('busca, filtra por grupo y muestra el estado vacío', async () => {
+  it('oculta los filtros de grupo por defecto, los despliega al tocar el botón y los pliega al elegir', async () => {
     await render(<VistaGuiaAves imagenes={IMAGENES} onAbrirAve={jest.fn()} onAtras={jest.fn()} />);
     await fireEvent.changeText(screen.getByTestId('aves-busqueda'), 'garza');
     expect(screen.getByTestId('ave-AVE-025')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('aves-busqueda'), 'zzz');
     expect(screen.getByTestId('aves-vacio')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('aves-busqueda'), '');
+
+    // Al inicio los chips de grupo quedan ocultos dentro del botón desplegable.
+    const botonFiltros = screen.getByTestId('aves-boton-filtros');
+    expect(botonFiltros.props.accessibilityState).toEqual({ expanded: false });
+    expect(screen.queryByTestId('aves-filtros-grupo')).toBeNull();
+    expect(screen.queryByTestId('aves-quitar-filtro')).toBeNull();
+
+    // Tocar el botón despliega las opciones de grupo.
+    await fireEvent.press(botonFiltros);
+    expect(screen.getByTestId('aves-boton-filtros').props.accessibilityState).toEqual({
+      expanded: true,
+    });
+    expect(screen.getByTestId('aves-filtros-grupo')).toBeTruthy();
+
+    // Elegir un grupo filtra, pliega el desplegable y ofrece quitar el filtro en un toque.
     await fireEvent.press(screen.getByTestId('filtro-grupo-5'));
+    expect(screen.queryByTestId('aves-filtros-grupo')).toBeNull();
+    expect(screen.getByTestId('aves-boton-filtros').props.accessibilityState).toEqual({
+      expanded: false,
+    });
+    expect(screen.getByText(`Filtrar por grupo: ${NOMBRE_GRUPO_AVE.aves_nocturnas}`)).toBeTruthy();
     expect(screen.getByText('6 especies')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('aves-quitar-filtro'));
+    expect(screen.getByText('Filtrar por grupo: Todas')).toBeTruthy();
+    expect(screen.getByText('100 especies')).toBeTruthy();
+  });
+
+  it('traduce el botón desplegable y las etiquetas de filtro al inglés', async () => {
+    await render(
+      <ProveedorIdioma inicial="en">
+        <VistaGuiaAves imagenes={IMAGENES} onAbrirAve={jest.fn()} onAtras={jest.fn()} />
+      </ProveedorIdioma>,
+    );
+    expect(screen.getByText('Filter by group: All')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('aves-boton-filtros'));
+    await fireEvent.press(screen.getByTestId('filtro-grupo-5'));
+    expect(screen.getByText('Filter by group: Nocturnal birds')).toBeTruthy();
+    expect(screen.getByText('Clear filter')).toBeTruthy();
   });
 
   it('la etiqueta accesible avisa si el ave también está en la Colección', async () => {
