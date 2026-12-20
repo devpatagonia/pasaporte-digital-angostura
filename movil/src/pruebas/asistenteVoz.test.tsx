@@ -25,6 +25,23 @@ jest.mock('expo-router', () => ({
   }),
 }));
 
+// La ruta por defecto usa el gancho real (micrófono y voz del teléfono); aquí basta una conversación inactiva.
+jest.mock('@/voz/useConversacionVoz', () => ({
+  useConversacionVoz: () => ({
+    estado: 'inactivo',
+    nivel: 0,
+    turnos: [],
+    error: null,
+    esperaSegundos: null,
+    idioma: 'es',
+    iniciar: async () => undefined,
+    silenciar: () => undefined,
+    reanudar: () => undefined,
+    interrumpir: () => undefined,
+    terminar: () => undefined,
+  }),
+}));
+
 jest.mock('react-native-reanimated', () => {
   const { View } = jest.requireActual('react-native');
   return {

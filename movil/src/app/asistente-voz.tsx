@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useIdioma, useTraduccion } from '@/idiomas/Idioma';
+import { useTraduccion } from '@/idiomas/Idioma';
 import {
   colores,
   duracion,
@@ -35,6 +35,8 @@ import {
   type TonoTexto,
 } from '@/ui';
 import { EsferaVoz } from '@/ui/EsferaVoz';
+import { useConversacionVoz } from '@/voz/useConversacionVoz';
+import { tomarPuenteChat } from '@/voz/puenteChat';
 
 /** Texto exacto del aviso de voz antes del primer uso (docs/especificacion/10_voz.md). */
 export const TEXTO_AVISO_VOZ =
@@ -594,24 +596,20 @@ export function PantallaVoz({
 }
 
 /**
- * Ruta `/asistente-voz`. Integración pendiente: Claude Code conectará `useConversacionVoz` de Codex al
- * unir las ramas `voz-codex` y `voz-agy`.
+ * Ruta `/asistente-voz`: une la pantalla con el gancho de conversación. Si se abrió desde el chat, continúa esa
+ * conversación (mismo idCliente para las cuotas) y cada turno vuelve al chat.
  */
 export default function AsistenteVoz() {
-  const { idioma } = useIdioma();
-  const conversacion: ConversacionVoz = {
-    estado: 'inactivo',
-    nivel: 0,
-    turnos: [],
-    error: null,
-    esperaSegundos: null,
-    idioma,
-    iniciar: async () => undefined,
-    silenciar: () => undefined,
-    reanudar: () => undefined,
-    interrumpir: () => undefined,
-    terminar: () => undefined,
-  };
+  const [puente] = useState(() => tomarPuenteChat());
+  const conversacion = useConversacionVoz(
+    puente
+      ? {
+          mensajes: puente.mensajes,
+          dependencias: puente.dependencias,
+          alAgregarTurnos: puente.agregar,
+        }
+      : {},
+  );
   return <PantallaVoz conversacion={conversacion} />;
 }
 

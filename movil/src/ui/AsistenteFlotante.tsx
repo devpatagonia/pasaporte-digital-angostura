@@ -22,6 +22,7 @@ import { rutaConAsistente, rutaConBarraInferior, rutaConPieFijo } from '@/asiste
 import { espaciado } from '@/tema';
 import { BurbujaAsistente } from './BurbujaAsistente';
 import { HojaAsistente, type FaseAsistente } from './HojaAsistente';
+import { prepararVozDesdeChat, turnosComoMensajes } from '@/voz/puenteChat';
 
 /** Altura aproximada de la barra de pestañas: en esas rutas la burbuja se sube para no taparla. */
 const ALTO_BARRA_INFERIOR = 88;
@@ -430,6 +431,21 @@ export function AsistenteFlotante({
           descartarImagen();
           setAbierta(false);
           setBusquedaWeb(false);
+          // La voz continúa este chat: recibe su conversación y le devuelve cada turno.
+          const idChat = actual.id;
+          prepararVozDesdeChat({
+            mensajes: actual.mensajes,
+            dependencias: deps(),
+            agregar: (turnos) =>
+              setEstado((previo) => ({
+                ...previo,
+                chats: previo.chats.map((chat) =>
+                  chat.id === idChat
+                    ? { ...chat, mensajes: [...chat.mensajes, ...turnosComoMensajes(turnos)] }
+                    : chat,
+                ),
+              })),
+          });
           router?.push('/asistente-voz');
         }}
       />

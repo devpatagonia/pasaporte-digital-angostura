@@ -173,7 +173,8 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   y QR en PNG por la hoja de compartir) y pide guardarlo fuera del teléfono; «Ya tengo un pasaporte» suma «Leer
   desde una foto» (QR desde la galería). Sin dependencias nuevas; Jest 1.695 y bundle Android en verde.
   **Pendiente:** probar en el teléfono que la hoja ofrezca guardar en Fotos y que lea la captura.
-- **Modo voz, lógica móvil (20-12, `voz-codex`):** detector, reductor, grabación temporal, cliente y lectura por turnos con pausa al salir de la app. Pasaron TypeScript, ESLint de `src`, formato y Jest de voz y asistente (51 pruebas). ESLint global marca `Buffer` en `scripts/copiar-contenido.mjs:28`. Falta conectar la pantalla y el chat (`mensajes`, `dependencias`, `alAgregarTurnos`) y calibrar en teléfono.
+- **Modo voz, integración (20-12, Claude Code):** `voz-codex` y `voz-agy` unidas en `etapa-7-entrega`; la ruta `/asistente-voz` usa `useConversacionVoz` y `src/voz/puenteChat.ts` (en memoria) continúa el chat activo con su mismo `idCliente` y devuelve cada turno al chat. Jest completo 124 suites (1.767 pruebas) en verde, `tsc`, `eslint src` y formato. **Pendiente:** probar en teléfono (grabadora creada con `AudioModule.AudioRecorder`, umbrales del detector, altavoz en iPad, TalkBack y texto al 200 %).
+- **Modo voz, lógica móvil (20-12, `voz-codex`):** detector, reductor, grabación temporal, cliente y lectura por turnos con pausa al salir de la app. Pasaron TypeScript, ESLint de `src`, formato y Jest de voz y asistente (51 pruebas). ESLint global marca `Buffer` en `scripts/copiar-contenido.mjs:28`. Conectado al integrar (ver «Modo voz, integración»); falta calibrar en teléfono.
 - **Modo voz, servidor (20-12, `10_voz.md` «Contrato» y `05_api.md`):** `POST /api/v1/chat/voz` (`ConsultaVoz`,
   `AudioVoz` con firma por formato, `RespuestaVoz`); `transcribir_y_clasificar` (una llamada con JSON validado,
   Gemini y luego OpenRouter) reemplaza al filtro en ese turno; la respuesta reutiliza el flujo de `/chat` (web
@@ -251,7 +252,7 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   `AsistenteFlotante.tsx`), traducciones en `movil/src/idiomas/interfaz.json` y pruebas Jest (`EsferaVoz.test.tsx`,
   `HojaAsistenteVoz.test.tsx`, `asistenteVoz.test.tsx`). Verificado en `movil/`: `tsc --noEmit`, `eslint src`,
   `npm run format:check` y Jest (`src/ui`, `src/app`, `src/idiomas`, `asistenteVoz.test.tsx`, `asistente.test.tsx`:
-  27 suites, 491 pruebas en verde). **Pendiente:** conectar `useConversacionVoz` de `voz-codex` al integrar y probar
+  27 suites, 491 pruebas en verde). **Pendiente:** probar
   en teléfono real (contraste, 200 % y lector de pantalla).
 - **Pendiente:** prueba en el teléfono de la Fase B, de la pantalla compacta con pista y de las preguntas de la app
   al asistente, revisión independiente (`revisor`) de todo lo del 19-12, APK
