@@ -531,3 +531,84 @@ def test_si_el_filtro_no_puede_ejecutarse_no_se_responde_sin_filtro(
     monkeypatch.setattr(servicio_chat, "enviar_http", falso)
     r = cliente.post("/api/v1/chat", json=_web() if web else _consulta())
     assert r.status_code == 503
+
+
+# Preguntas sobre la aplicacion y su juego (captura del 19-12-2026: «¿De que trata las plumas
+# de la travesia?» recibio el texto de fuera de ambito).
+VOCABULARIO_APP = (
+    "sellos",
+    "pasaporte",
+    "insignias",
+    "colección",
+    "escanear",
+    "código QR",
+    "desafío",
+    "ronda",
+    "Travesía del Biobío",
+    "gotas",
+    "corriente",
+    "plumas",
+    "comodines",
+    "binoculares",
+    "pista",
+    "Gran Travesía",
+    "diploma",
+    "Guía de aves",
+    "ajustes",
+    "enviar datos",
+)
+
+
+def test_el_filtro_deja_dentro_el_uso_de_la_aplicacion_y_su_juego():
+    reglas = servicio_chat.INSTRUCCIONES_CLASIFICADOR
+    assert "LA APLICACIÓN SIEMPRE ES DENTRO" in reglas
+    assert "faltas de ortografía" in reglas and "no nombre la aplicación" in reglas
+    for termino in VOCABULARIO_APP:
+        assert termino.lower() in reglas.lower(), termino
+    for ejemplo in (
+        "«¿De qué trata las plumas de la travesía?»",
+        "«¿Cómo uso el escáner?»",
+        "«¿Para qué sirven los comodines?»",
+        "«¿Cómo desbloqueo la Gran Travesía?»",
+    ):
+        assert ejemplo in reglas
+    # El juego de la app no cae en «entretenimiento»; el entretenimiento ajeno sigue fuera.
+    assert "entretenimiento ajeno a la aplicación" in reglas
+    assert "Si dudas, responde FUERA" in reglas
+
+
+def test_el_modelo_que_responde_explica_la_aplicacion_con_la_guia_de_la_base():
+    for web in (False, True):
+        sistema = servicio_chat.instrucciones_sistema(web)
+        assert "cómo usar la aplicación, sus pantallas, su juego y sus funciones" in sistema
+        assert "sección «Cómo usar la aplicación» de la base" in sistema
+        assert "pasos cortos" in sistema and "dónde encontrar cada cosa" in sistema
+        assert "nunca digas cuál opción es la correcta" in sistema
+        assert "No des la respuesta correcta de los desafíos" in sistema
+        assert "entretenimiento ajeno a la aplicación" in sistema
+        # La regla de foco no marca las funciones de la app como ajenas al destino.
+        assert "nunca uses la marca para ellos" in sistema
+        # La guía de pantallas llega en la base de conocimiento.
+        assert "## Cómo usar la aplicación" in sistema and "Plumas de la Travesía" in sistema
+
+
+def test_la_pregunta_de_las_plumas_llega_al_filtro_y_luego_al_modelo(
+    cliente, monkeypatch, filtro_real
+):
+    llamadas = []
+
+    def falso(url, cuerpo, cabeceras):
+        sistema = cuerpo["systemInstruction"]["parts"][0]["text"]
+        llamadas.append(sistema)
+        if sistema == servicio_chat.INSTRUCCIONES_CLASIFICADOR:
+            texto = cuerpo["contents"][0]["parts"][0]["text"]
+            assert "plumas de la travesía" in texto
+            return {"candidates": [{"content": {"parts": [{"text": "DENTRO"}]}}]}
+        texto = "Las Plumas de la Travesía se ganan al superar una ronda."
+        return {"candidates": [{"content": {"parts": [{"text": texto}]}}]}
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    r = cliente.post("/api/v1/chat", json=_consulta("¿De qué trata las plumas de la travesía?"))
+    assert r.status_code == 200
+    assert r.json()["respuesta"].startswith("Las Plumas de la Travesía")
+    assert len(llamadas) == 2 and "## Cómo usar la aplicación" in llamadas[1]
