@@ -324,6 +324,8 @@ export interface AvatarAImportar {
   icono: IconoAvatar;
   /** actualizado_en del servidor: el respaldo en la nube coincide con lo importado. */
   respaldado_en: string | null;
+  /** version_respaldo del servidor al recuperar (migracion 015); null = no la informo. */
+  version_respaldo?: number | null;
 }
 
 export type ResultadoImportacion =
@@ -575,6 +577,8 @@ export async function importarRespaldo(
         icono: opciones.avatar.icono,
         creado_en: dependencias.ahora(),
         respaldado_en: opciones.avatar.respaldado_en,
+        version_respaldo: opciones.avatar.version_respaldo ?? null,
+        desplazado: false,
       });
     }
 

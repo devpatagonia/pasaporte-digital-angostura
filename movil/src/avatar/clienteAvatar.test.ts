@@ -362,6 +362,128 @@ describe('clienteAvatar', () => {
     });
   });
 
+  describe('control de version del respaldo (409 respaldo_desactualizado)', () => {
+    const cuerpoDe = (indice: number) => JSON.parse(fetch.mock.calls[indice][1].body);
+    const ok200 = (version: unknown) =>
+      respuesta(200, { version_respaldo: version, actualizado_en: '2026-12-20T10:00:00Z' });
+
+    it('crear guarda version 0; cada 200 guarda la version y la manda como version_base', async () => {
+      await conAvatar();
+      expect(await leerAvatarLocal(db)).toMatchObject({ version_respaldo: 0, desplazado: false });
+      fetch.mockResolvedValueOnce(ok200(1)).mockResolvedValueOnce(ok200(2));
+      expect(await respaldarAvatarSiCorresponde(db, sesion, deps)).toMatchObject({ tipo: 'ok' });
+      expect(cuerpoDe(0).version_base).toBe(0);
+      expect((await leerAvatarLocal(db))?.version_respaldo).toBe(1);
+      expect(await respaldarAvatarSiCorresponde(db, sesion, deps, { forzar: true })).toMatchObject({
+        tipo: 'ok',
+      });
+      expect(cuerpoDe(1).version_base).toBe(1);
+      expect((await leerAvatarLocal(db))?.version_respaldo).toBe(2);
+    });
+
+    it('compatibilidad: 204 (servidor antiguo) y 200 sin version valida = ok sin cambiar la version', async () => {
+      await conAvatar();
+      fetch
+        .mockResolvedValueOnce(ok200(3))
+        .mockResolvedValueOnce(respuesta(204, undefined))
+        .mockResolvedValueOnce(ok200('x'))
+        .mockResolvedValueOnce(respuesta(200, undefined));
+      expect(await respaldarAvatarSiCorresponde(db, sesion, deps)).toMatchObject({ tipo: 'ok' });
+      for (let i = 1; i <= 3; i += 1) {
+        reloj += 1_000;
+        expect(await respaldarAvatarSiCorresponde(db, sesion, deps, { forzar: true })).toEqual({
+          tipo: 'ok',
+          respaldado_en: new Date(reloj).toISOString(),
+        });
+        expect(cuerpoDe(i).version_base).toBe(3);
+      }
+      expect(await leerAvatarLocal(db)).toMatchObject({
+        version_respaldo: 3,
+        respaldado_en: new Date(reloj).toISOString(),
+      });
+    });
+
+    it('409: marca desplazado, no escribe respaldo y deja de llamar a la red (forzar y automatico)', async () => {
+      await conAvatar();
+      fetch.mockResolvedValueOnce(
+        respuesta(409, {
+          detalle: 'El respaldo cambio en otro telefono',
+          errores: null,
+          codigo: 'respaldo_desactualizado',
+          version_actual: 2,
+        }),
+      );
+      expect(await respaldarAvatarSiCorresponde(db, sesion, deps)).toEqual({ tipo: 'desplazado' });
+      expect(await leerAvatarLocal(db)).toMatchObject({
+        desplazado: true,
+        version_respaldo: 0,
+        respaldado_en: null,
+      });
+      expect(await leerEstadoAvatar(db, sesion, deps)).toMatchObject({
+        tipo: 'con_avatar',
+        avatar: { desplazado: true },
+      });
+      expect(fetch).toHaveBeenCalledTimes(1);
+
+      // Ni «Respaldar ahora» (forzar), ni dentro ni fuera del intervalo, ni el automatico tras un avance.
+      reloj += 120_000;
+      expect(await respaldarAvatarSiCorresponde(db, sesion, deps, { forzar: true })).toEqual({
+        tipo: 'desplazado',
+      });
+      expect(await respaldarAvatarSiCorresponde(db, sesion, deps)).toEqual({ tipo: 'desplazado' });
+      const terminados: string[] = [];
+      const auto = crearRespaldoAutomatico(
+        db,
+        () => sesion,
+        deps,
+        (r) => terminados.push(r.tipo),
+      );
+      await registrarVisita(db, { entrada: 'EST-01', metodo: 'qr' }, datos);
+      auto.avisar();
+      await new Promise((r) => setTimeout(r, 50));
+      auto.detener();
+      expect(terminados).toEqual(['desplazado']);
+      expect(programar.mock.calls.filter(([, ms]) => ms !== 15_000)).toHaveLength(0);
+      expect(fetch).toHaveBeenCalledTimes(1);
+
+      // Olvidarlo en este telefono limpia la fila y el codigo.
+      await olvidarAvatarLocal(db, deps);
+      expect(await contar('avatar_local')).toBe(0);
+      expect(almacen.claves()).toEqual([]);
+    });
+
+    it('un 409 con otro codigo es error y no desplaza', async () => {
+      await conAvatar();
+      fetch.mockResolvedValueOnce(respuesta(409, { codigo: 'otra_cosa' }));
+      expect(await respaldarAvatarSiCorresponde(db, sesion, deps)).toEqual({ tipo: 'error' });
+      expect((await leerAvatarLocal(db))?.desplazado).toBe(false);
+    });
+
+    it('recuperar sin version_respaldo (servidor antiguo): el primer PUT va sin version_base', async () => {
+      await db.ejecutar('UPDATE sesion SET cerrada_en = ?', ['2026-12-20T11:00:00.000Z']);
+      fetch.mockResolvedValueOnce(
+        respuesta(200, {
+          id_avatar: 9,
+          apodo: 'Yeco del Biobío 1111',
+          icono: 'yeco',
+          respaldo: null,
+        }),
+      );
+      const recuperado = await recuperar(CODIGO, deps);
+      if (recuperado.tipo !== 'ok') throw new Error('no recuperado');
+      expect(recuperado.avatar.version_respaldo).toBeNull();
+      const importado = await importarAvatarRecuperado(db, recuperado.avatar, deps, datos);
+      if (importado.tipo !== 'ok') throw new Error('no importado');
+      expect((await leerAvatarLocal(db))?.version_respaldo).toBeNull();
+      fetch.mockResolvedValueOnce(ok200(6));
+      expect(
+        await respaldarAvatarSiCorresponde(db, importado.sesion, deps, { forzar: true }),
+      ).toMatchObject({ tipo: 'ok' });
+      expect(cuerpoDe(1)).not.toHaveProperty('version_base');
+      expect((await leerAvatarLocal(db))?.version_respaldo).toBe(6);
+    });
+  });
+
   describe('recuperar e importar', () => {
     it('codigo mal escrito: codigo_invalido sin llamar a la red', async () => {
       expect(await recuperar('ABCD-EFGH-0000', deps)).toEqual({ tipo: 'codigo_invalido' });
@@ -412,6 +534,7 @@ describe('clienteAvatar', () => {
             version_contenido: 105,
             respaldo,
             actualizado_en: '2026-12-20T09:59:00.000Z',
+            version_respaldo: 5,
           }),
         );
         const recuperado = await recuperar('abcd-efgh-jkmn-pqrs', depsNuevo);
@@ -440,9 +563,34 @@ describe('clienteAvatar', () => {
         expect(await leerEstadoAvatar(nuevo.db, sesionNueva, depsNuevo)).toMatchObject({
           tipo: 'con_avatar',
           tieneCodigo: true,
-          avatar: { id_avatar: '7', respaldado_en: '2026-12-20T09:59:00.000Z' },
+          avatar: {
+            id_avatar: '7',
+            respaldado_en: '2026-12-20T09:59:00.000Z',
+            version_respaldo: 5,
+            desplazado: false,
+          },
         });
         expect(await nuevo.db.primero('SELECT COUNT(*) AS n FROM evento')).toEqual({ n: 0 });
+
+        // El telefono nuevo respalda con la version recibida y pasa a la 6.
+        fetch.mockResolvedValueOnce(
+          respuesta(200, { version_respaldo: 6, actualizado_en: '2026-12-20T10:00:00Z' }),
+        );
+        expect(
+          await respaldarAvatarSiCorresponde(nuevo.db, sesionNueva, depsNuevo, { forzar: true }),
+        ).toMatchObject({ tipo: 'ok' });
+        expect(JSON.parse(fetch.mock.calls.at(-1)[1].body).version_base).toBe(5);
+        expect((await leerAvatarLocal(nuevo.db))?.version_respaldo).toBe(6);
+        reiniciarEstadoRespaldo(nuevo.db);
+
+        // El telefono original, con la version 0, queda desplazado en su proximo intento.
+        fetch.mockResolvedValueOnce(
+          respuesta(409, { codigo: 'respaldo_desactualizado', version_actual: 6, errores: null }),
+        );
+        expect(await respaldarAvatarSiCorresponde(db, sesion, deps, { forzar: true })).toEqual({
+          tipo: 'desplazado',
+        });
+        expect(JSON.parse(fetch.mock.calls.at(-1)[1].body).version_base).toBe(0);
 
         // Una segunda importacion (ya hay sesion) no escribe nada.
         expect(

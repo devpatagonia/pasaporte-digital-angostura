@@ -6,15 +6,16 @@
 //   const avatar = useAvatar();
 //   if (!avatar.activo) return null;                      // ocultar todo lo del avatar
 //   avatar.estado.tipo: 'desactivado' | 'cargando' | 'sin_avatar' | 'con_avatar'
-//   con_avatar → avatar.estado.{ id_avatar, apodo, icono, respaldado_en, tieneCodigo, respaldando }
+//   con_avatar → avatar.estado.{ id_avatar, apodo, icono, respaldado_en, tieneCodigo, desplazado, respaldando }
 //   avatar.generarApodo('huala')                          // «Huala del Biobío 4821» («Otro nombre»)
 //   await avatar.crear('huala', apodo)                    // { tipo: 'ok', codigo } → mostrar el código UNA vez
-//   await avatar.respaldarAhora()                         // «Respaldar ahora» (ignora el intervalo de 30 s)
+//   await avatar.respaldarAhora()                         // «Respaldar ahora» (ignora el intervalo de 30 s;
+//                                                         //  si desplazado → { tipo: 'desplazado' } sin red)
 //   await avatar.leerCodigo()                             // «Ver mi código» (string | null)
 //   await avatar.borrar()                                 // «Borrar mi avatar de la nube» (necesita internet)
 //   await avatar.recuperar(textoEscrito)                  // Bienvenida → «Ya tengo un pasaporte»
 //   await avatar.importar(recuperado)                     // tras «¿Este es tu pasaporte?» → Sí
-//   await avatar.olvidarEnEsteTelefono()                  // tras un 401: olvidar sin llamar al servidor
+//   await avatar.olvidarEnEsteTelefono()                  // tras un 401 o desplazado: olvidar sin llamar al servidor
 // Ninguna accion rechaza: todas resuelven a un resultado tipado (ver clienteAvatar.ts).
 import { createContext, useContext } from 'react';
 
@@ -55,6 +56,11 @@ export type EstadoAvatar =
       respaldado_en: string | null;
       /** false si el codigo no esta en este telefono (no se puede respaldar ni ver el codigo). */
       tieneCodigo: boolean;
+      /**
+       * true si otro telefono tomo el pasaporte (409 respaldo_desactualizado): este telefono ya no respalda.
+       * Salidas: recuperar de nuevo el pasaporte (desde Bienvenida) u olvidarEnEsteTelefono().
+       */
+      desplazado: boolean;
       /** «Respaldar ahora» en curso. */
       respaldando: boolean;
     };

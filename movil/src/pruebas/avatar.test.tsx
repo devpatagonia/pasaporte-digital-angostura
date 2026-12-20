@@ -76,6 +76,7 @@ const CON_AVATAR: EstadoAvatar = {
   icono: 'huala',
   respaldado_en: null,
   tieneCodigo: true,
+  desplazado: false,
   respaldando: false,
 };
 
@@ -103,6 +104,7 @@ const RECUPERADO: AvatarRecuperado = {
   version_contenido: 105,
   respaldo: null,
   actualizado_en: '2026-12-18T15:30:00',
+  version_respaldo: 3,
   descripcion: {
     ...DESCRIPCION_VACIA,
     estacionesVisitadas: 5,

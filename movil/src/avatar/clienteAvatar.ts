@@ -1,8 +1,10 @@
 // Cliente del avatar del pasaporte (docs/especificacion/08_avatar.md; contrato en 05_api.md).
-//   POST   /api/v1/avatares            {icono, apodo}                 -> 201 {id_avatar, apodo, icono, codigo}
-//   PUT    /api/v1/avatares/respaldo   Bearer <codigo> {version_contenido, respaldo} -> 204 (401, 413)
+//   POST   /api/v1/avatares            {icono, apodo} -> 201 {id_avatar, apodo, icono, codigo, version_respaldo}
+//   PUT    /api/v1/avatares/respaldo   Bearer <codigo> {version_contenido, respaldo, version_base?}
+//                                        -> 200 {version_respaldo, actualizado_en} (204 en servidores antiguos)
+//                                        -> 409 {codigo: 'respaldo_desactualizado', version_actual} (401, 413)
 //   POST   /api/v1/avatares/recuperar  {codigo} -> 200 {id_avatar, apodo, icono, version_contenido, respaldo,
-//                                                      actualizado_en} (404, 429 con Retry-After)
+//                                                      actualizado_en, version_respaldo} (404, 429 con Retry-After)
 //   DELETE /api/v1/avatares            Bearer <codigo> -> 204 (401)
 // Reglas:
 //   - Misma URL base (EXPO_PUBLIC_URL_API) y tiempo maximo (15 s) que la sincronizacion; sin URL o sin red
@@ -10,6 +12,10 @@
 //   - Ninguna funcion lanza hacia la interfaz: todo termina en un resultado tipado.
 //   - El codigo de recuperacion vive solo en SecureStore (almacenCodigo.ts) y nunca aparece en errores,
 //     estados ni registros. Se muestra una vez (resultado de crearAvatar) y bajo pedido (leerCodigo).
+//   - Control de version optimista (migraciones 0015 del servidor y 015 local): cada PUT lleva como
+//     version_base la ultima version_respaldo confirmada. Un 409 respaldo_desactualizado significa que otro
+//     telefono tomo el pasaporte: el avatar local queda `desplazado` y no se vuelve a respaldar (ni
+//     automatico, ni reintento, ni «Respaldar ahora»), sin llamar a la red.
 //   - Independiente del consentimiento de datos anonimos (RN09 tiene su aviso en la pantalla de creacion)
 //     y de la cola de eventos: no crea eventos ni toca indicadores.
 import type { BaseDatos } from '@/datos/baseDatos';
@@ -18,6 +24,7 @@ import {
   borrarAvatarLocal,
   guardarAvatarLocal,
   leerAvatarLocal,
+  marcarAvatarDesplazado,
   marcarAvatarRespaldado,
   type AvatarLocal,
 } from '@/datos/repoAvatar';
@@ -107,6 +114,11 @@ export type ResultadoRespaldo =
   | { tipo: 'sin_avatar' }
   /** Hubo un respaldo hace menos de 30 s (solo automatico). */
   | { tipo: 'frenado'; esperaMs: number }
+  /**
+   * Otro telefono tomo el pasaporte (409 respaldo_desactualizado, o ya marcado antes): no se escribio nada
+   * y no se volvera a respaldar desde este telefono.
+   */
+  | { tipo: 'desplazado' }
   | FalloAvatar;
 
 export interface AvatarRecuperado {
@@ -116,6 +128,8 @@ export interface AvatarRecuperado {
   version_contenido: number | null;
   respaldo: RespaldoAvance | null;
   actualizado_en: string | null;
+  /** version_respaldo del servidor (migracion 0015); null si no la informo (servidor antiguo). */
+  version_respaldo: number | null;
   /** Para «¿Este es tu pasaporte?». */
   descripcion: DescripcionRespaldo;
   /** Codigo normalizado (para guardarlo al confirmar la importacion). */
@@ -172,7 +186,7 @@ async function peticion(
         signal: controlador.signal,
       });
       let leido: unknown = null;
-      if (respuesta.status === 200 || respuesta.status === 201) {
+      if (respuesta.status === 200 || respuesta.status === 201 || respuesta.status === 409) {
         try {
           leido = await respuesta.json();
         } catch {
@@ -210,6 +224,16 @@ function idAvatarDe(valor: unknown): string | null {
 
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
   return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+}
+
+/** version_respaldo del servidor: entero >= 0, o null si falta o no es valida. */
+function versionRespaldoDe(valor: unknown): number | null {
+  return typeof valor === 'number' && Number.isSafeInteger(valor) && valor >= 0 ? valor : null;
+}
+
+/** 409 del PUT de respaldo por control de version (otro telefono respaldo primero). */
+function esRespaldoDesactualizado(cuerpo: unknown): boolean {
+  return esObjeto(cuerpo) && cuerpo.codigo === 'respaldo_desactualizado';
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -301,6 +325,10 @@ export async function crearAvatar(
       icono,
       creado_en: deps.ahora(),
       respaldado_en: null,
+      // Un avatar recien creado esta en la version 0 del servidor (sin respaldo). Si el servidor no la
+      // informa (antiguo), 0 igual es correcto: ese servidor no compara version_base.
+      version_respaldo: versionRespaldoDe(r.cuerpo.version_respaldo) ?? 0,
+      desplazado: false,
     };
     try {
       await db.transaccion(async (tx) => {
@@ -332,21 +360,37 @@ export async function respaldar(
   try {
     const avatar = await leerAvatarLocal(db);
     if (avatar === null || avatar.uuid_sesion !== sesion.uuid_sesion) return { tipo: 'sin_avatar' };
+    if (avatar.desplazado) return { tipo: 'desplazado' };
     const codigo = await leerCodigoAvatar(deps.almacen, avatar.id_avatar);
     if (codigo === null) return { tipo: 'sin_avatar' };
     if (deps.urlBase === null) return { tipo: 'sin_conexion' };
 
     const respaldo = await exportarRespaldo(db, sesion, deps.ahora);
-    const cuerpo = { version_contenido: respaldo.version_contenido, respaldo };
+    // Sin version conocida (fila anterior a la 015) va sin version_base: el servidor acepta sin comparar.
+    const cuerpo = {
+      version_contenido: respaldo.version_contenido,
+      respaldo,
+      ...(avatar.version_respaldo !== null ? { version_base: avatar.version_respaldo } : {}),
+    };
     if (bytesUtf8(JSON.stringify(respaldo)) > MAXIMO_BYTES_RESPALDO)
       return { tipo: 'demasiado_grande' };
 
     const r = await peticion(deps, 'PUT', '/api/v1/avatares/respaldo', cuerpo, codigo);
     if (r.tipo === 'fallo') return { tipo: 'sin_conexion' };
-    if (r.estadoHttp === 204 || r.estadoHttp === 200) {
+    if (r.estadoHttp === 200 || r.estadoHttp === 204) {
       const cuando = deps.ahora();
-      await marcarAvatarRespaldado(db, avatar.id_avatar, cuando);
+      // 200: el servidor informa la version nueva. 204 (servidor antiguo) o 200 sin version valida: la
+      // version guardada no cambia (ese servidor no compara version_base).
+      const version =
+        r.estadoHttp === 200 && esObjeto(r.cuerpo)
+          ? versionRespaldoDe(r.cuerpo.version_respaldo)
+          : null;
+      await marcarAvatarRespaldado(db, avatar.id_avatar, cuando, version);
       return { tipo: 'ok', respaldado_en: cuando };
+    }
+    if (r.estadoHttp === 409 && esRespaldoDesactualizado(r.cuerpo)) {
+      await marcarAvatarDesplazado(db, avatar.id_avatar);
+      return { tipo: 'desplazado' };
     }
     if (r.estadoHttp === 401) return { tipo: 'codigo_invalido' };
     if (r.estadoHttp === 413) return { tipo: 'demasiado_grande' };
@@ -382,6 +426,8 @@ export function respaldarAvatarSiCorresponde(
       const avatar = await leerAvatarLocal(db);
       if (avatar === null || avatar.uuid_sesion !== sesion.uuid_sesion)
         return { tipo: 'sin_avatar' };
+      // Desplazado: ni intervalo ni red (tampoco con `forzar`).
+      if (avatar.desplazado) return { tipo: 'desplazado' };
       const ahora = Date.parse(deps.ahora());
       const previo = ultimoIntento.get(db);
       const intervalo = deps.intervaloRespaldoMs ?? INTERVALO_RESPALDO_MS;
@@ -501,6 +547,7 @@ export async function recuperar(
         version_contenido: version,
         respaldo,
         actualizado_en: actualizado,
+        version_respaldo: versionRespaldoDe(c.version_respaldo),
         descripcion: describirRespaldo(respaldo),
         codigo,
       },
@@ -512,8 +559,10 @@ export async function recuperar(
 
 /**
  * Tras «¿Este es tu pasaporte?» → Si: guarda el codigo y, en UNA transaccion, crea la sesion nueva,
- * importa el avance (sin eventos) y deja el avatar ligado a esa sesion. Exige que no haya sesion activa
- * (se ofrece desde Bienvenida). Nunca lanza.
+ * importa el avance (sin eventos) y deja el avatar ligado a esa sesion con la version_respaldo recibida.
+ * Exige que no haya sesion activa (se ofrece desde Bienvenida). Nunca lanza. Quien la llama debe respaldar
+ * al tiro con `forzar` (ProveedorAvatar lo hace) para tomar el control del pasaporte: asi el telefono
+ * anterior queda desplazado en su proximo intento.
  */
 export async function importarAvatarRecuperado(
   db: BaseDatos,
@@ -530,6 +579,7 @@ export async function importarAvatarRecuperado(
         apodo: recuperado.apodo,
         icono: recuperado.icono,
         respaldado_en: recuperado.actualizado_en,
+        version_respaldo: recuperado.version_respaldo,
       },
     });
     if (resultado.estado !== 'importada') {
@@ -585,7 +635,8 @@ export async function borrarAvatar(
 
 /**
  * Olvida el avatar SOLO en este telefono (fila y codigo), sin llamar al servidor. Para cuando el servidor
- * ya no reconoce el codigo (401: se borro desde otro telefono). Nunca lanza.
+ * ya no reconoce el codigo (401: se borro desde otro telefono) o el avatar quedo desplazado (409: otro
+ * telefono lo tomo). Nunca lanza.
  */
 export async function olvidarAvatarLocal(
   db: BaseDatos,

@@ -43,13 +43,17 @@ export interface PropsProveedorAvatar {
 /** Reintento de un respaldo que quedó pendiente (sin red, servidor caído): cada 1 minuto con la app abierta. */
 export const INTERVALO_REINTENTO_RESPALDO_MS = 60_000;
 
-/** Resultados tras los que no queda nada por subir (ok, sin avatar) o no conviene insistir (código rechazado). */
-function terminaPendiente(resultado: ResultadoRespaldo): boolean {
+/**
+ * Resultados tras los que no queda nada por subir (ok, sin avatar) o no conviene insistir (código
+ * rechazado, u otro teléfono tomó el pasaporte: desplazado).
+ */
+export function terminaPendiente(resultado: ResultadoRespaldo): boolean {
   return (
     resultado.tipo === 'ok' ||
     resultado.tipo === 'sin_avatar' ||
     resultado.tipo === 'codigo_invalido' ||
-    resultado.tipo === 'no_encontrado'
+    resultado.tipo === 'no_encontrado' ||
+    resultado.tipo === 'desplazado'
   );
 }
 
@@ -97,6 +101,7 @@ function ProveedorAvatarActivo({
             icono: leido.avatar.icono,
             respaldado_en: leido.avatar.respaldado_en,
             tieneCodigo: leido.tieneCodigo,
+            desplazado: leido.avatar.desplazado,
             respaldando: false,
           }
         : { tipo: 'sin_avatar' },
@@ -118,7 +123,7 @@ function ProveedorAvatarActivo({
       pendiente.current = true;
       void respaldarAvatarSiCorresponde(db, sesion, deps).then((r) => {
         if (terminaPendiente(r)) pendiente.current = false;
-        if (r.tipo === 'ok') void refrescar();
+        if (r.tipo === 'ok' || r.tipo === 'desplazado') void refrescar();
       });
     }
   }, [db, deps, sesion, refrescar]);
@@ -136,7 +141,7 @@ function ProveedorAvatarActivo({
       void respaldarAvatarSiCorresponde(db, actual, deps)
         .then((r) => {
           if (terminaPendiente(r)) pendiente.current = false;
-          if (r.tipo === 'ok') void refrescar();
+          if (r.tipo === 'ok' || r.tipo === 'desplazado') void refrescar();
         })
         .finally(() => {
           enCurso = false;
@@ -160,7 +165,7 @@ function ProveedorAvatarActivo({
       deps,
       (resultado: ResultadoRespaldo) => {
         if (terminaPendiente(resultado)) pendiente.current = false;
-        if (resultado.tipo === 'ok') void refrescar();
+        if (resultado.tipo === 'ok' || resultado.tipo === 'desplazado') void refrescar();
       },
     );
     const quitar = suscribirAvanceRegistrado(() => {
@@ -216,6 +221,17 @@ function ProveedorAvatarActivo({
       importar: async (recuperado: AvatarRecuperado) => {
         const resultado = await importarAvatarRecuperado(db, recuperado, deps, dependencias);
         if (resultado.tipo === 'ok') {
+          // Tomar el control al tiro: un respaldo forzado con la version recibida deja al telefono anterior
+          // desplazado en su proximo intento. Sin red queda pendiente y lo sube el reintento. Se usa la
+          // sesion importada (sesionRef aun no se actualiza); el candado comparte el envio con el respaldo
+          // al abrir que dispara el cambio de sesion.
+          pendiente.current = true;
+          void respaldarAvatarSiCorresponde(db, resultado.sesion, deps, { forzar: true }).then(
+            (r) => {
+              if (terminaPendiente(r)) pendiente.current = false;
+              if (r.tipo === 'ok' || r.tipo === 'desplazado') void refrescar();
+            },
+          );
           await refrescarSesion().catch(() => null);
         }
         await refrescar();

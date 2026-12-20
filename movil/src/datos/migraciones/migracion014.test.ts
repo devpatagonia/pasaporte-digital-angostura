@@ -74,7 +74,7 @@ describe('014 · avatar_local y filas importadas', () => {
   it('migra conservando filas (mismo rowid), eventos, RN02, RN05 e insignia unica; todo queda importada = 0', async () => {
     const antes = await foto(db);
     expect(await aplicarMigraciones(db)).toBe(MIGRACIONES.length);
-    expect(await versionEsquema(db)).toBe(14);
+    expect(await versionEsquema(db)).toBe(MIGRACIONES.length);
     expect(await foto(db)).toEqual(antes);
     for (const tabla of Object.keys(COLUMNAS)) {
       expect(await db.primero(`SELECT COUNT(*) AS n FROM ${tabla} WHERE importada <> 0`)).toEqual({

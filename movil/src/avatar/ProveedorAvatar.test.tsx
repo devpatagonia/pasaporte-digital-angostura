@@ -14,7 +14,7 @@ import {
   leerContenidoReal,
   type BaseDePrueba,
 } from '@/datos/pruebas/utilidades';
-import { guardarAvatarLocal } from '@/datos/repoAvatar';
+import { guardarAvatarLocal, leerAvatarLocal } from '@/datos/repoAvatar';
 import { iniciarSesion, sesionActiva, type Sesion } from '@/datos/repoSesion';
 import { crearAlmacenTokensMemoria } from '@/sincronizacion/token';
 
@@ -33,7 +33,9 @@ function Estado() {
   const e = avatar.estado;
   return (
     <Text testID="estado">
-      {e.tipo === 'con_avatar' ? `con_avatar|${e.apodo}|${e.respaldado_en ?? 'nunca'}` : e.tipo}
+      {e.tipo === 'con_avatar'
+        ? `con_avatar|${e.apodo}|${e.respaldado_en ?? 'nunca'}${e.desplazado ? '|desplazado' : ''}`
+        : e.tipo}
     </Text>
   );
 }
@@ -165,6 +167,7 @@ describe('ProveedorAvatar + useAvatar', () => {
         apodo: 'Yeco del Biobío 5555',
         icono: 'yeco',
         respaldo: null,
+        version_respaldo: 3,
       }),
     });
     let resultado: unknown;
@@ -176,6 +179,112 @@ describe('ProveedorAvatar + useAvatar', () => {
     expect(resultado).toMatchObject({ tipo: 'ok', omitidos: 0 });
     expect(refrescarSesion).toHaveBeenCalled();
     expect(await sesionActiva(db)).not.toBeNull();
+    // Toma el control al tiro: un PUT forzado con la version recibida como version_base.
+    await waitFor(() => expect(fetch.mock.calls.some((c) => c[1].method === 'PUT')).toBe(true));
+    const put = fetch.mock.calls.find((c) => c[1].method === 'PUT');
+    expect(JSON.parse(put[1].body).version_base).toBe(3);
+  });
+
+  it('importar sin red: el respaldo queda pendiente y lo sube el reintento', async () => {
+    await db.ejecutar('UPDATE sesion SET cerrada_en = ?', ['2026-12-20T11:00:00.000Z']);
+    let sesionActual: Sesion | null = null;
+    const refrescarSesion = jest.fn(async () => {
+      sesionActual = await sesionActiva(db);
+      return sesionActual;
+    });
+    const arbol = (actual: Sesion | null) => (
+      <ProveedorAvatar
+        db={db}
+        sesion={actual}
+        dependencias={datos}
+        refrescarSesion={refrescarSesion}
+        activo
+        crearDependencias={crearDependencias}
+        intervaloReintentoMs={40}
+      >
+        <Estado />
+      </ProveedorAvatar>
+    );
+    const { rerender } = await render(arbol(null));
+    await waitFor(() => expect(screen.getByTestId('estado').props.children).toBe('sin_avatar'));
+    fetch.mockResolvedValueOnce({
+      status: 200,
+      json: async () => ({
+        id_avatar: 9,
+        apodo: 'Yeco del Biobío 5555',
+        icono: 'yeco',
+        respaldo: null,
+        version_respaldo: 3,
+      }),
+    });
+    await act(async () => {
+      const recuperado = await ultimo!.recuperar('abcd efgh jkmn pqrs');
+      if (recuperado.tipo !== 'ok') throw new Error('no recuperado');
+      fetch.mockRejectedValue(new Error('sin red'));
+      await ultimo!.importar(recuperado.avatar);
+    });
+    expect(sesionActual).not.toBeNull();
+    // En la app, ProveedorDatos entrega la sesion refrescada al proveedor.
+    await act(async () => {
+      await rerender(arbol(sesionActual));
+    });
+    await waitFor(() => expect(fetch.mock.calls.some((c) => c[1].method === 'PUT')).toBe(true));
+    // Vuelve la red: el reintento cada minuto (40 ms aqui) sube el respaldo con version_base 3.
+    fetch.mockReset();
+    fetch.mockResolvedValue({
+      status: 200,
+      json: async () => ({ version_respaldo: 4, actualizado_en: '2026-12-20T12:00:00Z' }),
+    });
+    await waitFor(() => expect(fetch).toHaveBeenCalled(), { timeout: 2000 });
+    expect(JSON.parse(fetch.mock.calls[0][1].body).version_base).toBe(3);
+    await waitFor(async () => expect((await leerAvatarLocal(db))?.version_respaldo).toBe(4));
+  });
+
+  it('desplazado (409): lo expone en el estado y deja de respaldar (avance, reintento y «Respaldar ahora»)', async () => {
+    await conAvatar();
+    fetch.mockResolvedValue({
+      status: 409,
+      json: async () => ({
+        detalle: 'desactualizado',
+        errores: null,
+        codigo: 'respaldo_desactualizado',
+        version_actual: 5,
+      }),
+    });
+    render(
+      <ProveedorAvatar
+        db={db}
+        sesion={sesion}
+        dependencias={datos}
+        refrescarSesion={jest.fn()}
+        activo
+        crearDependencias={crearDependencias}
+        intervaloReintentoMs={40}
+      >
+        <Estado />
+      </ProveedorAvatar>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('estado').props.children).toMatch(/\|desplazado$/),
+    );
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(ultimo!.estado).toMatchObject({ tipo: 'con_avatar', desplazado: true });
+    await act(async () => {
+      notificarAvanceRegistrado();
+      await new Promise((r) => setTimeout(r, 200));
+    });
+    let resultado: unknown;
+    await act(async () => {
+      resultado = await ultimo!.respaldarAhora();
+    });
+    expect(resultado).toEqual({ tipo: 'desplazado' });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    // olvidarEnEsteTelefono sigue funcionando y deja el estado sin avatar.
+    await act(async () => {
+      await ultimo!.olvidarEnEsteTelefono();
+    });
+    expect(screen.getByTestId('estado').props.children).toBe('sin_avatar');
+    expect(await leerAvatarLocal(db)).toBeNull();
   });
 
   it('autoguardado: al crear el avatar respalda al tiro, sin esperar otra acción', async () => {

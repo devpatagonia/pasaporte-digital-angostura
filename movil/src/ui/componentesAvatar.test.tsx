@@ -218,4 +218,24 @@ describe('TarjetaAvatar', () => {
     expect(screen.getByRole('alert')).toBeTruthy();
     expect(screen.getByTestId('icono-alert-circle')).toBeTruthy();
   });
+
+  it('desplazado: avisa que se abrió en otro teléfono y solo ofrece quitarlo de aquí', async () => {
+    const onOlvidar = jest.fn();
+    await render(
+      <TarjetaAvatar
+        avatar={{ ...base, respaldado_en: '2026-12-20T10:00:00.000Z', desplazado: true }}
+        onCrear={jest.fn()}
+        onRespaldar={jest.fn()}
+        onVerCodigo={jest.fn()}
+        onOlvidar={onOlvidar}
+      />,
+    );
+    expect(
+      screen.getByText('Tu pasaporte se abrió en otro teléfono, así que este ya no lo respalda.'),
+    ).toBeTruthy();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Respaldar ahora' })).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Quitar el avatar de este teléfono' }));
+    expect(onOlvidar).toHaveBeenCalledTimes(1);
+  });
 });

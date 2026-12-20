@@ -27,6 +27,8 @@ export type AvatarTarjetaVista = {
   respaldado_en: string | null;
   tieneCodigo: boolean;
   respaldando: boolean;
+  /** Otro teléfono guardó un respaldo más reciente: este dejó de respaldar (control de versión). */
+  desplazado?: boolean;
 };
 
 export type PropsTarjetaAvatar = {
@@ -35,6 +37,8 @@ export type PropsTarjetaAvatar = {
   onCrear: () => void;
   onRespaldar: () => void;
   onVerCodigo: () => void;
+  /** Solo con avatar desplazado: lo quita de este teléfono (el avance local sigue). */
+  onOlvidar?: () => void;
   /** Error del último intento (rol alert), con ícono y texto. */
   mensaje?: string | null;
   /** Para «hoy a las …» (inyectable en pruebas). */
@@ -52,6 +56,7 @@ export function TarjetaAvatar({
   onCrear,
   onRespaldar,
   onVerCodigo,
+  onOlvidar,
   mensaje = null,
   ahora,
   testID = 'tarjeta-avatar',
@@ -103,6 +108,57 @@ export function TarjetaAvatar({
           accessibilityHint="Abre la pantalla para elegir tu ave y tu apodo"
           onPress={onCrear}
         />
+      </Tarjeta>
+    );
+  }
+
+  if (avatar.desplazado === true) {
+    return (
+      <Tarjeta testID={testID} style={estilos.tarjeta}>
+        <Titulo>Tu avatar</Titulo>
+        <View style={estilos.fila}>
+          <FotoAvatar
+            fuente={fotoAvatar(avatar.icono)}
+            tamano={tamanoFotoAvatar.mediano}
+            testID={`${testID}-foto`}
+          />
+          <View style={estilos.datos}>
+            <Texto variante="subtitulo" literal>
+              {avatar.apodo}
+            </Texto>
+          </View>
+        </View>
+        <View
+          testID={`${testID}-desplazado`}
+          accessible
+          accessibilityRole="alert"
+          style={estilos.filaIcono}
+        >
+          <Ionicons
+            name="phone-portrait-outline"
+            size={tamanoIcono.normal}
+            color={colores.error}
+            accessible={false}
+          />
+          <Texto style={estilos.flexible}>
+            Tu pasaporte se abrió en otro teléfono, así que este ya no lo respalda.
+          </Texto>
+        </View>
+        <Texto variante="pequeno" tono="suave">
+          Tu avance sigue guardado aquí. Para seguir con el del otro teléfono, recupéralo con tu
+          código.
+        </Texto>
+        {error}
+        {onOlvidar !== undefined ? (
+          <Boton
+            testID={`${testID}-olvidar`}
+            titulo="Quitar el avatar de este teléfono"
+            icono="close-circle-outline"
+            variante="secundario"
+            accessibilityHint="Este teléfono deja de usar el avatar; tu avance se mantiene"
+            onPress={onOlvidar}
+          />
+        ) : null}
       </Tarjeta>
     );
   }
@@ -200,6 +256,8 @@ export function TarjetaAvatarPasaporte({ testID }: { testID?: string }) {
         notificar(TEXTO_RESPALDO_RECIENTE);
         return;
       case 'sin_avatar':
+      // Otro telefono tomo el pasaporte: el aviso lo muestra la tarjeta con estado.desplazado.
+      case 'desplazado':
         return;
       default:
         // La nube ya no reconoce el código: se olvida el avatar en este teléfono (el avance sigue).
@@ -219,9 +277,11 @@ export function TarjetaAvatarPasaporte({ testID }: { testID?: string }) {
               respaldado_en: estado.respaldado_en,
               tieneCodigo: estado.tieneCodigo,
               respaldando: estado.respaldando,
+              desplazado: estado.desplazado,
             }
           : null
       }
+      onOlvidar={() => void avatar.olvidarEnEsteTelefono()}
       mensaje={mensaje}
       onCrear={() => {
         setMensaje(null);

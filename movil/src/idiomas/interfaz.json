@@ -707,5 +707,9 @@
   "Ya tengo un pasaporte": "I already have a passport",
   "Recupera tu avance con tu código de recuperación": "Restores your progress with your recovery code",
   "Sácale una captura o mantén presionado el código para copiarlo.": "Take a screenshot, or press and hold the code to copy it.",
-  "Es la única forma de recuperar tu pasaporte: si lo pierdes, no hay otra.": "It is the only way to restore your passport: if you lose it, there is no other."
+  "Es la única forma de recuperar tu pasaporte: si lo pierdes, no hay otra.": "It is the only way to restore your passport: if you lose it, there is no other.",
+  "Tu pasaporte se abrió en otro teléfono, así que este ya no lo respalda.": "Your passport was opened on another phone, so this one no longer backs it up.",
+  "Tu avance sigue guardado aquí. Para seguir con el del otro teléfono, recupéralo con tu código.": "Your progress is still saved here. To continue with the other phone's progress, restore it with your code.",
+  "Quitar el avatar de este teléfono": "Remove the avatar from this phone",
+  "Este teléfono deja de usar el avatar; tu avance se mantiene": "This phone stops using the avatar; your progress is kept"
 }
