@@ -2,6 +2,7 @@
 // ronda o Gran Travesia (aviso avisosAvance, emitido despues del COMMIT). Sin la bandera
 // EXPO_PUBLIC_AVATAR_ACTIVO=1 entrega el valor neutro y no se suscribe a nada ni llama a la red.
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 
 import type { BaseDatos } from '@/datos/baseDatos';
 import { suscribirAvanceRegistrado } from '@/datos/avisosAvance';
@@ -34,7 +35,22 @@ export interface PropsProveedorAvatar {
   activo: boolean;
   /** Se crean solo si `activo` (dependenciasAvatarExpo en la app). */
   crearDependencias: () => DependenciasAvatar;
+  /** Cada cuánto se reintenta un respaldo pendiente (p. ej. sin red); inyectable en pruebas. */
+  intervaloReintentoMs?: number;
   children: ReactNode;
+}
+
+/** Reintento de un respaldo que quedó pendiente (sin red, servidor caído): cada 1 minuto con la app abierta. */
+export const INTERVALO_REINTENTO_RESPALDO_MS = 60_000;
+
+/** Resultados tras los que no queda nada por subir (ok, sin avatar) o no conviene insistir (código rechazado). */
+function terminaPendiente(resultado: ResultadoRespaldo): boolean {
+  return (
+    resultado.tipo === 'ok' ||
+    resultado.tipo === 'sin_avatar' ||
+    resultado.tipo === 'codigo_invalido' ||
+    resultado.tipo === 'no_encontrado'
+  );
 }
 
 export function ProveedorAvatar(props: PropsProveedorAvatar) {
@@ -52,6 +68,7 @@ function ProveedorAvatarActivo({
   dependencias,
   refrescarSesion,
   crearDependencias,
+  intervaloReintentoMs = INTERVALO_REINTENTO_RESPALDO_MS,
   children,
 }: PropsProveedorAvatar) {
   const deps = useMemo(() => crearDependencias(), [crearDependencias]);
@@ -59,6 +76,9 @@ function ProveedorAvatarActivo({
   const [respaldando, setRespaldando] = useState(false);
   const sesionRef = useRef<Sesion | null>(sesion);
   const montado = useRef(true);
+  // Hay avance sin subir: al abrir (no se sabe), tras cada avance y tras un respaldo fallido. El autoguardado
+  // lo reintenta solo; el visitante nunca tiene que acordarse de «Respaldar ahora».
+  const pendiente = useRef(true);
 
   // Primero en el orden de efectos: los demas leen la sesion vigente desde la referencia.
   useEffect(() => {
@@ -95,11 +115,42 @@ function ProveedorAvatarActivo({
   useEffect(() => {
     void refrescar();
     if (sesion !== null) {
+      pendiente.current = true;
       void respaldarAvatarSiCorresponde(db, sesion, deps).then((r) => {
+        if (terminaPendiente(r)) pendiente.current = false;
         if (r.tipo === 'ok') void refrescar();
       });
     }
   }, [db, deps, sesion, refrescar]);
+
+  // Reintento del respaldo pendiente: cada minuto con la app en primer plano y al volver a ella (p. ej. tras
+  // recuperar la señal). Sin pendiente no llama a la red.
+  useEffect(() => {
+    let enCurso = false;
+    const reintentar = () => {
+      const actual = sesionRef.current;
+      if (!pendiente.current || enCurso || actual === null) return;
+      // En segundo plano no gasta red; al volver lo hace el aviso de AppState.
+      if (AppState.currentState === 'background') return;
+      enCurso = true;
+      void respaldarAvatarSiCorresponde(db, actual, deps)
+        .then((r) => {
+          if (terminaPendiente(r)) pendiente.current = false;
+          if (r.tipo === 'ok') void refrescar();
+        })
+        .finally(() => {
+          enCurso = false;
+        });
+    };
+    const reloj = setInterval(reintentar, intervaloReintentoMs);
+    const suscripcion = AppState.addEventListener('change', (estadoApp) => {
+      if (estadoApp === 'active') reintentar();
+    });
+    return () => {
+      clearInterval(reloj);
+      suscripcion.remove();
+    };
+  }, [db, deps, refrescar, intervaloReintentoMs]);
 
   // Respaldo automatico tras cada avance (despues del COMMIT; nunca retrasa la accion).
   useEffect(() => {
@@ -108,10 +159,14 @@ function ProveedorAvatarActivo({
       () => sesionRef.current,
       deps,
       (resultado: ResultadoRespaldo) => {
+        if (terminaPendiente(resultado)) pendiente.current = false;
         if (resultado.tipo === 'ok') void refrescar();
       },
     );
-    const quitar = suscribirAvanceRegistrado(automatico.avisar);
+    const quitar = suscribirAvanceRegistrado(() => {
+      pendiente.current = true;
+      automatico.avisar();
+    });
     return () => {
       quitar();
       automatico.detener();
@@ -126,6 +181,16 @@ function ProveedorAvatarActivo({
       crear: async (icono, apodo) => {
         const resultado = await crearAvatar(db, { icono, apodo }, deps);
         await refrescar();
+        if (resultado.tipo === 'ok' && sesionRef.current !== null) {
+          // Primer respaldo al tiro: el avatar nunca queda «Aún sin respaldo» si hay avance y red.
+          pendiente.current = true;
+          void respaldarAvatarSiCorresponde(db, sesionRef.current, deps, { forzar: true }).then(
+            (r) => {
+              if (terminaPendiente(r)) pendiente.current = false;
+              if (r.tipo === 'ok') void refrescar();
+            },
+          );
+        }
         return resultado;
       },
       respaldarAhora: async () => {
@@ -134,6 +199,7 @@ function ProveedorAvatarActivo({
           const resultado = await respaldarAvatarSiCorresponde(db, sesionRef.current, deps, {
             forzar: true,
           });
+          if (terminaPendiente(resultado)) pendiente.current = false;
           await refrescar();
           return resultado;
         } finally {

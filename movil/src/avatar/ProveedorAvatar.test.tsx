@@ -177,4 +177,58 @@ describe('ProveedorAvatar + useAvatar', () => {
     expect(refrescarSesion).toHaveBeenCalled();
     expect(await sesionActiva(db)).not.toBeNull();
   });
+
+  it('autoguardado: al crear el avatar respalda al tiro, sin esperar otra acción', async () => {
+    await montar(true);
+    await waitFor(() => expect(screen.getByTestId('estado').props.children).toBe('sin_avatar'));
+    fetch.mockResolvedValueOnce({
+      status: 201,
+      json: async () => ({
+        id_avatar: 7,
+        apodo: 'Huala del Biobío 4821',
+        icono: 'huala',
+        codigo: 'ABCD-EFGH-JKMN-PQRS',
+      }),
+    });
+    await act(async () => {
+      await ultimo!.crear('huala', 'Huala del Biobío 4821');
+    });
+    await waitFor(() => expect(fetch.mock.calls.some((c) => c[1].method === 'PUT')).toBe(true));
+    await waitFor(() =>
+      expect(screen.getByTestId('estado').props.children).toMatch(/^con_avatar\|Huala.*\|20/),
+    );
+  });
+
+  it('autoguardado: si no había red, reintenta solo hasta subir el avance', async () => {
+    await conAvatar();
+    fetch.mockRejectedValue(new Error('sin red'));
+    render(
+      <ProveedorAvatar
+        db={db}
+        sesion={sesion}
+        dependencias={datos}
+        refrescarSesion={jest.fn()}
+        activo
+        crearDependencias={crearDependencias}
+        intervaloReintentoMs={40}
+      >
+        <Estado />
+      </ProveedorAvatar>,
+    );
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+    expect(screen.getByTestId('estado').props.children).toMatch(/\|nunca$/);
+    // Vuelve la red: el reintento periódico sube el avance sin que nadie toque nada.
+    fetch.mockReset();
+    fetch.mockResolvedValue({ status: 204, json: async () => null });
+    await waitFor(
+      () => expect(screen.getByTestId('estado').props.children).toMatch(/^con_avatar\|.*\|20/),
+      { timeout: 2000 },
+    );
+    const llamadas = fetch.mock.calls.length;
+    // Ya sin pendiente, no vuelve a llamar a la red.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 200));
+    });
+    expect(fetch.mock.calls.length).toBe(llamadas);
+  });
 });
