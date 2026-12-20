@@ -306,6 +306,19 @@ def test_campo_vacio_usa_forma_neutra(v3: ContenidoVersion) -> None:
             "pide 22 plumas, pero la versión tiene 7 estaciones con desafío (21 plumas como "
             "máximo); nadie podría obtenerla.",
         ),
+        ("vuelo_perfecto", 8, "pide 8, pero la versión tiene 7 estaciones con desafío"),
+        (
+            "racha_maxima",
+            21,
+            "pide una racha de 21 aciertos, pero la más larga posible es de 20 (la Gran "
+            "Travesía); nadie podría obtenerla.",
+        ),
+        (
+            "gran_travesia",
+            2,
+            "pide 2, pero la Gran Travesía se supera una sola vez por sesión (umbral 1); nadie "
+            "podría obtenerla.",
+        ),
     ],
 )
 def test_advertencia_de_umbral_inalcanzable_no_bloquea(
@@ -323,6 +336,9 @@ def test_advertencia_de_umbral_inalcanzable_no_bloquea(
         "desafios_respondidos": 7,
         "rondas_superadas": 7,
         "plumas_obtenidas": 21,
+        "vuelo_perfecto": 7,
+        "racha_maxima": 20,
+        "gran_travesia": 1,
     }
     assert (
         revisar(_insignia(v3, "INS-01", tipo_regla=regla, umbral=limite[regla])).advertencias == ()
@@ -336,6 +352,7 @@ def test_advertencia_de_umbral_inalcanzable_no_bloquea(
         ("especies_descubiertas", "pide 2, pero la versión tiene 1 especie en las estaciones;"),
         ("desafios_respondidos", "pide 2, pero la versión tiene 1 estación con desafío;"),
         ("rondas_superadas", "pide 2, pero la versión tiene 1 estación con desafío;"),
+        ("vuelo_perfecto", "pide 2, pero la versión tiene 1 estación con desafío;"),
     ],
 )
 def test_advertencia_de_umbral_en_singular_con_uno(
@@ -372,7 +389,28 @@ def test_las_reglas_nuevas_son_validas(v3: ContenidoVersion, regla: str, umbral:
     assert _acepta(variacion)
 
 
-@pytest.mark.parametrize("regla", ["rondas_superadas", "plumas_obtenidas"])
+@pytest.mark.parametrize(
+    ("regla", "umbral"),
+    [
+        ("vuelo_perfecto", 1),
+        ("vuelo_perfecto", 7),
+        ("racha_maxima", 1),
+        ("racha_maxima", 20),
+        ("gran_travesia", 1),
+    ],
+)
+def test_las_reglas_de_la_0013_son_validas(v3: ContenidoVersion, regla: str, umbral: int) -> None:
+    """Migracion 0013: los tres tipos no dan errores ni advertencias dentro de su rango."""
+    variacion = _insignia(v3, "INS-01", tipo_regla=regla, umbral=umbral)
+    revision = revisar(variacion)
+    assert revision.errores == () and revision.advertencias == ()
+    assert _acepta(variacion)
+
+
+@pytest.mark.parametrize(
+    "regla",
+    ["rondas_superadas", "plumas_obtenidas", "vuelo_perfecto", "racha_maxima", "gran_travesia"],
+)
 def test_reglas_nuevas_con_umbral_cero_es_error(v3: ContenidoVersion, regla: str) -> None:
     variacion = _insignia(v3, "INS-01", tipo_regla=regla, umbral=0)
     assert "Insignia INS-01: el umbral debe estar entre 1 y 32767." in revisar(variacion).errores

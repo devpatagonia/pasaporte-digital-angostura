@@ -242,6 +242,9 @@ class PaqueteInsignia(_Modelo):
         "desafios_respondidos",
         "rondas_superadas",
         "plumas_obtenidas",
+        "vuelo_perfecto",
+        "racha_maxima",
+        "gran_travesia",
     ]
     umbral: int = Field(gt=0, le=32767)
 

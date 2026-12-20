@@ -198,28 +198,52 @@ def test_insignia_con_las_reglas_nuevas(regla: str, umbral: int) -> None:
     assert regla in TIPOS_REGLA and ETIQUETAS_TIPO_REGLA[regla]
 
 
+@pytest.mark.parametrize(
+    ("regla", "umbral", "etiqueta"),
+    [
+        ("vuelo_perfecto", 1, "Vuelo perfecto"),
+        ("racha_maxima", 10, "Racha máxima"),
+        ("gran_travesia", 1, "Gran Travesía"),
+    ],
+)
+def test_insignia_con_las_reglas_de_la_0013(regla: str, umbral: int, etiqueta: str) -> None:
+    """Migracion 0013 (19-12-2026): el formulario del panel acepta y ofrece los tres tipos."""
+    datos = leer_insignia(
+        {"nombre": "N", "descripcion": "D", "tipo_regla": regla, "umbral": str(umbral)}
+    )
+    assert (datos.tipo_regla, datos.umbral) == (regla, umbral)
+    assert regla in TIPOS_REGLA and ETIQUETAS_TIPO_REGLA[regla] == etiqueta
+    errores = _errores(
+        leer_insignia, {"nombre": "N", "descripcion": "D", "tipo_regla": regla, "umbral": "0"}
+    )
+    assert set(errores) == {"umbral"}
+
+
 def test_los_tipos_de_regla_coinciden_en_todas_las_capas() -> None:
-    """Panel, completitud, carga por archivo y CHECK de la base aceptan los mismos seis tipos."""
+    """Panel, completitud, carga por archivo y CHECK de la base aceptan los mismos nueve tipos."""
     from typing import get_args
 
     from app.cargar_contenido import PaqueteInsignia
     from app.contenido_completitud import TIPOS_REGLA as TIPOS_COMPLETITUD
     from app.modelos import Insignia
 
-    seis = {
+    nueve = {
         "estaciones_visitadas",
         "recorrido_completo",
         "especies_descubiertas",
         "desafios_respondidos",
         "rondas_superadas",
         "plumas_obtenidas",
+        "vuelo_perfecto",
+        "racha_maxima",
+        "gran_travesia",
     }
-    assert set(TIPOS_REGLA) == set(TIPOS_COMPLETITUD) == set(ETIQUETAS_TIPO_REGLA) == seis
+    assert set(TIPOS_REGLA) == set(TIPOS_COMPLETITUD) == set(ETIQUETAS_TIPO_REGLA) == nueve
     anotacion = PaqueteInsignia.model_fields["tipo_regla"].annotation
-    assert set(get_args(anotacion)) == seis
+    assert set(get_args(anotacion)) == nueve
     check = next(
         str(c.sqltext)  # type: ignore[attr-defined]
         for c in Insignia.__table__.constraints
         if c.name is not None and str(c.name).endswith("tipo_regla")
     )
-    assert all(f"'{t}'" in check for t in seis)
+    assert all(f"'{t}'" in check for t in nueve)

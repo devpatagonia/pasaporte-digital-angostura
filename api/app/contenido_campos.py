@@ -16,8 +16,8 @@ esta en app/contenido_completitud.py y no impide guardar.
   mas decimales se RECHAZA, nunca se redondea en silencio; NaN, Infinity, signos y exponentes no
   son numeros validos aqui.
 - Orden de la estacion: entero de 1 a 99. Umbral de insignia: entero de 1 a 32767 (smallint).
-- grupo: flora o fauna; tipo_regla: los seis de RN07 (rondas_superadas y plumas_obtenidas desde la
-  migracion 0012, 19-12-2026).
+- grupo: flora o fauna; tipo_regla: los nueve de RN07 (rondas_superadas y plumas_obtenidas desde la
+  migracion 0012; vuelo_perfecto, racha_maxima y gran_travesia desde la 0013; 19-12-2026).
 Los mensajes van en espanol y nunca repiten el valor recibido. La etiqueta de cada mensaje es la
 que se ve en el formulario (app/panel/plantillas/panel/contenido/), sin las pistas de rango entre
 parentesis («(1 a 99)», «(1 a 32767)») que el propio mensaje ya dice.
@@ -37,6 +37,9 @@ TIPOS_REGLA = (
     "desafios_respondidos",
     "rondas_superadas",
     "plumas_obtenidas",
+    "vuelo_perfecto",
+    "racha_maxima",
+    "gran_travesia",
 )
 ETIQUETAS_TIPO_REGLA = {
     "estaciones_visitadas": "Estaciones visitadas",
@@ -45,6 +48,9 @@ ETIQUETAS_TIPO_REGLA = {
     "desafios_respondidos": "Desafíos respondidos",
     "rondas_superadas": "Rondas superadas",
     "plumas_obtenidas": "Plumas obtenidas",
+    "vuelo_perfecto": "Vuelo perfecto",
+    "racha_maxima": "Racha máxima",
+    "gran_travesia": "Gran Travesía",
 }
 LARGO_TEXTO_LARGO = 5000
 MAXIMO_OPCIONES = 4

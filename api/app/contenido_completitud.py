@@ -9,8 +9,9 @@ serializar(version) (pruebas/test_contenido_completitud.py).
 Ademas da ADVERTENCIAS que no bloquean: una insignia cuyo umbral no se puede alcanzar con el
 contenido de la version (por ejemplo, «estaciones_visitadas» con umbral mayor que el total de
 estaciones; «rondas_superadas» por sobre las estaciones con desafio; «plumas_obtenidas» por sobre
-3 por estacion con desafio). La vista del borrador muestra ambas listas sin impedir guardar;
-CU-15 (parte 6c) publicara solo si no hay errores.
+3 por estacion con desafio; «vuelo_perfecto» por sobre las estaciones con desafio; «racha_maxima»
+por sobre 20 aciertos seguidos; «gran_travesia» por sobre 1). La vista del borrador muestra ambas
+listas sin impedir guardar; CU-15 (parte 6c) publicara solo si no hay errores.
 
 Los mensajes nombran codigos (EST-03, ESP-04, INS-02), nunca el texto del contenido.
 """
@@ -35,10 +36,15 @@ TIPOS_REGLA = (
     "desafios_respondidos",
     "rondas_superadas",
     "plumas_obtenidas",
+    "vuelo_perfecto",
+    "racha_maxima",
+    "gran_travesia",
 )
 UMBRAL_MAXIMO = 32767
 # Plumas por ronda superada (0 a 3); plumas_obtenidas suma la mejor de cada estacion con desafio.
 PLUMAS_POR_ESTACION = 3
+# racha_maxima: la racha mas larga posible es la Gran Travesia completa (20 preguntas).
+RACHA_MAXIMA = 20
 
 
 @dataclass(frozen=True)
@@ -264,6 +270,7 @@ def revisar(contenido: ContenidoVersion) -> Revision:
             ),
             "desafios_respondidos": (con_desafio, "estación con desafío", "estaciones con desafío"),
             "rondas_superadas": (con_desafio, "estación con desafío", "estaciones con desafío"),
+            "vuelo_perfecto": (con_desafio, "estación con desafío", "estaciones con desafío"),
         }.get(i.tipo_regla)
         if alcanzable is not None and i.umbral > alcanzable[0]:
             cuantos, singular, plural = alcanzable
@@ -277,6 +284,16 @@ def revisar(contenido: ContenidoVersion) -> Revision:
                 f"{quien}: pide {i.umbral} plumas, pero la versión tiene {con_desafio} "
                 f"{segun_numero(con_desafio, 'estación con desafío', 'estaciones con desafío')} "
                 f"({plumas} plumas como máximo); nadie podría obtenerla."
+            )
+        if i.tipo_regla == "racha_maxima" and i.umbral > RACHA_MAXIMA:
+            advertencias.append(
+                f"{quien}: pide una racha de {i.umbral} aciertos, pero la más larga posible es de "
+                f"{RACHA_MAXIMA} (la Gran Travesía); nadie podría obtenerla."
+            )
+        if i.tipo_regla == "gran_travesia" and i.umbral > 1:
+            advertencias.append(
+                f"{quien}: pide {i.umbral}, pero la Gran Travesía se supera una sola vez por "
+                "sesión (umbral 1); nadie podría obtenerla."
             )
     repetidas = sorted(
         c for c, n in Counter(i.codigo for i in contenido.insignias).items() if n > 1

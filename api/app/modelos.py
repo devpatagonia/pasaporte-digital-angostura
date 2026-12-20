@@ -404,10 +404,12 @@ class Insignia(Base):
     __table_args__ = (
         UniqueConstraint("id_version", "codigo"),
         CheckConstraint(
-            # rondas_superadas y plumas_obtenidas: migracion 0012 (19-12-2026).
+            # rondas_superadas y plumas_obtenidas: migracion 0012; vuelo_perfecto, racha_maxima
+            # y gran_travesia: migracion 0013 (19-12-2026).
             "tipo_regla IN ('estaciones_visitadas', 'recorrido_completo', "
             "'especies_descubiertas', 'desafios_respondidos', "
-            "'rondas_superadas', 'plumas_obtenidas')",
+            "'rondas_superadas', 'plumas_obtenidas', "
+            "'vuelo_perfecto', 'racha_maxima', 'gran_travesia')",
             name="tipo_regla",
         ),
         CheckConstraint("umbral > 0", name="umbral"),

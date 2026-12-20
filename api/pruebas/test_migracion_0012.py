@@ -78,7 +78,7 @@ def _rechazo(error: pytest.ExceptionInfo[IntegrityError]) -> str | None:
 
 def test_en_head_acepta_los_seis_tipos_y_rechaza_uno_desconocido(limpia: Session) -> None:
     bd = limpia
-    assert _revision(bd) == "0012"
+    assert _revision(bd) == "0013"  # head; la 0013 conserva los seis tipos
     id_version = _borrador(bd)
     for n, tipo in enumerate(TIPOS, start=1):
         bd.execute(text(INSERTAR_INSIGNIA), {"v": id_version, "c": f"INS-{n:02d}", "t": tipo})
@@ -136,6 +136,7 @@ def test_reversa_se_niega_si_hay_insignias_de_tipo_nuevo(limpia: Session, tipo: 
     mensaje = str(error.value)
     assert "Reversa de la migracion 0012 rechazada" in mensaje
     assert "(insignias=1)" in mensaje and "No se cambio nada" in mensaje
-    assert _revision(bd) == "0012"
+    # La reversa corre en una sola transaccion: tambien se deshace la de la 0013 (sigue en head).
+    assert _revision(bd) == "0013"
     assert "plumas_obtenidas" in _definicion(bd)
     assert bd.execute(text("SELECT count(*) FROM insignia")).scalar_one() == 1
