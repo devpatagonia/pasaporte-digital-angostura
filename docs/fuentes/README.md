@@ -162,6 +162,39 @@ Los usa `MODO_CON_IMAGEN` (`api/app/servicio_chat.py`) para reconocer la central
 | Muro largo y curvo a ras del embalse, con camino al lado | Foto del Mirador Central Angostura, https://angosturadelbiobio.cl/?p=4385 | 19/12/2026 |
 | Estructura metálica amarilla sobre las compuertas, compuertas azules, cascada hacia el río, cerros con bosque detrás | Confirmación del equipo (Gerald, 19/12/2026) con fotos del vertedero | 19/12/2026 |
 
+### Panel web: fotos, tipografía y pie de página (20/12/2026)
+
+Fotos del panel en `api/app/panel/estaticos/`, recortadas y reducidas desde las mismas fotos de Wikimedia Commons que
+usa la app (tablas de arriba), como JPEG sin metadatos. Las reducciones de las fotos CC BY-SA mantienen esa licencia.
+El pie del panel muestra el crédito de cada una.
+
+| Archivo | Origen (archivo de la app) | Autor | Tamaño | Licencia |
+|---|---|---|---|---|
+| `paisaje-biobio.jpg` | `EST-01.jpg`, río Biobío desde el puente de Quilaco | Sebastianperezlizana | 1600 × 900 px, 200.993 bytes | CC BY-SA 3.0 |
+| `territorio-presa.jpg` | `EST-08.jpg`, presa Angostura en construcción | Marcelo A Contreras (Panoramio) | 720 × 480 px, 56.070 bytes | CC BY-SA 3.0 |
+| `territorio-bosque.jpg` | `EST-02.jpg`, bosque mixto en otoño | Tadeoska | 720 × 480 px, 92.559 bytes | CC BY-SA 4.0 |
+| `territorio-cormoran.jpg` | `ESP-07.jpg`, cormorán yeco | Charles J. Sharp | 720 × 480 px, 31.796 bytes | CC BY-SA 4.0 |
+| `territorio-roble.jpg` | `ESP-03.jpg`, roble | Krzysztof Ziarnek, Kenraiz | 720 × 480 px, 76.612 bytes | CC BY 4.0 |
+| `territorio-martin-pescador.jpg` | `ESP-14.jpg`, martín pescador | Giles Laurent, gileslaurent.com | 720 × 480 px, 47.145 bytes | CC BY-SA 4.0 |
+| `territorio-garza.jpg` | `ESP-08.jpg`, garza grande | Hobbyfotowiki | 720 × 480 px, 24.320 bytes | CC0 |
+
+Tipografía: `archivo-variable.woff2` es Archivo (The Archivo Project Authors, https://github.com/Omnibus-Type/Archivo),
+descargada de https://github.com/google/fonts/tree/main/ofl/archivo el 20/12/2026 y recortada al alfabeto latino
+(76.272 bytes, SHA-256 `d03d17f56547b5ae13904eb72469029abb2e485539fee1401f2276e9bd0391ec`). Licencia SIL Open Font
+License 1.1, copiada en `archivo-licencia-OFL.txt`.
+
+Datos del pie (consultados el 20/12/2026; los horarios y teléfonos pueden cambiar):
+
+| Dato | Fuente |
+|---|---|
+| Horario, teléfono de visitas coordinadas, entrada liberada y descripción del Centro de Visitantes | https://angosturadelbiobio.cl/?p=4383 (ya usada en la pestaña Mapa) |
+| Correo `cdv@parqueangostura.cl` y teléfono de turismo de Quilaco | Folleto oficial de servicios del destino (`docs/fuentes/guia/`, sección «Guía de servicios del destino») |
+| Ubicación «ruta Q-61-R, comunas de Quilaco y Santa Bárbara» | Superintendencia del Medio Ambiente, https://snifa.sma.gob.cl/General/Descargar/1104009485 (sitúa la central en la ruta Q-61-R; no se publica el kilómetro porque las fuentes no coinciden) |
+| Dirección de Colbún S.A. (Av. Apoquindo 4775, piso 11, Las Condes) | Memoria 2024 de Colbún, https://www.colbun.cl/docs/default-source/sala-de-prensa/memoria/2504_colbun_memoria2024_v9_.pdf |
+| Teléfono de Colbún S.A. (+56 2 2460 4000) | https://stockanalysis.com/quote/snse/COLBUN/company/ y https://www.portalchile.org/empresa/colbun-s-a-96505760 |
+
+El teléfono de turismo de Santa Bárbara no se muestra en el panel: el folleto lo imprime con un dígito de más.
+
 ### Banco de preguntas del quiz (`contenido/banco_preguntas.csv`, 12/12/2026)
 
 Cada una de las 120 preguntas cita su fuente en la columna `fuente`. Además de las fuentes de arriba, se usaron:

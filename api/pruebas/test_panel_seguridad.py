@@ -122,10 +122,18 @@ def test_ninguna_pagina_carga_recursos_externos_ni_codigo_en_linea(
         assert not re.search(r"<script(?![^>]*\bsrc=)", html), ruta
         assert not re.search(r"\sstyle\s*=|<style", html, re.IGNORECASE), ruta
         assert not re.search(r"\son[a-z]+\s*=", html, re.IGNORECASE), ruta
-        externos = re.findall(r'(?:src|href)="(https?://[^"]+)"', html)
+        # Lo que la pagina carga (src y <link href>) es siempre del mismo origen.
+        cargados = re.findall(r'src="(https?://[^"]+)"', html)
+        cargados += re.findall(r'<link\b[^>]*\bhref="(https?://[^"]+)"', html)
         assert all(
-            u.startswith(ORIGEN_PANEL) or u.startswith("http://pasaporte.prueba") for u in externos
+            u.startswith(ORIGEN_PANEL) or u.startswith("http://pasaporte.prueba") for u in cargados
         ), ruta
+        # Los enlaces del pie a sitios publicos (destino y Colbun) no cargan nada al abrir la
+        # pagina, y no envian la direccion del panel ni dan acceso a la ventana de origen.
+        for enlace in re.findall(r'<a\b[^>]*\bhref="https?://[^"]+"[^>]*>', html):
+            if ORIGEN_PANEL in enlace or "pasaporte.prueba" in enlace:
+                continue
+            assert 'rel="noopener noreferrer"' in enlace, (ruta, enlace)
 
 
 # ---------------------------------------------------------------------------

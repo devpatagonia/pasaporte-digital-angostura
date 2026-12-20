@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>{% block titulo %}Inicio{% endblock %} · {{ admin.title }}</title>
+  <link rel="preload" href="{{ url_for('admin:statics', path='archivo-variable.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ url_for('admin:statics', path='panel.css') }}">
   {#- Script propio (menu colapsable en el celular). Sin el, el panel funciona igual. -#}
   <script defer src="{{ url_for('admin:statics', path='panel.js') }}"></script>
@@ -13,6 +14,8 @@
   <a class="saltar" href="#contenido">Saltar al contenido</a>
   {% block cabecera %}
   {% set usuario = request.state.usuario_panel %}
+  {#- Foto del rio Biobio detras de la cabecera (decorativa; su credito va en el pie). -#}
+  <div class="paisaje" aria-hidden="true"></div>
   <header class="cabecera">
     <div class="cabecera-fila">
       <a class="marca" href="{{ url_for('admin:index') }}">
@@ -62,7 +65,64 @@
     {% block contenido %}{% endblock %}
   </main>
   {% block pie %}
-  <footer class="pie">Pasaporte Digital Visitante Angostura · Colbún S.A. e INACAP Los Ángeles. Datos de visita anónimos.</footer>
+  {#- Datos del centro y de Colbun tomados de fuentes publicas citadas en docs/fuentes/README.md
+      («Panel web: fotos y pie de pagina»). No inventar telefonos ni direcciones. -#}
+  {% set galeria = [
+    ("territorio-presa.jpg", "Presa Angostura"),
+    ("territorio-bosque.jpg", "Bosque del Biobío"),
+    ("territorio-cormoran.jpg", "Cormorán yeco"),
+    ("territorio-roble.jpg", "Roble"),
+    ("territorio-martin-pescador.jpg", "Martín pescador"),
+    ("territorio-garza.jpg", "Garza grande"),
+  ] %}
+  <footer class="pie">
+    <div class="pie-interior">
+      <ul class="pie-galeria" aria-label="Paisaje y especies del recorrido">
+        {% for archivo, nombre in galeria %}
+        <li><figure>
+          <div class="marco"><img src="{{ url_for('admin:statics', path=archivo) }}" alt="" width="720" height="480" loading="lazy" decoding="async"></div>
+          <figcaption>{{ nombre }}</figcaption>
+        </figure></li>
+        {% endfor %}
+      </ul>
+      <div class="pie-columnas">
+        <section aria-labelledby="pie-titulo-centro">
+          <p class="pie-centro" id="pie-titulo-centro">Centro de Visitantes Angostura</p>
+          <p class="pie-tenue">Parque Angostura, ruta Q-61-R, comunas de Quilaco y Santa Bárbara, región del Biobío.</p>
+          <p class="pie-tenue">Muestra el papel del agua en el ciclo de la vida, la flora y la fauna locales y la historia del proyecto Angostura. Entrada liberada.</p>
+        </section>
+        <section aria-labelledby="pie-titulo-horario">
+          <h2 id="pie-titulo-horario">Horario del centro</h2>
+          <dl>
+            <dt>Martes a domingo</dt>
+            <dd class="pie-tenue">Del 2 de enero al 28 de febrero: 11:00 a 19:00.</dd>
+            <dd class="pie-tenue">Del 1 de marzo al 31 de diciembre: 09:00 a 17:00.</dd>
+          </dl>
+        </section>
+        <section aria-labelledby="pie-titulo-contacto" class="pie-contacto">
+          <h2 id="pie-titulo-contacto">Contacto del centro</h2>
+          <p><a href="tel:+56432524767">43 252 4767</a><br><span class="pie-tenue">Visitas coordinadas</span></p>
+          <p><a href="mailto:cdv@parqueangostura.cl">cdv@parqueangostura.cl</a></p>
+          <p><a href="https://angosturadelbiobio.cl/" rel="noopener noreferrer">angosturadelbiobio.cl</a></p>
+          <p>Turismo de Quilaco: <a href="tel:+56956294857">+56 9 5629 4857</a></p>
+        </section>
+        <section aria-labelledby="pie-titulo-colbun" class="pie-contacto">
+          <h2 id="pie-titulo-colbun">Colbún S.A.</h2>
+          <p class="pie-tenue">Av. Apoquindo 4775, piso 11, Las Condes, Santiago.</p>
+          <p><a href="tel:+56224604000">+56 2 2460 4000</a></p>
+          <p><a href="https://www.colbun.cl/" rel="noopener noreferrer">colbun.cl</a></p>
+        </section>
+      </div>
+      <div class="pie-legal pie-tenue">
+        <p>Pasaporte Digital Visitante Angostura, de Colbún S.A. e INACAP Los Ángeles. Los datos de visita son anónimos.
+          Horarios y teléfonos según el sitio oficial del destino y su folleto de servicios; pueden cambiar.</p>
+        <p>Fotos de Wikimedia Commons: río Biobío desde el puente de Quilaco, Sebastianperezlizana (CC BY-SA 3.0);
+          presa Angostura, Marcelo A Contreras (CC BY-SA 3.0); bosque, Tadeoska (CC BY-SA 4.0); cormorán yeco,
+          Charles J. Sharp (CC BY-SA 4.0); roble, Krzysztof Ziarnek, Kenraiz (CC BY 4.0); martín pescador, Giles Laurent,
+          gileslaurent.com (CC BY-SA 4.0); garza grande, Hobbyfotowiki (CC0).</p>
+      </div>
+    </div>
+  </footer>
   {% endblock %}
 </body>
 </html>

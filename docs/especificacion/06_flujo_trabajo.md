@@ -220,6 +220,15 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   píldora casi opaca (`15,41:1`). Conserva táctiles ≥ 44 px (sumando `.contenido > a`), tablet/teléfono, `@media print`
   y `prefers-reduced-motion`. Validación estática de CSS, contrastes, respaldos, CSP y HTML en verde; **pendiente:**
   correr `pytest` del panel cuando Gerald autorice.
+- **Panel web, rediseño «el río corre detrás» (20-12, Claude Code, pedido de Gerald):** banda con la foto del río
+  Biobío tras la cabecera y el menú de vidrio; la lámina blanca del contenido sube sobre ella. Se quitaron las
+  franjas de color de las cifras (`.kpi`), de la portada (`.seccion`) y de los avisos. Las tarjetas de la portada abren
+  con una foto del territorio (presa, bosque, cormorán, roble, martín pescador, garza). Tipografía Archivo variable
+  propia (`archivo-variable.woff2`, OFL, 76 KB, sin CDN), con títulos expandidos. Las cifras cuentan al cargar
+  (`panel.js`) salvo con movimiento reducido, y las de texto («Menos de 5») van más chicas. Pie en «agua profunda» con
+  la galería, el horario y los contactos del centro, Colbún S.A. y los créditos de las fotos, todo con fuente en
+  `docs/fuentes/README.md` («Panel web: fotos, tipografía y pie de página»). Se unió `panel-codex` (CSV de la Vista
+  general). Verificación: capturas a 1440 y 390 px y suite del panel (ver commit).
 - **Pendiente:** prueba en el teléfono de la Fase B, de la pantalla compacta con pista y de las preguntas de la app
   al asistente, revisión independiente (`revisor`) de todo lo del 19-12, APK
   final, PR de `etapa-7-entrega` a `main` y tag.

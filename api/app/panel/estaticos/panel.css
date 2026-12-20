@@ -10,7 +10,22 @@
    - El estado nunca va solo por color: siempre con texto o icono («Error:», «Listo:», «Oculto»).
    - Todo tinte suave y efecto vidrio usa color-mix() con variables de :root (respaldo solido antes),
      con --celeste de fondo <= 15 % para conservar >= 4,62:1 incluso en enlaces --primario.
-   Tactiles >= 44 px; texto en rem para ampliarlo al 200 %. */
+   Tactiles >= 44 px; texto en rem para ampliarlo al 200 %.
+
+   Diseño «el río corre detrás»: una banda con la foto del río Biobío sostiene la cabecera de vidrio
+   y la lámina blanca del contenido sube sobre ella. El pie, en «agua profunda» (mezcla de --azul y
+   --texto, blanco a 11,69:1), reúne fotos del territorio y los datos de contacto del centro.
+   Tipografía Archivo (OFL, archivo-licencia-OFL.txt), variable en ancho y peso: títulos expandidos
+   (font-stretch 125 %) y texto normal. Fotos de Wikimedia Commons, con su crédito en el pie
+   (docs/fuentes/README.md). */
+@font-face {
+  font-family: "Archivo";
+  src: url("archivo-variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-style: normal;
+  font-display: swap;
+}
 :root {
   /* Marca Colbun */
   --azul: #3c6cb1;
@@ -37,26 +52,30 @@
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
   margin: 0;
   min-height: 100vh;
   overflow-wrap: break-word;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 1rem;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--texto);
   background-color: var(--superficie);
-  background-image: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--celeste) 15%, var(--fondo)) 0%,
-    color-mix(in srgb, var(--celeste) 6%, var(--superficie)) 22rem,
-    var(--superficie) 100%
-  );
-  background-attachment: fixed;
 }
-h1, h2, h3 { line-height: 1.25; color: var(--texto); }
-h1 { font-size: 1.85rem; margin: 0.25rem 0 0.75rem; letter-spacing: -0.015em; }
-h2 { font-size: 1.3rem; margin: 1.75rem 0 0.5rem; }
-h3 { font-size: 1.1rem; margin: 1.25rem 0 0.5rem; }
+h1, h2, h3 { line-height: 1.2; color: var(--texto); }
+/* Titulo de cada pagina: Archivo expandido y pesado, la voz del panel. */
+h1 {
+  font-size: clamp(1.9rem, 1.15rem + 2.4vw, 2.85rem);
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  margin: 0 0 1rem;
+}
+h2 { font-size: 1.4rem; font-weight: 700; font-stretch: 112%; letter-spacing: -0.01em; margin: 2rem 0 0.5rem; }
+h3 { font-size: 1.125rem; font-weight: 700; margin: 1.25rem 0 0.5rem; }
 a, a:visited { color: var(--primario); text-underline-offset: 0.15em; }
 a:hover { text-decoration-thickness: 2px; }
 a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible,
@@ -83,15 +102,35 @@ select:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
   clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
 
-/* ------------------------------------------------------------------ cabecera y menu en pildoras */
-.cabecera {
-  background: var(--fondo);
-  background: color-mix(in srgb, var(--fondo) 88%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--borde);
-  border-bottom-color: color-mix(in srgb, var(--borde) 75%, var(--fondo));
+/* ------------------------------------------------------------------ paisaje del rio Biobio */
+/* Foto decorativa (aria-hidden) detras de la cabecera; se funde con la superficie hacia abajo. */
+.paisaje {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  height: 27rem;
+  overflow: hidden;
+  background-color: var(--gris);
 }
+.paisaje::before, .paisaje::after { content: ""; position: absolute; inset: 0; }
+.paisaje::before {
+  background: url("paisaje-biobio.jpg") center 58% / cover no-repeat;
+}
+.paisaje::after {
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--texto) 30%, transparent) 0%,
+    transparent 32%,
+    transparent 55%,
+    var(--superficie) 100%
+  );
+}
+.cabecera, .barra-menu, .contenido, .pie { position: relative; z-index: 1; }
+
+/* ------------------------------------------------------------------ cabecera y menu en pildoras */
+.cabecera { padding: 1rem 1rem 0; }
 .cabecera-fila {
   display: flex;
   flex-wrap: wrap;
@@ -99,7 +138,14 @@ select:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
   gap: 0.5rem 1rem;
   max-width: 72rem;
   margin: 0 auto;
-  padding: 0.6rem 1rem;
+  padding: 0.55rem 0.7rem 0.55rem 1.1rem;
+  background: var(--fondo);
+  background: color-mix(in srgb, var(--fondo) 90%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--borde);
+  border-color: color-mix(in srgb, var(--fondo) 55%, transparent);
+  border-radius: 24px;
 }
 .marca {
   display: flex;
@@ -114,7 +160,7 @@ select:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
 .marca:visited { color: var(--texto); }
 .marca img { display: block; width: 132px; height: auto; flex: none; }
 .marca-texto { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
-.marca-titulo { font-weight: 700; font-size: 1.05rem; }
+.marca-titulo { font-weight: 800; font-stretch: 125%; font-size: 1.05rem; letter-spacing: -0.01em; }
 .marca-subtitulo { font-size: 0.875rem; color: var(--texto-suave); }
 .sesion {
   display: flex;
@@ -126,22 +172,23 @@ select:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
 .sesion form { margin: 0; }
 .roles-actuales { font-size: 0.875rem; color: var(--texto-suave); }
 .boton.boton-menu { display: none; }
-.barra-menu {
-  background: var(--fondo);
-  background: color-mix(in srgb, var(--fondo) 82%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--borde);
-  border-bottom-color: color-mix(in srgb, var(--borde) 80%, var(--fondo));
-}
+.barra-menu { padding: 0.6rem 1rem 0; }
 .menu {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem 0.45rem;
+  width: fit-content;
   max-width: 72rem;
   margin: 0 auto;
-  padding: 0.5rem 1rem;
+  padding: 0.4rem;
   list-style: none;
+  background: var(--fondo);
+  background: color-mix(in srgb, var(--fondo) 86%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--borde);
+  border-color: color-mix(in srgb, var(--fondo) 55%, transparent);
+  border-radius: 28px;
 }
 .menu a, .menu a:visited {
   display: flex;
@@ -176,34 +223,31 @@ select:focus-visible, summary:focus-visible, [tabindex]:focus-visible {
 }
 .menu a:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
 
-/* ------------------------------------------------------------------ contenido y tarjetas vidrio */
-.contenido { max-width: 72rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
-.contenido > h1:first-child, .contenido > .aviso:first-child + h1 { margin-top: 0.25rem; }
-.tarjeta {
+/* ------------------------------------------------------------------ lamina del contenido */
+/* La lamina blanca sube sobre el paisaje: deja ver el rio entre el menu y el titulo. */
+.contenido {
+  width: calc(100% - 2rem);
+  max-width: 72rem;
+  margin: 5.5rem auto 4rem;
+  padding: 2.5rem 2.75rem 3rem;
   background: var(--fondo);
-  background: color-mix(in srgb, var(--fondo) 92%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  border-radius: 32px;
+  box-shadow: 0 24px 48px -28px color-mix(in srgb, var(--azul) 45%, transparent);
+}
+.contenido > h1:first-child, .contenido > .aviso:first-child + h1 { margin-top: 0; }
+.contenido > p, .contenido > .nota { max-width: 46rem; }
+.tarjeta {
+  background: var(--superficie);
+  background: color-mix(in srgb, var(--celeste) 7%, var(--fondo));
   border: 1px solid var(--borde);
-  border-color: color-mix(in srgb, var(--fondo) 65%, var(--borde));
-  border-radius: var(--radio);
-  box-shadow: var(--sombra);
-  box-shadow:
-    0 4px 20px color-mix(in srgb, var(--azul) 8%, transparent),
-    0 1px 3px color-mix(in srgb, var(--texto) 6%, transparent);
-  padding: 1.2rem 1.35rem;
+  border-color: color-mix(in srgb, var(--celeste) 22%, var(--fondo));
+  border-radius: 22px;
+  padding: 1.25rem 1.4rem;
   margin: 1rem 0;
 }
-.tarjeta > :first-child { margin-top: 0; }
+.tarjeta > :first-child, .tarjeta > input[type="hidden"] + :not(input) { margin-top: 0; }
 .tarjeta > :last-child { margin-bottom: 0; }
-.introduccion { max-width: 48rem; color: var(--texto-suave); }
-.pie {
-  max-width: 72rem;
-  margin: 0 auto;
-  padding: 1rem;
-  font-size: 0.875rem;
-  color: var(--texto-suave);
-}
+.introduccion { max-width: 46rem; font-size: 1.075rem; color: var(--texto-suave); }
 
 /* ------------------------------------------------------------------ formularios (claros y opacos) */
 .formulario { max-width: 32rem; }
@@ -325,18 +369,18 @@ legend, .temporal code, .boton { max-width: 100%; }
 .filtros > .nota { flex: 1 1 100%; margin: 0; }
 
 /* ------------------------------------------------------------------ avisos (texto + icono) */
+/* Aviso: fondo entintado y borde completo, sin franja lateral; el tipo lo dice su texto o icono. */
 .aviso {
-  padding: 0.85rem 1.1rem;
-  background: var(--fondo);
-  background: color-mix(in srgb, var(--fondo) 95%, transparent);
-  border: 1px solid var(--borde);
-  border-left: 6px solid var(--celeste);
-  border-radius: 14px;
-  box-shadow: var(--sombra);
+  max-width: 46rem;
+  padding: 0.85rem 1.15rem;
+  background: var(--superficie);
+  background: color-mix(in srgb, var(--celeste) 12%, var(--fondo));
+  border: 1px solid var(--borde-control);
+  border-radius: 18px;
 }
-.aviso.error { color: var(--error); border-color: var(--error); }
+.aviso.error { color: var(--error); border-color: var(--error); background: var(--fondo); }
 .aviso.error::before { content: "\26A0\FE0E  "; }
-.aviso.exito { border-left-color: var(--verde-comp); }
+.aviso.exito { background: color-mix(in srgb, var(--verde-comp) 10%, var(--fondo)); }
 /* Icono oscuro (17,4:1 sobre blanco): el verde queda solo como barra de acento. */
 .aviso.exito::before { content: "\2713  "; font-weight: 700; color: var(--texto); }
 .error-campo { display: block; font-weight: 600; color: var(--error); }
@@ -551,30 +595,46 @@ td ul { margin: 0; padding-left: 1.15rem; }
   margin: 1rem 0;
   padding: 0;
 }
+/* Cada seccion abre con una foto del territorio (presa, bosque, aves); sin franjas de color. */
 .seccion a, .seccion a:visited {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
   height: 100%;
   min-height: 44px;
-  padding: 1.1rem 1.25rem;
+  overflow: hidden;
   color: var(--texto);
   text-decoration: none;
   background: var(--fondo);
-  background: color-mix(in srgb, var(--fondo) 92%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   border: 1px solid var(--borde);
-  border-left: 6px solid var(--primario);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra);
-  box-shadow:
-    0 4px 18px color-mix(in srgb, var(--azul) 8%, transparent),
-    0 1px 3px color-mix(in srgb, var(--texto) 6%, transparent);
+  border-color: color-mix(in srgb, var(--celeste) 22%, var(--fondo));
+  border-radius: 24px;
 }
-.seccion a:hover { border-color: var(--primario); border-left-color: var(--gris); }
-.seccion-titulo { font-weight: 700; font-size: 1.1rem; color: var(--primario); }
-.seccion-texto { color: var(--texto-suave); }
+.seccion a::before {
+  content: "";
+  display: block;
+  height: 8.5rem;
+  margin-bottom: 0.5rem;
+  background: var(--superficie) center / cover no-repeat;
+}
+.seccion:nth-child(6n + 1) a::before { background-image: url("territorio-presa.jpg"); }
+.seccion:nth-child(6n + 2) a::before { background-image: url("territorio-cormoran.jpg"); }
+.seccion:nth-child(6n + 3) a::before { background-image: url("territorio-bosque.jpg"); }
+.seccion:nth-child(6n + 4) a::before { background-image: url("territorio-martin-pescador.jpg"); }
+.seccion:nth-child(6n + 5) a::before { background-image: url("territorio-roble.jpg"); }
+.seccion:nth-child(6n + 6) a::before { background-image: url("territorio-garza.jpg"); }
+.seccion a:hover { border-color: var(--primario); }
+.seccion a:hover .seccion-titulo { text-decoration: underline; text-decoration-thickness: 2px; }
+.seccion-titulo {
+  padding: 0 1.25rem;
+  font-weight: 800;
+  font-stretch: 112%;
+  font-size: 1.15rem;
+  line-height: 1.25;
+  color: var(--texto);
+  text-underline-offset: 0.18em;
+}
+.seccion-texto { padding: 0 1.25rem 1.25rem; color: var(--texto-suave); }
 
 /* ------------------------------------------------------------------ tablero y vista general (HU18) */
 .kpis {
@@ -585,39 +645,40 @@ td ul { margin: 0; padding-left: 1.15rem; }
   padding: 0;
   list-style: none;
 }
+/* Cifras: el numero es el protagonista (Archivo expandido y liviano); sin franja de color arriba. */
 .kpi {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  background: var(--fondo);
-  background: color-mix(in srgb, var(--fondo) 92%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  background: var(--superficie);
+  background: color-mix(in srgb, var(--celeste) 7%, var(--fondo));
   border: 1px solid var(--borde);
-  border-color: color-mix(in srgb, var(--fondo) 65%, var(--borde));
-  border-top: 5px solid var(--primario);
-  border-radius: var(--radio);
-  box-shadow: var(--sombra);
-  box-shadow:
-    0 6px 22px color-mix(in srgb, var(--azul) 9%, transparent),
-    0 1px 3px color-mix(in srgb, var(--texto) 6%, transparent);
-  padding: 1.05rem 1.2rem;
+  border-color: color-mix(in srgb, var(--celeste) 22%, var(--fondo));
+  border-radius: 24px;
+  padding: 1.15rem 1.35rem 1.2rem;
 }
-.kpi:nth-child(3n + 2) { border-top-color: var(--celeste); }
-.kpi:nth-child(3n + 3) { border-top-color: var(--verde-comp); }
-.kpi.acento { border-top-color: var(--naranja); }
-.kpi.verde { border-top-color: var(--verde-comp); }
-.kpi.celeste { border-top-color: var(--celeste); }
-.kpi-nombre { margin: 0; font-size: 0.9rem; font-weight: 600; color: var(--texto-suave); }
+.kpi-nombre { margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--texto-suave); }
 .kpi-valor {
-  margin: 0.25rem 0 0.2rem;
-  font-size: clamp(1.85rem, 4vw, 2.75rem);
+  margin: 0.35rem 0 0.4rem;
+  font-size: clamp(2.1rem, 1.4rem + 2.2vw, 3.1rem);
   font-weight: 300;
-  letter-spacing: -0.02em;
-  line-height: 1.1;
+  font-stretch: 125%;
+  letter-spacing: -0.035em;
+  line-height: 1;
   color: var(--texto);
   font-variant-numeric: tabular-nums;
   overflow-wrap: break-word;
 }
-.kpi-detalle { margin: 0; font-size: 0.875rem; color: var(--texto-suave); }
+/* Cifra reservada o no calculable («Menos de 5»): mas chica, para que no se parta. */
+.kpi-valor.es-texto { font-size: 1.6rem; font-weight: 500; font-stretch: 112%; letter-spacing: -0.01em; }
+.kpi-detalle {
+  margin: auto 0 0;
+  padding-top: 0.6rem;
+  font-size: 0.875rem;
+  color: var(--texto-suave);
+  border-top: 1px solid var(--borde);
+  border-top-color: color-mix(in srgb, var(--celeste) 25%, var(--fondo));
+}
 .graficos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
@@ -673,9 +734,75 @@ html:not(.js) .grafico details { overflow-x: auto; }
 }
 .vacio strong { display: block; color: var(--texto); margin-bottom: 0.25rem; }
 
+/* ------------------------------------------------------------------ pie: territorio y contactos */
+/* Fondo «agua profunda» (--azul 38 % con --texto): blanco 11,69:1; texto atenuado 7,78:1. */
+.pie {
+  margin-top: auto;
+  color: var(--fondo);
+  background: var(--gris);
+  background: color-mix(in srgb, var(--azul) 38%, var(--texto));
+  font-size: 0.95rem;
+}
+.pie-interior { max-width: 72rem; margin: 0 auto; padding: 0 1rem 2rem; }
+.pie a, .pie a:visited { color: var(--fondo); text-underline-offset: 0.18em; }
+.pie a:focus-visible { outline-color: var(--fondo); }
+.pie h2 {
+  margin: 0 0 0.6rem;
+  font-size: 1rem;
+  font-weight: 700;
+  font-stretch: 112%;
+  letter-spacing: 0;
+  color: var(--fondo);
+}
+.pie p { margin: 0 0 0.45rem; }
+.pie-tenue { color: var(--borde); color: color-mix(in srgb, var(--fondo) 78%, var(--texto)); }
+/* La galeria sube sobre el borde del pie, como piedras del rio entre la lamina y el agua. */
+.pie-galeria {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transform: translateY(-2.25rem);
+}
+.pie-galeria figure { margin: 0; }
+.pie-galeria .marco {
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
+  border-radius: 18px;
+  background: var(--gris);
+  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--texto) 60%, transparent);
+}
+.pie-galeria img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pie-galeria figcaption { margin-top: 0.45rem; font-size: 0.875rem; font-weight: 600; }
+.pie-columnas {
+  display: grid;
+  grid-template-columns: 1.35fr repeat(3, minmax(0, 1fr));
+  gap: 1.5rem 2rem;
+  padding-bottom: 1.75rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--fondo) 22%, transparent);
+}
+.pie-centro {
+  margin: 0 0 0.75rem;
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+.pie dl { margin: 0; }
+.pie dt { font-weight: 600; }
+.pie dd { margin: 0 0 0.55rem; }
+.pie-contacto a { display: inline-flex; align-items: center; min-height: 44px; }
+.pie-legal { padding-top: 1.25rem; font-size: 0.875rem; }
+.pie-legal p { max-width: 60rem; }
+
 /* ------------------------------------------------------------------ tablet (<= 1024 px) */
 @media (max-width: 64rem) {
-  .contenido { padding: 1.15rem 1rem 2.75rem; }
+  .contenido { margin-top: 4rem; padding: 2rem 1.75rem 2.75rem; border-radius: 28px; }
+  .pie-galeria { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pie-columnas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cabecera-fila { gap: 0.5rem 0.75rem; }
   .marca img { width: 116px; }
   .menu { gap: 0.35rem; padding: 0.45rem 0.85rem; }
@@ -694,9 +821,20 @@ html:not(.js) .grafico details { overflow-x: auto; }
 
 /* ------------------------------------------------------------------ celular (P4, <= 768 px / 360 px) */
 @media (max-width: 48rem) {
-  .contenido { padding: 1rem 0.75rem 2.5rem; }
-  h1 { font-size: 1.5rem; }
-  h2 { font-size: 1.2rem; }
+  .paisaje { height: 20rem; }
+  .cabecera { padding: 0.6rem 0.5rem 0; }
+  .barra-menu { padding: 0.5rem 0.5rem 0; }
+  .menu { width: auto; border-radius: 20px; }
+  .contenido {
+    width: calc(100% - 1rem);
+    margin-top: 2.75rem;
+    padding: 1.5rem 1rem 2.5rem;
+    border-radius: 22px;
+  }
+  h1 { font-size: clamp(1.6rem, 7vw, 2rem); }
+  h2 { font-size: 1.25rem; }
+  .pie-galeria { gap: 0.5rem; transform: translateY(-1.5rem); }
+  .pie-columnas { grid-template-columns: 1fr; }
   .marca img { width: 104px; }
   .marca-subtitulo { display: none; }
   .sesion { width: 100%; margin-left: 0; justify-content: space-between; }
@@ -742,14 +880,30 @@ html:not(.js) .grafico details { overflow-x: auto; }
   .temporal code { font-size: 1.2rem; padding: 0.6rem 0.75rem; word-break: break-all; }
 }
 
+/* Movimiento: un solo momento al cargar (la lamina sube sobre el rio y las cifras cuentan, en
+   panel.js) y respuestas al puntero. Nada se mueve si la persona pidio reducir el movimiento. */
+@keyframes lamina-sube {
+  from { opacity: 0; transform: translateY(1.5rem); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes paisaje-asienta {
+  from { transform: scale(1.06); }
+  to { transform: none; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .boton, .menu a, .seccion a, .paginas a {
     transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
   }
+  .contenido { animation: lamina-sube 560ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .paisaje::before { animation: paisaje-asienta 1400ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .seccion a::before, .pie-galeria img { transition: transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .seccion a:hover::before { transform: scale(1.05); }
+  .pie-galeria figure:hover img { transform: scale(1.07); }
 }
 @media print {
   .cabecera, .barra-menu, .pie, .saltar, form { display: none; }
-  .ingreso-foto { display: none; }
+  .ingreso-foto, .paisaje { display: none; }
+  .contenido { margin: 0 auto; padding: 0; box-shadow: none; animation: none; }
   body { background: #ffffff; background-image: none; }
   .tarjeta, .kpi, .seccion a, .ingreso-marco, .ingreso-tarjeta, .tabla-desplazable, .aviso {
     background: var(--fondo);

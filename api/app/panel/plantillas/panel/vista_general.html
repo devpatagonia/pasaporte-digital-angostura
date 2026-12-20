@@ -31,8 +31,8 @@
 {% if puede_exportar %}
 <form class="tarjeta" method="post" action="{{ url_for('admin:view-vista-general_csv') }}">
   <input type="hidden" name="mes" value="{{ mes }}">
-  <button class="boton" type="submit">Descargar CSV</button>
-  <span class="nota">Las cifras de {{ mes }} y la comparación con el mes anterior se actualizan al descargar.</span>
+  <p class="acciones"><button class="boton" type="submit">Descargar CSV</button>
+  <span class="nota">Las cifras de {{ mes }} y la comparación con el mes anterior se actualizan al descargar.</span></p>
 </form>
 {% endif %}
 {% set actual = vista.actividad %}

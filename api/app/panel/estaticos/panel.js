@@ -150,4 +150,56 @@ document.addEventListener('DOMContentLoaded', function () {
       desplegables[k].addEventListener('toggle', actualizarTablas);
     }
   }
+
+  // Cifras que cuentan al cargar: solo numeros enteros como «1.234» o «57 %» (con decimales
+  // «57,1 %»). Textos como «Menos de 5» o «No calculable» quedan quietos. Dura menos de un
+  // segundo, termina en el texto original del servidor y no corre si se pidio reducir el movimiento.
+  var reducir =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cifras = raiz ? raiz.querySelectorAll('.kpi-valor') : [];
+  var patron = /^(\d{1,3}(?:\.\d{3})+|\d+)(,\d+)?(\s*%)?$/;
+
+  function formatear(valor, decimales) {
+    var partes = valor.toFixed(decimales).split('.');
+    var entero = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return partes.length > 1 ? entero + ',' + partes[1] : entero;
+  }
+
+  function contar(elemento) {
+    var original = textoLimpio(elemento);
+    var partes = patron.exec(original);
+    if (!partes) {
+      return;
+    }
+    var decimales = partes[2] ? partes[2].length - 1 : 0;
+    var final = parseFloat(partes[1].replace(/\./g, '') + (partes[2] ? '.' + partes[2].slice(1) : ''));
+    var sufijo = partes[3] || '';
+    if (!(final > 0)) {
+      return;
+    }
+    var duracion = 900;
+    var inicio = null;
+    function paso(ahora) {
+      if (inicio === null) {
+        inicio = ahora;
+      }
+      var avance = Math.min(1, (ahora - inicio) / duracion);
+      var suave = 1 - Math.pow(1 - avance, 3);
+      elemento.textContent = avance < 1 ? formatear(final * suave, decimales) + sufijo : original;
+      if (avance < 1) {
+        window.requestAnimationFrame(paso);
+      }
+    }
+    window.requestAnimationFrame(paso);
+  }
+
+  var animar = !reducir && typeof window.requestAnimationFrame === 'function';
+  for (var c = 0; c < cifras.length; c += 1) {
+    if (!patron.test(textoLimpio(cifras[c]))) {
+      cifras[c].classList.add('es-texto');
+    } else if (animar) {
+      contar(cifras[c]);
+    }
+  }
 });
