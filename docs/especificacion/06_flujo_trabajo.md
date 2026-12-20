@@ -205,6 +205,16 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   tablas con desbordamiento envueltas en `.tabla-desplazable` con `tabindex="0"`, `role="region"` y `aria-label`
   desde `caption` o el título anterior (también al abrir `<details>`). Unida a `etapa-7-entrega` por Claude, que
   ajustó `test_panel_imagen.py` al mecanismo nuevo de tablas; 305 pruebas del panel en verde.
+- **Panel web, portada moderna y vidrio esmerilado (20-12, rama `panel-agy`, agy):** en `api/app/panel/estaticos/panel.css`
+  y `api/app/panel/plantillas/sqladmin/login.html` (sin tocar lógica, sin CDN ni fuentes externas y solo con variables
+  de `:root` más `color-mix()` con respaldo sólido previo). Fondo degradado celeste suave (≤ 15 % `--celeste`,
+  contraste ≥ 4,62:1 en enlaces `--primario`), cabecera y barra de menú en vidrio claro con enlaces en píldora,
+  tarjetas muy redondeadas (`20px`) casi opacas (`92 % --fondo`), cifras `.kpi-valor` grandes en peso liviano (`300`),
+  botones redondeados, tablas y formularios en blanco opaco, y portada de ingreso en dos columnas (apilada en `≤ 48rem`)
+  con `ave-ingreso.jpg` (`url_for('admin:statics')`) y crédito legible «Foto: delafuentedario, CC BY 4.0» sobre
+  píldora casi opaca (`15,41:1`). Conserva táctiles ≥ 44 px (sumando `.contenido > a`), tablet/teléfono, `@media print`
+  y `prefers-reduced-motion`. Validación estática de CSS, contrastes, respaldos, CSP y HTML en verde; **pendiente:**
+  correr `pytest` del panel cuando Gerald autorice.
 - **Pendiente:** prueba en el teléfono de la Fase B, de la pantalla compacta con pista y de las preguntas de la app
   al asistente, revisión independiente (`revisor`) de todo lo del 19-12, APK
   final, PR de `etapa-7-entrega` a `main` y tag.
