@@ -424,6 +424,22 @@ def test_audita_solo_el_mes(datos: DatosVista, encargado: int) -> None:
     assert [tuple(f) for f in filas] == [(encargado, "consultar", ENTIDAD, "2026-11", "exito")]
 
 
+def test_exportar_audita_exportar_y_otra_accion_se_rechaza(
+    datos: DatosVista, encargado: int
+) -> None:
+    vista = consultar_vista_general(datos.bd, encargado, periodo(NOV), accion="exportar")
+    assert vista.periodo.texto() == "2026-11"
+    datos.bd.rollback()
+    filas = datos.bd.execute(
+        text("SELECT accion, entidad, id_entidad FROM registro_auditoria")
+    ).all()
+    assert [tuple(f) for f in filas] == [("exportar", ENTIDAD, "2026-11")]
+    with pytest.raises(ValueError):
+        consultar_vista_general(datos.bd, encargado, periodo(NOV), accion="borrar")
+    datos.bd.rollback()
+    assert datos.bd.execute(text("SELECT COUNT(*) FROM registro_auditoria")).scalar_one() == 1
+
+
 def test_no_abre_dentro_de_una_transaccion_ajena(datos: DatosVista, encargado: int) -> None:
     datos.bd.rollback()
     datos.bd.execute(text("SELECT 1"))

@@ -44,6 +44,7 @@ from app.servicio_contenido import tiene_rol
 from app.servicio_indicadores import (
     _SES,
     ACCION_CONSULTAR,
+    ACCION_EXPORTAR,
     CALCULADO,
     KPI_01,
     KPI_04,
@@ -431,14 +432,21 @@ def suprimir_vista(crudo: CrudoVista, periodo: Periodo) -> VistaGeneral:
 # ---------------------------------------------------------------------------
 # Consulta del panel, con su auditoria en la misma transaccion
 # ---------------------------------------------------------------------------
-def consultar_vista_general(bd: Session, id_actor: int, periodo: Periodo) -> VistaGeneral:
-    """Relee el rol encargado, calcula, suprime y audita «consultar» en UNA transaccion.
+def consultar_vista_general(
+    bd: Session, id_actor: int, periodo: Periodo, accion: str = ACCION_CONSULTAR
+) -> VistaGeneral:
+    """Relee el rol encargado, calcula, suprime y audita la accion en UNA transaccion.
+
+    - `accion`: ACCION_CONSULTAR (pantalla) o ACCION_EXPORTAR (CSV); otra da ValueError antes
+      de abrir la transaccion. Cada llamada deja una sola fila de auditoria con esa accion.
 
     - 403 (ErrorIndicadores) si el actor no tiene el rol encargado, sin auditar aqui.
     - 503 (ErrorIndicadores) si se agota statement_timeout; no se entrega nada.
     - La auditoria guarda solo el mes (id_entidad «AAAA-MM»), nunca resultados. Si falla, la
       excepcion sale y no se entrega nada (falla cerrado).
     """
+    if accion not in (ACCION_CONSULTAR, ACCION_EXPORTAR):
+        raise ValueError("Accion de la vista general no contemplada.")
     exigir_sin_transaccion(bd)  # antes del try: nunca deshace una transaccion ajena
     try:
         preparar_transaccion(bd)
@@ -447,7 +455,7 @@ def consultar_vista_general(bd: Session, id_actor: int, periodo: Periodo) -> Vis
         vista = suprimir_vista(calcular_vista(bd, periodo), periodo)
         auditoria.registrar(
             bd,
-            accion=ACCION_CONSULTAR,
+            accion=accion,
             entidad=ENTIDAD,
             id_entidad=periodo.texto(),
             id_usuario=id_actor,

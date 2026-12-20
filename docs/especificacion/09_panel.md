@@ -54,14 +54,17 @@ CSV), pero reutiliza de él `Periodo`, `leer_periodo`, la transacción (`prepara
 from app.servicio_vista_general import consultar_vista_general, VistaGeneral
 from app.servicio_indicadores import ErrorIndicadores, leer_periodo
 
-def consultar_vista_general(bd: Session, id_actor: int, periodo: Periodo) -> VistaGeneral: ...
+def consultar_vista_general(
+    bd: Session, id_actor: int, periodo: Periodo, accion: str = ACCION_CONSULTAR
+) -> VistaGeneral: ...
 ```
 
 - `periodo` se arma con `leer_periodo(mes_del_formulario, reloj.ahora())` (AAAA-MM; vacío = mes en curso,
   provisional; futuro o mal formado → `ErrorIndicadores(422)`). Rechazar «desde»/«hasta» con `rechazar_rango`, como
   en Indicadores.
 - **Una transacción** REPEATABLE READ con `statement_timeout` de 10 s: relee el rol **encargado**, calcula el mes y
-  el anterior, suprime y audita `consultar` con entidad `vista_general` e `id_entidad` = `AAAA-MM` (nunca
+  el anterior, suprime y audita `accion` (`consultar` en pantalla, `exportar` en el CSV; otra da `ValueError` sin
+  abrir la transacción) con entidad `vista_general` e `id_entidad` = `AAAA-MM` (nunca
   resultados). La sesión `bd` no debe tener una transacción abierta (si la tiene: `RuntimeError`).
 - Errores (`ErrorIndicadores`, con `.codigo` y `.mensaje` en español): 403 sin rol encargado (no audita; la vista
   decide si audita el rechazo, como `negar_post`), 503 si se agota el tiempo. Si la auditoría falla, la excepción
