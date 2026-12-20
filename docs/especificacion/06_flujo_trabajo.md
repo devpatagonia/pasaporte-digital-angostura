@@ -176,8 +176,9 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
 - **Panel, fase 1 · Vista general (20-12, Codex, `panel-codex`):** `/admin/vista-general` para el encargado
   (`admin:view-vista-general`), filtro mensual, comparación de actividad, participación y avisos con
   `consultar_vista_general`. Ruff, formato, renderizado aislado de Jinja y `npm run format:check` correctos.
-  Pendientes: autorización de Gerald para ejecutar pytest, redirección inicial en `aplicacion.py` (Claude)
-  y verificación en navegador tras integrar.
+  Pytest en `pasaporte_pruebas` (`test_panel_*.py` y `test_vista_general.py`): 310 casos aprobados y uno
+  aprobado al repetirlo tras excluir el origen de los enlaces de la comprobación de textos.
+  Pendientes: redirección inicial en `aplicacion.py` (Claude) y verificación en navegador tras integrar.
 - **Panel, fase 1 · datos de la Vista general (20-12, `09_panel.md` «Fase 1 · contrato del servicio»):**
   `api/app/servicio_vista_general.py` con `consultar_vista_general(bd, id_actor, periodo)` (solo encargado, una
   transacción REPEATABLE READ con `statement_timeout`, auditoría `consultar`/`vista_general`/`AAAA-MM`): sesiones,

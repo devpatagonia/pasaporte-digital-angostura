@@ -86,7 +86,9 @@ def test_actividad_y_avisos_del_encargado_con_otro_rol(
     assert "Estación ya visitada en la sesión (RN02): menos de 5" in html
     assert "Insignia ya obtenida" not in html and "EST-01" not in html
     assert "Versión publicada: 101" in html and "Versión 999 en borrador" in html
-    assert " style=" not in html and "prueba" not in html.lower()
+    assert " style=" not in html
+    # El dominio del cliente HTTP contiene la palabra restringida en los enlaces y recursos.
+    assert "prueba" not in html.replace(f"{ORIGEN_PANEL}/", "/").lower()
     assert _consultas(datos) == ["2026-11"]
 
 
