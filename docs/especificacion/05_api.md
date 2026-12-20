@@ -361,6 +361,8 @@ funcionamiento sin conexión. Solo existe con internet; sin él la app dice que 
 
 `POST /api/v1/chat` · sin autenticación (no usa datos de la sesión) · tag `asistente`.
 
+El modo voz usa `POST /api/v1/chat/voz`, con el contrato en `docs/especificacion/10_voz.md` («Contrato»).
+
 - **Entrada:** `{ "cliente": <UUID v4>, "mensajes": [{ "rol": "usuario" | "asistente", "texto": str }],
   "idioma": "es" | "en", "busqueda_web": bool, "imagen": { "tipo": "image/jpeg", "datos": "<base64>" } }`.
   `idioma` es opcional (por defecto `es`) e indica el idioma de la aplicación del visitante.

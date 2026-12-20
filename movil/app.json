@@ -50,7 +50,14 @@
         }
       ],
       "expo-secure-store",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "El modo de voz del asistente usa el micrófono solo mientras conversas. Tu voz se envía para entender la pregunta y no se guarda.",
+          "enableBackgroundRecording": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
