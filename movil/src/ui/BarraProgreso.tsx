@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { StyleSheet, View } from 'react-native';
 import { altoBarraProgreso, colores, espaciado, grosorBorde, radio } from '@/tema';
 
@@ -26,6 +27,7 @@ export function BarraProgreso({
   textoValor,
   testID,
 }: PropsBarraProgreso) {
+  const traducir = useTraduccion();
   const maximo = Math.max(0, Math.floor(total));
   const llenos = Math.min(maximo, Math.max(0, Math.floor(valor)));
   return (
@@ -33,8 +35,8 @@ export function BarraProgreso({
       testID={testID}
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityValue={{ min: 0, max: maximo, now: llenos, text: textoValor }}
+      accessibilityLabel={traducir(accessibilityLabel)}
+      accessibilityValue={{ min: 0, max: maximo, now: llenos, text: traducir(textoValor) }}
       style={estilos.barra}
     >
       {Array.from({ length: maximo }, (_, i) => (

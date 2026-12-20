@@ -1,3 +1,4 @@
+import { useIdioma, useTraduccion } from '@/idiomas/Idioma';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { nombreGrupoAve, type Ave } from '@/dominio/guiaAves';
@@ -26,10 +27,12 @@ export type PropsVistaFichaAve = {
  * colecciona; si el ave también está en la Colección del pasaporte, lo indica.
  */
 export function VistaFichaAve({ ave, imagen, onAtras, testID }: PropsVistaFichaAve) {
+  const traducir = useTraduccion();
+  const { idioma: idiomaActual } = useIdioma();
   const datos = [
     ave.familia !== null ? { clave: 'familia', etiqueta: 'Familia', valor: ave.familia } : null,
     ave.orden !== null ? { clave: 'orden', etiqueta: 'Orden', valor: ave.orden } : null,
-    ave.nombreIngles !== null
+    ave.nombreIngles !== null && idiomaActual === 'es'
       ? { clave: 'ingles', etiqueta: 'En inglés', valor: ave.nombreIngles }
       : null,
   ].filter((d) => d !== null);
@@ -99,7 +102,7 @@ export function VistaFichaAve({ ave, imagen, onAtras, testID }: PropsVistaFichaA
         <View
           testID="ave-conservacion"
           accessible
-          accessibilityLabel={`Categoría UICN: ${ave.uicn ?? TEXTO_UICN_SIN_DATO}`}
+          accessibilityLabel={traducir(`Categoría UICN: ${ave.uicn ?? TEXTO_UICN_SIN_DATO}`)}
           style={estilos.conservacion}
         >
           <Ionicons

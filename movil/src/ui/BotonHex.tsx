@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -73,6 +74,7 @@ export function BotonHex({
   accessibilityHint,
   testID,
 }: PropsBotonHex) {
+  const traducir = useTraduccion();
   const [medida, setMedida] = useState({ ancho: 0, alto: 0 });
   const inactivo = deshabilitado || cargando;
 
@@ -90,8 +92,8 @@ export function BotonHex({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? titulo}
-      accessibilityHint={accessibilityHint}
+      accessibilityLabel={traducir(accessibilityLabel ?? titulo)}
+      accessibilityHint={traducir(accessibilityHint)}
       accessibilityState={{ disabled: inactivo, busy: cargando }}
       disabled={inactivo}
       onPress={onPress}

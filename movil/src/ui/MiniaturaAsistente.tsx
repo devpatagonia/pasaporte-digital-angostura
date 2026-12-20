@@ -1,14 +1,16 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { Image } from 'expo-image';
 import { StyleSheet } from 'react-native';
 import { altoBoton, colores, radio } from '@/tema';
 
 export function MiniaturaAsistente({ uri, testID }: { uri: string; testID: string }) {
+  const traducir = useTraduccion();
   return (
     <Image
       testID={testID}
       accessible
       accessibilityRole="image"
-      accessibilityLabel="Imagen adjunta"
+      accessibilityLabel={traducir('Imagen adjunta')}
       source={{ uri }}
       cachePolicy="none"
       contentFit="contain"

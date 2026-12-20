@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect } from 'react';
 import { AccessibilityInfo, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -27,14 +28,15 @@ export function AvisoEstacionPendiente({
   onCerrar,
   testID,
 }: PropsAvisoEstacionPendiente) {
+  const traducir = useTraduccion();
   const detalle = `Estación ${numero} · ${nombre}. Al escanear su código obtienes el sello y se abre.`;
 
   // Solo en iOS: en Android ya lo lee la región viva y TalkBack lo diría dos veces.
   useEffect(() => {
     if (Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(`${TITULO_AVISO_PENDIENTE}. ${detalle}`);
+      AccessibilityInfo.announceForAccessibility(traducir(`${TITULO_AVISO_PENDIENTE}. ${detalle}`));
     }
-  }, [detalle]);
+  }, [traducir, detalle]);
 
   return (
     <View testID={testID} accessibilityLiveRegion="polite" style={estilos.aviso}>
@@ -51,7 +53,7 @@ export function AvisoEstacionPendiente({
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar mensaje"
+          accessibilityLabel={traducir('Cerrar mensaje')}
           onPress={onCerrar}
           style={({ pressed }) => [estilos.cerrar, pressed && { opacity: opacidad.presionado }]}
         >

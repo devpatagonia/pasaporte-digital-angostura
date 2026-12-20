@@ -1,6 +1,7 @@
 // Cliente del asistente del Centro (chat con conexion). Funcion exclusiva con internet: sin conexion no se llama
 // a nadie y la app muestra que no esta disponible. No toca SQLite ni la cola de eventos: nada de esto se guarda.
 import { normalizarUrlBase } from '@/sincronizacion/configuracion';
+import type { Idioma } from '@/idiomas/traduccion';
 
 /** Página web consultada por el asistente (solo con «Buscar en la web»). */
 export type FuenteAsistente = { titulo: string; url: string };
@@ -104,11 +105,13 @@ export async function preguntar(
   mensajes: readonly MensajeAsistente[],
   busquedaWeb = false,
   imagen?: ImagenAsistente,
+  idioma: Idioma = 'es',
 ): Promise<ResultadoAsistente> {
   if (deps.urlBase === null) return { tipo: 'sin_conexion' };
   const cuerpo = JSON.stringify({
     cliente: deps.idCliente,
     mensajes: recortarConversacion(mensajes),
+    ...(idioma === 'en' ? { idioma } : {}),
     // Solo se envía cuando el visitante la encendió para esta pregunta.
     ...(busquedaWeb ? { busqueda_web: true } : {}),
     ...(imagen ? { imagen: { tipo: imagen.tipo, datos: imagen.datos } } : {}),

@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
@@ -6,6 +7,7 @@ import { Image } from 'expo-image';
 
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { estadoEstaciones, estadoRecorrido } from '@/datos/consultas';
+import { SelectorIdioma } from '@/ui/SelectorIdioma';
 import { registrarRonda } from '@/datos/repoRondas';
 import { cerrarSesion, iniciarSesion } from '@/datos/repoSesion';
 import { registrarVisita } from '@/datos/repoVisitas';
@@ -37,6 +39,7 @@ const TEXTO_ENVIO_TERMINADO = 'Envío terminado: no quedan datos por enviar.';
 // Acerca de. Herramientas solo en __DEV__.
 
 export default function Ajustes() {
+  const traducir = useTraduccion();
   const { db, dependencias, sesion, refrescarSesion, reiniciar } = useDatos();
   const sincronizacion = useSincronizacion();
   // Versión de contenido instalada (Acerca de) y, solo en desarrollo, búsqueda manual de una nueva (5c).
@@ -101,11 +104,17 @@ export default function Ajustes() {
 
   const confirmarBorrado = () =>
     Alert.alert(
-      '¿Borrar los datos de esta visita?',
-      'Se borrarán tu avance, tus respuestas y tus insignias de este teléfono. Los datos pendientes de envío se perderán. Esta acción no se puede deshacer.\n\nSi ya enviaste datos, también solicitaremos su eliminación del servidor. Si estás sin conexión, vuelve a abrir la app cuando tengas internet.',
+      traducir('¿Borrar los datos de esta visita?'),
+      traducir(
+        'Se borrarán tu avance, tus respuestas y tus insignias de este teléfono. Los datos pendientes de envío se perderán. Esta acción no se puede deshacer.\n\nSi ya enviaste datos, también solicitaremos su eliminación del servidor. Si estás sin conexión, vuelve a abrir la app cuando tengas internet.',
+      ),
       [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Borrar esta visita', style: 'destructive', onPress: () => void ejecutarBorrado() },
+        { text: traducir('Cancelar'), style: 'cancel' },
+        {
+          text: traducir('Borrar esta visita'),
+          style: 'destructive',
+          onPress: () => void ejecutarBorrado(),
+        },
       ],
       { cancelable: true },
     );
@@ -223,28 +232,37 @@ export default function Ajustes() {
 
   const confirmarCierre = () =>
     Alert.alert(
-      'Cerrar sesión (desarrollo)',
-      'Se cierra la sesión actual y vuelves a la bienvenida. El avance queda guardado en la base.',
+      traducir('Cerrar sesión (desarrollo)'),
+      traducir(
+        'Se cierra la sesión actual y vuelves a la bienvenida. El avance queda guardado en la base.',
+      ),
       [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Cerrar sesión', style: 'destructive', onPress: () => void ejecutarCierre() },
+        { text: traducir('Cancelar'), style: 'cancel' },
+        {
+          text: traducir('Cerrar sesión'),
+          style: 'destructive',
+          onPress: () => void ejecutarCierre(),
+        },
       ],
     );
 
   const confirmarReinicio = () =>
     Alert.alert(
-      'Borrar base y recargar contenido',
-      'Se borra TODO el avance de este teléfono y se vuelve a cargar el contenido de la app. No se puede deshacer.',
+      traducir('Borrar base y recargar contenido'),
+      traducir(
+        'Se borra TODO el avance de este teléfono y se vuelve a cargar el contenido de la app. No se puede deshacer.',
+      ),
       [
-        { text: 'Cancelar', style: 'cancel' },
+        { text: traducir('Cancelar'), style: 'cancel' },
         // La app queda en «cargando» y, al volver, esta pantalla redirige a la bienvenida (sin sesión).
-        { text: 'Borrar todo', style: 'destructive', onPress: () => reiniciar() },
+        { text: traducir('Borrar todo'), style: 'destructive', onPress: () => reiniciar() },
       ],
     );
 
   return (
     <Pantalla testID="pantalla-ajustes">
       <Titulo display="mediano">AJUSTES</Titulo>
+      <SelectorIdioma />
 
       <SeccionEnvioDatos
         estado={sincronizacion.estado}
@@ -341,7 +359,7 @@ export default function Ajustes() {
           <View
             testID="escala-letra"
             accessible
-            accessibilityLabel={`Escala de letra: ${fontScale.toFixed(4)}`}
+            accessibilityLabel={traducir(`Escala de letra: ${fontScale.toFixed(4)}`)}
           >
             <Texto variante="pequeno">
               {`Escala de letra: ${fontScale.toFixed(4)} (Colección usa 1 columna desde ${escalaTextoUnaColumna.toFixed(2)})`}

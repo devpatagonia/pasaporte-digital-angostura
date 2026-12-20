@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useState } from 'react';
 import {
   Keyboard,
@@ -123,6 +124,7 @@ function useTecladoAbierto(): boolean {
 
 /** Barra inferior de 5 pestañas, compatible con la prop `tabBar` de `Tabs` de expo-router. */
 export function BarraPestanas({ state, descriptors, navigation, testID }: PropsBarraPestanas) {
+  const traducir = useTraduccion();
   const activa = state.routes[state.index]?.name;
   const rutaActiva = state.routes[state.index];
   const ocultarConTeclado =
@@ -156,7 +158,7 @@ export function BarraPestanas({ state, descriptors, navigation, testID }: PropsB
             <Pressable
               key={ruta.key}
               accessibilityRole="tab"
-              accessibilityLabel={opciones?.tabBarAccessibilityLabel ?? titulo}
+              accessibilityLabel={traducir(opciones?.tabBarAccessibilityLabel ?? titulo)}
               accessibilityState={{ selected: enfocada }}
               onPress={alPresionar}
               style={({ pressed }) => [

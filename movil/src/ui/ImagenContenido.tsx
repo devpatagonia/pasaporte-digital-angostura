@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
@@ -62,6 +63,7 @@ export function ImagenContenido({
   relacion,
   testID = 'imagen-contenido',
 }: PropsImagenContenido) {
+  const traducir = useTraduccion();
   const reducirMovimiento = useReducirMovimiento();
   const clave = claveFuente(fuente);
   const [registro, setRegistro] = useState<{
@@ -93,7 +95,7 @@ export function ImagenContenido({
             accessibilityElementsHidden={!lista}
             importantForAccessibility={lista ? 'yes' : 'no'}
             accessibilityRole={lista ? 'image' : undefined}
-            accessibilityLabel={lista ? textoAlternativo : undefined}
+            accessibilityLabel={traducir(lista ? textoAlternativo : undefined)}
             onLoad={() => setRegistro({ clave, estado: 'lista' })}
             onError={() => setRegistro({ clave, estado: 'error' })}
           />
@@ -104,7 +106,7 @@ export function ImagenContenido({
             testID={`${testID}-carga`}
             style={estilos.superpuesto}
             accessible
-            accessibilityLabel={TEXTO_CARGANDO_IMAGEN}
+            accessibilityLabel={traducir(TEXTO_CARGANDO_IMAGEN)}
           >
             <Ionicons
               testID={`${testID}-carga-icono`}
@@ -125,7 +127,7 @@ export function ImagenContenido({
             style={estilos.superpuesto}
             accessible
             accessibilityRole="image"
-            accessibilityLabel={`${textoAlternativo}. ${TEXTO_IMAGEN_NO_DISPONIBLE}`}
+            accessibilityLabel={traducir(`${textoAlternativo}. ${TEXTO_IMAGEN_NO_DISPONIBLE}`)}
           >
             <Ionicons
               testID={`${testID}-error-icono`}

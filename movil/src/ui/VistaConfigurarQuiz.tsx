@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colores, espaciado, grosorBorde, radio, tamanoIcono } from '@/tema';
@@ -81,6 +82,7 @@ export function VistaConfigurarQuiz({
   disposicionDificultad = 'chips',
   testID,
 }: PropsVistaConfigurarQuiz) {
+  const traducir = useTraduccion();
   const alcanza = disponibles >= minimo;
   const aviso = alcanza
     ? textoDisponibles(disponibles)
@@ -145,7 +147,7 @@ export function VistaConfigurarQuiz({
           testID="quiz-disponibles"
           accessible
           accessibilityLiveRegion="polite"
-          accessibilityLabel={aviso}
+          accessibilityLabel={traducir(aviso)}
           style={[estilos.disponibles, !alcanza && estilos.disponiblesInsuficientes]}
         >
           <Ionicons

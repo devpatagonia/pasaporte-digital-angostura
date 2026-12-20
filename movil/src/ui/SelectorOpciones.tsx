@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -56,6 +57,7 @@ export function SelectorOpciones<T extends string | number>({
   disposicion = 'chips',
   testID,
 }: PropsSelectorOpciones<T>) {
+  const traducir = useTraduccion();
   const enLista = disposicion === 'lista';
   return (
     <View style={estilos.grupo}>
@@ -63,7 +65,7 @@ export function SelectorOpciones<T extends string | number>({
       <View
         testID={testID}
         accessibilityRole="radiogroup"
-        accessibilityLabel={titulo}
+        accessibilityLabel={traducir(titulo)}
         style={enLista ? estilos.lista : estilos.chips}
       >
         {opciones.map((opcion) => {
@@ -84,7 +86,7 @@ export function SelectorOpciones<T extends string | number>({
               key={String(opcion.valor)}
               testID={testID ? `${testID}-${opcion.valor}` : undefined}
               accessibilityRole="radio"
-              accessibilityLabel={etiquetaOpcionSelector(opcion)}
+              accessibilityLabel={traducir(etiquetaOpcionSelector(opcion))}
               accessibilityState={{ selected: elegida, checked: elegida, disabled: inactiva }}
               disabled={inactiva}
               onPress={() => onElegir(opcion.valor)}

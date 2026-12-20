@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, View, type HostInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -111,6 +112,7 @@ export function VistaPreguntaQuiz({
   compacta = false,
   testID,
 }: PropsVistaPreguntaQuiz) {
+  const traducir = useTraduccion();
   const respondida = elegida !== null;
   const ultima = numero >= total;
   const titulo = useRef<HostInstance>(null);
@@ -182,7 +184,9 @@ export function VistaPreguntaQuiz({
                 key={`${numero}-${indice}-${texto}`}
                 testID={`quiz-opcion-${letraOpcion(indice + 1)}-descartada`}
                 accessible
-                accessibilityLabel={`Opción ${letraOpcion(indice + 1)}: ${texto}. ${TEXTO_DESCARTADA}`}
+                accessibilityLabel={traducir(
+                  `Opción ${letraOpcion(indice + 1)}: ${texto}. ${TEXTO_DESCARTADA}`,
+                )}
                 style={[estilos.descartada, compacta && estilos.descartadaCompacta]}
               >
                 <Ionicons

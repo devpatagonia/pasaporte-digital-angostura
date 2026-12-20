@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { StyleSheet, View } from 'react-native';
 import { textoPlumas } from '@/dominio/ronda';
 import { colores, espaciado, tamanoIcono } from '@/tema';
@@ -25,6 +26,7 @@ export function textoTotalPlumas(estaciones: readonly PlumasEstacionVista[]): st
  * Cada fila dice su valor con texto («Estación 3 · Fauna local: 2 plumas de 3»), no solo con íconos.
  */
 export function TarjetaPlumas({ estaciones, testID = 'pasaporte-plumas' }: PropsTarjetaPlumas) {
+  const traducir = useTraduccion();
   if (estaciones.length === 0) return null;
   return (
     <Tarjeta testID={testID} style={estilos.tarjeta}>
@@ -37,7 +39,9 @@ export function TarjetaPlumas({ estaciones, testID = 'pasaporte-plumas' }: Props
           key={e.numero}
           testID={`${testID}-${e.numero}`}
           accessible
-          accessibilityLabel={`Estación ${e.numero} · ${e.nombre}: ${textoPlumas(e.plumas)}`}
+          accessibilityLabel={traducir(
+            `Estación ${e.numero} · ${e.nombre}: ${textoPlumas(e.plumas)}`,
+          )}
           style={estilos.fila}
         >
           <Texto style={estilos.nombre}>{`${e.numero} · ${e.nombre}`}</Texto>

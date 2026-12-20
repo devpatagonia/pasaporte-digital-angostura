@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { StyleSheet, Text, View } from 'react-native';
 import { colores, espaciado, tipografia } from '@/tema';
 import { Texto } from './Texto';
@@ -20,6 +21,7 @@ export type PropsFichaDato = {
 
 /** Par «etiqueta / valor» (Especies · 3, Sello · Obtenido). El valor va en Oswald salvo si es largo. */
 export function FichaDato({ etiqueta, valor, largo = false, testID }: PropsFichaDato) {
+  const traducir = useTraduccion();
   const lineas = typeof valor === 'object' ? valor : [String(valor)];
   // Solo en una copia para imagen (ContextoTextoImagen); en pantalla, undefined (sin tope).
   const escalaImagen = useEscalaTextoImagen();
@@ -27,7 +29,7 @@ export function FichaDato({ etiqueta, valor, largo = false, testID }: PropsFicha
     <View
       testID={testID}
       accessible
-      accessibilityLabel={`${etiqueta}: ${lineas.join(', ')}`}
+      accessibilityLabel={traducir(`${etiqueta}: ${lineas.join(', ')}`)}
       style={estilos.ficha}
     >
       <Texto variante="pequeno" tono="suave">
@@ -44,7 +46,7 @@ export function FichaDato({ etiqueta, valor, largo = false, testID }: PropsFicha
             maxFontSizeMultiplier={escalaImagen}
             style={[tipografia.display.pequeno, { color: colores.texto }]}
           >
-            {linea}
+            {traducir(linea)}
           </Text>
         ),
       )}

@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -99,6 +100,7 @@ export function AvisoBorrado({
   descartando = false,
   testID = 'aviso-borrado',
 }: PropsAvisoBorrado) {
+  const traducir = useTraduccion();
   const lineas = lineasResumenBorrado(resumen);
   if (lineas.length === 0) return null;
 
@@ -116,7 +118,7 @@ export function AvisoBorrado({
         accessible
         accessibilityRole="alert"
         accessibilityLiveRegion={hayFallos ? 'assertive' : 'polite'}
-        accessibilityLabel={anuncio}
+        accessibilityLabel={traducir(anuncio)}
         style={estilos.lineas}
       >
         {lineas.map((linea) => (

@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, StyleSheet, TextInput, View } from 'react-native';
 import { Redirect, useFocusEffect, useRouter } from 'expo-router';
@@ -50,6 +51,7 @@ type Estado =
  * el PIN.
  */
 export default function AccesoPersonal() {
+  const traducir = useTraduccion();
   const { db, sesion } = useDatos();
   const router = useRouter();
   const modoEquipoCentro = esModoEquipoCentro(process.env.EXPO_PUBLIC_MODO_EQUIPO_CENTRO);
@@ -214,10 +216,10 @@ export default function AccesoPersonal() {
             importantForAutofill="no"
             textContentType="none"
             returnKeyType="done"
-            placeholder="PIN de 6 a 8 dígitos"
+            placeholder={traducir('PIN de 6 a 8 dígitos')}
             placeholderTextColor={colores.textoSuave}
-            accessibilityLabel="PIN del centro"
-            accessibilityHint="Ingresa el PIN numérico de 6 a 8 dígitos"
+            accessibilityLabel={traducir('PIN del centro')}
+            accessibilityHint={traducir('Ingresa el PIN numérico de 6 a 8 dígitos')}
             style={[
               estilos.campo,
               { borderColor: estado.error !== null ? colores.error : colores.textoSuave },
@@ -287,12 +289,13 @@ function Aviso({
   error?: boolean;
   testID: string;
 }) {
+  const traducir = useTraduccion();
   return (
     <View
       testID={testID}
       accessible
       accessibilityRole={error ? 'alert' : 'text'}
-      accessibilityLabel={texto}
+      accessibilityLabel={traducir(texto)}
       style={[estilos.aviso, { borderColor: error ? colores.error : colores.borde }]}
     >
       <Ionicons

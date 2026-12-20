@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -133,6 +134,7 @@ export function HojaAsistente({
   onAbrirFuente,
   testID,
 }: PropsHojaAsistente) {
+  const traducir = useTraduccion();
   const titulo = useRef<HostInstance>(null);
   const confirmacion = useRef<HostInstance>(null);
   const lista = useRef<ScrollViewInstance>(null);
@@ -158,7 +160,8 @@ export function HojaAsistente({
   const enviar = (contenido: string) => {
     if (ocupado) return;
     const pregunta =
-      contenido.trim() || (imagen ? 'Describe esta imagen en relación con el destino.' : '');
+      contenido.trim() ||
+      (imagen ? traducir('Describe esta imagen en relación con el destino.') : '');
     if (pregunta) onEnviar(pregunta);
   };
 
@@ -215,7 +218,7 @@ export function HojaAsistente({
                 <Pressable
                   testID="asistente-limpiar"
                   accessibilityRole="button"
-                  accessibilityLabel="Limpiar chat"
+                  accessibilityLabel={traducir('Limpiar chat')}
                   accessibilityState={{ disabled: vacio }}
                   disabled={vacio}
                   onPress={() => {
@@ -239,7 +242,7 @@ export function HojaAsistente({
               <Pressable
                 testID="asistente-cerrar"
                 accessibilityRole="button"
-                accessibilityLabel="Cerrar el asistente"
+                accessibilityLabel={traducir('Cerrar el asistente')}
                 onPress={onCerrar}
                 style={({ pressed }) => [
                   estilos.cerrar,
@@ -340,7 +343,7 @@ export function HojaAsistente({
                         Pregúntame sobre el Centro, el recorrido o el destino. Por ejemplo:
                       </Texto>
                       {SUGERENCIAS_ASISTENTE.map((s) => (
-                        <Chip key={s} texto={s} onPress={() => enviar(s)} />
+                        <Chip key={s} texto={s} onPress={() => enviar(traducir(s))} />
                       ))}
                     </View>
                   ) : null}
@@ -349,7 +352,7 @@ export function HojaAsistente({
                       <View
                         testID={`asistente-mensaje-${m.rol}`}
                         accessible
-                        accessibilityLabel={`${m.rol === 'usuario' ? 'Tú' : 'Asistente'}: ${m.miniatura ? 'Imagen adjunta. ' : ''}${m.rol === 'usuario' ? m.texto : textoSinFormato(m.texto)}`}
+                        accessibilityLabel={`${traducir(m.rol === 'usuario' ? 'Tú' : 'Asistente')}: ${m.miniatura ? traducir('Imagen adjunta.') + ' ' : ''}${m.rol === 'usuario' ? m.texto : textoSinFormato(m.texto)}`}
                         style={
                           m.rol === 'usuario'
                             ? [estilos.mensaje, estilos.deUsuario]
@@ -388,7 +391,9 @@ export function HojaAsistente({
                           </View>
                         ) : null}
                         {m.rol === 'usuario' ? (
-                          <Texto tono="sobrePrimario">{m.texto}</Texto>
+                          <Texto literal tono="sobrePrimario">
+                            {m.texto}
+                          </Texto>
                         ) : (
                           <TextoFormateado texto={m.texto} />
                         )}
@@ -402,8 +407,8 @@ export function HojaAsistente({
                             <Pressable
                               key={fuente.url}
                               accessibilityRole="link"
-                              accessibilityLabel={`Fuente: ${fuente.titulo}`}
-                              accessibilityHint="Abre la página en el navegador"
+                              accessibilityLabel={`${traducir('Fuente')}: ${fuente.titulo}`}
+                              accessibilityHint={traducir('Abre la página en el navegador')}
                               onPress={() => onAbrirFuente(fuente)}
                               style={({ pressed }) => [
                                 estilos.fuente,
@@ -417,6 +422,7 @@ export function HojaAsistente({
                                 accessible={false}
                               />
                               <Texto
+                                literal
                                 variante="pequeno"
                                 tono="primario"
                                 numberOfLines={1}
@@ -449,7 +455,7 @@ export function HojaAsistente({
                               testID="asistente-seguimiento-opcion"
                               accessibilityRole="button"
                               accessibilityLabel={sugerencia}
-                              accessibilityHint="Envía esta pregunta al asistente"
+                              accessibilityHint={traducir('Envía esta pregunta al asistente')}
                               disabled={ocupado}
                               onPress={() => enviar(sugerencia)}
                               style={({ pressed }) => [
@@ -464,6 +470,7 @@ export function HojaAsistente({
                                 accessible={false}
                               />
                               <Texto
+                                literal
                                 variante="pequeno"
                                 tono="primario"
                                 style={estilos.textoSugerencia}
@@ -487,7 +494,7 @@ export function HojaAsistente({
                       testID="asistente-escribiendo"
                       accessible
                       accessibilityLiveRegion="polite"
-                      accessibilityLabel="El asistente está escribiendo"
+                      accessibilityLabel={traducir('El asistente está escribiendo')}
                       style={[estilos.mensaje, estilos.burbujaEscribiendo, estilos.filaEscribiendo]}
                     >
                       <ActivityIndicator color={colores.primario} />
@@ -553,7 +560,7 @@ export function HojaAsistente({
                   <Pressable
                     testID="asistente-imagen"
                     accessibilityRole="button"
-                    accessibilityLabel="Imagen"
+                    accessibilityLabel={traducir('Imagen')}
                     accessibilityState={{ disabled: ocupado, busy: preparando }}
                     disabled={ocupado}
                     onPress={() => {
@@ -581,11 +588,11 @@ export function HojaAsistente({
                     testID="asistente-campo"
                     value={texto}
                     onChangeText={onCambiarTexto}
-                    placeholder={
-                      busquedaWeb ? '¿Qué quieres buscar en la web?' : 'Escribe tu pregunta'
-                    }
+                    placeholder={traducir(
+                      busquedaWeb ? '¿Qué quieres buscar en la web?' : 'Escribe tu pregunta',
+                    )}
                     placeholderTextColor={colores.textoSuave}
-                    accessibilityLabel="Pregunta para el asistente"
+                    accessibilityLabel={traducir('Pregunta para el asistente')}
                     maxLength={MAXIMO_PREGUNTA}
                     multiline
                     autoCorrect
@@ -597,7 +604,7 @@ export function HojaAsistente({
                   <Pressable
                     testID="asistente-enviar"
                     accessibilityRole="button"
-                    accessibilityLabel="Enviar pregunta"
+                    accessibilityLabel={traducir('Enviar pregunta')}
                     accessibilityState={{ disabled: envioInactivo }}
                     disabled={envioInactivo}
                     onPress={() => enviar(texto)}

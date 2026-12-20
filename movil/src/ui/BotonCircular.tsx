@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -24,11 +25,12 @@ export type PropsBotonCircular = {
 
 /** Botón redondo blanco con ícono oscuro (atrás, cerrar). Sirve sobre cielo claro y sobre naranja. */
 export function BotonCircular({ icono, etiqueta, onPress, testID }: PropsBotonCircular) {
+  const traducir = useTraduccion();
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={etiqueta}
+      accessibilityLabel={traducir(etiqueta)}
       onPress={onPress}
       style={({ pressed }) => [estilos.boton, pressed && estilos.presionado]}
     >

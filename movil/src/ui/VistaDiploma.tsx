@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import type { Ref } from 'react';
 import { StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { Image } from 'expo-image';
@@ -118,6 +119,7 @@ export function TarjetaDiploma({
   ref,
   testID = 'diploma-tarjeta',
 }: PropsTarjetaDiploma) {
+  const traducir = useTraduccion();
   const { sellos, insignias, especies, desafios } = diploma;
   const total = sellos.length;
   const completadas = sellos.filter((sello) => sello.estado === 'completada').length;
@@ -175,7 +177,12 @@ export function TarjetaDiploma({
           </View>
         ) : null}
         {fecha !== null ? (
-          <View testID="diploma-fecha" accessible accessibilityLabel={fecha} style={estilos.fecha}>
+          <View
+            testID="diploma-fecha"
+            accessible
+            accessibilityLabel={traducir(fecha)}
+            style={estilos.fecha}
+          >
             <Ionicons
               name="calendar-outline"
               size={tamanoIcono.normal}
@@ -192,7 +199,9 @@ export function TarjetaDiploma({
         <View
           testID="diploma-sellos"
           accessible
-          accessibilityLabel={`Sellos: ${deTotal(completadas, total)} estaciones completadas`}
+          accessibilityLabel={traducir(
+            `Sellos: ${deTotal(completadas, total)} estaciones completadas`,
+          )}
           style={estilos.sellos}
         >
           {sellos.map((sello) => (

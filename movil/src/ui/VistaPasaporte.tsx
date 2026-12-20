@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { anchoMaximoContenido, escalaTextoUnaColumna, espaciado, hexagono } from '@/tema';
 import { AvisoEstacionPendiente } from './AvisoEstacionPendiente';
@@ -104,6 +105,7 @@ export function VistaPasaporte({
   onVerDiploma,
   testID,
 }: PropsVistaPasaporte) {
+  const traducir = useTraduccion();
   const anchoPanal = useAnchoPanal();
   const { fontScale } = useWindowDimensions();
   const letraGrande = (fontScale || 1) >= escalaTextoUnaColumna;
@@ -136,7 +138,9 @@ export function VistaPasaporte({
           <View
             testID="pasaporte-avance-texto"
             accessible
-            accessibilityLabel={`${textoSellos(avance)}, ${textoPorcentaje(avance.porcentaje)}. ${textoFaltan(avance)}`}
+            accessibilityLabel={traducir(
+              `${textoSellos(avance)}, ${textoPorcentaje(avance.porcentaje)}. ${textoFaltan(avance)}`,
+            )}
             style={letraGrande ? estilos.avanceColumna : estilos.avanceFila}
           >
             <Titulo display="grande" encabezado={false}>

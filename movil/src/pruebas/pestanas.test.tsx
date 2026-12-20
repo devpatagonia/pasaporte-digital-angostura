@@ -2,6 +2,7 @@ import { Alert, type AlertButton } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import Ajustes from '@/app/(tabs)/ajustes';
+import { ProveedorIdioma } from '@/idiomas/Idioma';
 import LayoutPestanas from '@/app/(tabs)/_layout';
 import { VALOR_SIN_SINCRONIZADOR } from '@/sincronizacion/useSincronizacion';
 import { ProveedorNotificaciones } from '@/ui';
@@ -16,6 +17,7 @@ const mockNavigateToTab = jest.fn();
 const mockEmit = jest.fn();
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('expo-secure-store', () => ({ setItemAsync: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('expo-router', () => {
   const { Text, View } = jest.requireActual('react-native');
   const Tabs = ({
@@ -149,6 +151,29 @@ describe('(tabs)/_layout', () => {
 // pasaporte.test.tsx.
 
 describe('Ajustes', () => {
+  it('actualiza Ajustes y la barra al cambiar el idioma sin alterar la visita ni la navegación', async () => {
+    globalDev.__DEV__ = false;
+    await render(
+      <ProveedorIdioma inicial="es">
+        <LayoutPestanas />
+        <Ajustes />
+      </ProveedorIdioma>,
+    );
+    await fireEvent.press(screen.getByTestId('idioma-abrir'));
+    await fireEvent.press(screen.getByTestId('idioma-opciones-en'));
+    await fireEvent.press(screen.getByTestId('idioma-aplicar'));
+    expect(await screen.findByText('Privacy')).toBeTruthy();
+    for (const nombre of ['Map', 'Collection', 'Scan', 'Passport', 'Settings']) {
+      expect(screen.getByRole('tab', { name: nombre })).toBeTruthy();
+    }
+    expect(screen.getByRole('button', { name: 'Change my choice' })).toBeTruthy();
+    expect(mockNavigateToTab).not.toHaveBeenCalled();
+    expect(mockCerrarSesion).not.toHaveBeenCalled();
+    expect(mockBorrarVisita).not.toHaveBeenCalled();
+    expect(reiniciar).not.toHaveBeenCalled();
+    expect(refrescarSesion).not.toHaveBeenCalled();
+  });
+
   it('permite cancelar o borrar la visita activa y deja la navegación a la redirección', async () => {
     globalDev.__DEV__ = false;
     await render(<Ajustes />);

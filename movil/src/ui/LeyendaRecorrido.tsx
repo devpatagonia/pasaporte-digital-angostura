@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { StyleSheet, View } from 'react-native';
 import { espaciado } from '@/tema';
 import { SelloMapa } from './SelloMapa';
@@ -15,12 +16,13 @@ export type PropsLeyendaRecorrido = {
  * Se envuelve en varias líneas si el texto crece.
  */
 export function LeyendaRecorrido({ testID }: PropsLeyendaRecorrido) {
+  const traducir = useTraduccion();
   const textos = ORDEN.map((estado) => TEXTO_ESTADO_MAPA[estado]);
   return (
     <View
       testID={testID}
       accessible
-      accessibilityLabel={`Leyenda: ${textos.join(', ')}`}
+      accessibilityLabel={traducir(`Leyenda: ${textos.join(', ')}`)}
       style={estilos.leyenda}
     >
       {ORDEN.map((estado) => (

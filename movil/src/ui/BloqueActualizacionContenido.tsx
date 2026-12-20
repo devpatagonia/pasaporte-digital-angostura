@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -133,6 +134,7 @@ export function BloqueActualizacionContenido({
   onBuscar,
   testID = 'bloque-actualizacion',
 }: PropsBloqueActualizacionContenido) {
+  const traducir = useTraduccion();
   const version = textoVersionInstalada(versionInstalada);
   const resultado = buscando ? null : ultimoResultado;
   const texto = textoResultadoActualizacion(resultado);
@@ -142,14 +144,15 @@ export function BloqueActualizacionContenido({
   useEffect(() => {
     if (anterior.current === texto) return;
     anterior.current = texto;
-    if (texto !== null && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(texto);
-  }, [texto]);
+    if (texto !== null && Platform.OS === 'ios')
+      AccessibilityInfo.announceForAccessibility(traducir(texto));
+  }, [traducir, texto]);
 
   const marca = resultado !== null ? marcaResultado(resultado) : null;
 
   return (
     <View testID={testID} style={estilos.bloque}>
-      <View testID="contenido-instalado" accessible accessibilityLabel={version}>
+      <View testID="contenido-instalado" accessible accessibilityLabel={traducir(version)}>
         <Texto>{version}</Texto>
       </View>
       <Boton
@@ -168,7 +171,7 @@ export function BloqueActualizacionContenido({
           <View
             testID="resultado-actualizacion"
             accessible
-            accessibilityLabel={texto}
+            accessibilityLabel={traducir(texto)}
             accessibilityRole={resultado?.estado === 'error' ? 'alert' : undefined}
             style={estilos.resultado}
           >

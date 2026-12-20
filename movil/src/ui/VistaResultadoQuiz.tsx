@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, StyleSheet, View, type HostInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -62,6 +63,7 @@ export function VistaResultadoQuiz({
   textoVolver = TEXTO_VOLVER_PASAPORTE,
   testID,
 }: PropsVistaResultadoQuiz) {
+  const traducir = useTraduccion();
   const mensaje = mensajePuntaje(correctas, total);
   const resultado = useRef<HostInstance>(null);
 
@@ -104,7 +106,7 @@ export function VistaResultadoQuiz({
             testID="quiz-puntaje"
             accessible
             accessibilityRole="header"
-            accessibilityLabel={`Resultado: ${puntaje}. ${mensaje}`}
+            accessibilityLabel={traducir(`Resultado: ${puntaje}. ${mensaje}`)}
             style={estilos.textos}
           >
             <Titulo display="grande" encabezado={false} centrado>

@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colores, escalaMaximaDisplay, espaciado, grosorBorde, radio, tamanoIcono } from '@/tema';
@@ -95,6 +96,7 @@ export type PropsTarjetaColeccion = {
  * Por descubrir: hexágono punteado con «?», «Por descubrir» y la estación que hay que visitar; no se toca.
  */
 export function TarjetaColeccion({ especie, onAbrir, testID }: PropsTarjetaColeccion) {
+  const traducir = useTraduccion();
   const etiqueta = etiquetaEspecie(especie);
   const tocable = especie.descubierta && onAbrir !== undefined;
   const icono = iconoGrupo(especie.grupo);
@@ -109,7 +111,7 @@ export function TarjetaColeccion({ especie, onAbrir, testID }: PropsTarjetaColec
       {/* Si la tarjeta es botón, ella lleva la etiqueta; si no, este bloque se lee como uno solo. */}
       <View
         accessible={!tocable}
-        accessibilityLabel={tocable ? undefined : etiqueta}
+        accessibilityLabel={traducir(tocable ? undefined : etiqueta)}
         style={estilos.relleno}
       >
         <View style={estilos.banda}>

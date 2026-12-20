@@ -70,6 +70,18 @@ describe('servidorAlcanzable', () => {
 describe('preguntar', () => {
   const imagen = { tipo: 'image/jpeg', datos: 'YWJj' } as const;
 
+  it('envía el idioma inglés junto a la pregunta, la búsqueda y la imagen', async () => {
+    const f = jest.fn().mockResolvedValue(respuesta(200, { respuesta: 'Eight stations.' }));
+    await preguntar(deps(f), PREGUNTA, true, imagen, 'en');
+    expect(JSON.parse(f.mock.calls[0][1].body)).toEqual({
+      cliente: ID,
+      mensajes: PREGUNTA,
+      idioma: 'en',
+      busqueda_web: true,
+      imagen,
+    });
+  });
+
   it('envía solo la imagen actual y nunca incluye miniaturas en el historial', async () => {
     const f = jest.fn().mockResolvedValue(respuesta(200, { respuesta: 'Una especie.' }));
     const mensajes = [{ ...PREGUNTA[0], miniatura: 'data:image/jpeg;base64,anterior' }];

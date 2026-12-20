@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -78,6 +79,7 @@ export function MarcadorRonda({
   practica,
   testID = 'ronda-marcador',
 }: PropsMarcadorRonda) {
+  const traducir = useTraduccion();
   const { escala, destello } = useOleaje(medias, racha);
   if (practica) {
     return (
@@ -99,7 +101,7 @@ export function MarcadorRonda({
       <Animated.View
         testID="ronda-gotas"
         accessible
-        accessibilityLabel={etiqueta}
+        accessibilityLabel={traducir(etiqueta)}
         accessibilityLiveRegion="polite"
         style={[estilos.gotas, destello && estilos.destello, { transform: [{ scale: escala }] }]}
       >

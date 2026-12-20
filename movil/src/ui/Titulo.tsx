@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from 'react';
+import { useTextoTraducido, useTraduccion } from '@/idiomas/Idioma';
 import {
   Text,
   useWindowDimensions,
@@ -54,13 +55,15 @@ export function Titulo({
   style,
   ref,
 }: PropsTitulo) {
+  const traducir = useTraduccion();
   const holgura = useHolguraDisplay(display);
+  const contenido = useTextoTraducido(children);
   const escalaImagen = useEscalaTextoImagen();
   return (
     <Text
       ref={ref}
       accessibilityRole={encabezado ? 'header' : undefined}
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={traducir(accessibilityLabel)}
       maxFontSizeMultiplier={escalaImagen ?? (display ? escalaMaximaDisplay : undefined)}
       style={[
         display ? tipografia.display[display] : tipografia.titulo,
@@ -70,7 +73,7 @@ export function Titulo({
         style,
       ]}
     >
-      {children}
+      {contenido}
     </Text>
   );
 }

@@ -2,6 +2,7 @@ import { AccessibilityInfo, PixelRatio, Platform, StyleSheet } from 'react-nativ
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import Bienvenida from '@/app/bienvenida';
+import { ProveedorIdioma } from '@/idiomas/Idioma';
 import {
   AVISO_BORRADO_VACIO,
   ContextoSincronizacion,
@@ -44,6 +45,7 @@ const mockTotalEstaciones = jest.fn();
 let mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 1 };
 
 jest.mock('@expo/vector-icons', () => ({ Ionicons: () => null }));
+jest.mock('expo-secure-store', () => ({ setItemAsync: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: () => mockDimensiones,
@@ -211,6 +213,27 @@ beforeEach(() => {
 });
 
 describe('Bienvenida', () => {
+  it('permite elegir inglés antes de crear la visita, incluso con letra al 200 %', async () => {
+    mockDimensiones = { width: 360, height: 640, scale: 2, fontScale: 2 };
+    await render(
+      <ProveedorIdioma inicial="es">
+        <Bienvenida />
+      </ProveedorIdioma>,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Idioma / Language, Español' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'English' }));
+    await fireEvent.press(screen.getByTestId('idioma-aplicar'));
+    expect(await screen.findByText('Welcome!')).toBeTruthy();
+    expect(
+      await screen.findByText(
+        'Explore 8 stations, discover local species and complete your passport.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start tour' })).toBeTruthy();
+    expect(mockIniciarSesion).not.toHaveBeenCalled();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
   const construirAviso = (parcial: Partial<EstadoAvisoBorrado> = {}): EstadoAvisoBorrado => ({
     ...AVISO_BORRADO_VACIO,
     ...parcial,

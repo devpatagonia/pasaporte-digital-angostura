@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -42,6 +43,7 @@ export function Boton({
   compacto = false,
   testID,
 }: PropsBoton) {
+  const traducir = useTraduccion();
   const inactivo = deshabilitado || cargando;
   const sobrePrimario = variante === 'primario';
   const sobreAcento = variante === 'acento';
@@ -55,8 +57,8 @@ export function Boton({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? titulo}
-      accessibilityHint={accessibilityHint}
+      accessibilityLabel={traducir(accessibilityLabel ?? titulo)}
+      accessibilityHint={traducir(accessibilityHint)}
       accessibilityState={{ disabled: inactivo, busy: cargando }}
       disabled={inactivo}
       onPress={onPress}

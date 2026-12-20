@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -25,6 +26,7 @@ type Props = {
 };
 
 export function SelectorVistaRecorrido({ vista, onSeleccionar }: Props) {
+  const traducir = useTraduccion();
   const { fontScale } = useWindowDimensions();
   const enColumna = fontScale >= escalaTextoUnaColumna;
   return (
@@ -35,7 +37,7 @@ export function SelectorVistaRecorrido({ vista, onSeleccionar }: Props) {
           <Pressable
             key={nombre}
             accessibilityRole="tab"
-            accessibilityLabel={nombre}
+            accessibilityLabel={traducir(nombre)}
             accessibilityState={{ selected: activa }}
             onPress={() => onSeleccionar(nombre)}
             style={({ pressed }) => [

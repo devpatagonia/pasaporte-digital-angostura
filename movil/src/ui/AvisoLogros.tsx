@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -151,6 +152,7 @@ export function AvisoLogros({
   reducirMovimiento,
   testID = 'aviso-logros',
 }: PropsAvisoLogros) {
+  const traducir = useTraduccion();
   const reducirPropio = useReducirMovimiento();
   const reducir = reducirMovimiento !== undefined ? reducirMovimiento : reducirPropio;
   // Movimiento solo si se sabe que el visitante no pidió reducirlo (null = aún no se sabe = no animar).
@@ -180,9 +182,9 @@ export function AvisoLogros({
   // TalkBack lo leería dos veces).
   useEffect(() => {
     if (anuncio !== '' && Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(anuncio);
+      AccessibilityInfo.announceForAccessibility(traducir(anuncio));
     }
-  }, [anuncio]);
+  }, [traducir, anuncio]);
 
   if (lineas.length === 0) return null;
   return (
@@ -192,7 +194,7 @@ export function AvisoLogros({
         accessible
         accessibilityRole="alert"
         accessibilityLiveRegion="polite"
-        accessibilityLabel={anuncio}
+        accessibilityLabel={traducir(anuncio)}
         style={estilos.lineas}
       >
         {aviso.sello ? (
@@ -222,7 +224,7 @@ export function AvisoLogros({
         <Pressable
           testID={`${testID}-cerrar`}
           accessibilityRole="button"
-          accessibilityLabel="Cerrar aviso"
+          accessibilityLabel={traducir('Cerrar aviso')}
           onPress={onCerrar}
           hitSlop={espaciado.xs}
           style={estilos.cerrar}

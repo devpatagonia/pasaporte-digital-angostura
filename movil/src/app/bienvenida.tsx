@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 // Bienvenida (HU01, CU-01): crea la sesión anónima y, al cambiar la sesión, la redirección declarativa sigue al aviso de datos.
 // Diseño: paisaje del Centro a pantalla completa; arriba, el logo de Angostura del Biobío sobre el cielo y el
 // saludo en una píldora verde; abajo, la mascota asomada sobre una tarjeta blanca (subtítulo, garantías y logo
@@ -13,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { totalEstacionesInstaladas } from '@/datos/consultas';
+import { SelectorIdioma } from '@/ui/SelectorIdioma';
 import { iniciarSesion } from '@/datos/repoSesion';
 import { useAvisoBorrado } from '@/sincronizacion/useSincronizacion';
 import {
@@ -47,6 +49,7 @@ const LINEAS: { icono: keyof typeof Ionicons.glyphMap; texto: string }[] = [
 ];
 
 export default function Bienvenida() {
+  const traducir = useTraduccion();
   const { db, dependencias, sesion, refrescarSesion } = useDatos();
   const [cargando, setCargando] = useState(false);
   const [hayError, setHayError] = useState(false);
@@ -72,7 +75,7 @@ export default function Bienvenida() {
     if (anterior?.clave === claveAnuncio) return;
     ultimoAnuncio.current = { clave: claveAnuncio, texto: anuncioBorrado };
     if (Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(anuncioBorrado);
+      AccessibilityInfo.announceForAccessibility(traducir(anuncioBorrado));
     } else if (
       Platform.OS === 'android' &&
       anterior !== null &&
@@ -80,9 +83,9 @@ export default function Bienvenida() {
     ) {
       // En Android, accessibilityLiveRegion anuncia cambios de texto; si solo cambia la identidad
       // del aviso manteniendo idéntico texto visible, forzamos el reanuncio explícito.
-      AccessibilityInfo.announceForAccessibility(anuncioBorrado);
+      AccessibilityInfo.announceForAccessibility(traducir(anuncioBorrado));
     }
-  }, [anuncioBorrado, claveAnuncio, sesion]);
+  }, [traducir, anuncioBorrado, claveAnuncio, sesion]);
 
   useEffect(() => {
     let activo = true;
@@ -164,15 +167,18 @@ export default function Bienvenida() {
       }
     >
       <View style={estilos.superior}>
-        {/* Logo del Centro sobre el cielo: es una imagen con su propio texto (autorizada, 04_marca.md). */}
-        <Image
-          source={require('../../assets/bienvenida/logo-angostura-biobio.webp')}
-          accessible
-          accessibilityRole="image"
-          accessibilityLabel="Angostura del Biobío, Quilaco y Santa Bárbara"
-          contentFit="contain"
-          style={estilos.logoCentro}
-        />
+        <View style={estilos.cabecera}>
+          {/* Logo del Centro sobre el cielo: es una imagen con su propio texto (autorizada, 04_marca.md). */}
+          <Image
+            source={require('../../assets/bienvenida/logo-angostura-biobio.webp')}
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel="Angostura del Biobío, Quilaco y Santa Bárbara"
+            contentFit="contain"
+            style={estilos.logoCentro}
+          />
+          <SelectorIdioma compacto />
+        </View>
 
         {/* Saludo centrado (excepción de alineación, 07 §1) en píldora verde con texto oscuro (7,43:1). */}
         <View testID="bienvenida-saludo" style={estilos.saludo}>
@@ -236,7 +242,15 @@ const estilos = StyleSheet.create({
   // Arriba poco margen: el logo del Centro queda cerca del borde, como en la propuesta.
   pantalla: { paddingTop: espaciado.sm },
   superior: { alignItems: 'center', gap: espaciado.md },
+  cabecera: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: espaciado.sm,
+  },
   logoCentro: {
+    flexShrink: 1,
     width: anchoLogoCentro,
     height: altoLogoCentro,
     maxWidth: anchoMaximoLogoCentro,

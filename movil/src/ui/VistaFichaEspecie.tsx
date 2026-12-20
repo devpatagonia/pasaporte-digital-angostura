@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colores, escalaMaximaDisplay, espaciado, grosorBorde, radio, tamanoIcono } from '@/tema';
@@ -66,12 +67,13 @@ export function textoParaDescubrir(estacion: number | null): string {
 
 /** Estado de conservación: ícono + texto en un recuadro (nunca solo color, RNF06). */
 function EstadoConservacion({ estado }: { estado: string | null }) {
+  const traducir = useTraduccion();
   const valor = estado ?? TEXTO_POR_VALIDAR;
   return (
     <View
       testID="ficha-conservacion"
       accessible
-      accessibilityLabel={`Estado de conservación: ${valor}`}
+      accessibilityLabel={traducir(`Estado de conservación: ${valor}`)}
       style={estilos.conservacion}
     >
       <Ionicons

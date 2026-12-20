@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, StyleSheet, View, type HostInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -82,6 +83,7 @@ export function VistaFinRonda({
   onVerDiploma,
   testID,
 }: PropsVistaFinRonda) {
+  const traducir = useTraduccion();
   const titulo = useRef<HostInstance>(null);
   const reducirMovimiento = useReducirMovimiento();
   const superada = tipo === 'superada';
@@ -133,9 +135,11 @@ export function VistaFinRonda({
             testID="ronda-titulo"
             accessible
             accessibilityRole="header"
-            accessibilityLabel={`${encabezadoTexto}. ${aciertos} de ${total} correctas.${
-              superada ? ` ${textoPlumas(plumas)}.` : ''
-            } ${mensaje}`}
+            accessibilityLabel={traducir(
+              `${encabezadoTexto}. ${aciertos} de ${total} correctas.${
+                superada ? ` ${textoPlumas(plumas)}.` : ''
+              } ${mensaje}`,
+            )}
             style={estilos.textos}
           >
             <Titulo display="mediano" encabezado={false} centrado>

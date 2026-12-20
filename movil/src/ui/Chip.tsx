@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -44,12 +45,13 @@ export function Chip({
   colorIcono = colores.primario,
   testID,
 }: PropsChip) {
+  const traducir = useTraduccion();
   if (!onPress) {
     return (
       <View
         testID={testID}
         accessible
-        accessibilityLabel={accessibilityLabel ?? texto}
+        accessibilityLabel={traducir(accessibilityLabel ?? texto)}
         style={[estilos.etiqueta, icono !== undefined && estilos.etiquetaConIcono]}
       >
         {icono !== undefined ? (
@@ -72,8 +74,8 @@ export function Chip({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? texto}
-      accessibilityHint={accessibilityHint}
+      accessibilityLabel={traducir(accessibilityLabel ?? texto)}
+      accessibilityHint={traducir(accessibilityHint)}
       accessibilityState={{ selected: seleccionado }}
       onPress={onPress}
       style={({ pressed }) => [

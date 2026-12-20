@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -74,6 +75,7 @@ export function Notificacion({
   reducirMovimiento,
   testID = 'notificacion',
 }: PropsNotificacion) {
+  const traducir = useTraduccion();
   const reducirPropio = useReducirMovimiento();
   const reducir = reducirMovimiento !== undefined ? reducirMovimiento : reducirPropio;
   const animar = reducir === false;
@@ -115,8 +117,8 @@ export function Notificacion({
 
   // iOS no tiene regiones vivas: se anuncia una vez al aparecer.
   useEffect(() => {
-    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(texto);
-  }, [texto]);
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(traducir(texto));
+  }, [traducir, texto]);
 
   // Cierre automático (nunca antes de 6 s; nunca con lector de pantalla).
   useEffect(() => {
@@ -155,8 +157,8 @@ export function Notificacion({
       <Pressable
         testID={testID}
         accessibilityRole="alert"
-        accessibilityLabel={texto}
-        accessibilityHint={PISTA_NOTIFICACION}
+        accessibilityLabel={traducir(texto)}
+        accessibilityHint={traducir(PISTA_NOTIFICACION)}
         onPress={cerrar}
         style={({ pressed }) => [estilos.tarjeta, pressed && { opacity: opacidad.presionado }]}
       >

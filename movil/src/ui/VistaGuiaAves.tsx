@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -47,6 +48,7 @@ export type PropsVistaGuiaAves = {
  * no se colecciona ni cuenta para el pasaporte. Todo es local y funciona sin conexión.
  */
 export function VistaGuiaAves({ imagenes, onAbrirAve, onAtras, testID }: PropsVistaGuiaAves) {
+  const traducir = useTraduccion();
   const [texto, setTexto] = useState('');
   const [grupo, setGrupo] = useState<GrupoAve | null>(null);
   const [enfocado, setEnfocado] = useState(false);
@@ -65,7 +67,7 @@ export function VistaGuiaAves({ imagenes, onAbrirAve, onAtras, testID }: PropsVi
           <Pressable
             testID="aves-atras"
             accessibilityRole="button"
-            accessibilityLabel="Volver"
+            accessibilityLabel={traducir('Volver')}
             onPress={onAtras}
             style={({ pressed }) => [
               estilos.botonAtras,
@@ -95,10 +97,10 @@ export function VistaGuiaAves({ imagenes, onAbrirAve, onAtras, testID }: PropsVi
               onChangeText={setTexto}
               onFocus={() => setEnfocado(true)}
               onBlur={() => setEnfocado(false)}
-              placeholder="Buscar por nombre"
+              placeholder={traducir('Buscar por nombre')}
               placeholderTextColor={colores.textoSuave}
-              accessibilityLabel="Buscar en la guía de aves"
-              accessibilityHint="Escribe un nombre, por ejemplo garza o cóndor"
+              accessibilityLabel={traducir('Buscar en la guía de aves')}
+              accessibilityHint={traducir('Escribe un nombre, por ejemplo garza o cóndor')}
               autoCorrect={false}
               autoComplete="off"
               returnKeyType="search"
@@ -135,7 +137,7 @@ export function VistaGuiaAves({ imagenes, onAbrirAve, onAtras, testID }: PropsVi
           {visibles.length === 0 ? (
             <View testID="aves-vacio">
               <Texto>
-                No hay aves con esa búsqueda. Prueba con otra palabra o quita el filtro.
+                No hay aves con esa búsqueda. Intenta con otra palabra o quita el filtro.
               </Texto>
             </View>
           ) : (
@@ -172,19 +174,18 @@ function FilaAve({
   imagen: number | null;
   onPress: () => void;
 }) {
+  const traducir = useTraduccion();
   const enColeccion = ave.especieColeccion !== null;
   return (
     <Pressable
       testID={`ave-${ave.codigo}`}
       accessibilityRole="button"
-      accessibilityLabel={[
-        ave.nombreComun,
-        ave.nombreCientifico,
-        enColeccion ? 'también en tu Colección' : null,
-      ]
-        .filter(Boolean)
-        .join(', ')}
-      accessibilityHint="Abre la ficha del ave"
+      accessibilityLabel={traducir(
+        [ave.nombreComun, ave.nombreCientifico, enColeccion ? 'también en tu Colección' : null]
+          .filter(Boolean)
+          .join(', '),
+      )}
+      accessibilityHint={traducir('Abre la ficha del ave')}
       onPress={onPress}
       style={({ pressed }) => [estilos.fila, pressed && { opacity: opacidad.presionado }]}
     >

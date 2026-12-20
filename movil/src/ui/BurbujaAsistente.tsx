@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colores, elevacion, opacidad, tactilMinimo, tamanoIcono } from '@/tema';
@@ -15,12 +16,15 @@ export type PropsBurbujaAsistente = {
 
 /** Botón flotante que abre el asistente del Centro. Ícono de chat + etiqueta para el lector (nunca solo color). */
 export function BurbujaAsistente({ onPress, derecha, abajo, testID }: PropsBurbujaAsistente) {
+  const traducir = useTraduccion();
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel="Asistente del Centro"
-      accessibilityHint="Abre el chat para preguntar sobre el Centro de Visitantes. Necesita internet."
+      accessibilityLabel={traducir('Asistente del Centro')}
+      accessibilityHint={traducir(
+        'Abre el chat para preguntar sobre el Centro de Visitantes. Necesita internet.',
+      )}
       onPress={onPress}
       style={({ pressed }) => [
         estilos.burbuja,

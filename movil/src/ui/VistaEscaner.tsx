@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
@@ -174,18 +175,19 @@ function MarcoEscaner({
  * iOS y Android); sin región viva, para que TalkBack no lo lea dos veces.
  */
 function IndicadorEstado({ estado }: { estado: EstadoEscaner }) {
+  const traducir = useTraduccion();
   const { texto, icono, colorIcono } = ESTADO_ESCANER[estado];
 
   // Se anuncia el resultado de una lectura (no «Buscando código…», que es el estado de reposo).
   useEffect(() => {
-    if (estado !== 'buscando') AccessibilityInfo.announceForAccessibility(texto);
-  }, [estado, texto]);
+    if (estado !== 'buscando') AccessibilityInfo.announceForAccessibility(traducir(texto));
+  }, [traducir, estado, texto]);
 
   return (
     <View
       testID="escaner-estado"
       accessible
-      accessibilityLabel={`Lector: ${texto}`}
+      accessibilityLabel={traducir(`Lector: ${texto}`)}
       style={estilos.chip}
     >
       <Ionicons name={icono} size={tamanoIcono.normal} color={colorIcono} accessible={false} />
@@ -198,13 +200,14 @@ function IndicadorEstado({ estado }: { estado: EstadoEscaner }) {
 
 /** Interruptor de la linterna: ícono + texto visible del estado, y el mismo estado para el lector. */
 function BotonLinterna({ activa, onAlternar }: { activa: boolean; onAlternar: () => void }) {
+  const traducir = useTraduccion();
   // La etiqueta nombra la acción (lo que pasa al tocar); el estado lo lleva accessibilityState.
   const texto = activa ? 'Apagar linterna' : 'Encender linterna';
   return (
     <Pressable
       testID="escaner-linterna"
       accessibilityRole="switch"
-      accessibilityLabel={texto}
+      accessibilityLabel={traducir(texto)}
       accessibilityState={{ checked: activa }}
       onPress={onAlternar}
       style={({ pressed }) => [
@@ -228,9 +231,10 @@ function BotonLinterna({ activa, onAlternar }: { activa: boolean; onAlternar: ()
 
 /** Aviso de QR no reconocido sobre la cámara: rol alert, ícono + texto, anunciado una vez por mensaje. */
 function ErrorSuperpuesto({ mensaje }: { mensaje: string }) {
+  const traducir = useTraduccion();
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(mensaje);
-  }, [mensaje]);
+    AccessibilityInfo.announceForAccessibility(traducir(mensaje));
+  }, [traducir, mensaje]);
 
   return (
     <View

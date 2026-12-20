@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -228,6 +229,7 @@ export function VistaReinicioDispositivo({
   onConfirmarReinicio,
   testID = 'pantalla-reiniciar-dispositivo',
 }: PropsVistaReinicioDispositivo) {
+  const traducir = useTraduccion();
   const [enfocado, setEnfocado] = useState(false);
 
   const resultadoConfig =
@@ -250,18 +252,18 @@ export function VistaReinicioDispositivo({
     if (alertaActiva === ultimaAlerta.current) return;
     ultimaAlerta.current = alertaActiva;
     if (alertaActiva !== null && Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(alertaActiva);
+      AccessibilityInfo.announceForAccessibility(traducir(alertaActiva));
     }
-  }, [alertaActiva]);
+  }, [traducir, alertaActiva]);
 
   const ultimoResultadoConfig = useRef<string | null>(null);
   useEffect(() => {
     if (textoResultadoConfig === ultimoResultadoConfig.current) return;
     ultimoResultadoConfig.current = textoResultadoConfig;
     if (textoResultadoConfig !== null && Platform.OS === 'ios') {
-      AccessibilityInfo.announceForAccessibility(textoResultadoConfig);
+      AccessibilityInfo.announceForAccessibility(traducir(textoResultadoConfig));
     }
-  }, [textoResultadoConfig]);
+  }, [traducir, textoResultadoConfig]);
 
   const bloquearVolver =
     (paso.tipo === 'pendientes' && paso.sincronizando) ||
@@ -282,7 +284,7 @@ export function VistaReinicioDispositivo({
             <Pressable
               testID="reinicio-atras"
               accessibilityRole="button"
-              accessibilityLabel="Volver"
+              accessibilityLabel={traducir('Volver')}
               accessibilityState={{ disabled: bloquearVolver }}
               disabled={bloquearVolver}
               onPress={onAtras}
@@ -339,7 +341,7 @@ export function VistaReinicioDispositivo({
                       testID="resultado-config-centro"
                       accessible
                       accessibilityRole={resultadoConfig.tipo === 'error' ? 'alert' : undefined}
-                      accessibilityLabel={resultadoConfig.texto}
+                      accessibilityLabel={traducir(resultadoConfig.texto)}
                       style={estilos.filaAviso}
                     >
                       <Ionicons
@@ -373,7 +375,7 @@ export function VistaReinicioDispositivo({
                         testID={paso.bloqueado ? 'reinicio-bloqueo' : 'reinicio-error-pin'}
                         accessible
                         accessibilityRole="alert"
-                        accessibilityLabel={alertaPin}
+                        accessibilityLabel={traducir(alertaPin)}
                         style={[estilos.recuadroAlerta, estilos.bordeError]}
                       >
                         <Ionicons
@@ -411,10 +413,10 @@ export function VistaReinicioDispositivo({
                     importantForAutofill="no"
                     textContentType="none"
                     returnKeyType="done"
-                    placeholder="PIN de 6 a 8 dígitos"
+                    placeholder={traducir('PIN de 6 a 8 dígitos')}
                     placeholderTextColor={colores.textoSuave}
-                    accessibilityLabel="PIN del centro"
-                    accessibilityHint="Ingresa el PIN numérico de 6 a 8 dígitos"
+                    accessibilityLabel={traducir('PIN del centro')}
+                    accessibilityHint={traducir('Ingresa el PIN numérico de 6 a 8 dígitos')}
                     style={[
                       estilos.campo,
                       {
@@ -462,7 +464,7 @@ export function VistaReinicioDispositivo({
                       testID="resultado-config-centro"
                       accessible
                       accessibilityRole={resultadoConfig.tipo === 'error' ? 'alert' : undefined}
-                      accessibilityLabel={resultadoConfig.texto}
+                      accessibilityLabel={traducir(resultadoConfig.texto)}
                       style={estilos.filaAviso}
                     >
                       <Ionicons
@@ -526,7 +528,7 @@ export function VistaReinicioDispositivo({
                       testID="reinicio-estado-sincronizacion"
                       accessible
                       accessibilityRole={paso.huboErrorSincronizacion ? 'alert' : undefined}
-                      accessibilityLabel={paso.avisoSincronizacion}
+                      accessibilityLabel={traducir(paso.avisoSincronizacion)}
                       style={estilos.filaAviso}
                     >
                       <Ionicons
@@ -648,7 +650,7 @@ export function VistaReinicioDispositivo({
                       testID="reinicio-error"
                       accessible
                       accessibilityRole="alert"
-                      accessibilityLabel={paso.errorReinicio}
+                      accessibilityLabel={traducir(paso.errorReinicio)}
                       style={[estilos.recuadroAlerta, estilos.bordeError]}
                     >
                       <Ionicons

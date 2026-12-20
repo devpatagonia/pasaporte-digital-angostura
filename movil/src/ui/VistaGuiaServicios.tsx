@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -47,14 +48,15 @@ export type PropsVistaGuiaServicios = {
  * conexión; llamar o escribir abre la app del teléfono.
  */
 export function VistaGuiaServicios({ onAbrirEnlace, onAtras, testID }: PropsVistaGuiaServicios) {
+  const traducir = useTraduccion();
   const [texto, setTexto] = useState('');
   const [comuna, setComuna] = useState<ComunaGuia | null>(null);
   const [categoria, setCategoria] = useState<CategoriaGuia | null>(null);
   const [enfocado, setEnfocado] = useState(false);
 
   const visibles = useMemo(
-    () => filtrarGuia(GUIA_SERVICIOS, { comuna, categoria, texto }),
-    [comuna, categoria, texto],
+    () => filtrarGuia(GUIA_SERVICIOS, { comuna, categoria, texto }, traducir),
+    [comuna, categoria, texto, traducir],
   );
   const sectores = useMemo(() => {
     const grupos: { clave: string; comuna: ComunaGuia; sector: string; entradas: EntradaGuia[] }[] =
@@ -79,7 +81,7 @@ export function VistaGuiaServicios({ onAbrirEnlace, onAtras, testID }: PropsVist
           <Pressable
             testID="guia-atras"
             accessibilityRole="button"
-            accessibilityLabel="Volver"
+            accessibilityLabel={traducir('Volver')}
             onPress={onAtras}
             style={({ pressed }) => [
               estilos.botonAtras,
@@ -109,10 +111,12 @@ export function VistaGuiaServicios({ onAbrirEnlace, onAtras, testID }: PropsVist
               onChangeText={setTexto}
               onFocus={() => setEnfocado(true)}
               onBlur={() => setEnfocado(false)}
-              placeholder="Buscar por nombre o rubro"
+              placeholder={traducir('Buscar por nombre o rubro')}
               placeholderTextColor={colores.textoSuave}
-              accessibilityLabel="Buscar en la guía de servicios"
-              accessibilityHint="Escribe un nombre o rubro, por ejemplo cabañas o Quilaco"
+              accessibilityLabel={traducir('Buscar en la guía de servicios')}
+              accessibilityHint={traducir(
+                'Escribe un nombre o rubro, por ejemplo cabañas o Quilaco',
+              )}
               autoCorrect={false}
               autoComplete="off"
               returnKeyType="search"
@@ -166,7 +170,7 @@ export function VistaGuiaServicios({ onAbrirEnlace, onAtras, testID }: PropsVist
           {visibles.length === 0 ? (
             <View testID="guia-vacio">
               <Texto>
-                No hay servicios con esa búsqueda. Prueba con otra palabra o quita un filtro.
+                No hay servicios con esa búsqueda. Intenta con otra palabra o quita un filtro.
               </Texto>
             </View>
           ) : (
@@ -237,10 +241,11 @@ function FilaContacto({
   etiqueta: string;
   onPress: () => void;
 }) {
+  const traducir = useTraduccion();
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={etiqueta}
+      accessibilityLabel={traducir(etiqueta)}
       onPress={onPress}
       style={({ pressed }) => [estilos.contacto, pressed && { opacity: opacidad.presionado }]}
     >
@@ -258,6 +263,7 @@ function FilaContacto({
 }
 
 function FilaServicio({ entrada, onLlamar }: { entrada: EntradaGuia; onLlamar: () => void }) {
+  const traducir = useTraduccion();
   const marcas = [
     entrada.registroSernatur ? 'Registrado en SERNATUR' : null,
     entrada.selloCalidad ? 'Sello de calidad turística' : null,
@@ -266,13 +272,10 @@ function FilaServicio({ entrada, onLlamar }: { entrada: EntradaGuia; onLlamar: (
     <Pressable
       testID={`servicio-guia-${entrada.id}`}
       accessibilityRole="button"
-      accessibilityLabel={[
-        entrada.nombre,
-        entrada.rubro,
-        `teléfono ${entrada.telefono}`,
-        ...marcas,
-      ].join(', ')}
-      accessibilityHint="Abre la aplicación de llamadas"
+      accessibilityLabel={traducir(
+        [entrada.nombre, entrada.rubro, `teléfono ${entrada.telefono}`, ...marcas].join(', '),
+      )}
+      accessibilityHint={traducir('Abre la aplicación de llamadas')}
       onPress={onLlamar}
       style={({ pressed }) => [estilos.fila, pressed && { opacity: opacidad.presionado }]}
     >

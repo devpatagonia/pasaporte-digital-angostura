@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import type { ReactNode, Ref } from 'react';
 import {
   Pressable,
@@ -40,14 +41,15 @@ export function Tarjeta({
   testID,
   ref,
 }: PropsTarjeta) {
+  const traducir = useTraduccion();
   if (onPress) {
     return (
       <Pressable
         ref={ref}
         testID={testID}
         accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
+        accessibilityLabel={traducir(accessibilityLabel)}
+        accessibilityHint={traducir(accessibilityHint)}
         onPress={onPress}
         style={({ pressed }) => [estilos.tarjeta, pressed && estilos.presionada, style]}
       >

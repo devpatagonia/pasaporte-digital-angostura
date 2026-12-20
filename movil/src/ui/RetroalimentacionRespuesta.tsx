@@ -28,6 +28,7 @@ export function anuncioRetroalimentacion(
   indiceCorrecta: number,
   retroalimentacion: string,
   fuente?: string,
+  traducir: (texto: string) => string = (texto) => texto,
 ): string {
   return [
     esCorrecta ? TEXTO_CORRECTO : TEXTO_INCORRECTO,
@@ -35,6 +36,7 @@ export function anuncioRetroalimentacion(
     retroalimentacion,
     fuente ? textoFuente(fuente) : null,
   ]
-    .filter(Boolean)
+    .filter((texto): texto is string => Boolean(texto))
+    .map(traducir)
     .join(' ');
 }

@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo,
@@ -57,6 +58,7 @@ export function VistaIngresarCodigo({
   onAtras,
   testID,
 }: PropsVistaIngresarCodigo) {
+  const traducir = useTraduccion();
   const desplazador = useRef<ScrollViewInstance>(null);
   const [enfocado, setEnfocado] = useState(false);
 
@@ -72,9 +74,9 @@ export function VistaIngresarCodigo({
   useEffect(() => {
     if (error !== null) {
       desplazador.current?.scrollToEnd({ animated: false });
-      AccessibilityInfo.announceForAccessibility(error);
+      AccessibilityInfo.announceForAccessibility(traducir(error));
     }
-  }, [error]);
+  }, [traducir, error]);
 
   const abrir = () => {
     if (!ocupado) onAbrir();
@@ -99,7 +101,7 @@ export function VistaIngresarCodigo({
             <Pressable
               testID="ingresar-atras"
               accessibilityRole="button"
-              accessibilityLabel="Volver"
+              accessibilityLabel={traducir('Volver')}
               onPress={onAtras}
               style={({ pressed }) => [
                 estilos.botonAtras,
@@ -128,10 +130,10 @@ export function VistaIngresarCodigo({
                 onFocus={() => setEnfocado(true)}
                 onBlur={() => setEnfocado(false)}
                 autoFocus
-                placeholder="Ej.: EST-04 o 4"
+                placeholder={traducir('Ej.: EST-04 o 4')}
                 placeholderTextColor={colores.textoSuave}
-                accessibilityLabel="Código de la estación"
-                accessibilityHint="Escribe, por ejemplo, EST-04 o 4"
+                accessibilityLabel={traducir('Código de la estación')}
+                accessibilityHint={traducir('Escribe, por ejemplo, EST-04 o 4')}
                 autoCapitalize="characters"
                 autoCorrect={false}
                 autoComplete="off"

@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useState } from 'react';
 import {
   Image,
@@ -52,6 +53,7 @@ export function MapaInteractivo({
   onSeleccionar,
   testID,
 }: PropsMapaInteractivo) {
+  const traducir = useTraduccion();
   const { width: anchoPantalla } = useWindowDimensions();
   const [anchoMedido, setAnchoMedido] = useState(0);
   const [nivel, setNivel] = useState(0);
@@ -94,8 +96,8 @@ export function MapaInteractivo({
                     key={punto.id}
                     testID={`punto-${punto.id}`}
                     accessibilityRole="button"
-                    accessibilityLabel={etiquetaPunto(punto)}
-                    accessibilityHint="Abre la información del lugar"
+                    accessibilityLabel={traducir(etiquetaPunto(punto))}
+                    accessibilityHint={traducir('Abre la información del lugar')}
                     accessibilityState={{ selected: activo }}
                     hitSlop={holgura}
                     onPress={() => onSeleccionar(punto)}
@@ -150,11 +152,12 @@ type PropsBotonZoom = {
 };
 
 function BotonZoom({ testID, icono, etiqueta, deshabilitado, onPress }: PropsBotonZoom) {
+  const traducir = useTraduccion();
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={etiqueta}
+      accessibilityLabel={traducir(etiqueta)}
       accessibilityState={{ disabled: deshabilitado }}
       disabled={deshabilitado}
       onPress={onPress}

@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colores, espaciado, grosorBorde, radio, tamanoIcono } from '@/tema';
@@ -42,13 +43,14 @@ export type PropsChipEstado = {
 
 /** Estado de una estación: siempre ícono + texto, nunca solo color (RNF06). */
 export function ChipEstado({ estado, testID }: PropsChipEstado) {
+  const traducir = useTraduccion();
   const definicion: Definicion = DEFINICION[estado];
   const { icono, texto, color } = definicion;
   return (
     <View
       testID={testID}
       accessible
-      accessibilityLabel={texto}
+      accessibilityLabel={traducir(texto)}
       style={[
         estilos.chip,
         { borderColor: color, borderWidth: definicion.grosor ?? grosorBorde.fino },

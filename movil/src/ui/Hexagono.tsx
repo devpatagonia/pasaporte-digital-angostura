@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useId, type ReactNode } from 'react';
 import {
   Pressable,
@@ -88,6 +89,7 @@ export function Hexagono({
   style,
   testID,
 }: PropsHexagono) {
+  const traducir = useTraduccion();
   // Identificador del recorte, único por instancia y válido dentro de `url(#…)`.
   const idRecorte = `hex-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const ancho = anchoCalculado ?? hexagono[tamano];
@@ -157,8 +159,8 @@ export function Hexagono({
       <Pressable
         testID={testID}
         accessibilityRole="button"
-        accessibilityLabel={accessibilityLabel}
-        accessibilityHint={accessibilityHint}
+        accessibilityLabel={traducir(accessibilityLabel)}
+        accessibilityHint={traducir(accessibilityHint)}
         onPress={onPress}
         hitSlop={Math.max(0, (tactilMinimo - Math.min(ancho, alto)) / 2)}
         style={({ pressed }) => [medidas, pressed && { opacity: opacidad.presionado }, style]}
@@ -171,7 +173,7 @@ export function Hexagono({
     <View
       testID={testID}
       accessible={accessibilityLabel ? true : undefined}
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={traducir(accessibilityLabel)}
       style={[medidas, style]}
     >
       {dibujo}

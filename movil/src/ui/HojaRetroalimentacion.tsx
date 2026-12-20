@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
@@ -96,6 +97,7 @@ export function HojaRetroalimentacion({
   reducirMovimiento,
   testID = 'desafio-resultado',
 }: PropsHojaRetroalimentacion) {
+  const traducir = useTraduccion();
   const reducirPropio = useReducirMovimiento();
   const reducir = reducirMovimiento !== undefined ? reducirMovimiento : reducirPropio;
   const { height: altoVentana } = useWindowDimensions();
@@ -138,6 +140,7 @@ export function HojaRetroalimentacion({
     indiceCorrecta,
     retroalimentacion,
     fuente,
+    traducir,
   );
 
   const velo = avance.interpolate({ inputRange: [0, 1], outputRange: [0, opacidad.veloPanel] });

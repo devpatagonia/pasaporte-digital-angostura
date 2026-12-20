@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useIdioma } from '@/idiomas/Idioma';
 import { Linking } from 'react-native';
 import { usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -183,6 +184,7 @@ export function AsistenteFlotante({
   ruta,
   abrirFuente,
 }: PropsAsistenteFlotante) {
+  const { idioma } = useIdioma();
   const rutaActual = usePathname();
   const insets = useSafeAreaInsets();
   const idCliente = useRef<string | null>(null);
@@ -311,7 +313,7 @@ export function AsistenteFlotante({
     imagen: ImagenAsistente | undefined,
   ) => {
     actualizarActual({ mensajes: conversacion, aviso: null, escribiendo: true, pendiente: null });
-    const resultado = await preguntar(deps(), conversacion, usarWeb, imagen);
+    const resultado = await preguntar(deps(), conversacion, usarWeb, imagen, idioma);
     setEstado((previo) => {
       // Limpiar reemplaza el arreglo, incluso si se vuelve a hacer la misma pregunta.
       const origen = previo.chats.find((chat) => chat.id === idActivo);

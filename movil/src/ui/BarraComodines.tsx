@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { textoComodines } from '@/dominio/ronda';
@@ -14,11 +15,12 @@ export const TEXTO_PISTA_CORTO = 'Pista';
  * anuncia «Comodines: 2 comodines».
  */
 export function ContadorComodines({ comodines }: { comodines: number }) {
+  const traducir = useTraduccion();
   return (
     <View
       testID="ronda-comodines-quedan"
       accessible
-      accessibilityLabel={`Comodines: ${textoComodines(comodines)}`}
+      accessibilityLabel={traducir(`Comodines: ${textoComodines(comodines)}`)}
       style={estilos.contador}
     >
       <Ionicons

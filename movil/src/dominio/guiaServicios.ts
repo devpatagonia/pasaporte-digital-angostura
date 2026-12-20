@@ -295,6 +295,7 @@ export type FiltroGuia = {
 export function filtrarGuia(
   entradas: readonly EntradaGuia[],
   { comuna, categoria, texto }: FiltroGuia,
+  traducir?: (texto: string) => string,
 ): EntradaGuia[] {
   const busqueda = normalizarBusqueda(texto);
   return entradas.filter(
@@ -302,6 +303,7 @@ export function filtrarGuia(
       (comuna === null || e.comuna === comuna) &&
       (categoria === null || e.categoria === categoria) &&
       (busqueda === '' ||
-        normalizarBusqueda(`${e.nombre} ${e.rubro} ${e.sector}`).includes(busqueda)),
+        normalizarBusqueda(`${e.nombre} ${e.rubro} ${e.sector}`).includes(busqueda) ||
+        (traducir && normalizarBusqueda(traducir(e.rubro)).includes(busqueda))),
   );
 }

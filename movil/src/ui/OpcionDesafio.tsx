@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -111,13 +112,14 @@ export function OpcionDesafio({
   compacta = false,
   testID,
 }: PropsOpcionDesafio) {
+  const traducir = useTraduccion();
   const d = DEFINICION[estado];
   const inactiva = bloqueada || onPress === undefined;
   return (
     <Pressable
       testID={testID}
       accessibilityRole="radio"
-      accessibilityLabel={etiquetaOpcion(letra, texto, estado)}
+      accessibilityLabel={traducir(etiquetaOpcion(letra, texto, estado))}
       accessibilityState={{ checked: estado === 'elegida', disabled: inactiva }}
       disabled={inactiva}
       onPress={onPress}

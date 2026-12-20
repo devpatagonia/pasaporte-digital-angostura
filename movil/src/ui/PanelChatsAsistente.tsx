@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useRef } from 'react';
 import {
   AccessibilityInfo,
@@ -44,6 +45,7 @@ export function PanelChatsAsistente({
   onCerrar,
   reducirMovimiento,
 }: PropsPanelChatsAsistente) {
+  const traducir = useTraduccion();
   const titulo = useRef<HostInstance>(null);
   const { width } = useWindowDimensions();
   const ancho = Math.min(width, anchoMaximoContenido) * 0.8;
@@ -104,7 +106,7 @@ export function PanelChatsAsistente({
                   key={id}
                   testID={`asistente-chat-${id}`}
                   accessibilityRole="button"
-                  accessibilityLabel={titulo}
+                  accessibilityLabel={titulo === 'Chat nuevo' ? traducir(titulo) : titulo}
                   accessibilityState={{ selected: activo }}
                   onPress={() => onElegirChat(id)}
                   style={({ pressed }) => [
@@ -119,7 +121,11 @@ export function PanelChatsAsistente({
                     size={tamanoIcono.normal}
                     accessible={false}
                   />
-                  <Texto variante={activo ? 'chipSeleccionado' : 'chip'} style={estilos.titulo}>
+                  <Texto
+                    literal={titulo !== 'Chat nuevo'}
+                    variante={activo ? 'chipSeleccionado' : 'chip'}
+                    style={estilos.titulo}
+                  >
                     {titulo}
                   </Texto>
                 </Pressable>

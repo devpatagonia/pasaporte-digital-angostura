@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTextoTraducido, useTraduccion } from '@/idiomas/Idioma';
 import { Text, type StyleProp, type TextStyle } from 'react-native';
 import { colores, tipografia } from '@/tema';
 import { useEscalaTextoImagen } from './textoImagen';
@@ -21,6 +22,7 @@ const colorPorTono = {
 
 export type PropsTexto = {
   children: ReactNode;
+  literal?: boolean;
   variante?: VarianteTexto;
   tono?: TonoTexto;
   centrado?: boolean;
@@ -35,6 +37,7 @@ export type PropsTexto = {
 
 export function Texto({
   children,
+  literal,
   variante = 'cuerpo',
   tono = 'normal',
   centrado = false,
@@ -44,11 +47,13 @@ export function Texto({
   escalaMaxima,
   accessibilityLabel,
 }: PropsTexto) {
+  const traducir = useTraduccion();
   // Solo en una copia para imagen (ContextoTextoImagen); en pantalla, undefined.
   const escalaImagen = useEscalaTextoImagen();
+  const contenido = useTextoTraducido(children, literal);
   return (
     <Text
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={traducir(accessibilityLabel)}
       numberOfLines={numberOfLines}
       adjustsFontSizeToFit={ajustarAlAncho || undefined}
       minimumFontScale={ajustarAlAncho ? ESCALA_MINIMA_AJUSTE : undefined}
@@ -60,7 +65,7 @@ export function Texto({
         style,
       ]}
     >
-      {children}
+      {contenido}
     </Text>
   );
 }

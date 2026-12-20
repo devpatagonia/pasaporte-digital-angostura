@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -34,6 +35,7 @@ export type PropsGuiaDestino = {
  * 44 pt): cada atractivo y cada servicio abre la misma hoja de información que el punto del plano.
  */
 export function GuiaDestino({ onAbrir, testID }: PropsGuiaDestino) {
+  const traducir = useTraduccion();
   return (
     <View testID={testID} style={estilos.guia}>
       <ListaAtractivos comuna="Santa Bárbara" onAbrir={onAbrir} />
@@ -46,8 +48,8 @@ export function GuiaDestino({ onAbrir, testID }: PropsGuiaDestino) {
             key={servicio.id}
             testID={`servicio-${servicio.id}`}
             accessibilityRole="button"
-            accessibilityLabel={`Servicio: ${servicio.nombre}`}
-            accessibilityHint="Abre la información del servicio"
+            accessibilityLabel={traducir(`Servicio: ${servicio.nombre}`)}
+            accessibilityHint={traducir('Abre la información del servicio')}
             onPress={() => onAbrir(fichaDeServicio(servicio))}
             style={({ pressed }) => [estilos.fila, pressed && estilos.presionada]}
           >
@@ -79,7 +81,7 @@ export function GuiaDestino({ onAbrir, testID }: PropsGuiaDestino) {
               <View
                 key={f.id}
                 accessible
-                accessibilityLabel={`${f.nombre}, ${f.mes}`}
+                accessibilityLabel={traducir(`${f.nombre}, ${f.mes}`)}
                 style={estilos.festividad}
               >
                 <Texto style={estilos.nombre}>{f.nombre}</Texto>
@@ -117,13 +119,14 @@ function ListaAtractivos({
 }
 
 function FilaAtractivo({ punto, onPress }: { punto: PuntoMapa; onPress: () => void }) {
+  const traducir = useTraduccion();
   const quilaco = punto.comuna === 'Quilaco';
   return (
     <Pressable
       testID={`atractivo-${punto.id}`}
       accessibilityRole="button"
-      accessibilityLabel={`${punto.comuna}, atractivo ${punto.numero}: ${punto.nombre}`}
-      accessibilityHint="Abre la información del lugar"
+      accessibilityLabel={traducir(`${punto.comuna}, atractivo ${punto.numero}: ${punto.nombre}`)}
+      accessibilityHint={traducir('Abre la información del lugar')}
       onPress={onPress}
       style={({ pressed }) => [estilos.fila, pressed && estilos.presionada]}
     >

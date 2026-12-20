@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { colores, espaciado } from '@/tema';
 import { Texto } from './Texto';
@@ -7,11 +8,12 @@ export type PropsCargando = {
 };
 
 export function Cargando({ texto = 'Cargando…' }: PropsCargando) {
+  const traducir = useTraduccion();
   return (
     <View
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={texto}
+      accessibilityLabel={traducir(texto)}
       accessibilityLiveRegion="polite"
       style={estilos.caja}
     >

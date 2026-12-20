@@ -1,3 +1,4 @@
+import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -141,11 +142,12 @@ function Contador({
   valor: number;
   testID: string;
 }) {
+  const traducir = useTraduccion();
   return (
     <View
       testID={testID}
       accessible
-      accessibilityLabel={`${etiqueta}: ${valor}`}
+      accessibilityLabel={traducir(`${etiqueta}: ${valor}`)}
       style={estilos.contador}
     >
       <Texto tono="suave" style={estilos.flexible}>
@@ -172,8 +174,9 @@ export function SeccionEnvioDatos({
   onEnviarAhora,
   testID = 'seccion-envio-datos',
 }: PropsSeccionEnvioDatos) {
+  const traducir = useTraduccion();
   const apariencia = aparienciaEnvio(estado, causaError);
-  const anuncio = `Estado del envío: ${apariencia.titulo} ${apariencia.detalle}`;
+  const anuncio = `${traducir('Estado del envío')}: ${traducir(apariencia.titulo)} ${traducir(apariencia.detalle)}`;
   const rechazo = textoRechazados(rechazados);
   const desactivado = estado === 'desactivado';
   const enviando = estado === 'enviando';
