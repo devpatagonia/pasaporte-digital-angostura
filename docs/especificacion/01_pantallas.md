@@ -26,7 +26,11 @@ src/app/
 ├── desafio/[id].tsx       HU08 · CU-07
 ├── especie/[id].tsx       HU07
 ├── guia-aves.tsx          HU07 · Guía de aves del embalse (consulta; se abre desde la Colección)
-└── ave/[codigo].tsx       HU07 · Ficha de un ave de la guía
+├── ave/[codigo].tsx       HU07 · Ficha de un ave de la guía
+└── avatar/                Avatar del pasaporte (08_avatar.md; solo con EXPO_PUBLIC_AVATAR_ACTIVO=1)
+    ├── crear.tsx          Elegir ave y apodo, aceptar y crear
+    ├── codigo.tsx         Código de recuperación (texto y QR); `?nuevo=1` al crearlo
+    └── recuperar.tsx      Escribir el código, confirmar e importar (desde Bienvenida)
 ```
 
 ## Flujo del visitante
@@ -446,6 +450,38 @@ src/app/
   «Versión de la app: X» (`app.json`), «Contenido: versión N» (la más alta instalada), el aviso único del contenido
   («Contenido basado en fuentes públicas, pendiente de validación del Centro de Visitantes.») y el crédito del
   proyecto de título. Las fuentes de cada texto están en `docs/fuentes/README.md`.
+
+### Avatar del pasaporte (opcional, 20/12/2026, `08_avatar.md`)
+Todo depende de `EXPO_PUBLIC_AVATAR_ACTIVO=1` (`useAvatar().activo`): sin la bandera ninguna pantalla cambia y las
+rutas `/avatar/*` redirigen a `/`. Necesita internet; el resto de la app sigue igual sin conexión. Sin burbuja del
+asistente en estas rutas. Textos en español e inglés (`src/idiomas/interfaz.json`); el apodo es un nombre propio y
+no se traduce.
+- **Pasaporte → tarjeta «Tu avatar»** (después de Plumas y Gran Travesía; `TarjetaAvatar`). Sin avatar: «Guarda tu
+  pasaporte en la nube para recuperarlo si cambias de teléfono.», «Es opcional y necesitas internet…» y «Crear mi
+  avatar». Con avatar: foto del ave, apodo, estado con ícono y texto («Último respaldo: hoy a las 14:05» / «…: 17 de
+  diciembre de 2026 a las 09:03», «Aún sin respaldo», «Respaldando…»), «Respaldar ahora» (toast «Listo: tu pasaporte
+  quedó respaldado.»; error en la tarjeta con ícono y rol alert) y «Ver mi código». Si el teléfono no tiene el
+  código, lo dice y no ofrece esos botones. Mientras carga no se dibuja.
+- **Crear** (`/avatar/crear`, botón «Volver»): grilla de 6 aves con foto (`SelectorAvatar`, grupo de radio; la
+  elegida con borde azul, fondo suave y «✓ Elegida»; 2 columnas con letra grande), apodo generado con «Otro nombre»,
+  qué se guarda y el aviso del código, casilla propia «Entiendo y quiero guardar mi avance en la nube.» (RN09) que,
+  con un ave elegida, habilita «Crear mi avatar» (fijo al pie). Éxito: reemplaza por `/avatar/codigo?nuevo=1`.
+  Fallos con texto: «Necesitas internet para crear tu avatar…», «Demasiados intentos. Espera N minutos.», «Algo
+  falló…».
+- **Código** (`/avatar/codigo`): «Tu código de recuperación», el código en letra monoespaciada grande
+  (seleccionable: mantener presionado para copiar; el lector lo deletrea por grupos), QR (`CodigoQr`), «Sácale una
+  captura de pantalla o anótalo en un lugar seguro.» y la advertencia de que sin él no se recupera. Con `?nuevo=1`,
+  casilla «Ya guardé mi código» que habilita «Listo» (vuelve al Pasaporte); sin `nuevo`, solo «Volver». No hay botón
+  «Copiar» porque `expo-clipboard` no está instalado.
+- **Bienvenida:** botón secundario «Ya tengo un pasaporte» bajo «Comenzar recorrido» → `/avatar/recuperar`.
+- **Recuperar** (`/avatar/recuperar`): campo del código (mayúsculas, sin autocorrección; acepta minúsculas, espacios
+  y guiones); el formato se valida antes de llamar al servidor. «Buscar mi pasaporte» → «¿ES TU PASAPORTE?» con foto,
+  apodo, «5 estaciones visitadas · 3 superadas · 7 insignias · 9 plumas», «Gran Travesía superada» si aplica y
+  «Respaldado el …»; «Sí, es mi pasaporte» importa (sesión nueva sin decisión de datos) y vuelve a Bienvenida, que
+  redirige sola al Aviso de datos; «No es el mío» vuelve al campo. Escanear el QR del código queda fuera.
+- **Ajustes → «Tu avatar»** (solo con avatar): «Ver mi código» y «Borrar mi avatar de la nube» con confirmación que
+  explica que se borra el respaldo del servidor y no se puede deshacer; sin conexión lo dice y no borra. Si la nube
+  ya no reconoce el código (401/404), la app olvida el avatar en este teléfono y lo explica.
 
 ## Reglas de interfaz (todas las pantallas)
 - Español de Chile con tuteo e inglés. Frases cortas, sin jerga técnica para el visitante.

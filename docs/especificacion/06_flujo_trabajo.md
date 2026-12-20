@@ -122,6 +122,25 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   `test_chat_imagen.py` y `test_openapi.py` (143 pruebas en verde), y reconstruida la imagen `api` (`healthy`).
   En `movil/`, `tsc --noEmit`, `npm run lint`, `npm run format:check` y Jest (1.588 pruebas en 102 suites) en
   verde. Pendiente probar en vivo en el teléfono respuestas en español, inglés y casos cruzados con Gemini.
+- **Avatar del pasaporte, servidor (20-12, `08_avatar.md`):** migración 0014 (tabla `avatar`, sin relación con
+  sesión ni eventos; la reversa se niega si quedan avatares), rutas `POST /avatares`, `PUT /avatares/respaldo`,
+  `POST /avatares/recuperar` y `DELETE /avatares` (código de 16 símbolos que genera el servidor, solo su SHA-256
+  en la base, cuotas por IP en memoria como huella HMAC). Íconos: huala, garza, martin_pescador, perdiz, turca y
+  yeco. Caddy envía `X-IP-Cliente` solo en `/api/v1/avatares*`; falta reiniciar `caddy` para que lo tome. No se
+  expone en el panel. Verificado en Docker contra `pasaporte_pruebas`: ruff, `ruff format --check`, mypy y pytest
+  completo (1.465 aprobadas, 2 omitidas); `openapi.json` regenerado; desarrollo en `0014 (head)` y `/salud` 200.
+- **Avatar del pasaporte, capa de datos de la app (20-12, `02_datos_locales.md` «Avatar»):** migración local 014
+  (`avatar_local` ligada a su sesión y filas `importada` sin evento, con triggers en lugar de la clave foránea a
+  `evento`), `dominio/avatar.ts`, respaldo por códigos (`datos/respaldoAvatar.ts`), cliente con candado e intervalo
+  de 30 s (`avatar/clienteAvatar.ts`), `useAvatar()` y `ProveedorAvatar` montado en `ProveedorDatos`, todo detrás de
+  `EXPO_PUBLIC_AVATAR_ACTIVO=1`. Respaldo automático tras el COMMIT de visita, ronda y Gran Travesía
+  (`alRegistrarAvance`). HU14 y HU20 borran el avatar local y su código. Faltan las pantallas. Verificado:
+  `tsc --noEmit`, lint, `format:check` y Jest (1.645 pruebas en 109 suites) en verde.
+- **Avatar del pasaporte, pantallas (20-12, `01_pantallas.md` «Avatar del pasaporte»):** tarjeta «Tu avatar» en
+  el Pasaporte, `/avatar/crear`, `/avatar/codigo`, `/avatar/recuperar`, «Ya tengo un pasaporte» en Bienvenida y
+  sección en Ajustes, todo detrás de `EXPO_PUBLIC_AVATAR_ACTIVO=1` y traducido. `qrcode` pasó a `dependencies`.
+  Sin «Copiar» (no hay `expo-clipboard`) ni escaneo del QR al recuperar. Verificado: `tsc --noEmit`, lint,
+  `format:check` y Jest (1.676 pruebas en 111 suites) en verde; falta probarlo en el teléfono con el servidor.
 - **Desarrollo:** en Ajustes, «Nueva visita con el contenido vigente» y «Desbloquear la Gran Travesía» (solo en
   modo desarrollo). La v105 está publicada en el servidor de desarrollo.
 - **Verificación del 19-12 con idiomas:** Jest aprobó 1.587 pruebas en 102 suites. TypeScript, ESLint y
