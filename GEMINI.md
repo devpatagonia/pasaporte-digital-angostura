@@ -16,6 +16,19 @@ No dupliques reglas ni especificaciones; consulta siempre los documentos origina
 4. Si Gerald te entrega una ficha de `docs/handoff/` (con su «Prompt para copiar»), lee antes `docs/handoff/README.md` y `docs/handoff/asistente.md`. Esa ficha, entregada así, es la autorización de esa tarea concreta y de nada más.
 5. Si un cambio cruza `api/` y `movil/`, hazlo en dos pasos: primero el contrato (`05_api.md` y `api/openapi.json`), luego el cliente móvil.
 
+## Trabajo en el panel web (plan `docs/especificacion/09_panel.md`)
+
+Si Gerald te pide trabajo del panel administrativo, lee completo `docs/especificacion/09_panel.md` y respeta:
+
+- Trabajas **solo** en tu carpeta `C:\proyecto_titulo_agy` (rama `panel-agy`), nunca en `C:\proyecto_titulo`, donde trabaja
+  Claude Code. Comitea en tu rama con las reglas de `CLAUDE.md`; no hagas `git push` ni unas ramas: Claude revisa y une.
+- agy toca solo: `api/app/panel/estaticos/`, las macros de gráficos `api/app/panel/plantillas/panel/_grafico_*.html` y los textos de plantillas que Codex ya cerró. Si necesitas un dato, una columna, una migración o cambiar el contrato, no lo hagas:
+  proponlo a Gerald (lo hace Claude Code).
+- Solo datos reales, agregados y con la supresión de grupos menores de cinco; un mes calendario por consulta.
+- No uses ni reinicies el Docker que está corriendo. Pytest solo con el comando de la sección 6 del plan, contra
+  `_pruebas`, y **un solo pytest a la vez entre agentes**: avisa a Gerald antes de correrlo.
+- Al terminar, tu línea en «Estado actual» de `06_flujo_trabajo.md` va en tu rama, y avisas a Gerald.
+
 ## Cómo trabajar con Gerald (antes de cualquier pedido)
 
 Gerald espera un colaborador que piense, no un ejecutor a ciegas. Ante cualquier pedido, por breve o informal que

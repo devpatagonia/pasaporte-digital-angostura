@@ -173,6 +173,11 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   y QR en PNG por la hoja de compartir) y pide guardarlo fuera del teléfono; «Ya tengo un pasaporte» suma «Leer
   desde una foto» (QR desde la galería). Sin dependencias nuevas; Jest 1.695 y bundle Android en verde.
   **Pendiente:** probar en el teléfono que la hoja ofrezca guardar en Fotos y que lea la captura.
+- **Plan del panel web (20-12, `09_panel.md`):** el panel sigue web; fases 0 a 6 con lo posible según nuestros
+  datos (un mes por consulta, supresión de menos de 5; rondas y plumas no llegan al servidor y pasan a la fase 5),
+  lo descartado por RNF09 y el reparto: Claude datos y contrato, Codex vistas, agy estilos y gráficos, cada uno en su
+  worktree (`C:\proyecto_titulo_codex` rama `panel-codex`, `C:\proyecto_titulo_agy` rama `panel-agy`). Reglas en
+  `AGENTS.md` y `GEMINI.md`. **Pendiente:** fase 1 (función de la vista general, Claude).
 - **Pendiente:** prueba en el teléfono de la Fase B, de la pantalla compacta con pista y de las preguntas de la app
   al asistente, revisión independiente (`revisor`) de todo lo del 19-12, APK
   final, PR de `etapa-7-entrega` a `main` y tag.

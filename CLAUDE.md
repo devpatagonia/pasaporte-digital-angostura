@@ -88,6 +88,8 @@ que vive en `movil/src/app/`. Detalle de carpetas internas en `docs/especificaci
 | `docs/especificacion/04_marca.md` | Tema y colores, uso del logo autorizado de Colbún |
 | `docs/especificacion/05_api.md` | Endpoints propuestos del servicio central (etapa 5) |
 | `docs/especificacion/06_flujo_trabajo.md` | Estructura interna, Git, definición de terminado, pedidos por etapa |
+| `docs/especificacion/08_avatar.md` | Avatar del pasaporte (HU21): cuenta opcional sin datos personales, código de recuperación, respaldo con control de versión |
+| `docs/especificacion/09_panel.md` | Plan de mejoras del panel web por fases, reglas de privacidad y reparto entre Claude Code, Codex y agy (worktrees) |
 | `docs/especificacion/07_diseno_ui.md` | Sistema de diseño: principios, tokens, componentes de `src/ui/`, dirección visual por pantalla, animación, lista de accesibilidad |
 | `docs/fuentes/contenido_recorrido_borrador.md` | Borrador NO validado del contenido real (textos, especies, desafíos, fuentes y pendientes). La app no lo carga; solo se usa cuando el usuario pida generar `contenido_real.json` |
 
