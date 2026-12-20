@@ -30,7 +30,7 @@ src/app/
 └── avatar/                Avatar del pasaporte (08_avatar.md; solo con EXPO_PUBLIC_AVATAR_ACTIVO=1)
     ├── crear.tsx          Elegir ave y apodo, aceptar y crear
     ├── codigo.tsx         Código de recuperación (texto y QR); `?nuevo=1` al crearlo
-    └── recuperar.tsx      Escribir el código, confirmar e importar (desde Bienvenida)
+    └── recuperar.tsx      Escribir o escanear el código, confirmar e importar (desde Bienvenida)
 ```
 
 ## Flujo del visitante
@@ -478,7 +478,10 @@ no se traduce.
   y guiones); el formato se valida antes de llamar al servidor. «Buscar mi pasaporte» → «¿ES TU PASAPORTE?» con foto,
   apodo, «5 estaciones visitadas · 3 superadas · 7 insignias · 9 plumas», «Gran Travesía superada» si aplica y
   «Respaldado el …»; «Sí, es mi pasaporte» importa (sesión nueva sin decisión de datos) y vuelve a Bienvenida, que
-  redirige sola al Aviso de datos; «No es el mío» vuelve al campo. Escanear el QR del código queda fuera.
+  redirige sola al Aviso de datos; «No es el mío» vuelve al campo. «Escanear mi código» abre la cámara (expo-camera, en la
+  misma pantalla, sin tocar el lector de estaciones): un QR con formato de código llena el campo y busca solo; otro QR
+  muestra «Este QR no es un código de recuperación.» sin llamar al servidor. Sin permiso lo pide; bloqueado ofrece
+  «Abrir ajustes del teléfono»; «Escribir el código» vuelve al campo.
 - **Ajustes → «Tu avatar»** (solo con avatar): «Ver mi código» y «Borrar mi avatar de la nube» con confirmación que
   explica que se borra el respaldo del servidor y no se puede deshacer; sin conexión lo dice y no borra. Si la nube
   ya no reconoce el código (401/404), la app olvida el avatar en este teléfono y lo explica.

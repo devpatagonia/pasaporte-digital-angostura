@@ -166,6 +166,9 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
 - **Avatar probado en el emulador y autoguardado (20-12):** Gerald creó «Huala del Biobío 6049», vio su código y QR
   y lo encontró desde «Ya tengo un pasaporte» (7 estaciones, 9 insignias, 7 plumas). El autoguardado respalda al
   crear el avatar y reintenta cada minuto o al volver a la app si faltó la red (Jest 1.678 en verde).
+- **Escanear el código de recuperación (20-12):** «Ya tengo un pasaporte» suma «Escanear mi código»: la cámara lee el QR
+  del código, llena el campo y busca solo; rechaza otros QR sin llamar al servidor y maneja el permiso (español e
+  inglés; Jest 1.692 en verde). **Pendiente:** probarlo con la cámara real (QR en otra pantalla o impreso).
 - **Pendiente:** prueba en el teléfono de la Fase B, de la pantalla compacta con pista y de las preguntas de la app
   al asistente, revisión independiente (`revisor`) de todo lo del 19-12, APK
   final, PR de `etapa-7-entrega` a `main` y tag.
