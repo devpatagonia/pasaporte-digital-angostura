@@ -25,6 +25,8 @@ export type PropsBoton = {
   /** Si se omite, se usa el título. */
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  /** Menos relleno lateral e ícono pequeño (p. ej. dos botones en una fila); sigue midiendo 44 pt de alto. */
+  compacto?: boolean;
   testID?: string;
 };
 
@@ -37,6 +39,7 @@ export function Boton({
   icono,
   accessibilityLabel,
   accessibilityHint,
+  compacto = false,
   testID,
 }: PropsBoton) {
   const inactivo = deshabilitado || cargando;
@@ -59,6 +62,7 @@ export function Boton({
       onPress={onPress}
       style={({ pressed }) => [
         estilos.base,
+        compacto && estilos.compacto,
         variante === 'primario' && estilos.primario,
         variante === 'secundario' && estilos.secundario,
         sobreAcento && estilos.acento,
@@ -67,11 +71,16 @@ export function Boton({
         pressed && !inactivo && estilos.presionado,
       ]}
     >
-      <View style={estilos.contenido}>
+      <View style={[estilos.contenido, compacto && estilos.contenidoCompacto]}>
         {cargando ? (
           <ActivityIndicator color={colorTexto} />
         ) : icono ? (
-          <Ionicons name={icono} size={tamanoIcono.normal} color={colorTexto} accessible={false} />
+          <Ionicons
+            name={icono}
+            size={compacto ? tamanoIcono.pequeno : tamanoIcono.normal}
+            color={colorTexto}
+            accessible={false}
+          />
         ) : null}
         <Texto
           variante="boton"
@@ -97,6 +106,8 @@ const estilos = StyleSheet.create({
     borderWidth: grosorBorde.grueso,
     borderColor: colores.transparente,
   },
+  compacto: { paddingHorizontal: espaciado.sm },
+  contenidoCompacto: { gap: espaciado.xs },
   primario: { backgroundColor: colores.primario },
   secundario: { backgroundColor: colores.fondo, borderColor: colores.primario },
   acento: { backgroundColor: colores.acento },

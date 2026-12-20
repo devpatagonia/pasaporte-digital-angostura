@@ -76,6 +76,7 @@ export function BarraComodines({
               titulo={TEXTO_BINOCULARES}
               icono="eye-outline"
               variante="secundario"
+              compacto
               deshabilitado={!puedeBinoculares}
               accessibilityHint="Descarta una opción incorrecta; gasta un comodín"
               onPress={onBinoculares}
@@ -87,6 +88,7 @@ export function BarraComodines({
               titulo={TEXTO_PISTA_CORTO}
               icono="compass-outline"
               variante="secundario"
+              compacto
               deshabilitado={!puedePista}
               accessibilityLabel={TEXTO_PISTA_GUIA}
               accessibilityHint="Muestra una pista de la pregunta; gasta un comodín"
@@ -115,9 +117,10 @@ export function BarraComodines({
 const estilos = StyleSheet.create({
   raiz: { gap: espaciado.sm },
   contador: { flexDirection: 'row', alignItems: 'center', gap: espaciado.xs },
-  // Fila que se parte en dos líneas solo si la letra ampliada no cabe.
+  // Cada botón mide lo que su texto (nunca parte una palabra) y reparte el espacio que sobra; si con letra
+  // ampliada no caben los dos, la fila pasa a dos líneas.
   botones: { flexDirection: 'row', flexWrap: 'wrap', gap: espaciado.sm },
-  boton: { flexGrow: 1, flexBasis: 140 },
+  boton: { flexGrow: 1, flexShrink: 0 },
   pista: {
     flexDirection: 'row',
     alignItems: 'flex-start',
