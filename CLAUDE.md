@@ -47,6 +47,19 @@ de la visita son **anónimos** y se sincronizan con un servicio central solo si 
 - Antes de cualquier trabajo de un agente que use la base de desarrollo, se corre `infra/respaldar_bd.ps1`.
 - Los Postgres temporales se cierran con `docker rm -f -v <nombre>` para no dejar volúmenes huérfanos.
 
+## Registro obligatorio al terminar cada trabajo
+
+Al terminar cada trabajo, antes del último commit o en un commit `Documentación:` aparte, el agente que lo hizo
+(Claude Code, Codex, Gemini o un subagente) deja el contexto al día en los documentos que todos leen:
+- `docs/especificacion/06_flujo_trabajo.md`, sección «Estado actual»: actualiza su fecha y agrega o corrige la
+  línea de lo hecho (qué cambió, verificación y lo que quedó pendiente). Si algo pendiente se cerró, sácalo.
+- La especificación del área tocada (`01` a `07`, el DBML o `docs/handoff/`) si cambió una pantalla, un dato, el
+  contrato o una regla.
+- `CLAUDE.md`, solo si cambia una regla, el stack, la versión del contenido, los tipos de regla u otro dato que
+  ya aparece en él.
+Así Claude Code, Codex y Gemini empiezan siempre con el mismo contexto. No se registra lo que ya cuenta `git log`
+en detalle: basta una línea por bloque de trabajo.
+
 ## Estructura del repositorio (monorepo)
 ```
 proyecto_titulo/

@@ -71,7 +71,9 @@ React ni de SQLite.
   especialista-datos implementa la sincronización idempotente.»
 - Al final de cada una: «Usa el revisor para revisar la etapa N.»
 
-## Estado al 19-12-2026 (rama `etapa-7-entrega`)
+## Estado actual (actualizado el 19-12-2026; rama `etapa-7-entrega`)
+
+Cada agente actualiza esta sección al terminar un trabajo (regla «Registro obligatorio» de `CLAUDE.md`).
 
 Congelamiento de código y APK final v1.0.0: 20-12-2026. Presentación: lunes 21-12-2026. El merge a `main` y el tag
 se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada pantalla está en
@@ -94,11 +96,20 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
 - **Insignias:** 18 en el contenido real, versión 105, ordenadas por familia y dificultad. Tipos de regla nuevos:
   `rondas_superadas` y `plumas_obtenidas` (migraciones 0012 del servidor y 012 local) y `vuelo_perfecto`,
   `racha_maxima` y `gran_travesia` (0013 y 013). Hay que actualizar el Informe 2 (Tabla 26 y Anexo A).
+- **Pantalla compacta de la ronda (19-12):** la pregunta, los comodines y las cuatro opciones caben sin
+  desplazarse a letra normal; el contador de comodines va junto a «Pregunta N de M» y los botones «Binoculares» y
+  «Pista» miden según su texto (variante `compacto` de `Boton`).
+- **Asistente y la app (19-12):** la base (`npm run asistente:base`) trae la sección «Cómo usar la aplicación»
+  (pantallas, pestañas y el juego de la ronda) y el filtro de alcance acepta siempre las preguntas sobre la app y su
+  juego. Pruebas del chat (123), ruff y mypy en verde; falta confirmarlo en el teléfono con Gemini real.
+- **Instrucciones de Codex y Gemini (19-12):** `AGENTS.md` (local, excluido por `.gitignore`) y `GEMINI.md` piden
+  analizar y recomendar antes de ejecutar cada pedido, y registrar lo hecho en esta sección.
 - **Desarrollo:** en Ajustes, «Nueva visita con el contenido vigente» y «Desbloquear la Gran Travesía» (solo en
   modo desarrollo). La v105 está publicada en el servidor de desarrollo.
 - **Verificación del 19-12:** Jest 1.578 pruebas, TypeScript, ESLint y Prettier en verde; pytest 1.377 aprobadas y
   2 omitidas contra `pasaporte_pruebas`; Ruff y mypy limpios; el bundle de Android compila.
-- **Pendiente:** prueba en el teléfono de la Fase B, revisión independiente (`revisor`) de todo lo del 19-12, APK
+- **Pendiente:** prueba en el teléfono de la Fase B, de la pantalla compacta con pista y de las preguntas de la app
+  al asistente, revisión independiente (`revisor`) de todo lo del 19-12, APK
   final, PR de `etapa-7-entrega` a `main` y tag.
 
 ## Fase 4b · Panel y diploma (12-12-2026)

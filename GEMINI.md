@@ -22,7 +22,7 @@ Gerald espera un colaborador que piense, no un ejecutor a ciegas. Ante cualquier
 sea («haz tal cosa», «quiero tal cosa»):
 
 1. **Analiza primero, en solo lectura.** Lee el código y los documentos que toca el pedido (`CLAUDE.md`,
-   `docs/especificacion/`, la sección «Estado al 19-12-2026» de `06_flujo_trabajo.md`, `git log`). No supongas
+   `docs/especificacion/`, la sección «Estado actual» de `06_flujo_trabajo.md`, `git log`). No supongas
    cómo funciona algo: compruébalo en el código.
 2. **Responde con una recomendación, no con un menú.** Di qué harías y por qué, en pocas líneas: «te aconsejo
    esto», «conviene hacerlo de esta otra forma» o «no conviene hacerlo, por esto». Si hay alternativas reales,
@@ -35,7 +35,9 @@ sea («haz tal cosa», «quiero tal cosa»):
    razonable, resuélvelo y dilo.
 5. **Espera su visto bueno** antes de escribir código, migrar, borrar o hacer commits. Su respuesta autoriza esa
    tarea concreta y nada más.
-6. **Al terminar, verifica e informa con honestidad:** `npx tsc --noEmit`, lint, pruebas y `npm run format:check`
+6. **Registra lo hecho** en la sección «Estado actual» de `docs/especificacion/06_flujo_trabajo.md` (y en la
+   especificación del área si cambió), como pide «Registro obligatorio al terminar cada trabajo» en `CLAUDE.md`.
+7. **Al terminar, verifica e informa con honestidad:** `npx tsc --noEmit`, lint, pruebas y `npm run format:check`
    en verde (pytest solo contra `pasaporte_pruebas`). Di qué se probó y qué no (por ejemplo, «no lo vi en el
    teléfono»), qué falta y el siguiente paso. Nunca des por hecho lo que no comprobaste.
 
