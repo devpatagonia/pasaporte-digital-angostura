@@ -366,7 +366,12 @@ def preguntar_al_asistente(consulta: ConsultaChat) -> RespuestaChat:
         return True
 
     respuesta = responder(
-        mensajes, consulta.busqueda_web, consulta.imagen, verificar_en_web, pedir_web
+        mensajes,
+        consulta.busqueda_web,
+        consulta.imagen,
+        verificar_en_web,
+        pedir_web,
+        idioma=consulta.idioma,
     )
     return RespuestaChat(
         respuesta=respuesta.texto,

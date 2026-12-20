@@ -362,7 +362,17 @@ funcionamiento sin conexión. Solo existe con internet; sin él la app dice que 
 `POST /api/v1/chat` · sin autenticación (no usa datos de la sesión) · tag `asistente`.
 
 - **Entrada:** `{ "cliente": <UUID v4>, "mensajes": [{ "rol": "usuario" | "asistente", "texto": str }],
-  "busqueda_web": bool, "imagen": { "tipo": "image/jpeg", "datos": "<base64>" } }`.
+  "idioma": "es" | "en", "busqueda_web": bool, "imagen": { "tipo": "image/jpeg", "datos": "<base64>" } }`.
+  `idioma` es opcional (por defecto `es`) e indica el idioma de la aplicación del visitante.
+  El servidor detecta de forma determinista el idioma del último mensaje del visitante (palabras frecuentes
+  y tildes, español o inglés); si es ambiguo, usa el del mensaje anterior del visitante y, si no hay, usa
+  `idioma` como respaldo. El servidor da al modelo una sola orden de idioma y usa ese mismo idioma efectivo
+  para la respuesta, sugerencias (`SUGERENCIAS:` o `SUGGESTIONS:`, con o sin negrita), atribución web
+  («Según la web:» / «According to the web:») y mensajes fijos (`FUERA_DEL_DESTINO`, fuera de alcance, falta
+  de datos), incluso con imagen, búsqueda automática o proveedor de respaldo. El clasificador evalúa
+  preguntas en español o inglés (incluido el vocabulario del juego en ambos idiomas) y conserva los
+  veredictos internos `DENTRO` y `FUERA`; las marcas del modelo se mantienen. Los errores HTTP conservan el
+  contrato general en español y la app muestra sus avisos traducidos.
   `busqueda_web` es opcional (`false` por defecto) y vale `true` solo si el visitante encendió
   «Buscar en la web» para esa única pregunta. De 1 a 12
   mensajes; el último es del usuario; cada pregunta del usuario ≤ 500 caracteres y cada texto ≤ 2000. `cliente` es un

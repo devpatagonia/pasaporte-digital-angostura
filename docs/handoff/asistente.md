@@ -17,6 +17,14 @@ que esos archivos no dicen: por qué está hecho así y qué trampas hay.
 
 ## 2. Decisiones ya tomadas por Gerald
 
+- **Idioma:** la app envía su idioma en cada consulta (`es` por defecto, `en` para inglés), pero el
+  asistente responde en el **idioma del último mensaje del visitante** (español o inglés), detectado de forma
+  determinista en el servidor por palabras frecuentes y tildes (si es ambiguo, hereda el del mensaje anterior
+  del visitante y, si no hay, usa el de la app). El servidor envía al modelo una sola orden de idioma y usa
+  ese mismo idioma en los textos fijos (`FUERA_DEL_DESTINO`, fuera de alcance y sin datos). `separar_sugerencias`
+  acepta `SUGERENCIAS:` y `SUGGESTIONS:` con o sin negrita, y el clasificador incluye el vocabulario del juego
+  en inglés. Las marcas internas conservan sus nombres.
+
 - Acceso por una **burbuja flotante** que abre una hoja de chat.
 - Modelo `gemini-3.5-flash-lite` (Google AI Studio) con **OpenRouter como respaldo**. Las claves viven solo en
   `infra/.env`.

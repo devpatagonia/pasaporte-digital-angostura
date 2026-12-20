@@ -17,7 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from app.errores import ErrorApi, registro
 from app.esquemas import ImagenChat
@@ -53,6 +53,805 @@ MENSAJE_WEB_NO_DISPONIBLE = "La búsqueda en la web no está disponible ahora. I
 MENSAJE_IMAGEN_NO_DISPONIBLE = (
     "El análisis de imágenes no está disponible ahora. Intenta sin imagen."
 )
+IdiomaChat = Literal["es", "en"]
+MENSAJES_INGLESES = {
+    RESPUESTA_VACIA: "I couldn't put together an answer. Could you ask in a different way?",
+    RESPUESTA_FUERA_DE_ALCANCE: (
+        "That topic is outside this assistant's scope. I can help with the Visitor Center, "
+        "the route, the app and Angostura del Biobío (Santa Bárbara and Quilaco)."
+    ),
+    FUERA_DEL_DESTINO_FINAL: (
+        "I cannot provide information about that because it is outside Angostura del Biobío. "
+        "I can help with the Visitor Center, its 8 stations, the app and the destination "
+        "(Santa Bárbara and Quilaco)."
+    ),
+    MENSAJE_SIN_DATOS: (
+        "I don't have that information. Please contact the Visitor Center at 43 2524767."
+    ),
+}
+
+
+def mensaje_en_idioma(texto: str, idioma: IdiomaChat) -> str:
+    return MENSAJES_INGLESES.get(texto, texto) if idioma == "en" else texto
+
+
+_TRADUCCION_TILDES = str.maketrans("áéíóúüñ", "aeiouun")
+# Nombres propios del destino que llevan tildes o artículos en español incluso al preguntar en inglés.
+_NOMBRES_COMPARTIDOS = re.compile(
+    r"\b(?:angostura\s+del\s+biob[ií]o|alto\s+biob[ií]o|los\s+[aá]ngeles|santa\s+b[aá]rbara|"
+    r"biob[ií]o|colb[uú]n|quilaco|angostura)\b",
+    flags=re.IGNORECASE,
+)
+_CARACTERES_ES_EXCLUSIVOS = re.compile(r"[¿¡ñÑ]")
+_VOCALES_TILDADAS = re.compile(r"[áéíóúüÁÉÍÓÚÜ]")
+_TOKEN_PALABRA = re.compile(r"[a-zA-ZáéíóúüñÁÉÍÓÚÜÑ]+(?:'[a-zA-Z]+)?")
+
+_PALABRAS_ES = frozenset(
+    {
+        "el",
+        "la",
+        "las",
+        "los",
+        "un",
+        "una",
+        "unos",
+        "unas",
+        "de",
+        "del",
+        "en",
+        "al",
+        "con",
+        "por",
+        "para",
+        "sobre",
+        "entre",
+        "hacia",
+        "desde",
+        "hasta",
+        "pero",
+        "porque",
+        "aunque",
+        "mientras",
+        "sino",
+        "como",
+        "cuando",
+        "donde",
+        "quien",
+        "quienes",
+        "cual",
+        "cuales",
+        "cuanto",
+        "cuanta",
+        "cuantos",
+        "cuantas",
+        "que",
+        "esto",
+        "esta",
+        "este",
+        "estos",
+        "estas",
+        "eso",
+        "esa",
+        "ese",
+        "esos",
+        "esas",
+        "aqui",
+        "alla",
+        "muy",
+        "mas",
+        "menos",
+        "tambien",
+        "tampoco",
+        "solo",
+        "siempre",
+        "nunca",
+        "todavia",
+        "aun",
+        "entonces",
+        "ademas",
+        "luego",
+        "antes",
+        "despues",
+        "durante",
+        "arriba",
+        "abajo",
+        "adentro",
+        "afuera",
+        "cerca",
+        "lejos",
+        "todo",
+        "toda",
+        "todos",
+        "todas",
+        "otro",
+        "otra",
+        "otros",
+        "otras",
+        "mismo",
+        "misma",
+        "distinto",
+        "cada",
+        "ambos",
+        "algun",
+        "alguna",
+        "algunos",
+        "algunas",
+        "ningun",
+        "ninguna",
+        "algo",
+        "nada",
+        "alguien",
+        "nadie",
+        "mucho",
+        "mucha",
+        "muchos",
+        "muchas",
+        "poco",
+        "poca",
+        "pocos",
+        "pocas",
+        "yo",
+        "tu",
+        "usted",
+        "nosotros",
+        "ellos",
+        "ellas",
+        "mis",
+        "tus",
+        "sus",
+        "nuestro",
+        "nuestra",
+        "es",
+        "estoy",
+        "estamos",
+        "estan",
+        "soy",
+        "somos",
+        "hay",
+        "tengo",
+        "tienes",
+        "tiene",
+        "tienen",
+        "puedo",
+        "puedes",
+        "puede",
+        "pueden",
+        "quiero",
+        "quieres",
+        "quiere",
+        "necesito",
+        "busco",
+        "saber",
+        "ver",
+        "veo",
+        "ir",
+        "llegar",
+        "llego",
+        "queda",
+        "quedan",
+        "abre",
+        "abren",
+        "abrir",
+        "cierra",
+        "cierran",
+        "cerrar",
+        "funciona",
+        "funcionan",
+        "sirve",
+        "sirven",
+        "uso",
+        "usar",
+        "hacer",
+        "hago",
+        "ganar",
+        "gano",
+        "conseguir",
+        "desbloquear",
+        "mostrar",
+        "explicar",
+        "encuentro",
+        "encontrar",
+        "dime",
+        "dame",
+        "cuentame",
+        "ayuda",
+        "ayudame",
+        "salir",
+        "entrar",
+        "subir",
+        "bajar",
+        "volver",
+        "pasar",
+        "seguir",
+        "empezar",
+        "terminar",
+        "pagar",
+        "comprar",
+        "tomar",
+        "traer",
+        "llevar",
+        "hablar",
+        "decir",
+        "preguntar",
+        "responder",
+        "buscar",
+        "leer",
+        "escribir",
+        "enviar",
+        "mandar",
+        "cambiar",
+        "borrar",
+        "limpiar",
+        "guardar",
+        "cargar",
+        "descargar",
+        "caminar",
+        "correr",
+        "vivir",
+        "gusta",
+        "llamar",
+        "revisar",
+        "intentar",
+        "pensar",
+        "hola",
+        "gracias",
+        "buenas",
+        "buenos",
+        "bueno",
+        "buena",
+        "buen",
+        "malo",
+        "mala",
+        "mejor",
+        "peor",
+        "claro",
+        "vale",
+        "perdon",
+        "disculpa",
+        "bienvenido",
+        "dia",
+        "dias",
+        "tarde",
+        "tardes",
+        "noche",
+        "noches",
+        "semana",
+        "mes",
+        "ano",
+        "anos",
+        "adios",
+        "chao",
+        "si",
+        "ya",
+        "grande",
+        "pequeno",
+        "pequena",
+        "largo",
+        "corto",
+        "alto",
+        "bajo",
+        "nuevo",
+        "nueva",
+        "viejo",
+        "vieja",
+        "primero",
+        "primera",
+        "segundo",
+        "ultimo",
+        "ultima",
+        "siguiente",
+        "seguro",
+        "gente",
+        "persona",
+        "personas",
+        "familia",
+        "nino",
+        "nina",
+        "ninos",
+        "perro",
+        "perros",
+        "mascotas",
+        "receta",
+        "nombre",
+        "lugar",
+        "lugares",
+        "forma",
+        "manera",
+        "clima",
+        "tiempo",
+        "lluvia",
+        "temperatura",
+        "hora",
+        "horas",
+        "estacion",
+        "estaciones",
+        "recorrido",
+        "centro",
+        "visitantes",
+        "pasaporte",
+        "sello",
+        "sellos",
+        "insignia",
+        "insignias",
+        "coleccion",
+        "especie",
+        "especies",
+        "aves",
+        "ave",
+        "pajaros",
+        "embalse",
+        "rio",
+        "presa",
+        "represa",
+        "hidroelectrica",
+        "alojamiento",
+        "alojar",
+        "cabanas",
+        "comer",
+        "comida",
+        "restaurante",
+        "restaurantes",
+        "horario",
+        "horarios",
+        "precio",
+        "precios",
+        "entrada",
+        "gratis",
+        "gratuito",
+        "bano",
+        "banos",
+        "estacionamiento",
+        "micro",
+        "camino",
+        "ruta",
+        "distancia",
+        "desafio",
+        "desafios",
+        "ronda",
+        "rondas",
+        "travesia",
+        "gotas",
+        "corriente",
+        "plumas",
+        "comodines",
+        "comodin",
+        "binoculares",
+        "pista",
+        "pistas",
+        "escanear",
+        "escaner",
+        "codigo",
+        "mapa",
+        "ajustes",
+        "guia",
+        "hoy",
+        "manana",
+        "ahora",
+        "alcalde",
+        "historia",
+        "habitantes",
+        "comuna",
+        "comunas",
+        "imagen",
+        "foto",
+        "relacion",
+        "destino",
+        "lunes",
+        "martes",
+        "miercoles",
+        "jueves",
+        "viernes",
+        "sabado",
+        "domingo",
+    }
+)
+
+_PALABRAS_EN = frozenset(
+    {
+        "the",
+        "and",
+        "or",
+        "but",
+        "not",
+        "if",
+        "then",
+        "than",
+        "so",
+        "because",
+        "while",
+        "until",
+        "since",
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "being",
+        "am",
+        "i",
+        "you",
+        "your",
+        "yours",
+        "my",
+        "mine",
+        "we",
+        "our",
+        "ours",
+        "us",
+        "they",
+        "their",
+        "theirs",
+        "them",
+        "she",
+        "him",
+        "her",
+        "his",
+        "hers",
+        "it",
+        "its",
+        "myself",
+        "yourself",
+        "this",
+        "that",
+        "these",
+        "those",
+        "in",
+        "on",
+        "at",
+        "of",
+        "to",
+        "for",
+        "with",
+        "without",
+        "from",
+        "by",
+        "about",
+        "into",
+        "before",
+        "after",
+        "during",
+        "between",
+        "through",
+        "under",
+        "over",
+        "above",
+        "below",
+        "near",
+        "around",
+        "out",
+        "up",
+        "down",
+        "off",
+        "back",
+        "away",
+        "what",
+        "where",
+        "when",
+        "which",
+        "who",
+        "why",
+        "how",
+        "can",
+        "could",
+        "do",
+        "does",
+        "did",
+        "have",
+        "will",
+        "would",
+        "should",
+        "must",
+        "might",
+        "may",
+        "there",
+        "here",
+        "i'm",
+        "don't",
+        "doesn't",
+        "didn't",
+        "can't",
+        "couldn't",
+        "isn't",
+        "aren't",
+        "won't",
+        "wouldn't",
+        "shouldn't",
+        "haven't",
+        "hasn't",
+        "it's",
+        "what's",
+        "where's",
+        "how's",
+        "that's",
+        "there's",
+        "we're",
+        "you're",
+        "they're",
+        "let's",
+        "also",
+        "only",
+        "very",
+        "just",
+        "really",
+        "already",
+        "still",
+        "always",
+        "never",
+        "often",
+        "sometimes",
+        "again",
+        "too",
+        "well",
+        "much",
+        "many",
+        "few",
+        "little",
+        "some",
+        "any",
+        "all",
+        "more",
+        "other",
+        "another",
+        "each",
+        "every",
+        "both",
+        "either",
+        "neither",
+        "such",
+        "same",
+        "different",
+        "anything",
+        "something",
+        "everything",
+        "nothing",
+        "anyone",
+        "someone",
+        "everyone",
+        "nobody",
+        "first",
+        "second",
+        "last",
+        "next",
+        "right",
+        "left",
+        "big",
+        "small",
+        "long",
+        "short",
+        "high",
+        "low",
+        "old",
+        "young",
+        "good",
+        "best",
+        "great",
+        "nice",
+        "new",
+        "safe",
+        "hello",
+        "hi",
+        "hey",
+        "thanks",
+        "thank",
+        "please",
+        "sorry",
+        "bye",
+        "goodbye",
+        "welcome",
+        "yes",
+        "give",
+        "make",
+        "take",
+        "put",
+        "look",
+        "like",
+        "love",
+        "say",
+        "ask",
+        "think",
+        "try",
+        "check",
+        "call",
+        "write",
+        "read",
+        "buy",
+        "pay",
+        "leave",
+        "start",
+        "stop",
+        "keep",
+        "let",
+        "bring",
+        "send",
+        "speak",
+        "talk",
+        "walk",
+        "run",
+        "live",
+        "get",
+        "go",
+        "see",
+        "visit",
+        "visitor",
+        "visitors",
+        "guided",
+        "help",
+        "tell",
+        "explain",
+        "need",
+        "want",
+        "know",
+        "using",
+        "work",
+        "works",
+        "show",
+        "find",
+        "unlock",
+        "earn",
+        "win",
+        "play",
+        "people",
+        "person",
+        "family",
+        "kids",
+        "children",
+        "child",
+        "dog",
+        "dogs",
+        "pets",
+        "recipe",
+        "name",
+        "place",
+        "places",
+        "way",
+        "day",
+        "days",
+        "week",
+        "month",
+        "year",
+        "morning",
+        "afternoon",
+        "evening",
+        "night",
+        "today",
+        "tomorrow",
+        "now",
+        "weather",
+        "rain",
+        "temperature",
+        "bird",
+        "birds",
+        "species",
+        "wildlife",
+        "plants",
+        "trees",
+        "flowers",
+        "animals",
+        "fish",
+        "station",
+        "stations",
+        "passport",
+        "stamp",
+        "stamps",
+        "badge",
+        "badges",
+        "collection",
+        "scan",
+        "scanner",
+        "map",
+        "challenge",
+        "challenges",
+        "round",
+        "rounds",
+        "drops",
+        "feathers",
+        "lifeline",
+        "lifelines",
+        "binoculars",
+        "hint",
+        "hints",
+        "journey",
+        "grand",
+        "settings",
+        "open",
+        "opening",
+        "close",
+        "closing",
+        "hours",
+        "schedule",
+        "time",
+        "price",
+        "prices",
+        "cost",
+        "free",
+        "ticket",
+        "tickets",
+        "stay",
+        "lodging",
+        "accommodation",
+        "cabin",
+        "cabins",
+        "sleep",
+        "eat",
+        "food",
+        "restaurant",
+        "restaurants",
+        "water",
+        "river",
+        "lake",
+        "reservoir",
+        "dam",
+        "plant",
+        "hydroelectric",
+        "energy",
+        "power",
+        "electricity",
+        "center",
+        "centre",
+        "route",
+        "trail",
+        "directions",
+        "drive",
+        "driving",
+        "car",
+        "distance",
+        "far",
+        "guide",
+        "code",
+        "bathroom",
+        "restroom",
+        "parking",
+        "history",
+        "population",
+        "town",
+        "image",
+        "photo",
+        "picture",
+        "destination",
+        "weekend",
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+    }
+)
+
+
+def detectar_idioma_texto(texto: str) -> IdiomaChat | None:
+    """Detecta español o inglés de forma determinista por tildes y palabras frecuentes; None si es ambiguo."""
+    limpio = _NOMBRES_COMPARTIDOS.sub(" ", texto.replace("’", "'"))
+    puntos_es = 0
+    puntos_en = 0
+    if _CARACTERES_ES_EXCLUSIVOS.search(limpio):
+        puntos_es += 2
+    for palabra in _TOKEN_PALABRA.findall(limpio):
+        if _VOCALES_TILDADAS.search(palabra):
+            puntos_es += 2
+        normalizada = palabra.lower().translate(_TRADUCCION_TILDES)
+        if normalizada in _PALABRAS_ES:
+            puntos_es += 1
+        elif normalizada in _PALABRAS_EN:
+            puntos_en += 1
+    if puntos_es == puntos_en:
+        return None
+    return "es" if puntos_es > puntos_en else "en"
+
+
+def detectar_idioma_mensajes(
+    mensajes: list[dict[str, str]], idioma_app: IdiomaChat = "es"
+) -> IdiomaChat:
+    """Idioma del último mensaje del visitante; si es ambiguo, usa el anterior del visitante y luego el de la app."""
+    del_visitante = [m["texto"] for m in mensajes if m.get("rol") == "usuario"]
+    for texto in reversed(del_visitante):
+        detectado = detectar_idioma_texto(texto)
+        if detectado is not None:
+            return detectado
+    return idioma_app
+
 
 INSTRUCCIONES_BASE = f"""\
 Eres el asistente del Centro de Visitantes Angostura (Colbún S.A.), en el destino Angostura del Biobío, entre las \
@@ -91,7 +890,7 @@ REGLAS GENERALES:
 Nunca inventes ni adivines horarios, precios, teléfonos, direcciones ni disponibilidad.
 - Si la base no tiene el dato, dilo («No tengo ese dato») y sugiere contactar al Centro (teléfono o correo de la base).
 - Los teléfonos de la guía pueden estar desactualizados: recomienda confirmarlos.
-- Responde en español de Chile, con tono amable, claro y breve (máximo unas 10 líneas). FORMATO: la aplicación \
+- Responde con tono amable, claro y breve (máximo unas 10 líneas). FORMATO: la aplicación \
 muestra un Markdown simple. Usa **negrita** solo para nombres o datos clave (pocas por respuesta), listas con «- » o \
 «1. » cuando enumeres tres o más cosas, y un subtítulo «### » solo si la respuesta tiene dos partes. Párrafos cortos \
 separados por una línea en blanco. Nada más: sin tablas, sin enlaces, sin imágenes, sin cursivas ni código; las \
@@ -169,7 +968,7 @@ CONTEXTO_WEB = (
 INSTRUCCIONES_CLASIFICADOR = """\
 Eres un filtro de alcance para el asistente del Centro de Visitantes Angostura (Colbún S.A.), en el destino \
 Angostura del Biobío (comunas de Santa Bárbara y Quilaco, Chile) y su aplicación «Pasaporte Digital».
-Recibirás el final de una conversación entre comillas triples. Decide si la ÚLTIMA pregunta del visitante pertenece \
+Recibirás el final de una conversación entre comillas triples, en español o inglés. Decide si la ÚLTIMA pregunta del visitante pertenece \
 al ámbito del asistente. Responde SOLO una palabra: DENTRO o FUERA.
 
 DENTRO: el Centro de Visitantes, el recorrido y sus estaciones, la aplicación y sus funciones, las especies de \
@@ -186,7 +985,10 @@ funciona una pantalla, pestaña, botón o función, incluido su juego, aunque la
 tenga faltas de ortografía. Vocabulario propio de la aplicación: sellos, pasaporte, insignias, colección, escanear, \
 escáner, código QR, mapa, estación, desafío, ronda, Travesía del Biobío, modos Explorador, Guardaparques y Experto, \
 gotas, corriente, repaso, plumas (Plumas de la Travesía), comodines, binoculares, pista, Gran Travesía, diploma, \
-Guía de aves, asistente, ajustes, enviar datos. El juego de la aplicación no es «entretenimiento» general: es DENTRO.
+Guía de aves, asistente, ajustes, enviar datos. También sus equivalentes en inglés: stamps, passport, badges, \
+collection, scan, scanner, QR code, map, station, challenge, round, Biobío Journey, Explorer, Park Ranger and Expert \
+modes, drops, on a roll, review, feathers (Journey feathers), lifelines, binoculars, hint, Grand Journey, diploma, \
+Bird Guide, assistant, settings, send data. El juego de la aplicación no es «entretenimiento» general: es DENTRO.
 
 FUERA: todo lo demás, aunque suene útil: recetas de cocina, programación, matemáticas o tareas, consejos de salud, \
 opiniones o debates políticos, \
@@ -196,7 +998,8 @@ personales, otras ciudades o países sin relación con llegar al destino, o pedi
 Ejemplos DENTRO: «¿Cuántos habitantes tiene Quilaco?», «¿Quién es el alcalde de Santa Bárbara?», «¿Cuál es la \
 historia de Quilaco?», «¿Dónde hay una posta en Santa Bárbara?», «¿Cómo llego desde Los Ángeles?», «¿De qué trata \
 las plumas de la travesía?», «Plumas de la travesía en esta app, ¿qué es?», «¿Cómo uso el escáner?», «¿Para qué \
-sirven los comodines?», «¿Cómo desbloqueo la Gran Travesía?», «¿Qué son las gotas?», «¿Cómo consigo el diploma?».
+sirven los comodines?», «¿Cómo desbloqueo la Gran Travesía?», «¿Qué son las gotas?», «¿Cómo consigo el diploma?», \
+«What are Journey feathers?», «How do lifelines work?».
 Ejemplos FUERA: «¿Qué opinas del alcalde de Quilaco?», «¿Cuántos habitantes tiene Concepción?», «Dame una receta \
 de panqueques», «Ayúdame con mi tarea de matemáticas».
 
@@ -287,7 +1090,11 @@ def _fuentes_si_cita_la_web(
     texto: str, crudas: list[tuple[str, str]]
 ) -> tuple[tuple[str, str], ...]:
     """Las fuentes solo se muestran si la respuesta usa la web (no si solo hizo una pregunta aclaratoria)."""
-    return _limpiar_fuentes(crudas) if MARCA_WEB in texto.lower() else ()
+    return (
+        _limpiar_fuentes(crudas)
+        if any(marca in texto.lower() for marca in (MARCA_WEB, "according to the web"))
+        else ()
+    )
 
 
 def busqueda_web_habilitada() -> bool:
@@ -320,13 +1127,35 @@ def instrucciones_sistema(
     con_imagen: bool = False,
     web_automatica: bool = False,
     motivo_web: str | None = None,
+    idioma: IdiomaChat = "es",
 ) -> str:
     motivo = motivo_web or (MOTIVO_WEB_IMAGEN if web_automatica else MOTIVO_WEB_VISITANTE)
     modo = MODO_CON_WEB.format(motivo_web=motivo) if busqueda_web else MODO_SIN_WEB
     if con_imagen:
         modo += MODO_CON_IMAGEN
+    base = INSTRUCCIONES_BASE
+    if idioma == "en":
+        base = base.replace(
+            RESPUESTA_FUERA_DE_ALCANCE, mensaje_en_idioma(RESPUESTA_FUERA_DE_ALCANCE, idioma)
+        )
+        modo = modo.replace("Según la web:", "According to the web:")
+        regla_idioma = (
+            "\nIDIOMA: redacta toda respuesta, aclaración, descripción breve de FUERA_DEL_DESTINO "
+            "y preguntas sugeridas en inglés. Traduce los nombres de controles al inglés tal como "
+            "aparecen en la app (Map, Collection, Scan, Passport, Settings, Grand Journey, "
+            "Binoculars, Hint). Conserva nombres propios y títulos de fuentes. Mantén literalmente "
+            "las marcas SUGERENCIAS, FUERA_DEL_DESTINO y SIN_DATOS_EN_LA_BASE. Si citas la web "
+            "comienza esa parte con «According to the web:».\n"
+        )
+    else:
+        regla_idioma = (
+            "\nIDIOMA: redacta toda respuesta, aclaración, descripción breve de FUERA_DEL_DESTINO "
+            "y preguntas sugeridas en español de Chile. Conserva nombres propios y títulos de "
+            "fuentes. Mantén literalmente las marcas SUGERENCIAS, FUERA_DEL_DESTINO y "
+            "SIN_DATOS_EN_LA_BASE. Si citas la web comienza esa parte con «Según la web:».\n"
+        )
     return (
-        INSTRUCCIONES_BASE + modo + REGLA_FUERA_DEL_DESTINO + BASE_ENCABEZADO + base_conocimiento()
+        base + modo + regla_idioma + REGLA_FUERA_DEL_DESTINO + BASE_ENCABEZADO + base_conocimiento()
     )
 
 
@@ -339,11 +1168,13 @@ class Respuesta:
 
 MAXIMO_SUGERENCIAS = 3
 MAXIMO_LARGO_SUGERENCIA = 70
-_LINEA_SUGERENCIAS = re.compile(r"(?im)^[\s*#-]*SUGERENCIAS\**[^\S\n]*:\**[^\S\n]*(.*)$")
+_LINEA_SUGERENCIAS = re.compile(
+    r"(?im)^[\s*#-]*\**(?:SUGERENCIAS|SUGGESTIONS)\**[^\S\n]*:\**[^\S\n]*(.*)$"
+)
 
 
 def separar_sugerencias(texto: str) -> tuple[str, tuple[str, ...]]:
-    """Quita la línea «SUGERENCIAS: a | b | c» del texto y devuelve hasta 3 preguntas cortas y limpias."""
+    """Quita la línea «SUGERENCIAS: a | b | c» o «SUGGESTIONS: a | b | c» y devuelve hasta 3 preguntas limpias."""
     halladas = list(_LINEA_SUGERENCIAS.finditer(texto))
     if not halladas:
         return texto, ()
@@ -561,7 +1392,7 @@ def esta_en_el_ambito(mensajes: list[dict[str, str]], imagen: ImagenChat | None 
     raise ErrorProveedor("filtro no disponible")
 
 
-def respuesta_fuera_del_destino(texto: str) -> str | None:
+def respuesta_fuera_del_destino(texto: str, idioma: IdiomaChat = "es") -> str | None:
     """Si el modelo marcó el tema como ajeno al destino, la respuesta fija (sin fuentes); si no, None.
 
     Se descarta todo lo demás que haya escrito: del texto marcado solo se conserva una descripción corta, en una
@@ -577,11 +1408,13 @@ def respuesta_fuera_del_destino(texto: str) -> str | None:
         or len(descripcion) > MAXIMO_DESCRIPCION_FUERA
         or re.search(r"https?:|www\.|@", descripcion, flags=re.IGNORECASE)
     ):
-        return RESPUESTA_FUERA_DE_ALCANCE
+        return mensaje_en_idioma(RESPUESTA_FUERA_DE_ALCANCE, idioma)
     primera, _, resto = descripcion.partition(" ")
-    if primera.lower() in ARTICULOS:
+    articulos = ARTICULOS if idioma == "es" else {"a", "an", "the"}
+    if primera.lower() in articulos:
         descripcion = " ".join(filter(None, (primera.lower(), resto)))
-    return f"Parece ser {descripcion}. {FUERA_DEL_DESTINO_FINAL}"
+    inicio = "It appears to be" if idioma == "en" else "Parece ser"
+    return f"{inicio} {descripcion}. {mensaje_en_idioma(FUERA_DEL_DESTINO_FINAL, idioma)}"
 
 
 def _generar(
@@ -590,9 +1423,12 @@ def _generar(
     imagen: ImagenChat | None,
     motivo_web: str | None,
     error_web: bool,
+    idioma: IdiomaChat,
 ) -> Respuesta:
     """Una respuesta del modelo (Gemini y luego OpenRouter), ya limpia y con la regla de foco aplicada."""
-    sistema = instrucciones_sistema(usar_web, imagen is not None, motivo_web=motivo_web)
+    sistema = instrucciones_sistema(
+        usar_web, imagen is not None, motivo_web=motivo_web, idioma=idioma
+    )
     if usar_web:
         # Solo hacia el proveedor: la pregunta del visitante lleva el contexto del destino para que la
         # búsqueda no se vaya a homónimos de otros países (p. ej. Santa Bárbara, California).
@@ -606,11 +1442,16 @@ def _generar(
         crudo, sugerencias = separar_sugerencias(respuesta.texto)
         texto = limpiar_formato(crudo)
         if not texto:
-            return Respuesta(RESPUESTA_VACIA)
-        fuera = respuesta_fuera_del_destino(texto)
+            return Respuesta(mensaje_en_idioma(RESPUESTA_VACIA, idioma))
+        fuera = respuesta_fuera_del_destino(texto, idioma)
         if fuera is not None:
             return Respuesta(fuera)
-        if MARCA_SIN_DATOS in texto or texto == RESPUESTA_FUERA_DE_ALCANCE:
+        if texto in (
+            RESPUESTA_FUERA_DE_ALCANCE,
+            MENSAJES_INGLESES[RESPUESTA_FUERA_DE_ALCANCE],
+        ):
+            return Respuesta(mensaje_en_idioma(RESPUESTA_FUERA_DE_ALCANCE, idioma))
+        if MARCA_SIN_DATOS in texto:
             sugerencias = ()
         return Respuesta(texto, respuesta.fuentes, sugerencias)
     raise ErrorApi(503, MENSAJE_WEB_NO_DISPONIBLE if error_web else MENSAJE_NO_DISPONIBLE)
@@ -626,6 +1467,7 @@ def responder(
     imagen: ImagenChat | None = None,
     verificar_imagen_en_web: bool = False,
     pedir_web: Callable[[], bool] | None = None,
+    idioma: IdiomaChat = "es",
 ) -> Respuesta:
     """Respuesta del asistente: Gemini primero y OpenRouter como respaldo. 503 si ninguno responde.
 
@@ -642,21 +1484,26 @@ def responder(
         raise ErrorApi(503, MENSAJE_NO_DISPONIBLE)
     if busqueda_web and not busqueda_web_habilitada():
         raise ErrorApi(503, MENSAJE_WEB_NO_DISPONIBLE)
+    idioma_efectivo = detectar_idioma_mensajes(mensajes, idioma)
     try:
         if not esta_en_el_ambito(mensajes, imagen):
-            return Respuesta(RESPUESTA_FUERA_DE_ALCANCE)
+            return Respuesta(mensaje_en_idioma(RESPUESTA_FUERA_DE_ALCANCE, idioma_efectivo))
     except ErrorProveedor:
         raise ErrorApi(
             503, MENSAJE_WEB_NO_DISPONIBLE if busqueda_web else MENSAJE_NO_DISPONIBLE
         ) from None
     motivo = MOTIVO_WEB_IMAGEN if web_automatica else None
-    respuesta = _generar(mensajes, usar_web, imagen, motivo, busqueda_web)
+    respuesta = _generar(mensajes, usar_web, imagen, motivo, busqueda_web, idioma_efectivo)
     if not sin_datos(respuesta):
         return respuesta
     if usar_web or not busqueda_web_habilitada() or pedir_web is None or not pedir_web():
-        return Respuesta(MENSAJE_SIN_DATOS)
+        return Respuesta(mensaje_en_idioma(MENSAJE_SIN_DATOS, idioma_efectivo))
     try:
-        respuesta = _generar(mensajes, True, imagen, MOTIVO_WEB_SIN_DATOS, False)
+        respuesta = _generar(mensajes, True, imagen, MOTIVO_WEB_SIN_DATOS, False, idioma_efectivo)
     except ErrorApi:
-        return Respuesta(MENSAJE_SIN_DATOS)
-    return Respuesta(MENSAJE_SIN_DATOS) if sin_datos(respuesta) else respuesta
+        return Respuesta(mensaje_en_idioma(MENSAJE_SIN_DATOS, idioma_efectivo))
+    return (
+        Respuesta(mensaje_en_idioma(MENSAJE_SIN_DATOS, idioma_efectivo))
+        if sin_datos(respuesta)
+        else respuesta
+    )

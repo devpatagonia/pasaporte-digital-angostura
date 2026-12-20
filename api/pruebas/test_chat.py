@@ -413,6 +413,275 @@ def test_el_contrato_documenta_el_chat():
     assert {"200", "422", "429", "503"} <= set(ruta["responses"])
 
 
+def test_idioma_ingles_llega_al_proveedor_y_conserva_sugerencias(cliente, monkeypatch):
+    assert "Responde en español de Chile" not in servicio_chat.INSTRUCCIONES_BASE
+
+    def falso(url, cuerpo, cabeceras):
+        sistema = cuerpo["systemInstruction"]["parts"][0]["text"]
+        assert "en inglés" in sistema
+        assert "en español de Chile" not in sistema
+        return {
+            "candidates": [
+                {
+                    "content": {
+                        "parts": [
+                            {
+                                "text": (
+                                    "There are eight stations.\nSUGGESTIONS: How do I scan a code?"
+                                )
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    r = cliente.post(
+        "/api/v1/chat",
+        json={**_consulta("How many stations are in the route?"), "idioma": "en"},
+    )
+    assert r.status_code == 200
+    assert r.json()["respuesta"] == "There are eight stations."
+    assert r.json()["sugerencias"] == ["How do I scan a code?"]
+
+
+def test_deteccion_determinista_de_idioma_y_respaldo():
+    assert servicio_chat._PALABRAS_ES.isdisjoint(servicio_chat._PALABRAS_EN)
+    assert servicio_chat.detectar_idioma_texto("¿Qué aves viven en el embalse?") == "es"
+    assert servicio_chat.detectar_idioma_texto("como llego desde los angeles") == "es"
+    assert servicio_chat.detectar_idioma_texto("How do I unlock the Grand Journey?") == "en"
+    # Nombres propios del destino con tildes no confunden preguntas en inglés.
+    assert servicio_chat.detectar_idioma_texto("What is the weather in Santa Bárbara?") == "en"
+    assert (
+        servicio_chat.detectar_idioma_texto(
+            "How do I get to Angostura del Biobío from Los Ángeles?"
+        )
+        == "en"
+    )
+    for ambiguo in (
+        "Quilaco",
+        "Santa Bárbara",
+        "Los Ángeles",
+        "Angostura del Biobío",
+        "EST-03",
+        "ok",
+    ):
+        assert servicio_chat.detectar_idioma_texto(ambiguo) is None, ambiguo
+
+    # Si el último mensaje es ambiguo, usa el anterior del visitante y si no hay, el de la app.
+    assert (
+        servicio_chat.detectar_idioma_mensajes(
+            [
+                {"rol": "usuario", "texto": "What is the weather?"},
+                {"rol": "asistente", "texto": "Which place?"},
+                {"rol": "usuario", "texto": "Quilaco"},
+            ],
+            "es",
+        )
+        == "en"
+    )
+    assert (
+        servicio_chat.detectar_idioma_mensajes(
+            [
+                {"rol": "usuario", "texto": "¿Cómo está el clima?"},
+                {"rol": "asistente", "texto": "¿De qué lugar?"},
+                {"rol": "usuario", "texto": "Santa Bárbara"},
+            ],
+            "en",
+        )
+        == "es"
+    )
+    assert (
+        servicio_chat.detectar_idioma_mensajes([{"rol": "usuario", "texto": "Quilaco"}], "en")
+        == "en"
+    )
+    assert (
+        servicio_chat.detectar_idioma_mensajes([{"rol": "usuario", "texto": "EST-03"}], "es")
+        == "es"
+    )
+
+
+def test_casos_cruzados_usan_idioma_del_visitante_en_modelo_y_textos_fijos(cliente, monkeypatch):
+    # App en inglés, pregunta en español -> instrucción y textos fijos en español.
+    sistemas_es = []
+
+    def falso_es(url, cuerpo, cabeceras):
+        sistemas_es.append(cuerpo["systemInstruction"]["parts"][0]["text"])
+        return {
+            "candidates": [
+                {"content": {"parts": [{"text": "FUERA_DEL_DESTINO: la Central Ralco"}]}}
+            ]
+        }
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso_es)
+    r_es = cliente.post(
+        "/api/v1/chat",
+        json={**_consulta("¿Qué sabes de la central Ralco?"), "idioma": "en"},
+    )
+    assert r_es.status_code == 200
+    assert "en español de Chile" in sistemas_es[0] and "en inglés" not in sistemas_es[0]
+    assert r_es.json()["respuesta"].startswith("Parece ser la Central Ralco.")
+
+    # App en español, pregunta en inglés -> instrucción, web y FUERA_DEL_DESTINO en inglés.
+    sistemas_en = []
+
+    def falso_en(url, cuerpo, cabeceras):
+        sistemas_en.append(cuerpo["systemInstruction"]["parts"][0]["text"])
+        return {
+            "candidates": [{"content": {"parts": [{"text": "FUERA_DEL_DESTINO: the Ralco plant"}]}}]
+        }
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso_en)
+    r_en = cliente.post(
+        "/api/v1/chat",
+        json=_web(texto="Tell me about the Ralco dam"),
+    )
+    assert r_en.status_code == 200
+    assert "en inglés" in sistemas_en[0] and "en español de Chile" not in sistemas_en[0]
+    assert "According to the web:" in sistemas_en[0]
+    assert r_en.json()["respuesta"].startswith("It appears to be the Ralco plant.")
+
+    # Rechazo del clasificador también sigue el idioma del visitante en ambos cruces.
+    monkeypatch.setattr(servicio_chat, "esta_en_el_ambito", lambda *args: False)
+    r_rechazo_es = cliente.post(
+        "/api/v1/chat",
+        json={**_consulta("Dame una receta de panqueques"), "idioma": "en"},
+    )
+    assert r_rechazo_es.json()["respuesta"] == servicio_chat.RESPUESTA_FUERA_DE_ALCANCE
+    r_rechazo_en = cliente.post(
+        "/api/v1/chat",
+        json=_consulta("Give me a pancake recipe"),
+    )
+    assert r_rechazo_en.json()["respuesta"].startswith("That topic is outside")
+
+
+def test_mensaje_ambiguo_hereda_mensaje_anterior_o_idioma_app(cliente, monkeypatch):
+    sistemas = []
+
+    def falso(url, cuerpo, cabeceras):
+        sistemas.append(cuerpo["systemInstruction"]["parts"][0]["text"])
+        return {"candidates": [{"content": {"parts": [{"text": "Ok."}]}}]}
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    # App en español, mensaje ambiguo tras pregunta en inglés -> inglés.
+    previos = [
+        {"rol": "usuario", "texto": "What is the weather like?"},
+        {"rol": "asistente", "texto": "Which place do you want the weather for?"},
+    ]
+    assert (
+        cliente.post("/api/v1/chat", json=_consulta("Quilaco", previos=previos)).status_code == 200
+    )
+    assert "en inglés" in sistemas[-1]
+
+    # Mensaje ambiguo sin mensaje previo -> idioma de la app (inglés).
+    assert (
+        cliente.post(
+            "/api/v1/chat", json={**_consulta("Santa Bárbara"), "idioma": "en"}
+        ).status_code
+        == 200
+    )
+    assert "en inglés" in sistemas[-1]
+
+    # Mensaje ambiguo sin mensaje previo -> idioma de la app (español).
+    assert cliente.post("/api/v1/chat", json=_consulta("EST-03")).status_code == 200
+    assert "en español de Chile" in sistemas[-1]
+
+
+@pytest.mark.parametrize(
+    "linea",
+    [
+        "SUGERENCIAS: ¿Cuánto dura? | ¿Hay guía?",
+        "**SUGERENCIAS:** ¿Cuánto dura? | ¿Hay guía?",
+        "**SUGERENCIAS**: ¿Cuánto dura? | ¿Hay guía?",
+        "SUGGESTIONS: How long is it? | Is there a guide?",
+        "**SUGGESTIONS:** How long is it? | Is there a guide?",
+        "**SUGGESTIONS**: How long is it? | Is there a guide?",
+        "### **Suggestions:** How long is it? | Is there a guide?",
+    ],
+)
+def test_separar_sugerencias_acepta_sugerencias_y_suggestions_con_o_sin_negrita(linea):
+    texto, sugerencias = servicio_chat.separar_sugerencias(f"Respuesta breve.\n\n{linea}")
+    assert texto == "Respuesta breve."
+    assert len(sugerencias) == 2
+
+
+def test_clasificador_incluye_vocabulario_del_juego_en_ingles():
+    clasificador = servicio_chat.INSTRUCCIONES_CLASIFICADOR
+    for termino in (
+        "stamps",
+        "passport",
+        "badges",
+        "collection",
+        "scan",
+        "QR code",
+        "challenge",
+        "Biobío Journey",
+        "drops",
+        "feathers",
+        "lifelines",
+        "binoculars",
+        "hint",
+        "Grand Journey",
+        "Bird Guide",
+    ):
+        assert termino.lower() in clasificador.lower(), termino
+
+
+def test_idioma_no_admitido(cliente, monkeypatch):
+    def no_debe_llamarse(*args):
+        pytest.fail("Una consulta con idioma inválido no debe contactar al proveedor")
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", no_debe_llamarse)
+    assert cliente.post("/api/v1/chat", json={**_consulta(), "idioma": "fr"}).status_code == 422
+
+
+def test_rechazo_en_ingles(cliente, monkeypatch):
+    monkeypatch.setattr(servicio_chat, "esta_en_el_ambito", lambda *args: False)
+    r = cliente.post(
+        "/api/v1/chat",
+        json={**_consulta("Give me a pancake recipe"), "idioma": "en"},
+    )
+    assert r.status_code == 200
+    assert r.json()["respuesta"].startswith("That topic is outside")
+    assert r.json()["sugerencias"] == []
+
+
+def test_textos_fijos_y_fuentes_en_ingles():
+    assert servicio_chat.respuesta_fuera_del_destino(
+        "FUERA_DEL_DESTINO: the Ralco plant", "en"
+    ).startswith("It appears to be the Ralco plant.")
+    assert servicio_chat._fuentes_si_cita_la_web(
+        "According to the web: 18 °C.", [("Weather", "https://ejemplo.cl/clima")]
+    ) == (("Weather", "https://ejemplo.cl/clima"),)
+
+
+def test_reintento_web_y_respaldo_conservan_ingles(cliente, monkeypatch):
+    llamadas = []
+
+    def gemini(mensajes, sistema, web, imagen):
+        llamadas.append((web, sistema))
+        if web:
+            raise servicio_chat.ErrorProveedor("HTTP 500")
+        return servicio_chat.Respuesta(servicio_chat.MARCA_SIN_DATOS)
+
+    def respaldo(mensajes, sistema, web, imagen):
+        llamadas.append((web, sistema))
+        return servicio_chat.Respuesta("According to the web: Eight stations.")
+
+    monkeypatch.setattr(servicio_chat, "llamar_gemini", gemini)
+    monkeypatch.setattr(servicio_chat, "llamar_openrouter", respaldo)
+    monkeypatch.setenv("CHAT_BUSQUEDA_WEB", "1")
+    r = cliente.post(
+        "/api/v1/chat",
+        json={**_consulta("How many stations are there?"), "idioma": "en"},
+    )
+    assert r.status_code == 200
+    assert r.json()["respuesta"] == "According to the web: Eight stations."
+    assert [web for web, _ in llamadas] == [False, True, True]
+    assert all("en inglés" in sistema for _, sistema in llamadas)
+
+
 # --- Filtro previo de alcance (independiente del modelo que responde) ---
 
 

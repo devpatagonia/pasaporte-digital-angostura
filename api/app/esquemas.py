@@ -256,6 +256,12 @@ class ConsultaChat(Estricto):
         max_length=MAXIMO_MENSAJES_CHAT,
         description="Conversación reciente; el último mensaje es la pregunta del visitante.",
     )
+    idioma: Literal["es", "en"] = Field(
+        default="es",
+        description=(
+            "Idioma de la aplicación; se usa como respaldo si el idioma del visitante es ambiguo."
+        ),
+    )
     busqueda_web: StrictBool = Field(
         default=False,
         description=(
@@ -284,7 +290,9 @@ class FuenteChat(BaseModel):
 
 
 class RespuestaChat(BaseModel):
-    respuesta: str = Field(description="Respuesta del asistente en español")
+    respuesta: str = Field(
+        description="Respuesta del asistente en el idioma del visitante (o de la app si es ambiguo)"
+    )
     fuentes: list[FuenteChat] = Field(
         default_factory=list,
         description="Páginas web consultadas; vacío si no se buscó en la web",

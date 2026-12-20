@@ -643,6 +643,16 @@
             "title": "Mensajes",
             "description": "Conversación reciente; el último mensaje es la pregunta del visitante."
           },
+          "idioma": {
+            "type": "string",
+            "enum": [
+              "es",
+              "en"
+            ],
+            "title": "Idioma",
+            "description": "Idioma de la aplicación; se usa como respaldo si el idioma del visitante es ambiguo.",
+            "default": "es"
+          },
           "busqueda_web": {
             "type": "boolean",
             "title": "Busqueda Web",
@@ -1263,7 +1273,7 @@
           "respuesta": {
             "type": "string",
             "title": "Respuesta",
-            "description": "Respuesta del asistente en español"
+            "description": "Respuesta del asistente en el idioma del visitante (o de la app si es ambiguo)"
           },
           "fuentes": {
             "items": {
