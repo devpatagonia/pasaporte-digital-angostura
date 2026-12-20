@@ -9,9 +9,10 @@ import { useTraduccion } from '@/idiomas/Idioma';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 
+import { useAvatar } from '@/avatar/useAvatar';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { totalEstacionesInstaladas } from '@/datos/consultas';
 import { SelectorIdioma } from '@/ui/SelectorIdioma';
@@ -31,6 +32,7 @@ import {
 } from '@/tema';
 import {
   AvisoBorrado,
+  Boton,
   BotonHex,
   FondoPaisaje,
   MascotaAsomada,
@@ -51,6 +53,8 @@ const LINEAS: { icono: keyof typeof Ionicons.glyphMap; texto: string }[] = [
 export default function Bienvenida() {
   const traducir = useTraduccion();
   const { db, dependencias, sesion, refrescarSesion } = useDatos();
+  // Avatar del pasaporte (08_avatar.md): «Ya tengo un pasaporte» solo con EXPO_PUBLIC_AVATAR_ACTIVO=1.
+  const { activo: avatarActivo } = useAvatar();
   const [cargando, setCargando] = useState(false);
   const [hayError, setHayError] = useState(false);
   const [descartandoAviso, setDescartandoAviso] = useState(false);
@@ -163,6 +167,17 @@ export default function Bienvenida() {
             cargando={cargando}
             onPress={comenzar}
           />
+          {avatarActivo ? (
+            <Boton
+              testID="bienvenida-recuperar"
+              titulo="Ya tengo un pasaporte"
+              icono="cloud-download-outline"
+              variante="secundario"
+              deshabilitado={cargando}
+              accessibilityHint="Recupera tu avance con tu código de recuperación"
+              onPress={() => router.push('/avatar/recuperar')}
+            />
+          ) : null}
         </>
       }
     >

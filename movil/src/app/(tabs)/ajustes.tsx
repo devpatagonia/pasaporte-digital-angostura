@@ -22,6 +22,7 @@ import {
   Boton,
   MensajeError,
   Pantalla,
+  SeccionAvatarAjustes,
   SeccionEnvioDatos,
   Tarjeta,
   textoDecisionEnvio,
@@ -299,6 +300,9 @@ export default function Ajustes() {
           <MensajeError mensaje="No pudimos completar el borrado. Intenta de nuevo." />
         ) : null}
       </View>
+
+      {/* Avatar del pasaporte (08_avatar.md): solo con EXPO_PUBLIC_AVATAR_ACTIVO=1 y un avatar creado. */}
+      <SeccionAvatarAjustes />
 
       {/* Acerca de (01_pantallas, 04_marca): logo de Colbún sobre blanco, versiones y el aviso único del
           contenido (decisión de la Fase 1): fuentes públicas, sin validar aún. */}

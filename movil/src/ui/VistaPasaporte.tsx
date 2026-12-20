@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTraduccion } from '@/idiomas/Idioma';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { anchoMaximoContenido, escalaTextoUnaColumna, espaciado, hexagono } from '@/tema';
@@ -49,6 +50,11 @@ export type PropsVistaPasaporte = {
    * completadas); si se omite, no se muestra la tarjeta «Ver mi diploma».
    */
   onVerDiploma?: () => void;
+  /**
+   * Tarjeta «Tu avatar» (08_avatar.md), junto a Plumas y Gran Travesía. La pantalla entrega la tarjeta
+   * conectada, que no dibuja nada sin EXPO_PUBLIC_AVATAR_ACTIVO=1.
+   */
+  tarjetaAvatar?: ReactNode;
   testID?: string;
 };
 
@@ -103,6 +109,7 @@ export function VistaPasaporte({
   granTravesia,
   onAbrirGranTravesia,
   onVerDiploma,
+  tarjetaAvatar,
   testID,
 }: PropsVistaPasaporte) {
   const traducir = useTraduccion();
@@ -202,6 +209,8 @@ export function VistaPasaporte({
         {granTravesia && onAbrirGranTravesia ? (
           <TarjetaGranTravesia travesia={granTravesia} onAbrir={onAbrirGranTravesia} />
         ) : null}
+
+        {tarjetaAvatar}
 
         <SeccionInsignias testID="pasaporte-insignias" insignias={insignias} />
 

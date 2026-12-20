@@ -154,3 +154,14 @@ export const sendero = {
   grosor: 4,
   separacion: 10,
 } as const;
+
+// Avatar del pasaporte (08_avatar.md): diámetro de la foto del ave (pequeno en Ajustes, mediano en la
+// tarjeta del Pasaporte y en la grilla para elegir, grande en la confirmación de recuperar).
+export const tamanoFotoAvatar = {
+  pequeno: 56,
+  mediano: 80,
+  grande: 112,
+} as const;
+
+// Lado máximo del QR del código de recuperación (se achica si la pantalla es más angosta).
+export const ladoQrRecuperacion = 240;

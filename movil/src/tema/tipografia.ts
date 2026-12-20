@@ -3,6 +3,8 @@
 // Los estilos de lectura no fijan alto de línea. Los de Oswald sí (interlineado compacto): React Native
 // multiplica `lineHeight` por la escala de texto del sistema, así que crece junto con la letra.
 
+import { Platform } from 'react-native';
+
 // Nombres de familia que registra @expo-google-fonts/oswald.
 export const familiaOswald = {
   semibold: 'Oswald_600SemiBold',
@@ -17,6 +19,13 @@ export const interlineadoDisplay = 1.15;
 // (Á, É, Í, Ó, Ú llegan a 1,075 del tamaño) y las descendentes (j, y, coma) sobresalen ~0,05–0,08 de la
 // caja de línea; sin holgura Android las recorta en la primera y la última línea.
 export const holguraDisplay = 0.1;
+
+// Letra monoespaciada del sistema para el código de recuperación del avatar: cada símbolo ocupa lo mismo y
+// los grupos XXXX-XXXX se leen alineados (sin descargar fuentes).
+export const familiaMonoespaciada = Platform.select({
+  ios: 'Menlo',
+  default: 'monospace',
+});
 
 const display = (fontFamily: string, fontSize: number) => ({
   fontFamily,
@@ -36,6 +45,8 @@ export const tipografia = {
   // del color y del ícono ✓), para que el estado no dependa solo del color (RNF06).
   chip: { fontSize: 16, fontWeight: '500' },
   chipSeleccionado: { fontSize: 16, fontWeight: '700' },
+  // Código de recuperación del avatar (XXXX-XXXX-XXXX-XXXX): grande, monoespaciado y espaciado.
+  codigo: { fontFamily: familiaMonoespaciada, fontSize: 22, fontWeight: '700', letterSpacing: 1 },
   // Solo títulos cortos y cifras (07_diseno_ui.md §3). Sin fontWeight: el peso lo da la familia.
   display: {
     pequeno: display(familiaOswald.semibold, 28),

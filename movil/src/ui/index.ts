@@ -381,3 +381,42 @@ export type { FaseAsistente, PropsHojaAsistente } from './HojaAsistente';
 export { PanelChatsAsistente, type PropsPanelChatsAsistente } from './PanelChatsAsistente';
 export { MiniaturaAsistente } from './MiniaturaAsistente';
 export { AsistenteFlotante, reiniciarAvisoAsistente } from './AsistenteFlotante';
+export { FotoAvatar } from './FotoAvatar';
+export type { PropsFotoAvatar } from './FotoAvatar';
+export { CodigoQr } from './CodigoQr';
+export type { PropsCodigoQr } from './CodigoQr';
+export { CasillaVerificacion } from './CasillaVerificacion';
+export type { PropsCasillaVerificacion } from './CasillaVerificacion';
+export { SelectorAvatar, TEXTO_ELEGIDA } from './SelectorAvatar';
+export type { PropsSelectorAvatar } from './SelectorAvatar';
+export { TextoCodigoRecuperacion } from './TextoCodigoRecuperacion';
+export type { PropsTextoCodigoRecuperacion } from './TextoCodigoRecuperacion';
+export {
+  TarjetaAvatar,
+  TarjetaAvatarPasaporte,
+  TEXTO_RESPALDO_LISTO,
+  TEXTO_RESPALDO_RECIENTE,
+} from './TarjetaAvatar';
+export type { PropsTarjetaAvatar, AvatarTarjetaVista } from './TarjetaAvatar';
+export { TarjetaAvatarRecuperado } from './TarjetaAvatarRecuperado';
+export type { PropsTarjetaAvatarRecuperado } from './TarjetaAvatarRecuperado';
+export { SeccionAvatarAjustes, TEXTO_AVATAR_BORRADO } from './SeccionAvatarAjustes';
+export {
+  codigoDeletreado,
+  esCodigoRechazado,
+  mensajeFalloAvatar,
+  textoLimite,
+  textoRespaldadoEl,
+  textoResumenRespaldo,
+  textoUltimoRespaldo,
+  TEXTO_AUN_SIN_RESPALDO,
+  TEXTO_AVATAR_OLVIDADO,
+  TEXTO_DEMASIADO_GRANDE,
+  TEXTO_ERROR_AVATAR,
+  TEXTO_FORMATO_CODIGO,
+  TEXTO_LIMITE_SIN_PLAZO,
+  TEXTO_NO_ENCONTRADO,
+  TEXTO_RESPALDANDO,
+  TEXTO_SIN_CONEXION_AVATAR,
+} from './textosAvatar';
+export type { AccionAvatar } from './textosAvatar';

@@ -14,6 +14,7 @@ import {
   MensajeError,
   Pantalla,
   recorridoCompleto,
+  TarjetaAvatarPasaporte,
   tieneSello,
   useReducirMovimiento,
   VistaPasaporte,
@@ -154,6 +155,8 @@ export default function Pasaporte() {
       plumas={aPlumasVista(carga.pasaporte)}
       granTravesia={carga.granTravesia}
       onAbrirGranTravesia={() => router.push('/gran-travesia')}
+      // Avatar del pasaporte (08_avatar.md): no dibuja nada sin la bandera.
+      tarjetaAvatar={<TarjetaAvatarPasaporte testID="pasaporte-avatar" />}
       avance={carga.pasaporte.avance}
       insignias={carga.insignias}
       // Con «reducir movimiento» (o mientras se consulta) el sello aparece directo, sin animación.

@@ -1,6 +1,12 @@
 export { colores } from './colores';
 export type { NombreColor } from './colores';
-export { tipografia, familiaOswald, interlineadoDisplay, holguraDisplay } from './tipografia';
+export {
+  tipografia,
+  familiaOswald,
+  familiaMonoespaciada,
+  interlineadoDisplay,
+  holguraDisplay,
+} from './tipografia';
 export {
   espaciado,
   radio,
@@ -40,6 +46,8 @@ export {
   sendero,
   fraccionAnchoMarcoEscaner,
   altoMaximoHoja,
+  tamanoFotoAvatar,
+  ladoQrRecuperacion,
 } from './espaciado';
 export { elevacion, sombraForma } from './elevacion';
 export {

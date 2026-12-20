@@ -123,6 +123,12 @@ const cantidades: Readonly<Record<string, string>> = {
     '# pending records will also be deleted.',
   'Solo se enviarán los registros de visitas que aceptaron el envío de datos (# de #).':
     'Only records from visits with consent will be sent (# of #).',
+  // Avatar del pasaporte (08_avatar.md).
+  '# estaciones visitadas': '# stations visited',
+  '# superadas': '# passed',
+  '# insignias': '# badges',
+  '# plumas': '# feathers',
+  'Demasiados intentos. Espera # minutos.': 'Too many attempts. Wait # minutes.',
 };
 
 const meses: Record<string, string> = {
@@ -168,9 +174,18 @@ function traducirFrase(original: string, compuesta: boolean): string {
       return formato.replace(/#/g, () => numeros[i++]);
     }
   }
-  const fecha = /^(Visita del |Obtenida el )?(\d+) de ([a-z]+) de (\d{4})$/.exec(texto);
+  const fecha = /^(Visita del |Obtenida el |Respaldado el )?(\d+) de ([a-z]+) de (\d{4})$/.exec(
+    texto,
+  );
   if (fecha && buscar(meses, fecha[3])) {
-    const prefijo = fecha[1] === 'Visita del ' ? 'Visited on ' : fecha[1] ? 'Earned on ' : '';
+    const prefijo =
+      fecha[1] === 'Visita del '
+        ? 'Visited on '
+        : fecha[1] === 'Respaldado el '
+          ? 'Backed up on '
+          : fecha[1]
+            ? 'Earned on '
+            : '';
     return prefijo + meses[fecha[3]] + ' ' + fecha[2] + ', ' + fecha[4];
   }
   const correcta = /^La respuesta correcta es la ([A-D]): (.+)\.$/.exec(texto);
@@ -179,6 +194,8 @@ function traducirFrase(original: string, compuesta: boolean): string {
   if (opcion) return 'Option ' + opcion[1] + ': ' + enIngles(opcion[2]);
   const ultimo = /^Último envío: (.+) a las (.+)$/.exec(texto);
   if (ultimo) return 'Last sent ' + enIngles(ultimo[1]) + ' at ' + ultimo[2];
+  const respaldo = /^Último respaldo: (.+) a las (.+)$/.exec(texto);
+  if (respaldo) return 'Last backup ' + enIngles(respaldo[1]) + ' at ' + respaldo[2];
   const tiempo = /^(\d+ minutos?) y (\d+ segundos?)$/.exec(texto);
   if (tiempo) return enIngles(tiempo[1]) + ' and ' + enIngles(tiempo[2]);
   const ajuste = /^(Sube|Baja) la dificultad: (.+)\.$/.exec(texto);
