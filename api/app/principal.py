@@ -20,6 +20,7 @@ from app.errores import registrar_manejadores
 from app.esquemas import LoteEventos
 from app.panel.aplicacion import montar_panel
 from app.rutas import router
+from app.servicio_avatar import LimiteCuerpoRespaldo
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s [%(name)s] %(message)s")
 
@@ -63,7 +64,15 @@ def _instalar_openapi(app: FastAPI) -> None:
                 "type": "http",
                 "scheme": "bearer",
                 "description": "Token de la sesión (43 caracteres base64url) generado por la app.",
-            }
+            },
+            "codigoRecuperacion": {
+                "type": "http",
+                "scheme": "bearer",
+                "description": (
+                    "Código de recuperación del avatar (XXXX-XXXX-XXXX-XXXX) que entregó "
+                    "POST /avatares; se aceptan minúsculas, espacios y guiones."
+                ),
+            },
         }
         app.openapi_schema = esquema
         return esquema
@@ -97,6 +106,9 @@ def crear_app() -> FastAPI:
     app.include_router(router)
     app.middleware("http")(_json_utf8)
     registrar_manejadores(app)
+    # Despues de los manejadores: queda por fuera de ErroresInesperados y responde 413 sin leer
+    # mas del tope el cuerpo de PUT /avatares/respaldo.
+    app.add_middleware(LimiteCuerpoRespaldo)
     _instalar_openapi(app)
     montar_panel(app, obtener_configuracion())
     return app

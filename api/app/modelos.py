@@ -14,7 +14,8 @@ especie.codigo y los triggers que dejan escribir contenido solo en un borrador (
 0008_excepcion_delete_solo_observaciones.py limita la excepcion del DELETE sin version,
 0009_indicadores_del_encargado.py agrega la accion «consultar» y el indice por fecha de registro
 de la sesion (parte 6d, HU18) y 0010_configuracion_centro_pin.py asegura la fila unica y el
-formato hexadecimal de configuracion_centro (parte 6g, HU20).
+formato hexadecimal de configuracion_centro (parte 6g, HU20). 0014_avatar_del_pasaporte.py crea
+la tabla avatar (respaldo opcional del avance, 20-12-2026; docs/especificacion/08_avatar.md).
 """
 
 import uuid
@@ -533,3 +534,40 @@ class InsigniaObtenida(Base):
         ForeignKey("sesion_visita.uuid_sesion", ondelete="CASCADE")
     )
     id_insignia: Mapped[int] = mapped_column(ForeignKey("insignia.id_insignia"))
+
+
+# ---------------------------------------------------------------------------
+# AVATAR DEL PASAPORTE (opcional, 20-12-2026; docs/especificacion/08_avatar.md, migracion 0014)
+# Sin relacion con sesion_visita ni con los eventos: no toca indicadores ni RN11. Sin IP ni datos
+# personales; del codigo de recuperacion solo se guarda su SHA-256.
+# ---------------------------------------------------------------------------
+ICONOS_AVATAR = ("huala", "garza", "martin_pescador", "perdiz", "turca", "yeco")
+
+
+class Avatar(Base):
+    __tablename__ = "avatar"
+    __table_args__ = (
+        CheckConstraint(f"icono IN ({_lista_sql(ICONOS_AVATAR)})", name="icono"),
+        CheckConstraint("char_length(apodo) BETWEEN 3 AND 40", name="apodo"),
+        CheckConstraint("codigo_sha256 ~ '^[0-9a-f]{64}$'", name="codigo_hex"),
+        CheckConstraint("version_contenido IS NULL OR version_contenido >= 1", name="version"),
+        CheckConstraint(
+            "respaldo IS NULL OR jsonb_typeof(respaldo) = 'object'", name="respaldo_objeto"
+        ),
+        # El respaldo, su version y su fecha se fijan juntos (PUT /avatares/respaldo).
+        CheckConstraint(
+            "(respaldo IS NULL AND version_contenido IS NULL AND actualizado_en IS NULL) OR "
+            "(respaldo IS NOT NULL AND version_contenido IS NOT NULL "
+            "AND actualizado_en IS NOT NULL)",
+            name="respaldo_completo",
+        ),
+    )
+
+    id_avatar: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    apodo: Mapped[str] = mapped_column(Text)
+    icono: Mapped[str] = mapped_column(Text)
+    codigo_sha256: Mapped[str] = mapped_column(CHAR(64), unique=True)
+    respaldo: Mapped[dict[str, Any] | None] = mapped_column(JSONB, deferred=True)
+    version_contenido: Mapped[int | None] = mapped_column(Integer)
+    creado_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    actualizado_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

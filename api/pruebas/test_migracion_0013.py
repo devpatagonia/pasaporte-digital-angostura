@@ -7,6 +7,7 @@ aunque falle. Las guardias (pruebas/guardia_base.py) exigen el sufijo _pruebas a
 from collections.abc import Iterator
 
 import pytest
+from alembic.script import ScriptDirectory
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -15,8 +16,9 @@ from alembic import command
 from app.bd import obtener_motor
 from app.config import obtener_configuracion
 from pruebas.contenido_ayuda import vaciar_todo
-from pruebas.guardia_base import config_alembic_de_pruebas, exigir_base_de_pruebas
+from pruebas.guardia_base import config_alembic, config_alembic_de_pruebas, exigir_base_de_pruebas
 
+HEAD = ScriptDirectory.from_config(config_alembic()).get_current_head()
 CHECK = "ck_insignia_tipo_regla"
 NUEVOS = ("vuelo_perfecto", "racha_maxima", "gran_travesia")
 TIPOS = (
@@ -80,7 +82,7 @@ def _rechazo(error: pytest.ExceptionInfo[IntegrityError]) -> str | None:
 
 def test_en_head_acepta_los_nueve_tipos_y_rechaza_uno_desconocido(limpia: Session) -> None:
     bd = limpia
-    assert _revision(bd) == "0013"
+    assert _revision(bd) == HEAD
     id_version = _borrador(bd)
     for n, tipo in enumerate(TIPOS, start=1):
         bd.execute(text(INSERTAR_INSIGNIA), {"v": id_version, "c": f"INS-{n:02d}", "t": tipo})
@@ -137,6 +139,6 @@ def test_reversa_se_niega_si_hay_insignias_de_tipo_nuevo(limpia: Session, tipo: 
     mensaje = str(error.value)
     assert "Reversa de la migracion 0013 rechazada" in mensaje
     assert "(insignias=1)" in mensaje and "No se cambio nada" in mensaje
-    assert _revision(bd) == "0013"
+    assert _revision(bd) == HEAD
     assert all(f"'{t}'" in _definicion(bd) for t in NUEVOS)
     assert bd.execute(text("SELECT count(*) FROM insignia")).scalar_one() == 1

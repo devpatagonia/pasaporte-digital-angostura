@@ -3,7 +3,7 @@
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Body, Depends, Header, Response
+from fastapi import APIRouter, Body, Depends, Header, Request, Response
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -14,9 +14,14 @@ from app.cargar_contenido import Paquete
 from app.errores import MENSAJES_HTTP, ErrorApi, registro
 from app.esquemas import (
     MAXIMO_LOTE,
+    AvatarCreado,
+    AvatarEntrada,
+    AvatarRecuperado,
     ConfiguracionCentroPublica,
     ConsultaChat,
     FuenteChat,
+    RecuperarEntrada,
+    RespaldoEntrada,
     RespuestaChat,
     RespuestaError,
     RespuestaSalud,
@@ -25,10 +30,21 @@ from app.esquemas import (
     SesionRegistrada,
     VersionVigente,
 )
+from app.limite_avatar import limitar_creacion, limitar_recuperacion
 from app.limite_borrado import limitar_borrado
 from app.limite_chat import limitar_busqueda_web, limitar_chat, limitar_imagen
 from app.modelos import SesionVisita
 from app.seguridad import CabeceraSesion, huella_bearer, no_autorizado, sesion_autenticada
+from app.servicio_avatar import (
+    borrar_avatar,
+    crear_avatar,
+    guardar_respaldo,
+    huella_codigo,
+    huella_desde_bearer,
+    ip_cliente,
+    recuperar_avatar,
+)
+from app.servicio_avatar import no_autorizado as codigo_no_autorizado
 from app.servicio_chat import busqueda_web_habilitada, responder
 from app.servicio_configuracion import configuracion_publica
 from app.servicio_eventos import procesar_lote
@@ -378,3 +394,117 @@ def preguntar_al_asistente(consulta: ConsultaChat) -> RespuestaChat:
         fuentes=[FuenteChat(titulo=t, url=u) for t, u in respuesta.fuentes],
         sugerencias=list(respuesta.sugerencias),
     )
+
+
+# ---------------------------------------------------------------------------
+# Avatar del pasaporte (opcional, 20-12-2026; docs/especificacion/08_avatar.md). Sin relacion con
+# la sesion ni con los eventos. El codigo de recuperacion nunca se registra; la IP solo se usa,
+# reducida a una huella en memoria, para las cuotas (app/limite_avatar.py).
+# ---------------------------------------------------------------------------
+CabeceraCodigo = Annotated[
+    str | None,
+    Header(description="Bearer <código de recuperación>", include_in_schema=False),
+]
+SEGURIDAD_CODIGO: dict[str, Any] = {
+    "security": [{"codigoRecuperacion": []}],
+    "responses": {"401": {"headers": {"WWW-Authenticate": {"schema": {"type": "string"}}}}},
+}
+CABECERA_RETRY_AFTER = {"Retry-After": {"schema": {"type": "integer", "minimum": 1}}}
+
+
+@router.post(
+    "/avatares",
+    response_model=AvatarCreado,
+    status_code=201,
+    summary="Crea un avatar y entrega su código de recuperación (una sola vez)",
+    description=(
+        "El servidor genera el código (16 símbolos sin 0/O/1/I/L, en 4 grupos) y guarda solo su "
+        "SHA-256; esta es la única respuesta que lo incluye. Sin datos personales: el apodo lo "
+        "genera la app. Límite: 10 creaciones por IP por hora (429 con Retry-After); la IP no "
+        "se guarda ni se registra."
+    ),
+    responses=_errores(422, 429),
+    openapi_extra={"responses": {"429": {"headers": CABECERA_RETRY_AFTER}}},
+    tags=["avatar"],
+)
+def crear_avatar_ruta(entrada: AvatarEntrada, request: Request, bd: BaseDatos) -> AvatarCreado:
+    limitar_creacion(ip_cliente(request))
+    nuevo = crear_avatar(bd, entrada.icono, entrada.apodo)
+    return AvatarCreado(
+        id_avatar=nuevo.id_avatar, apodo=nuevo.apodo, icono=nuevo.icono, codigo=nuevo.codigo
+    )
+
+
+@router.put(
+    "/avatares/respaldo",
+    status_code=204,
+    summary="Reemplaza el respaldo del avance del avatar",
+    description=(
+        "Requiere `Authorization: Bearer <código>` (se aceptan minúsculas y guiones). Reemplaza "
+        "el respaldo anterior y fija `actualizado_en`. Cuerpo completo ≤ 256 KiB (413); "
+        "`respaldo` debe ser un objeto JSON. 401 con mensaje genérico si el código es inválido "
+        "o falta."
+    ),
+    responses={204: {"description": "Respaldo guardado, sin cuerpo"}, **_errores(401, 413, 422)},
+    openapi_extra=SEGURIDAD_CODIGO,
+    tags=["avatar"],
+)
+def guardar_respaldo_ruta(
+    entrada: RespaldoEntrada, bd: BaseDatos, authorization: CabeceraCodigo = None
+) -> Response:
+    huella = huella_desde_bearer(authorization)
+    if huella is None or not guardar_respaldo(
+        bd, huella, entrada.version_contenido, entrada.respaldo
+    ):
+        raise codigo_no_autorizado()
+    return Response(status_code=204)
+
+
+@router.post(
+    "/avatares/recuperar",
+    response_model=AvatarRecuperado,
+    summary="Recupera apodo, ícono y respaldo con el código",
+    description=(
+        "Normaliza el código (mayúsculas, sin espacios ni guiones). Si no existe o no son 16 "
+        "símbolos válidos responde 404 con el mensaje genérico, sin revelar nada. Límite: 10 "
+        "intentos por IP en 15 minutos, correctos o no (429 con Retry-After)."
+    ),
+    responses=_errores(404, 422, 429),
+    openapi_extra={"responses": {"429": {"headers": CABECERA_RETRY_AFTER}}},
+    tags=["avatar"],
+)
+def recuperar_avatar_ruta(
+    entrada: RecuperarEntrada, request: Request, bd: BaseDatos
+) -> AvatarRecuperado:
+    limitar_recuperacion(ip_cliente(request))
+    huella = huella_codigo(entrada.codigo)
+    guardado = recuperar_avatar(bd, huella) if huella is not None else None
+    if guardado is None:
+        raise ErrorApi(404, MENSAJES_HTTP[404])
+    return AvatarRecuperado(
+        id_avatar=guardado.id_avatar,
+        apodo=guardado.apodo,
+        icono=guardado.icono,
+        version_contenido=guardado.version_contenido,
+        respaldo=guardado.respaldo,
+        actualizado_en=guardado.actualizado_en,
+    )
+
+
+@router.delete(
+    "/avatares",
+    status_code=204,
+    summary="Borra el avatar y su respaldo (HU14)",
+    description=(
+        "Requiere `Authorization: Bearer <código>`. Elimina la fila del avatar con su respaldo. "
+        "401 con mensaje genérico si el código es inválido, falta o ya fue borrado."
+    ),
+    responses={204: {"description": "Avatar borrado, sin cuerpo"}, **_errores(401)},
+    openapi_extra=SEGURIDAD_CODIGO,
+    tags=["avatar"],
+)
+def borrar_avatar_ruta(bd: BaseDatos, authorization: CabeceraCodigo = None) -> Response:
+    huella = huella_desde_bearer(authorization)
+    if huella is None or not borrar_avatar(bd, huella):
+        raise codigo_no_autorizado()
+    return Response(status_code=204)

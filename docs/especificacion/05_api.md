@@ -469,6 +469,41 @@ funcionamiento sin conexión. Solo existe con internet; sin él la app dice que 
   Los proveedores pueden tratar los datos según sus condiciones. Con búsqueda web, la consulta también se envía
   al buscador. El contexto geográfico se agrega únicamente al texto de la pregunta para generar la respuesta.
 
+## Avatar del pasaporte (opcional, 20/12/2026)
+
+Decisión de Gerald del 20-12-2026; diseño en `08_avatar.md`. Amplía el alcance de los informes (Informe 1: HU
+nueva; Informe 2: Tabla 26, Anexo A y contrato) y debe confirmarse con el Centro. Tag `avatar`. Sin relación con la
+sesión ni con los eventos: no cambia indicadores, RN05 ni RN11, y recuperar no crea eventos.
+
+- **Código de recuperación:** lo genera el servidor con `secrets`: 16 símbolos de `ABCDEFGHJKMNPQRSTUVWXYZ23456789`
+  (31 símbolos, sin 0/O/1/I/L; unos 79,3 bits), presentado como `XXXX-XXXX-XXXX-XXXX`. Al recibirlo se normaliza
+  (mayúsculas, sin espacios ni guiones); si no quedan 16 símbolos válidos se trata como inexistente. Se guarda solo
+  el SHA-256 hex del código normalizado (`avatar.codigo_sha256`, único). Nunca se registra en logs ni vuelve a
+  entregarse después de crearlo.
+- **`POST /api/v1/avatares`** `{"icono", "apodo"}` → `201 {"id_avatar", "apodo", "icono", "codigo"}`. `icono` ∈
+  `huala`, `garza`, `martin_pescador`, `perdiz`, `turca`, `yeco`. `apodo`: 3 a 40 caracteres, solo letras (con
+  tildes, diéresis y ñ), dígitos y espacios; se normaliza a NFC y no puede ser solo espacios. Sin campos extra (422).
+  429 con `Retry-After`: más de 10 creaciones por IP en una hora (o 300 por hora en total).
+- **`PUT /api/v1/avatares/respaldo`** con `Authorization: Bearer <código>` y `{"version_contenido": int >= 1,
+  "respaldo": {objeto}}` → `204`. Reemplaza el respaldo anterior y fija `actualizado_en` (hora del servidor). Cuerpo
+  completo ≤ 256 KiB (262.144 bytes): 413 «El respaldo supera el máximo de 256 KiB.» antes de leer el JSON (también
+  sin `Content-Length`). `respaldo` no objeto, versión < 1 o campos extra: 422; un texto con `\u0000` (que JSONB no
+  admite): 422. Código inválido, ausente o de un avatar borrado: 401 «Código de recuperación inválido o ausente.»
+  con `WWW-Authenticate: Bearer`. Es una sola sentencia `UPDATE … RETURNING`.
+- **`POST /api/v1/avatares/recuperar`** `{"codigo": str}` (≤ 200 caracteres) → `200 {"id_avatar", "apodo", "icono",
+  "version_contenido": int|null, "respaldo": objeto|null, "actualizado_en": ISO-8601 UTC|null}` (nulos si aún no se
+  respaldó). Inexistente o mal formado: 404 con el mensaje genérico «Recurso no encontrado.». 429 con `Retry-After`:
+  más de 10 intentos por IP en 15 minutos, correctos o no (el límite se aplica antes de buscar).
+- **`DELETE /api/v1/avatares`** con `Authorization: Bearer <código>` → `204` (borra la fila con su respaldo, HU14);
+  inválido o ya borrado: 401.
+- **Cuotas e IP (RNF09):** las cuotas viven en memoria (`app/limite_avatar.py`, patrón de `limite_chat.py`). La IP se
+  reduce a un HMAC-SHA256 con una sal aleatoria del proceso; ni la IP ni su huella se guardan en la base ni en los
+  registros. Caddy envía `X-IP-Cliente` **solo** en `/api/v1/avatares*` (reemplaza la que mande el cliente) y la API
+  la acepta solo si la conexión viene de la IP de Caddy (`PROXY_CONFIABLE`); en cualquier otro caso usa la IP de la
+  conexión. Con Docker Desktop todos los dispositivos de la LAN pueden llegar con la misma IP (la de la red de
+  Docker), y entonces comparten la cuota.
+- **Base:** tabla `avatar` (migración 0014, ver el DBML). No se expone en el panel `/admin`.
+
 ## Proxy inverso y HTTPS (parte 5d)
 
 Caddy (`caddy:2.11.9-alpine`, `infra/Caddyfile`) termina TLS y enruta, como piden la Tabla 25 y la sección 3.4 del
@@ -507,6 +542,8 @@ micrófono, ubicación, pagos y USB); en `/api/*` y los 404 `default-src 'none';
 **No se registran accesos (RNF09).** Caddy no tiene registro de accesos; su registro de errores y arranque pasa por un
 filtro que borra IP, puerto y cabeceras del cliente (un 502 queda con método, ruta y estado). Caddy no reenvía
 `X-Forwarded-For` a la API, que tampoco registra accesos. Lo comprueba `infra/pruebas/verificar_stack.ps1`.
+Única excepción (20/12/2026): en `/api/v1/avatares*` Caddy envía `X-IP-Cliente` solo para las cuotas en memoria del
+avatar, que la reducen a una huella HMAC sin guardarla ni registrarla (sección «Avatar del pasaporte»).
 
 ## Panel de administración (etapa 6, parte 6a: HU15, CU-13, CU-17, CP-13)
 

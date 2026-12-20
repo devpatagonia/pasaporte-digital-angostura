@@ -598,10 +598,381 @@
           }
         }
       }
+    },
+    "/api/v1/avatares": {
+      "post": {
+        "tags": [
+          "avatar"
+        ],
+        "summary": "Crea un avatar y entrega su código de recuperación (una sola vez)",
+        "description": "El servidor genera el código (16 símbolos sin 0/O/1/I/L, en 4 grupos) y guarda solo su SHA-256; esta es la única respuesta que lo incluye. Sin datos personales: el apodo lo genera la app. Límite: 10 creaciones por IP por hora (429 con Retry-After); la IP no se guarda ni se registra.",
+        "operationId": "crear_avatar_ruta_api_v1_avatares_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AvatarEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvatarCreado"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos de entrada inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes. Intenta más tarde.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1.0
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "avatar"
+        ],
+        "summary": "Borra el avatar y su respaldo (HU14)",
+        "description": "Requiere `Authorization: Bearer <código>`. Elimina la fila del avatar con su respaldo. 401 con mensaje genérico si el código es inválido, falta o ya fue borrado.",
+        "operationId": "borrar_avatar_ruta_api_v1_avatares_delete",
+        "responses": {
+          "204": {
+            "description": "Avatar borrado, sin cuerpo"
+          },
+          "401": {
+            "description": "Credencial de sesión inválida o ausente.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "codigoRecuperacion": []
+          }
+        ]
+      }
+    },
+    "/api/v1/avatares/respaldo": {
+      "put": {
+        "tags": [
+          "avatar"
+        ],
+        "summary": "Reemplaza el respaldo del avance del avatar",
+        "description": "Requiere `Authorization: Bearer <código>` (se aceptan minúsculas y guiones). Reemplaza el respaldo anterior y fija `actualizado_en`. Cuerpo completo ≤ 256 KiB (413); `respaldo` debe ser un objeto JSON. 401 con mensaje genérico si el código es inválido o falta.",
+        "operationId": "guardar_respaldo_ruta_api_v1_avatares_respaldo_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespaldoEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Respaldo guardado, sin cuerpo"
+          },
+          "401": {
+            "description": "Credencial de sesión inválida o ausente.",
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "La solicitud es demasiado grande.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos de entrada inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "codigoRecuperacion": []
+          }
+        ]
+      }
+    },
+    "/api/v1/avatares/recuperar": {
+      "post": {
+        "tags": [
+          "avatar"
+        ],
+        "summary": "Recupera apodo, ícono y respaldo con el código",
+        "description": "Normaliza el código (mayúsculas, sin espacios ni guiones). Si no existe o no son 16 símbolos válidos responde 404 con el mensaje genérico, sin revelar nada. Límite: 10 intentos por IP en 15 minutos, correctos o no (429 con Retry-After).",
+        "operationId": "recuperar_avatar_ruta_api_v1_avatares_recuperar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecuperarEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvatarRecuperado"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso no encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Datos de entrada inválidos.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiadas solicitudes. Intenta más tarde.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1.0
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespuestaError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AvatarCreado": {
+        "properties": {
+          "id_avatar": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id Avatar"
+          },
+          "apodo": {
+            "type": "string",
+            "title": "Apodo"
+          },
+          "icono": {
+            "type": "string",
+            "title": "Icono"
+          },
+          "codigo": {
+            "type": "string",
+            "pattern": "^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}(-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{4}){3}$",
+            "title": "Codigo",
+            "description": "Código de recuperación XXXX-XXXX-XXXX-XXXX (alfabeto sin 0/O/1/I/L). El servidor guarda solo su SHA-256: si se pierde, no se puede recuperar."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id_avatar",
+          "apodo",
+          "icono",
+          "codigo"
+        ],
+        "title": "AvatarCreado",
+        "description": "Única respuesta que incluye el código de recuperación (se muestra una sola vez)."
+      },
+      "AvatarEntrada": {
+        "properties": {
+          "icono": {
+            "type": "string",
+            "enum": [
+              "huala",
+              "garza",
+              "martin_pescador",
+              "perdiz",
+              "turca",
+              "yeco"
+            ],
+            "title": "Icono",
+            "description": "Especie del ícono del avatar"
+          },
+          "apodo": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 3,
+            "pattern": "^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]{3,40}$",
+            "title": "Apodo",
+            "description": "Apodo que genera la app (nunca texto libre del visitante): 3 a 40 caracteres, solo letras (con tildes y ñ), dígitos y espacios, p. ej. «Huala del Biobío 4821»."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "icono",
+          "apodo"
+        ],
+        "title": "AvatarEntrada"
+      },
+      "AvatarRecuperado": {
+        "properties": {
+          "id_avatar": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id Avatar"
+          },
+          "apodo": {
+            "type": "string",
+            "title": "Apodo"
+          },
+          "icono": {
+            "type": "string",
+            "title": "Icono"
+          },
+          "version_contenido": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version Contenido",
+            "description": "null si aún no hay respaldo"
+          },
+          "respaldo": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Respaldo",
+            "description": "null si aún no hay respaldo"
+          },
+          "actualizado_en": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actualizado En",
+            "description": "Hora UTC (ISO 8601) del último respaldo; null si aún no hay respaldo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id_avatar",
+          "apodo",
+          "icono",
+          "version_contenido",
+          "respaldo",
+          "actualizado_en"
+        ],
+        "title": "AvatarRecuperado"
+      },
       "ConfiguracionCentroPublica": {
         "properties": {
           "pin_reinicio_hash": {
@@ -1268,6 +1639,45 @@
         ],
         "title": "Rechazo"
       },
+      "RecuperarEntrada": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Codigo",
+            "description": "Código de recuperación; se aceptan minúsculas, espacios y guiones. Si no son 16 símbolos válidos, se responde 404 como si no existiera."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "codigo"
+        ],
+        "title": "RecuperarEntrada"
+      },
+      "RespaldoEntrada": {
+        "properties": {
+          "version_contenido": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version Contenido",
+            "description": "Versión del contenido del respaldo"
+          },
+          "respaldo": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Respaldo",
+            "description": "Foto del avance (objeto JSON) que reemplaza a la anterior; cuerpo ≤ 256 KiB"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version_contenido",
+          "respaldo"
+        ],
+        "title": "RespaldoEntrada"
+      },
       "RespuestaChat": {
         "properties": {
           "respuesta": {
@@ -1848,6 +2258,11 @@
         "type": "http",
         "scheme": "bearer",
         "description": "Token de la sesión (43 caracteres base64url) generado por la app."
+      },
+      "codigoRecuperacion": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Código de recuperación del avatar (XXXX-XXXX-XXXX-XXXX) que entregó POST /avatares; se aceptan minúsculas, espacios y guiones."
       }
     }
   }

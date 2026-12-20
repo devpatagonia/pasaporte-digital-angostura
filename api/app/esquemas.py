@@ -2,8 +2,10 @@
 
 import base64
 import re
+import unicodedata
 import uuid
-from typing import Annotated, Literal
+from datetime import datetime
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     UUID4,
@@ -301,4 +303,81 @@ class RespuestaChat(BaseModel):
         default_factory=list,
         max_length=3,
         description="Hasta 3 preguntas cortas para seguir conversando; vacío en respuestas fijas",
+    )
+
+
+# ---------------------------------------------------------------------------
+# Avatar del pasaporte (opcional, 20-12-2026; docs/especificacion/08_avatar.md)
+# ---------------------------------------------------------------------------
+ICONOS_AVATAR_LITERAL = Literal["huala", "garza", "martin_pescador", "perdiz", "turca", "yeco"]
+# Letras (con tildes, dieresis y ñ), digitos y espacios; 3 a 40 caracteres en forma NFC.
+PATRON_APODO = re.compile(r"^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 ]{3,40}$")
+ALFABETO_CODIGO = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+PATRON_CODIGO = rf"^[{ALFABETO_CODIGO}]{{4}}(-[{ALFABETO_CODIGO}]{{4}}){{3}}$"
+MAXIMO_CODIGO_ENTRADA = 200
+
+
+class AvatarEntrada(Estricto):
+    icono: ICONOS_AVATAR_LITERAL = Field(description="Especie del ícono del avatar")
+    apodo: str = Field(
+        description=(
+            "Apodo que genera la app (nunca texto libre del visitante): 3 a 40 caracteres, solo "
+            "letras (con tildes y ñ), dígitos y espacios, p. ej. «Huala del Biobío 4821»."
+        ),
+        json_schema_extra={"pattern": PATRON_APODO.pattern, "minLength": 3, "maxLength": 40},
+    )
+
+    @field_validator("apodo", mode="before")
+    @classmethod
+    def _validar_apodo(cls, valor: object) -> object:
+        if not isinstance(valor, str):
+            return valor  # Pydantic responde «debe ser texto»
+        normalizado = unicodedata.normalize("NFC", valor)
+        if not PATRON_APODO.fullmatch(normalizado) or not normalizado.strip():
+            raise ValueError("debe tener de 3 a 40 letras, dígitos o espacios")
+        return normalizado
+
+
+class AvatarCreado(BaseModel):
+    """Única respuesta que incluye el código de recuperación (se muestra una sola vez)."""
+
+    id_avatar: uuid.UUID
+    apodo: str
+    icono: str
+    codigo: str = Field(
+        description=(
+            "Código de recuperación XXXX-XXXX-XXXX-XXXX (alfabeto sin 0/O/1/I/L). El servidor "
+            "guarda solo su SHA-256: si se pierde, no se puede recuperar."
+        ),
+        pattern=PATRON_CODIGO,
+    )
+
+
+class RespaldoEntrada(Estricto):
+    version_contenido: StrictInt = Field(ge=1, description="Versión del contenido del respaldo")
+    respaldo: dict[str, Any] = Field(
+        description="Foto del avance (objeto JSON) que reemplaza a la anterior; cuerpo ≤ 256 KiB"
+    )
+
+
+class RecuperarEntrada(Estricto):
+    model_config = ConfigDict(hide_input_in_errors=True)
+
+    codigo: str = Field(
+        max_length=MAXIMO_CODIGO_ENTRADA,
+        description=(
+            "Código de recuperación; se aceptan minúsculas, espacios y guiones. Si no son 16 "
+            "símbolos válidos, se responde 404 como si no existiera."
+        ),
+    )
+
+
+class AvatarRecuperado(BaseModel):
+    id_avatar: uuid.UUID
+    apodo: str
+    icono: str
+    version_contenido: int | None = Field(description="null si aún no hay respaldo")
+    respaldo: dict[str, Any] | None = Field(description="null si aún no hay respaldo")
+    actualizado_en: datetime | None = Field(
+        description="Hora UTC (ISO 8601) del último respaldo; null si aún no hay respaldo"
     )

@@ -319,6 +319,29 @@ Table configuracion_centro {
 }
 
 // ---------------------------------------------------------------------
+// AVATAR DEL PASAPORTE (opcional; decisión de Gerald del 20-12-2026, docs/especificacion/08_avatar.md)
+// Amplía el alcance del Informe 2 (Tabla 26 y Anexo A, pendientes de actualizar). Sin relaciones.
+// ---------------------------------------------------------------------
+Table avatar {
+  id_avatar uuid [pk, note: 'UUID v4 generado por el servidor']
+  apodo text [not null, note: 'Lo genera la app (ícono de especie y número, p. ej. «Huala del Biobío 4821»); nunca texto libre. CHECK ck_avatar_apodo: 3 a 40 caracteres; la API exige además solo letras (con tildes y ñ), dígitos y espacios, en forma NFC']
+  icono text [not null, note: 'CHECK ck_avatar_icono: huala, garza, martin_pescador, perdiz, turca o yeco']
+  codigo_sha256 char(64) [unique, not null, note: 'SHA-256 hex del código de recuperación normalizado (16 símbolos de ABCDEFGHJKMNPQRSTUVWXYZ23456789, sin guiones). El código lo genera el servidor con secrets, se entrega una sola vez y nunca se almacena ni se registra. CHECK ck_avatar_codigo_hex']
+  respaldo jsonb [note: 'Foto del avance (objeto JSON, cuerpo ≤ 256 KiB) que reemplaza a la anterior. CHECK ck_avatar_respaldo_objeto']
+  version_contenido integer [note: 'Versión del contenido del respaldo (>= 1, CHECK ck_avatar_version)']
+  creado_en timestamptz [not null, default: `now()`]
+  actualizado_en timestamptz [note: 'Hora del servidor del último respaldo']
+  Note: '''
+  Migración 0014. Sin relación con sesion_visita ni con los eventos: no toca los indicadores ni RN11, y
+  recuperar no crea eventos. Sin IP ni datos personales (RNF09): las cuotas por IP viven en memoria
+  (app/limite_avatar.py) como una huella HMAC con sal aleatoria del proceso.
+  ck_avatar_respaldo_completo: respaldo, version_contenido y actualizado_en son todos nulos o todos no nulos.
+  DELETE /api/v1/avatares borra la fila con su respaldo (HU14). No se expone en el panel /admin.
+  La reversa de la 0014 se niega si queda algún avatar.
+  '''
+}
+
+// ---------------------------------------------------------------------
 // RELACIONES  ( > muchos a uno · - uno a uno )
 // ---------------------------------------------------------------------
 // Contenido
@@ -377,6 +400,10 @@ TableGroup datos_visita [color: #2E7D5B] {
   visita_estacion
   respuesta_desafio
   insignia_obtenida
+}
+
+TableGroup avatar_pasaporte [color: #5B4B8A] {
+  avatar
 }
 
 TableGroup administracion [color: #8A5A00] {

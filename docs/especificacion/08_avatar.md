@@ -10,7 +10,7 @@ asistente: sin la bandera la app queda exactamente como antes y la demostración
 - **Sin datos personales (RNF09):** ni nombre, ni correo, ni teléfono. El apodo **no es texto libre**: lo genera la
   app con un ícono de especie y un número («Huala del Biobío 4821»); el visitante puede pedir otro.
 - **La llave es un código de recuperación al azar**, no algo del avatar: `XXXX-XXXX-XXXX-XXXX` con un alfabeto sin
-  caracteres confundibles (sin 0/O, 1/I/L), al menos 80 bits de azar. Lo genera el servidor, se muestra **una vez**
+  caracteres confundibles (sin 0/O, 1/I/L), unos 79 bits de azar (31^16). Lo genera el servidor, se muestra **una vez**
   (texto grande y QR) y el teléfono lo guarda en `expo-secure-store` para respaldar. El servidor guarda solo su
   SHA-256 (como los tokens de sesión) y limita los intentos de recuperación por IP.
 - **Si se pierde el código, se pierde el pasaporte en la nube.** Se avisa con todas las letras al crearlo.
@@ -45,7 +45,7 @@ creado_en, actualizado_en) y migración local `014` (tabla `avatar_local`: id_av
 ## Pantallas
 - **Pasaporte:** tarjeta «Tu avatar». Sin avatar: «Guarda tu pasaporte en la nube para recuperarlo en otro teléfono»
   y «Crear mi avatar» (necesita internet). Con avatar: ícono, apodo, «Último respaldo: …» y «Respaldar ahora».
-- **Crear avatar:** elegir ícono (6 especies) y apodo generado con «Otro nombre»; aviso de qué se guarda y del
+- **Crear avatar:** elegir ícono (6 aves del embalse con foto en la app: huala, garza, martín pescador, perdiz, turca y yeco) y apodo generado con «Otro nombre»; aviso de qué se guarda y del
   código; «Crear mi avatar». Luego la pantalla del **código**: texto grande, QR, «Copiar», instrucción de guardarlo
   (captura de pantalla) y casilla «Ya guardé mi código» para continuar.
 - **Bienvenida:** botón secundario «Ya tengo un pasaporte».

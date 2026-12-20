@@ -60,6 +60,22 @@
 (rutas) {
 	import cabeceras_comunes
 
+	# Avatar del pasaporte (20-12-2026): unica excepcion a «la API no recibe la IP». La API necesita
+	# distinguir clientes para limitar los intentos con el codigo de recuperacion (10 por IP en 15 min)
+	# y las creaciones (10 por IP por hora). X-IP-Cliente reemplaza cualquier valor que mande el
+	# cliente; la API solo la acepta si la conexion viene de este contenedor, la reduce a una huella
+	# HMAC con sal aleatoria en memoria y nunca la guarda ni la registra (RNF09, app/limite_avatar.py).
+	handle /api/v1/avatares* {
+		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy api:8000 {
+			header_up -X-Forwarded-For
+			header_up X-IP-Cliente {remote_host}
+		}
+	}
+
 	handle /api/* {
 		header Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"
 		# Tope de 1 MB (1 000 000 bytes) por cuerpo: un lote legitimo de 200 eventos pesa ~60 KB.
@@ -71,6 +87,7 @@
 		reverse_proxy api:8000 {
 			# RNF09: la API no recibe la IP del cliente.
 			header_up -X-Forwarded-For
+			header_up -X-IP-Cliente
 		}
 	}
 
