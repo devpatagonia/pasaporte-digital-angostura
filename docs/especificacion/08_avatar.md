@@ -50,4 +50,7 @@ creado_en, actualizado_en) y migración local `014` (tabla `avatar_local`: id_av
   (captura de pantalla) y casilla «Ya guardé mi código» para continuar.
 - **Bienvenida:** botón secundario «Ya tengo un pasaporte».
 - **Ajustes:** «Ver mi código», «Borrar mi avatar de la nube».
-- Respaldo automático silencioso al superar una ronda, visitar una estación u obtener una insignia, si hay internet.
+- **Autoguardado (el visitante nunca tiene que respaldar a mano):** se respalda solo al crear el avatar, al abrir la
+  app, tras cada visita, ronda o Gran Travesía (las insignias se ganan en esas mismas acciones) y, si un respaldo
+  quedó pendiente por falta de red, se reintenta cada 1 minuto con la app abierta y al volver a ella. Sin avance
+  pendiente no llama a la red. «Respaldar ahora» queda como opción extra.

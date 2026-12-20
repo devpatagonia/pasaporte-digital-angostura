@@ -147,6 +147,9 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   Prettier pasaron. La verificación anterior del servidor y el bundle se hizo antes de incorporar el inglés.
   En ella pytest aprobó 1.377 pruebas y omitió 2 contra `pasaporte_pruebas`. Ruff y mypy pasaron y el bundle
   de Android compiló.
+- **Avatar probado en el emulador y autoguardado (20-12):** Gerald creó «Huala del Biobío 6049», vio su código y QR
+  y lo encontró desde «Ya tengo un pasaporte» (7 estaciones, 9 insignias, 7 plumas). El autoguardado respalda al
+  crear el avatar y reintenta cada minuto o al volver a la app si faltó la red (Jest 1.678 en verde).
 - **Pendiente:** prueba en el teléfono de la Fase B, de la pantalla compacta con pista y de las preguntas de la app
   al asistente, revisión independiente (`revisor`) de todo lo del 19-12, APK
   final, PR de `etapa-7-entrega` a `main` y tag.
