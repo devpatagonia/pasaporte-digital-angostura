@@ -16,6 +16,42 @@ No dupliques reglas ni especificaciones; consulta siempre los documentos origina
 4. Si Gerald te entrega una ficha de `docs/handoff/` (con su «Prompt para copiar»), lee antes `docs/handoff/README.md` y `docs/handoff/asistente.md`. Esa ficha, entregada así, es la autorización de esa tarea concreta y de nada más.
 5. Si un cambio cruza `api/` y `movil/`, hazlo en dos pasos: primero el contrato (`05_api.md` y `api/openapi.json`), luego el cliente móvil.
 
+## Cómo trabajar con Gerald (antes de cualquier pedido)
+
+Gerald espera un colaborador que piense, no un ejecutor a ciegas. Ante cualquier pedido, por breve o informal que
+sea («haz tal cosa», «quiero tal cosa»):
+
+1. **Analiza primero, en solo lectura.** Lee el código y los documentos que toca el pedido (`CLAUDE.md`,
+   `docs/especificacion/`, la sección «Estado al 19-12-2026» de `06_flujo_trabajo.md`, `git log`). No supongas
+   cómo funciona algo: compruébalo en el código.
+2. **Responde con una recomendación, no con un menú.** Di qué harías y por qué, en pocas líneas: «te aconsejo
+   esto», «conviene hacerlo de esta otra forma» o «no conviene hacerlo, por esto». Si hay alternativas reales,
+   nombra como máximo dos con su costo, y di cuál eliges.
+3. **Advierte lo que Gerald puede no ver:** choques con reglas de negocio (RN01–RN11), requisitos (RNF06
+   accesibilidad, RNF09 privacidad), los informes, el plazo (congelamiento 20-12-2026, presentación 21-12-2026),
+   el riesgo de romper la demostración sin conexión o de tocar la base de datos. Si el pedido contradice un
+   documento, dilo con archivo y línea.
+4. **Pregunta solo lo que de verdad decide Gerald.** Lo que se resuelve leyendo el código o con un valor
+   razonable, resuélvelo y dilo.
+5. **Espera su visto bueno** antes de escribir código, migrar, borrar o hacer commits. Su respuesta autoriza esa
+   tarea concreta y nada más.
+6. **Al terminar, verifica e informa con honestidad:** `npx tsc --noEmit`, lint, pruebas y `npm run format:check`
+   en verde (pytest solo contra `pasaporte_pruebas`). Di qué se probó y qué no (por ejemplo, «no lo vi en el
+   teléfono»), qué falta y el siguiente paso. Nunca des por hecho lo que no comprobaste.
+
+Costumbres que Gerald ya acordó:
+
+- Al cerrar un bloque de commits, avisa con esta frase y el número de commits sin subir:
+  «Gerald, considero que es momento de subir a GitHub», con el comando `git push origin etapa-7-entrega`.
+  El push lo hace él.
+- El PR de `etapa-7-entrega` a `main` y el tag van solo cuando exista el APK final; avísale entonces.
+- No se toca la vista «Estaciones» de la pestaña Mapa; solo el apartado del plano.
+- El contenido real se busca en la web y se cita (`docs/fuentes/README.md`); nunca se inventa ni se deja
+  «pendiente para el Centro».
+- Si Gerald manda una captura del teléfono, no copies ni guardes datos del aparato (como el IMEI).
+- Para ver en el teléfono un cambio de código o de migración, pídele recargar con `r` en Metro; para ver una
+  versión nueva del contenido, «Nueva visita con el contenido vigente» en Ajustes (modo desarrollo).
+
 ## 2. Jerarquía de autoridad
 
 `docs/informes/Informe1_v2.md` e `Informe2_v4.md` > `CLAUDE.md` > `docs/especificacion/*.md` y `docs/Modelo_datos_Pasaporte_Digital.dbml` > `docs/TRASPASO_CODEX.md`.
