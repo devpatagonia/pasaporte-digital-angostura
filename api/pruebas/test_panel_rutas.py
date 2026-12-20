@@ -41,6 +41,7 @@ INVENTARIO = {
     # Parte 6d: indicadores (la exportacion es una ruta propia, no la «export» de SQLAdmin).
     ("/indicadores", "GET HEAD"),
     ("/vista-general", "GET HEAD"),
+    ("/vista-general/csv", "POST"),
     ("/indicadores/csv", "POST"),
     # Parte 6g: configuracion del PIN de reinicio del centro (solo administrador).
     ("/configuracion", "GET HEAD POST"),
@@ -179,6 +180,8 @@ CASOS = [
     ("GET", "/admin/indicadores", "encargado", 200),
     ("GET", "/admin/vista-general", "encargado", 200),
     ("POST", "/admin/vista-general", "metodo", 405),
+    ("POST", "/admin/vista-general/csv", "encargado", 200),
+    ("GET", "/admin/vista-general/csv", "metodo", 405),
     ("GET", "/admin/indicadores?mes=2026-13", "encargado", 422),
     ("GET", "/admin/indicadores?desde=2026-10", "encargado", 422),
     ("POST", "/admin/indicadores/csv", "encargado", 200),

@@ -28,6 +28,13 @@
     Deje el campo vacío para consultar el mes en curso. El mes debe ser actual o anterior.</p>
 </form>
 {% if vista %}
+{% if puede_exportar %}
+<form class="tarjeta" method="post" action="{{ url_for('admin:view-vista-general_csv') }}">
+  <input type="hidden" name="mes" value="{{ mes }}">
+  <button class="boton" type="submit">Descargar CSV</button>
+  <span class="nota">Las cifras de {{ mes }} y la comparación con el mes anterior se actualizan al descargar.</span>
+</form>
+{% endif %}
 {% set actual = vista.actividad %}
 {% set anterior = vista.anterior %}
 {% if vista.periodo.provisional %}

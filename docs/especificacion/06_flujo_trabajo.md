@@ -173,6 +173,11 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   y QR en PNG por la hoja de compartir) y pide guardarlo fuera del teléfono; «Ya tengo un pasaporte» suma «Leer
   desde una foto» (QR desde la galería). Sin dependencias nuevas; Jest 1.695 y bundle Android en verde.
   **Pendiente:** probar en el teléfono que la hoja ofrezca guardar en Fotos y que lea la captura.
+- **Panel, fase 6 · CSV de Vista general (20-12, Codex, `panel-codex`):** «Descargar CSV» envía el mes
+  por POST a `/admin/vista-general/csv`. Solo el encargado exporta. `consultar_vista_general` suprime y
+  audita `exportar` para ese mes. CSV para Excel de Chile con `celda_segura` en todas las celdas.
+  Ruff y verificación aislada de Jinja y del CSV correctos. Pendientes: autorización de Gerald para pytest
+  y revisión de la descarga en navegador y Excel.
 - **Panel, fase 1 · Vista general (20-12, Codex, `panel-codex`):** `/admin/vista-general` para el encargado
   (`admin:view-vista-general`), filtro mensual, comparación de actividad, participación y avisos con
   `consultar_vista_general`. Ruff, formato, renderizado aislado de Jinja y `npm run format:check` correctos.
