@@ -62,6 +62,11 @@ export const TEXTO_AVISO_WEB =
 
 let avisoImagenAceptado = false;
 
+/** Activa el botón «Conversar por voz»: EXPO_PUBLIC_VOZ_ACTIVO=1 al iniciar Metro o construir el APK. */
+export function vozActiva(valor: string | undefined = process.env.EXPO_PUBLIC_VOZ_ACTIVO): boolean {
+  return valor?.trim() === '1';
+}
+
 /** Solo para pruebas. */
 export function reiniciarAvisoImagenAsistente() {
   avisoImagenAceptado = false;
@@ -97,6 +102,10 @@ export type PropsHojaAsistente = Pick<
   onCambiarBusquedaWeb: (encendida: boolean) => void;
   /** Abre una fuente de la web en el navegador. */
   onAbrirFuente: (fuente: FuenteAsistente) => void;
+  /** Se puede forzar en pruebas; por defecto lo decide EXPO_PUBLIC_VOZ_ACTIVO=1. */
+  vozHabilitada?: boolean;
+  /** Abre el modo de conversación por voz (10_voz.md). */
+  onAbrirVoz?: () => void;
   testID?: string;
 };
 
@@ -132,6 +141,8 @@ export function HojaAsistente({
   busquedaWeb,
   onCambiarBusquedaWeb,
   onAbrirFuente,
+  vozHabilitada,
+  onAbrirVoz,
   testID,
 }: PropsHojaAsistente) {
   const traducir = useTraduccion();
@@ -145,6 +156,7 @@ export function HojaAsistente({
   const vacio = mensajes.length === 0;
   const ocupado = escribiendo || preparando;
   const envioInactivo = ocupado || (!imagen && texto.trim() === '');
+  const mostrarVoz = fase === 'chat' && (vozHabilitada ?? vozActiva());
 
   if (capa && (!abierta || fase !== 'chat')) setCapa(null);
 
@@ -554,6 +566,21 @@ export function HojaAsistente({
                     }
                     onPress={() => onCambiarBusquedaWeb(!busquedaWeb)}
                   />
+                  {mostrarVoz ? (
+                    <Boton
+                      testID="asistente-voz"
+                      titulo="Conversar por voz"
+                      icono="mic-outline"
+                      variante="secundario"
+                      compacto
+                      deshabilitado={ocupado}
+                      accessibilityHint="Abre el modo de conversación por voz con el asistente"
+                      onPress={() => {
+                        Keyboard.dismiss();
+                        onAbrirVoz?.();
+                      }}
+                    />
+                  ) : null}
                 </View>
 
                 <View style={estilos.entrada}>
@@ -845,7 +872,13 @@ const estilos = StyleSheet.create({
     backgroundColor: colores.cieloClaro,
   },
   textoSugerencia: { flexShrink: 1 },
-  barraWeb: { gap: espaciado.xs, alignItems: 'flex-start', paddingHorizontal: espaciado.lg },
+  barraWeb: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: espaciado.sm,
+    paddingHorizontal: espaciado.lg,
+  },
   vista: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
   quitar: { flexShrink: 1 },
   entrada: {
