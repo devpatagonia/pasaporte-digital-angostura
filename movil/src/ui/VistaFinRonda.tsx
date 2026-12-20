@@ -46,6 +46,12 @@ export type PropsVistaFinRonda = {
   onSeguirPractica?: () => void;
   onCambiarOpciones: () => void;
   onVolver: () => void;
+  /** Texto del logro de la primera vez (por omisión «Estación completada»). */
+  textoLogro?: string;
+  /** Texto del botón de volver (por omisión «Volver a la estación»). */
+  textoVolver?: string;
+  /** Si se entrega, ofrece «Ver mi diploma» (Gran Travesía superada). */
+  onVerDiploma?: () => void;
   testID?: string;
 };
 
@@ -71,6 +77,9 @@ export function VistaFinRonda({
   onSeguirPractica,
   onCambiarOpciones,
   onVolver,
+  textoLogro = TEXTO_ESTACION_COMPLETADA,
+  textoVolver = 'Volver a la estación',
+  onVerDiploma,
   testID,
 }: PropsVistaFinRonda) {
   const titulo = useRef<HostInstance>(null);
@@ -178,7 +187,9 @@ export function VistaFinRonda({
                   color={colores.completada}
                   accessible={false}
                 />
-                <Texto variante="subtitulo">{TEXTO_ESTACION_COMPLETADA}</Texto>
+                <Texto variante="subtitulo" style={estilos.flexibleLogro}>
+                  {textoLogro}
+                </Texto>
               </View>
             ) : null}
             {insignias.length > 0 ? (
@@ -214,6 +225,15 @@ export function VistaFinRonda({
             onPress={onSeguirPractica}
           />
         ) : null}
+        {onVerDiploma ? (
+          <Boton
+            testID="ronda-ver-diploma"
+            titulo="Ver mi diploma"
+            variante="secundario"
+            icono="medal-outline"
+            onPress={onVerDiploma}
+          />
+        ) : null}
         <Boton
           testID="ronda-cambiar-opciones"
           titulo="Cambiar opciones"
@@ -223,7 +243,7 @@ export function VistaFinRonda({
         />
         <Boton
           testID="ronda-volver"
-          titulo="Volver a la estación"
+          titulo={textoVolver}
           variante="texto"
           icono="arrow-back"
           onPress={onVolver}
@@ -234,6 +254,7 @@ export function VistaFinRonda({
 }
 
 const estilos = StyleSheet.create({
+  flexibleLogro: { flexShrink: 1 },
   raiz: { paddingHorizontal: 0, paddingVertical: 0 },
   cuerpo: { padding: espaciado.md, gap: espaciado.md },
   tarjeta: { alignItems: 'center', gap: espaciado.md },

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, StyleSheet, View, type HostInstance } from 'react-native';
-import { duracion, espaciado, tipografia } from '@/tema';
+import { Ionicons } from '@expo/vector-icons';
+import { colores, duracion, espaciado, radio, tamanoIcono, tipografia } from '@/tema';
 import { BarraProgreso } from './BarraProgreso';
 import { Boton } from './Boton';
 import { BotonHex } from './BotonHex';
@@ -17,6 +18,7 @@ import { useReducirMovimiento } from './useReducirMovimiento';
 export const TEXTO_INSTRUCCION_QUIZ = 'Toca la respuesta que creas correcta.';
 export const TEXTO_SIGUIENTE_PREGUNTA = 'Siguiente pregunta';
 export const TEXTO_VER_RESULTADO = 'Ver resultado';
+export const TEXTO_DESCARTADA = 'Descartada con binoculares';
 
 /** «Pregunta 3 de 10». */
 export function textoNumeroPregunta(numero: number, total: number): string {
@@ -53,6 +55,10 @@ export type PropsVistaPreguntaQuiz = {
   marcador?: ReactNode;
   /** En la hoja, bajo la explicación (p. ej. «Perdiste una gota»). */
   efecto?: ReactNode;
+  /** Sobre las opciones (p. ej. los comodines de la ronda y la pista). */
+  ayuda?: ReactNode;
+  /** Opciones descartadas con Binoculares: se muestran tachadas y no se pueden tocar. */
+  descartadas?: readonly number[];
   testID?: string;
 };
 
@@ -92,6 +98,8 @@ export function VistaPreguntaQuiz({
   error = null,
   marcador,
   efecto,
+  ayuda,
+  descartadas = [],
   testID,
 }: PropsVistaPreguntaQuiz) {
   const respondida = elegida !== null;
@@ -148,18 +156,45 @@ export function VistaPreguntaQuiz({
       <View style={estilos.cuerpo}>
         {!respondida ? <Texto tono="suave">{TEXTO_INSTRUCCION_QUIZ}</Texto> : null}
 
+        {ayuda}
+
         <View testID="quiz-opciones" accessibilityRole="radiogroup" style={estilos.opciones}>
-          {opciones.map((texto, indice) => (
-            <OpcionDesafio
-              key={`${numero}-${indice}-${texto}`}
-              testID={`quiz-opcion-${letraOpcion(indice + 1)}`}
-              letra={letraOpcion(indice + 1)}
-              texto={texto}
-              estado={estadoDeOpcion(indice, correcta, elegida)}
-              bloqueada={respondida || guardando}
-              onPress={() => onElegir(indice)}
-            />
-          ))}
+          {opciones.map((texto, indice) =>
+            descartadas.includes(indice) ? (
+              <View
+                key={`${numero}-${indice}-${texto}`}
+                testID={`quiz-opcion-${letraOpcion(indice + 1)}-descartada`}
+                accessible
+                accessibilityLabel={`Opción ${letraOpcion(indice + 1)}: ${texto}. ${TEXTO_DESCARTADA}`}
+                style={estilos.descartada}
+              >
+                <Ionicons
+                  name="eye-off-outline"
+                  size={tamanoIcono.normal}
+                  color={colores.textoSuave}
+                  accessible={false}
+                />
+                <View style={estilos.flexible}>
+                  <Texto tono="suave" style={estilos.tachado}>
+                    {`${letraOpcion(indice + 1)}. ${texto}`}
+                  </Texto>
+                  <Texto variante="pequeno" tono="suave">
+                    {TEXTO_DESCARTADA}
+                  </Texto>
+                </View>
+              </View>
+            ) : (
+              <OpcionDesafio
+                key={`${numero}-${indice}-${texto}`}
+                testID={`quiz-opcion-${letraOpcion(indice + 1)}`}
+                letra={letraOpcion(indice + 1)}
+                texto={texto}
+                estado={estadoDeOpcion(indice, correcta, elegida)}
+                bloqueada={respondida || guardando}
+                onPress={() => onElegir(indice)}
+              />
+            ),
+          )}
         </View>
 
         {error !== null ? (
@@ -215,4 +250,16 @@ const estilos = StyleSheet.create({
   avance: { gap: espaciado.sm },
   cuerpo: { padding: espaciado.md, gap: espaciado.md },
   opciones: { gap: espaciado.sm },
+  descartada: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaciado.sm,
+    padding: espaciado.md,
+    borderRadius: radio.md,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colores.pendiente,
+  },
+  tachado: { textDecorationLine: 'line-through' },
+  flexible: { flex: 1 },
 });

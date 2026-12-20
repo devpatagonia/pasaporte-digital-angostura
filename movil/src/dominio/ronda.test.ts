@@ -3,7 +3,16 @@ import {
   agendarRepaso,
   ajustarCantidadRonda,
   calcularPlumas,
+  CANTIDAD_GRAN_TRAVESIA,
   CODIGO_DESAFIO_OFICIAL,
+  codigosFallados,
+  CONFIG_MODOS,
+  iniciarGranTravesia,
+  puedeUsarBinoculares,
+  puedeUsarPista,
+  textoComodines,
+  usarBinoculares,
+  usarPista,
   etiquetaGotas,
   iniciarRonda,
   maximoPreguntasRonda,
@@ -25,6 +34,7 @@ const OFICIAL: PreguntaQuiz = {
   correcta: 0,
   retroalimentacion: 'R',
   fuente: 'F',
+  pista: 'P',
 };
 
 function pregunta(codigo: string, dificultad: PreguntaBanco['dificultad']): PreguntaBanco {
@@ -40,6 +50,7 @@ function pregunta(codigo: string, dificultad: PreguntaBanco['dificultad']): Preg
     ],
     retroalimentacion: 'r',
     fuente: 'f',
+    pista: 'p',
   };
 }
 
@@ -180,5 +191,106 @@ describe('Ronda del desafío', () => {
     expect(etiquetaGotas(1, 4)).toBe('Gotas: media de 2');
     expect(textoPlumas(1)).toBe('1 pluma de 3');
     expect(textoPlumas(3)).toBe('3 plumas de 3');
+  });
+});
+
+describe('Comodines del parque (Fase B)', () => {
+  it('cada modo trae sus comodines: Explorador 2, Guardaparques 1, Experto 0', () => {
+    expect(iniciarRonda(OFICIAL, 'explorador', 5).comodines).toBe(2);
+    expect(iniciarRonda(OFICIAL, 'guardaparques', 5).comodines).toBe(1);
+    expect(iniciarRonda(OFICIAL, 'experto', 5).comodines).toBe(0);
+    expect(CONFIG_MODOS.experto.descripcion).toContain('sin comodines');
+    expect(textoComodines(2)).toBe('2 comodines');
+    expect(textoComodines(1)).toBe('1 comodín');
+    expect(textoComodines(0)).toBe('sin comodines');
+  });
+
+  it('Binoculares descarta una incorrecta, gasta un comodín y deja al menos dos opciones', () => {
+    let r = iniciarRonda(OFICIAL, 'explorador', 5);
+    expect(puedeUsarBinoculares(r)).toBe(true);
+    r = usarBinoculares(r, fijo);
+    expect(r.comodines).toBe(1);
+    expect(r.descartadas).toHaveLength(1);
+    expect(r.descartadas).not.toContain(r.pregunta.correcta);
+    // Con 3 opciones ya quedan solo 2 a la vista: no se puede descartar otra.
+    expect(puedeUsarBinoculares(r)).toBe(false);
+    expect(usarBinoculares(r, fijo)).toBe(r);
+  });
+
+  it('la pista se muestra una vez por pregunta, gasta un comodín y no existe sin texto', () => {
+    let r = iniciarRonda(OFICIAL, 'guardaparques', 5);
+    expect(puedeUsarPista(r, null)).toBe(false);
+    expect(puedeUsarPista(r, '  ')).toBe(false);
+    r = usarPista(r, 'Piensa en el Sol');
+    expect(r.pistaVisible).toBe(true);
+    expect(r.comodines).toBe(0);
+    expect(puedeUsarPista(r, 'Piensa en el Sol')).toBe(false);
+  });
+
+  it('la siguiente pregunta limpia lo descartado y la pista; Experto y la práctica no tienen comodines', () => {
+    let r = usarPista(usarBinoculares(iniciarRonda(OFICIAL, 'explorador', 5), fijo), 'p');
+    r = avanzar(bien(r).estado);
+    expect(r.descartadas).toEqual([]);
+    expect(r.pistaVisible).toBe(false);
+    expect(r.comodines).toBe(0);
+    expect(puedeUsarBinoculares(iniciarRonda(OFICIAL, 'experto', 5))).toBe(false);
+    const practica = seguirComoPractica({
+      ...iniciarRonda(OFICIAL, 'explorador', 5),
+      final: 'sin_gotas',
+    });
+    expect(puedeUsarBinoculares(practica)).toBe(false);
+    expect(puedeUsarPista(practica, 'p')).toBe(false);
+  });
+
+  it('códigos fallados: solo del banco, sin el desafío oficial ni repetidos', () => {
+    let r = mal(iniciarRonda(OFICIAL, 'explorador', 5)).estado;
+    r = avanzar(r);
+    const codigo = r.pregunta.codigo;
+    r = mal(r).estado;
+    expect(codigosFallados(r)).toEqual([codigo]);
+  });
+});
+
+describe('Gran Travesía (Fase B)', () => {
+  const BANCO_TODO: PreguntaBanco[] = ['EST-01', 'EST-02', 'EST-03'].flatMap((est) =>
+    ['facil', 'medio', 'dificil'].flatMap((d) =>
+      [1, 2, 3].map((n) => ({
+        ...pregunta(`${est}-${d}-${n}`, d as PreguntaBanco['dificultad']),
+        estacion: est,
+      })),
+    ),
+  );
+
+  it('son 20 preguntas del banco, sin desafío oficial, con las gotas del modo', () => {
+    const r = iniciarGranTravesia(BANCO_TODO, 'guardaparques', { aleatorio: fijo })!;
+    expect(r.cantidad).toBe(CANTIDAD_GRAN_TRAVESIA);
+    expect(r.pregunta.codigo).not.toBe(CODIGO_DESAFIO_OFICIAL);
+    expect(r.pregunta.nivel).toBe('medio');
+    expect(r.mediasMaximas).toBe(6);
+    expect(r.comodines).toBe(1);
+    expect(iniciarGranTravesia([], 'explorador')).toBeNull();
+    expect(iniciarGranTravesia(BANCO_TODO.slice(0, 4), 'explorador')!.cantidad).toBe(4);
+  });
+
+  it('primero vuelven las preguntas falladas antes, aunque sean de otro nivel', () => {
+    const fallada = 'EST-02-dificil-3';
+    const r = iniciarGranTravesia(BANCO_TODO, 'explorador', {
+      aleatorio: fijo,
+      prioridad: new Set([fallada]),
+    })!;
+    expect(r.pregunta.codigo).toBe(fallada);
+  });
+
+  it('reparte las preguntas entre las estaciones', () => {
+    let r = iniciarGranTravesia(BANCO_TODO, 'explorador', { aleatorio: fijo })!;
+    const estaciones = [r.pregunta.estacion];
+    for (let i = 0; i < 2; i++) {
+      r = siguientePregunta(bien(r).estado, BANCO_TODO, {
+        aleatorio: fijo,
+        equilibrarEstaciones: true,
+      })!;
+      estaciones.push(r.pregunta.estacion);
+    }
+    expect(new Set(estaciones).size).toBe(3);
   });
 });

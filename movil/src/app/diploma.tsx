@@ -62,6 +62,8 @@ export default function Diploma() {
             especies: coleccion.conteo,
             // Aciertos al primer intento sobre desafíos respondidos (RN05: los reintentos son práctica).
             desafios: { respondidos: aciertos.respondidos, aciertos: aciertos.correctas },
+            // Gran Travesía superada (Fase B): diploma con honores.
+            conHonores: aciertos.conHonores,
           },
         });
       },

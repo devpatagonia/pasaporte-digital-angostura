@@ -18,9 +18,10 @@ import {
   type BaseDePrueba,
 } from '@/datos/pruebas/utilidades';
 import { responderDesafio } from '@/datos/repoDesafios';
+import { registrarGranTravesia } from '@/datos/repoGranTravesia';
 import { iniciarSesion } from '@/datos/repoSesion';
 import { registrarVisita } from '@/datos/repoVisitas';
-import { TEXTO_COMPARTIR_NO_DISPONIBLE, TITULO_DIPLOMA } from '@/ui';
+import { TEXTO_COMPARTIR_NO_DISPONIBLE, TEXTO_CON_HONORES, TITULO_DIPLOMA } from '@/ui';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
@@ -130,6 +131,32 @@ describe('Diploma (Fase 4b, M2)', () => {
     expect(screen.getByLabelText(/^Insignias: \d+ de 4$/)).toBeTruthy();
     expect(screen.getByTestId('diploma-fecha')).toBeTruthy();
     expect(screen.queryAllByDisplayValue(/.*/, { includeHiddenElements: true })).toHaveLength(0);
+  });
+
+  it('sin Gran Travesía el diploma es el normal; superarla lo deja «con honores»', async () => {
+    await completarRecorrido();
+    const vista = await render(<Diploma />);
+    expect(await screen.findByText(TITULO_DIPLOMA)).toBeTruthy();
+    expect(screen.queryByTestId('diploma-honores')).toBeNull();
+    await vista.unmount();
+
+    const resultado = await registrarGranTravesia(
+      base.db,
+      {
+        modo: 'explorador',
+        aciertos: 20,
+        errores: 0,
+        gotas_restantes: 5,
+        mejor_racha: 20,
+        plumas: 3,
+        superada: true,
+        falladas: [],
+      },
+      mockDatos.dependencias as never,
+    );
+    expect(resultado.estado).toBe('registrada');
+    await render(<Diploma />);
+    expect(await screen.findByText(TEXTO_CON_HONORES)).toBeTruthy();
   });
 
   it('aciertos al primer intento (RN05, CP-07): un reintento acertado no suma', async () => {

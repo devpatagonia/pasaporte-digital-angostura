@@ -47,12 +47,15 @@ export type DiplomaVista = {
    * lo entrega y el diploma muestra solo los respondidos.
    */
   desafios: { respondidos: number; aciertos: number | null };
+  /** Gran Travesía superada (Fase B): variante «con honores». */
+  conHonores?: boolean;
 };
 
 /** Cómo va «Compartir»: la pantalla escribe el motivo en su lugar si no se pudo. */
 export type EstadoCompartirVista = 'libre' | 'compartiendo' | 'no_disponible' | 'error';
 
 export const TITULO_DIPLOMA = '¡RECORRIDO COMPLETO!';
+export const TEXTO_CON_HONORES = 'Con honores · Gran Travesía superada';
 export const TEXTO_VER_DIPLOMA = 'Ver mi diploma';
 export const TEXTO_COMPARTIR = 'Compartir';
 export const TEXTO_SIN_DATOS_PERSONALES = 'Tu diploma no lleva tu nombre ni datos personales.';
@@ -143,7 +146,7 @@ export function TarjetaDiploma({
         <View style={estilos.trofeo}>
           <Hexagono tamano="grande" relleno="acento" borde="fondo" grosor="grueso" elevado>
             <Ionicons
-              name="trophy"
+              name={diploma.conHonores ? 'medal' : 'trophy'}
               size={tamanoIcono.grande}
               color={colores.texto}
               accessible={false}
@@ -158,6 +161,19 @@ export function TarjetaDiploma({
         <Texto variante="subtitulo" centrado>
           {textoCompletaste(total)}
         </Texto>
+        {diploma.conHonores ? (
+          <View testID="diploma-honores" accessible style={estilos.honores}>
+            <Ionicons
+              name="medal"
+              size={tamanoIcono.normal}
+              color={colores.texto}
+              accessible={false}
+            />
+            <Texto variante="subtitulo" style={estilos.flexible}>
+              {TEXTO_CON_HONORES}
+            </Texto>
+          </View>
+        ) : null}
         {fecha !== null ? (
           <View testID="diploma-fecha" accessible accessibilityLabel={fecha} style={estilos.fecha}>
             <Ionicons
@@ -382,6 +398,17 @@ export function VistaDiploma({
 }
 
 const estilos = StyleSheet.create({
+  // Cinta «Con honores»: naranja de marca con texto oscuro (nunca blanco sobre naranja).
+  honores: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaciado.sm,
+    paddingVertical: espaciado.sm,
+    paddingHorizontal: espaciado.md,
+    borderRadius: radio.completo,
+    backgroundColor: colores.acento,
+    alignSelf: 'center',
+  },
   raiz: { gap: espaciado.md },
   encabezado: { flexDirection: 'row', alignItems: 'center', gap: espaciado.md },
   // Marco del diploma: naranja grueso (gráfico) y fondo blanco macizo (la imagen no queda transparente).

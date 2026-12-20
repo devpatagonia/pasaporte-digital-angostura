@@ -6,6 +6,10 @@
 // - Repaso: una pregunta del banco fallada vuelve una vez, tres preguntas después, con las opciones en otro
 //   orden; acertarla devuelve media gota.
 // - Plumas (1–3) al superar la ronda: 1 por superarla, +1 con la mitad o más de las gotas, +1 sin errores.
+// - Comodines del parque (Fase B): Explorador 2, Guardaparques 1, Experto 0 por ronda. «Binoculares» descarta
+//   una opción incorrecta; «Pista del guía» muestra la pista de la pregunta. No cambian las plumas.
+// - Gran Travesía (Fase B): 20 preguntas de todas las estaciones, que se desbloquea al superar la ronda de
+//   cada estación con desafío; primero vuelven las preguntas que el visitante falló antes.
 // La pregunta 1 es siempre el desafío oficial de la estación (la guarda la pantalla con responderDesafio, RN05).
 // Las gotas se cuentan en medias (2 medias = 1 gota) para poder devolver media gota sin decimales.
 import {
@@ -25,6 +29,8 @@ export interface ConfigModo {
   nombre: string;
   gotas: number;
   nivelInicial: Dificultad;
+  /** Comodines del parque por ronda (Binoculares o Pista del guía, a elección). */
+  comodines: number;
   descripcion: string;
 }
 
@@ -33,19 +39,22 @@ export const CONFIG_MODOS: Readonly<Record<ModoRonda, ConfigModo>> = {
     nombre: 'Explorador',
     gotas: 5,
     nivelInicial: 'facil',
-    descripcion: '5 gotas · empieza con preguntas fáciles',
+    comodines: 2,
+    descripcion: '5 gotas · 2 comodines · empieza con preguntas fáciles',
   },
   guardaparques: {
     nombre: 'Guardaparques',
     gotas: 3,
     nivelInicial: 'medio',
-    descripcion: '3 gotas · empieza con preguntas medias',
+    comodines: 1,
+    descripcion: '3 gotas · 1 comodín · empieza con preguntas medias',
   },
   experto: {
     nombre: 'Experto',
     gotas: 2,
     nivelInicial: 'dificil',
-    descripcion: '2 gotas · empieza con preguntas difíciles',
+    comodines: 0,
+    descripcion: '2 gotas · sin comodines · empieza con preguntas difíciles',
   },
 };
 
@@ -58,6 +67,10 @@ export const ACIERTOS_PARA_SUBIR = 2;
 /** Cuántas preguntas después vuelve una pregunta fallada. */
 export const DISTANCIA_REPASO = 3;
 export const CODIGO_DESAFIO_OFICIAL = 'DESAFIO';
+/** Preguntas de la Gran Travesía. */
+export const CANTIDAD_GRAN_TRAVESIA = 20;
+/** Binoculares deja al menos esta cantidad de opciones a la vista (la correcta y una incorrecta). */
+export const OPCIONES_MINIMAS_BINOCULARES = 2;
 
 export type Plumas = 0 | 1 | 2 | 3;
 
@@ -102,6 +115,12 @@ export interface EstadoRonda {
   final: 'superada' | 'sin_gotas' | null;
   /** Tras quedarse sin gotas, el visitante sigue como práctica: no hay gotas ni plumas. */
   practica: boolean;
+  /** Comodines que quedan en la ronda. */
+  comodines: number;
+  /** Índices de opciones de la pregunta actual descartadas con Binoculares. */
+  descartadas: number[];
+  /** La pista del guía de la pregunta actual está a la vista. */
+  pistaVisible: boolean;
 }
 
 /** Lo que pasó con la última respuesta, para mostrarlo con texto (RNF06). */
@@ -151,16 +170,43 @@ function aPreguntaRonda(p: PreguntaBanco, repaso: boolean, aleatorio: Aleatorio)
   return { ...armada, nivel: p.dificultad, repaso };
 }
 
-/** Siguiente pregunta nueva del banco: en el nivel pedido o en el más cercano; primero las no recientes. */
+export interface OpcionesEleccion {
+  aleatorio?: Aleatorio;
+  /** Códigos vistos hace poco: van después de los no vistos. */
+  recientes?: ReadonlySet<string>;
+  /** Códigos falladas antes (Gran Travesía): van primero, sin importar el nivel. */
+  prioridad?: ReadonlySet<string>;
+  /** Reparte las preguntas entre estaciones (Gran Travesía): primero la estación con menos preguntas. */
+  equilibrarEstaciones?: boolean;
+}
+
+/**
+ * Siguiente pregunta nueva del banco. Primero una fallada antes (si se pide prioridad); si no, la del nivel
+ * pedido o el más cercano, de la estación menos usada (si se pide equilibrar) y primero las no recientes.
+ */
 function elegirDelBanco(
   banco: readonly PreguntaBanco[],
   nivel: Dificultad,
   usadas: readonly string[],
-  recientes: ReadonlySet<string>,
-  aleatorio: Aleatorio,
+  {
+    aleatorio = Math.random,
+    recientes = new Set<string>(),
+    prioridad,
+    equilibrarEstaciones = false,
+  }: OpcionesEleccion,
 ): PreguntaBanco | null {
-  const libres = banco.filter((p) => !usadas.includes(p.codigo));
+  let libres = banco.filter((p) => !usadas.includes(p.codigo));
   if (libres.length === 0) return null;
+  const prioritarias = prioridad ? libres.filter((p) => prioridad.has(p.codigo)) : [];
+  if (prioritarias.length > 0) return mezclar(prioritarias, aleatorio)[0] ?? null;
+  if (equilibrarEstaciones) {
+    const usos = new Map<string, number>();
+    for (const p of banco)
+      if (usadas.includes(p.codigo)) usos.set(p.estacion, (usos.get(p.estacion) ?? 0) + 1);
+    const usoDe = (p: PreguntaBanco) => usos.get(p.estacion) ?? 0;
+    const minimo = Math.min(...libres.map(usoDe));
+    libres = libres.filter((p) => usoDe(p) === minimo);
+  }
   const distancia = (p: PreguntaBanco) => Math.abs(indiceNivel(p.dificultad) - indiceNivel(nivel));
   const menor = Math.min(...libres.map(distancia));
   const cercanas = libres.filter((p) => distancia(p) === menor);
@@ -169,10 +215,11 @@ function elegirDelBanco(
   return mezclar(grupo, aleatorio)[0] ?? null;
 }
 
-export function iniciarRonda(
-  oficial: PreguntaQuiz,
+function estadoInicial(
+  pregunta: PreguntaRonda,
   modo: ModoRonda,
   cantidad: number,
+  usadas: string[],
 ): EstadoRonda {
   const config = CONFIG_MODOS[modo];
   return {
@@ -187,14 +234,53 @@ export function iniciarRonda(
     aciertos: 0,
     errores: 0,
     numero: 1,
-    pregunta: { ...oficial, codigo: CODIGO_DESAFIO_OFICIAL, nivel: null, repaso: false },
-    usadas: [],
+    pregunta,
+    usadas,
     repasos: [],
     repasadas: [],
     falladas: [],
     final: null,
     practica: false,
+    comodines: config.comodines,
+    descartadas: [],
+    pistaVisible: false,
   };
+}
+
+export function iniciarRonda(
+  oficial: PreguntaQuiz,
+  modo: ModoRonda,
+  cantidad: number,
+): EstadoRonda {
+  return estadoInicial(
+    { ...oficial, codigo: CODIGO_DESAFIO_OFICIAL, nivel: null, repaso: false },
+    modo,
+    cantidad,
+    [],
+  );
+}
+
+/**
+ * Gran Travesía: 20 preguntas (o las que haya) del banco de todas las estaciones con desafío, sin desafío
+ * oficial. Primero las falladas antes (`prioridad`) y repartidas entre estaciones. Null si el banco está vacío.
+ */
+export function iniciarGranTravesia(
+  banco: readonly PreguntaBanco[],
+  modo: ModoRonda,
+  opciones: OpcionesEleccion = {},
+): EstadoRonda | null {
+  const { aleatorio = Math.random } = opciones;
+  const primera = elegirDelBanco(banco, CONFIG_MODOS[modo].nivelInicial, [], {
+    ...opciones,
+    equilibrarEstaciones: true,
+  });
+  if (primera === null) return null;
+  return estadoInicial(
+    aPreguntaRonda(primera, false, aleatorio),
+    modo,
+    Math.min(CANTIDAD_GRAN_TRAVESIA, banco.length),
+    [primera.codigo],
+  );
 }
 
 /** Aplica la respuesta (índice de la opción tocada) a la pregunta actual. */
@@ -286,16 +372,14 @@ export function agendarRepaso(estado: EstadoRonda, original: PreguntaBanco | nul
 export function siguientePregunta(
   estado: EstadoRonda,
   banco: readonly PreguntaBanco[],
-  {
-    aleatorio = Math.random,
-    recientes = new Set<string>(),
-  }: { aleatorio?: Aleatorio; recientes?: ReadonlySet<string> } = {},
+  opciones: OpcionesEleccion = {},
 ): EstadoRonda | null {
+  const { aleatorio = Math.random } = opciones;
   if (estado.numero >= estado.cantidad) return null;
   const numero = estado.numero + 1;
   const quedan = estado.cantidad - estado.numero;
   // Un repaso que ya toca; o cualquiera pendiente si no quedan más preguntas nuevas o se acaba la ronda.
-  const nueva = elegirDelBanco(banco, estado.nivel, estado.usadas, recientes, aleatorio);
+  const nueva = elegirDelBanco(banco, estado.nivel, estado.usadas, opciones);
   const idxRepaso = estado.repasos.findIndex(
     (r) => r.desde <= numero || nueva === null || quedan <= estado.repasos.length,
   );
@@ -304,6 +388,8 @@ export function siguientePregunta(
     return {
       ...estado,
       numero,
+      descartadas: [],
+      pistaVisible: false,
       pregunta: aPreguntaRonda(repaso.pregunta, true, aleatorio),
       repasos: estado.repasos.filter((_, i) => i !== idxRepaso),
       repasadas: [...estado.repasadas, repaso.pregunta.codigo],
@@ -313,9 +399,70 @@ export function siguientePregunta(
   return {
     ...estado,
     numero,
+    descartadas: [],
+    pistaVisible: false,
     pregunta: aPreguntaRonda(nueva, false, aleatorio),
     usadas: [...estado.usadas, nueva.codigo],
   };
+}
+
+/** Binoculares: hay comodín, se juega (no práctica) y quedan más opciones que el mínimo. */
+export function puedeUsarBinoculares(estado: EstadoRonda): boolean {
+  const visibles = estado.pregunta.opciones.length - estado.descartadas.length;
+  return (
+    estado.comodines > 0 &&
+    !estado.practica &&
+    estado.final === null &&
+    visibles > OPCIONES_MINIMAS_BINOCULARES
+  );
+}
+
+/** Descarta al azar una opción incorrecta de la pregunta actual y gasta un comodín. */
+export function usarBinoculares(
+  estado: EstadoRonda,
+  aleatorio: Aleatorio = Math.random,
+): EstadoRonda {
+  if (!puedeUsarBinoculares(estado)) return estado;
+  const candidatas = estado.pregunta.opciones
+    .map((_, i) => i)
+    .filter((i) => i !== estado.pregunta.correcta && !estado.descartadas.includes(i));
+  const elegida = mezclar(candidatas, aleatorio)[0];
+  if (elegida === undefined) return estado;
+  return {
+    ...estado,
+    comodines: estado.comodines - 1,
+    descartadas: [...estado.descartadas, elegida],
+  };
+}
+
+/** Pista del guía: hay comodín, se juega, la pregunta tiene pista y aún no está a la vista. */
+export function puedeUsarPista(estado: EstadoRonda, pista: string | null): boolean {
+  return (
+    estado.comodines > 0 &&
+    !estado.practica &&
+    estado.final === null &&
+    !estado.pistaVisible &&
+    pista !== null &&
+    pista.trim().length > 0
+  );
+}
+
+export function usarPista(estado: EstadoRonda, pista: string | null): EstadoRonda {
+  if (!puedeUsarPista(estado, pista)) return estado;
+  return { ...estado, comodines: estado.comodines - 1, pistaVisible: true };
+}
+
+/** «2 comodines», «1 comodín», «sin comodines». */
+export function textoComodines(n: number): string {
+  if (n <= 0) return 'sin comodines';
+  return n === 1 ? '1 comodín' : `${n} comodines`;
+}
+
+/** Códigos del banco falladas en la ronda (sin el desafío oficial ni repetidos), para guardarlos. */
+export function codigosFallados(estado: EstadoRonda): string[] {
+  return [
+    ...new Set(estado.falladas.map((f) => f.codigo).filter((c) => c !== CODIGO_DESAFIO_OFICIAL)),
+  ];
 }
 
 /** Tras quedarse sin gotas: termina las preguntas como práctica (sin gotas, sin plumas, sin completar). */

@@ -312,6 +312,7 @@ export {
   textoCompletaste,
   textoFaltanDiploma,
   TITULO_DIPLOMA,
+  TEXTO_CON_HONORES,
   TEXTO_VER_DIPLOMA,
   TEXTO_COMPARTIR,
   TEXTO_SIN_DATOS_PERSONALES,
@@ -337,6 +338,15 @@ export { VistaGuiaServicios } from './VistaGuiaServicios';
 export type { PropsVistaGuiaServicios } from './VistaGuiaServicios';
 export { VistaGuiaAves } from './VistaGuiaAves';
 export { IconoPluma } from './IconoPluma';
+export { EfectoRonda } from './EfectoRonda';
+export {
+  TarjetaGranTravesia,
+  textoTarjetaGranTravesia,
+  TITULO_TARJETA_GRAN_TRAVESIA,
+} from './TarjetaGranTravesia';
+export type { GranTravesiaVista, PropsTarjetaGranTravesia } from './TarjetaGranTravesia';
+export { BarraComodines, TEXTO_BINOCULARES, TEXTO_PISTA_GUIA } from './BarraComodines';
+export type { PropsBarraComodines } from './BarraComodines';
 export { TarjetaPlumas, textoTotalPlumas } from './TarjetaPlumas';
 export type { PropsTarjetaPlumas, PlumasEstacionVista } from './TarjetaPlumas';
 export type { PropsIconoPluma } from './IconoPluma';

@@ -5,6 +5,7 @@ import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 import { pasaporteSesion, type PasaporteSesion } from '@/datos/consultas';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { insigniasSesion, type InsigniasSesion } from '@/datos/insignias';
+import { estadoGranTravesiaSesion, type EstadoGranTravesia } from '@/datos/repoGranTravesia';
 import { sellosPorEstampar } from '@/estado/sellosVistos';
 import {
   Cargando,
@@ -28,6 +29,8 @@ type Carga =
       tipo: 'listo';
       pasaporte: PasaporteSesion;
       insignias: InsigniaTarjetaVista[];
+      /** Gran Travesía (Fase B): bloqueada, desbloqueada o superada. */
+      granTravesia: EstadoGranTravesia;
       /** Sellos obtenidos que el visitante aún no veía: hacen el «estampado» una vez. */
       estampar: string[];
     };
@@ -79,8 +82,12 @@ export default function Pasaporte() {
   const cargar = useCallback(() => {
     if (sesion === null) return undefined;
     let activo = true;
-    Promise.all([pasaporteSesion(db, sesion), insigniasSesion(db, sesion)]).then(
-      ([pasaporte, insignias]) => {
+    Promise.all([
+      pasaporteSesion(db, sesion),
+      insigniasSesion(db, sesion),
+      estadoGranTravesiaSesion(db, sesion),
+    ]).then(
+      ([pasaporte, insignias, granTravesia]) => {
         if (!activo) return;
         // Solo una lectura que se va a mostrar marca sus sellos como vistos.
         const conSello = pasaporte.sellos.filter((s) => tieneSello(s.estado)).map((s) => s.codigo);
@@ -88,6 +95,7 @@ export default function Pasaporte() {
           tipo: 'listo',
           pasaporte,
           insignias: aInsigniasVista(insignias),
+          granTravesia,
           estampar: sellosPorEstampar(sesion.uuid_sesion, conSello),
         });
       },
@@ -144,6 +152,8 @@ export default function Pasaporte() {
       testID="pantalla-pasaporte"
       sellos={sellos}
       plumas={aPlumasVista(carga.pasaporte)}
+      granTravesia={carga.granTravesia}
+      onAbrirGranTravesia={() => router.push('/gran-travesia')}
       avance={carga.pasaporte.avance}
       insignias={carga.insignias}
       // Con «reducir movimiento» (o mientras se consulta) el sello aparece directo, sin animación.

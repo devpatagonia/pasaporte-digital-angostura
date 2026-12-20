@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { StyleSheet } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import {
@@ -14,20 +13,30 @@ import { useDatos } from '@/datos/expo/ProveedorDatos';
 import { responderDesafio } from '@/datos/repoDesafios';
 import { registrarRonda } from '@/datos/repoRondas';
 import { normalizarCodigo } from '@/dominio/codigos';
-import { NOMBRE_DIFICULTAD, type PreguntaBanco, type PreguntaQuiz } from '@/dominio/quiz';
+import {
+  NOMBRE_DIFICULTAD,
+  pistaDesafio,
+  type PreguntaBanco,
+  type PreguntaQuiz,
+} from '@/dominio/quiz';
 import {
   agendarRepaso,
   ajustarCantidadRonda,
   CANTIDADES_RONDA,
   CODIGO_DESAFIO_OFICIAL,
+  codigosFallados,
   CONFIG_MODOS,
   iniciarRonda,
   maximoPreguntasRonda,
   MODOS_RONDA,
+  puedeUsarBinoculares,
+  puedeUsarPista,
   responderRonda,
   resumirRonda,
   seguirComoPractica,
   siguientePregunta,
+  usarBinoculares,
+  usarPista,
   type EfectoRespuesta,
   type EstadoRonda,
   type ModoRonda,
@@ -36,14 +45,15 @@ import {
 import { cargarBancoQuiz } from '@/quiz/bancoEmpaquetado';
 import { textoEstacionQuiz } from '@/quiz/configuracion';
 import { recientesParaQuiz, registrarPreguntasVistas } from '@/quiz/historial';
-import { colores, espaciado, tamanoIcono } from '@/tema';
+import { espaciado } from '@/tema';
 import {
+  BarraComodines,
   Boton,
+  EfectoRonda,
   Cargando,
   MarcadorRonda,
   MensajeError,
   Pantalla,
-  Texto,
   vibrar,
   VistaConfigurarQuiz,
   VistaFinRonda,
@@ -103,6 +113,12 @@ type Fase =
       error: string | null;
     };
 
+/** Pista del guía de la pregunta: la del desafío oficial de la estación o la de la pregunta del banco. */
+function pistaDePregunta(pregunta: PreguntaQuiz, codigoEstacion: string): string | null {
+  if (pregunta.codigo === CODIGO_DESAFIO_OFICIAL) return pistaDesafio(codigoEstacion);
+  return pregunta.pista.trim().length > 0 ? pregunta.pista : null;
+}
+
 /** «DESAFÍO · ESTACIÓN 03». */
 export function tituloDesafio(orden: number): string {
   return `DESAFÍO · ESTACIÓN ${String(orden).padStart(2, '0')}`;
@@ -117,47 +133,8 @@ function preguntaOficial(desafio: DesafioEstacion, estacion: DetalleEstacion): P
     correcta: desafio.opciones.findIndex((o) => o.id_opcion === desafio.id_opcion_correcta),
     retroalimentacion: desafio.retroalimentacion,
     fuente: `Contenido de la estación ${estacion.orden}`,
+    pista: pistaDesafio(desafio.codigo_estacion) ?? '',
   };
-}
-
-function LineaEfecto({ icono, texto }: { icono: keyof typeof Ionicons.glyphMap; texto: string }) {
-  return (
-    <View accessible style={estilos.efecto}>
-      <Ionicons name={icono} size={tamanoIcono.normal} color={colores.texto} accessible={false} />
-      <Texto variante="subtitulo" style={estilos.flexible}>
-        {texto}
-      </Texto>
-    </View>
-  );
-}
-
-/** Lo que pasó con la respuesta, siempre con texto (RNF06). */
-function Efecto({ efecto, ronda }: { efecto: EfectoRespuesta; ronda: EstadoRonda }) {
-  const lineas: { icono: keyof typeof Ionicons.glyphMap; texto: string }[] = [];
-  if (efecto.gotaPerdida)
-    lineas.push({
-      icono: 'water-outline',
-      texto: ronda.final === 'sin_gotas' ? 'Perdiste tu última gota.' : 'Perdiste una gota.',
-    });
-  if (efecto.gotaPorCorriente)
-    lineas.push({ icono: 'pulse', texto: '¡Corriente! Recuperaste una gota.' });
-  if (efecto.mediaGotaPorRepaso)
-    lineas.push({ icono: 'water', texto: 'Repaso acertado: recuperaste media gota.' });
-  if (efecto.nivelNuevo !== efecto.nivelAnterior && ronda.final === null) {
-    const sube = efecto.correcta;
-    lineas.push({
-      icono: sube ? 'trending-up' : 'trending-down',
-      texto: `${sube ? 'Sube' : 'Baja'} la dificultad: ${NOMBRE_DIFICULTAD[efecto.nivelNuevo]}.`,
-    });
-  }
-  if (lineas.length === 0) return null;
-  return (
-    <View testID="ronda-efecto" style={estilos.efectos}>
-      {lineas.map((l) => (
-        <LineaEfecto key={l.texto} icono={l.icono} texto={l.texto} />
-      ))}
-    </View>
-  );
 }
 
 /**
@@ -333,6 +310,8 @@ export default function Desafio() {
         gotas_restantes: r.gotasRestantes,
         plumas: r.plumas,
         superada: r.superada,
+        mejor_racha: r.mejorRacha,
+        falladas: codigosFallados(ronda),
       },
       dependencias,
     ).then(
@@ -408,6 +387,16 @@ export default function Desafio() {
         });
     };
 
+    /** Aplica un comodín a la pregunta actual (solo antes de responder). */
+    const usarComodin = (cambio: (r: EstadoRonda) => EstadoRonda) =>
+      setFase((actual) =>
+        actual.tipo === 'jugando' && actual.elegida === null
+          ? { ...actual, ronda: cambio(actual.ronda) }
+          : actual,
+      );
+    const pista = pistaDePregunta(pregunta, desafio.codigo_estacion);
+    const respondida = fase.elegida !== null;
+
     const etiqueta = esOficial
       ? 'Desafío de la estación'
       : `${pregunta.repaso ? 'Repaso · ' : ''}${textoEstacionQuiz(estacionQuiz)}${
@@ -440,8 +429,22 @@ export default function Desafio() {
             practica={ronda.practica}
           />
         }
-        efecto={fase.efecto ? <Efecto efecto={fase.efecto} ronda={ronda} /> : null}
+        efecto={fase.efecto ? <EfectoRonda efecto={fase.efecto} ronda={ronda} /> : null}
+        descartadas={ronda.descartadas}
+        ayuda={
+          <BarraComodines
+            comodines={ronda.comodines}
+            conComodines={CONFIG_MODOS[ronda.modo].comodines > 0 && !ronda.practica}
+            puedeBinoculares={!respondida && puedeUsarBinoculares(ronda)}
+            puedePista={!respondida && puedeUsarPista(ronda, pista)}
+            pista={ronda.pistaVisible ? pista : null}
+            respondida={respondida}
+            onBinoculares={() => usarComodin((r) => usarBinoculares(r))}
+            onPista={() => usarComodin((r) => usarPista(r, pista))}
+          />
+        }
         onElegir={(indice) => {
+          if (ronda.descartadas.includes(indice)) return;
           if (esOficial) elegirOficial(indice);
           else {
             // Pregunta del banco: no se guarda; solo cuenta para la ronda.
@@ -550,7 +553,4 @@ export default function Desafio() {
 
 const estilos = StyleSheet.create({
   centrado: { justifyContent: 'center', gap: espaciado.md },
-  efectos: { gap: espaciado.sm },
-  efecto: { flexDirection: 'row', alignItems: 'center', gap: espaciado.sm },
-  flexible: { flex: 1 },
 });

@@ -1,7 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import {
+  BarraComodines,
   MarcadorRonda,
+  TarjetaGranTravesia,
+  textoTarjetaGranTravesia,
   TarjetaPlumas,
   TEXTO_CORRIENTE_GANADA,
   textoCorriente,
@@ -97,5 +100,70 @@ describe('Componentes de la ronda', () => {
     await render(<TarjetaPlumas estaciones={estaciones} />);
     expect(screen.getByLabelText('Estación 1 · Ciclo de la vida: 3 plumas de 3')).toBeTruthy();
     expect(screen.getByLabelText('Estación 2 · Flora local: 0 plumas de 3')).toBeTruthy();
+  });
+
+  it('comodines: dice cuántos quedan y la pista usada queda a la vista con texto', async () => {
+    const onBinoculares = jest.fn();
+    const onPista = jest.fn();
+    const props = {
+      comodines: 1,
+      conComodines: true,
+      puedeBinoculares: true,
+      puedePista: false,
+      pista: null,
+      respondida: false,
+      onBinoculares,
+      onPista,
+    };
+    const vista = await render(<BarraComodines {...props} />);
+    expect(screen.getByText('Comodines: 1 comodín')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('ronda-binoculares'));
+    expect(onBinoculares).toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('ronda-pista'));
+    expect(onPista).not.toHaveBeenCalled();
+    await vista.rerender(<BarraComodines {...props} respondida pista="Piensa en el Sol" />);
+    expect(screen.queryByTestId('ronda-binoculares')).toBeNull();
+    expect(screen.getByText('Pista del guía: Piensa en el Sol')).toBeTruthy();
+  });
+
+  it('comodines: Experto (sin comodines) no muestra la barra', async () => {
+    await render(
+      <BarraComodines
+        comodines={0}
+        conComodines={false}
+        puedeBinoculares={false}
+        puedePista={false}
+        pista={null}
+        respondida={false}
+        onBinoculares={jest.fn()}
+        onPista={jest.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('ronda-comodines')).toBeNull();
+  });
+
+  it('Gran Travesía: bloqueada dice cuánto falta y no se puede abrir; desbloqueada sí', async () => {
+    const bloqueada = {
+      desbloqueada: false,
+      estacionesSuperadas: 4,
+      totalEstaciones: 7,
+      superada: false,
+    };
+    expect(textoTarjetaGranTravesia(bloqueada)).toContain('llevas 4 de 7');
+    const onAbrir = jest.fn();
+    const vista = await render(<TarjetaGranTravesia travesia={bloqueada} onAbrir={onAbrir} />);
+    await fireEvent.press(screen.getByTestId('pasaporte-gran-travesia-boton'));
+    expect(onAbrir).not.toHaveBeenCalled();
+    await vista.rerender(
+      <TarjetaGranTravesia
+        travesia={{ ...bloqueada, desbloqueada: true, estacionesSuperadas: 7 }}
+        onAbrir={onAbrir}
+      />,
+    );
+    await fireEvent.press(screen.getByTestId('pasaporte-gran-travesia-boton'));
+    expect(onAbrir).toHaveBeenCalled();
+    expect(
+      textoTarjetaGranTravesia({ ...bloqueada, desbloqueada: true, superada: true }),
+    ).toContain('con honores');
   });
 });
