@@ -13,6 +13,11 @@ su pasaporte (sellos, porcentaje, insignias). Funciona **sin conexión** (local-
 de la visita son **anónimos** y se sincronizan con un servicio central solo si el visitante acepta.
 
 ## Reglas de trabajo para Claude Code
+
+- La app funciona en español de Chile e inglés sin conexión. Todo cambio de texto o contenido incluye
+  su traducción en `movil/src/idiomas/`, incluidos avisos y etiquetas accesibles. Mantén originales,
+  identificadores y fuentes. Verifica los textos dinámicos y ejecuta `npx jest src/idiomas --runInBand`
+  desde `movil/`. Si el panel publica texto nuevo, se muestra en español hasta incorporar su traducción.
 - Responde y comenta en **español**. Identificadores de código en español, sin tildes
   (`estacion`, `sesionVisita`), igual que el modelo de datos.
 - Entorno: **Windows 11, PowerShell**, VS Code. Da los comandos para PowerShell.

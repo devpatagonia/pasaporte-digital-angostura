@@ -43,6 +43,10 @@ src/app/
 ## Pantallas
 
 ### Bienvenida (HU01)
+- Arriba a la derecha, el globo «ES / EN» abre el selector con «Español» y «English». El idioma inicial es
+  español. Al aplicar se guarda la preferencia local (`pasaporte.idioma`, `es` o `en`, en SecureStore) y
+  se actualiza la interfaz sin iniciar otra visita. Cerrar sin aplicar conserva la selección anterior.
+  Si falla la escritura se puede reintentar. Si falla la lectura, se abre en español.
 - Título de la app, logo autorizado (ver `04_marca.md`), 2–3 líneas: qué es, que es voluntaria (RN08),
   que funciona sin internet y que no pide datos personales.
 - Botón principal «Comenzar recorrido».
@@ -110,6 +114,9 @@ src/app/
   sobre el plano (`movil/.maestro/CP-05.yaml`); el plano oficial se verifica con `movil/.maestro/PL-plano.yaml`.
 
 ### Asistente del Centro (función con internet, 18/12/2026)
+
+- Cada consulta usa el idioma elegido en la app para las respuestas y sugerencias del asistente, incluidas
+  las consultas con imagen, búsqueda web y reenvíos. Los mensajes anteriores conservan su texto original.
 - **No es una pantalla de la barra de pestañas**: es una burbuja flotante (`BurbujaAsistente`, esquina inferior derecha,
   sobre la barra; en Estación se sube sobre el botón «Responder desafío» para no taparlo) que abre una hoja inferior de chat (`HojaAsistente`). Se activa solo con `EXPO_PUBLIC_CHAT_ACTIVO=1`
   al iniciar Metro o construir el APK; sin él no se dibuja nada y la app queda como antes.
@@ -375,12 +382,17 @@ src/app/
   Visita 3 estaciones» y la indicación «Abre el detalle de la insignia». Sin rankings ni comparación con otros
   visitantes.
 - **Detalle de una insignia** (modal): hexágono grande, nombre (recibe el foco del lector al abrir), estado,
-  «Obtenida el 15 de noviembre de 2026» si está obtenida (fecha armada a mano en español, en la zona del teléfono),
+  «Obtenida el 15 de noviembre de 2026» si está obtenida (fecha en el idioma elegido y en la zona del teléfono),
   descripción (se omite si repite la condición), «Cómo se obtiene» y «Tu avance» en texto y en barra segmentada
   (`progressbar` con `accessibilityValue`). El contenido se desplaza con letra grande; «Cerrar» queda fijo al pie;
   también se cierra con el botón atrás de Android. Al cerrar, el foco vuelve a la tarjeta.
 
 ### Ajustes
+- «Idioma» muestra la selección actual y abre el mismo selector que Bienvenida. La preferencia pertenece
+  al dispositivo y es independiente de la sesión, del consentimiento y de la versión del recorrido.
+  La app incluye traducciones locales de interfaz, recorrido, preguntas y guías. Si llega un texto nuevo
+  del panel sin traducción, se muestra el original hasta que la app incluya la nueva traducción.
+  Se conservan nombres propios, créditos, textos de imágenes, mensajes del visitante y respuestas del servidor.
 - Decisión de envío de datos (ver/cambiar) — HU12, RN09. Bajo el estado del envío, la decisión vigente en texto
   («Decidiste enviar datos anónimos de tu visita.» / «Decidiste no enviar datos. La app funciona igual.» / «Aún no
   decides si enviar datos anónimos de tu visita.») y el botón «Cambiar mi decisión», que abre el Aviso de datos con
@@ -436,7 +448,11 @@ src/app/
   proyecto de título. Las fuentes de cada texto están en `docs/fuentes/README.md`.
 
 ## Reglas de interfaz (todas las pantallas)
-- Español de Chile, tuteo, frases cortas. Sin jerga técnica para el visitante.
+- Español de Chile con tuteo e inglés. Frases cortas, sin jerga técnica para el visitante.
+  El español es el original. Las traducciones se incluyen en `movil/src/idiomas/` y se aplican al mostrar
+  el texto. El dominio sigue usando los mismos códigos, opciones, respuestas correctas y reglas.
+  Los textos libres del visitante se muestran literalmente. Al cambiar contenido, ejecutar desde `movil/`
+  `npx jest src/idiomas --runInBand` y revisar las frases que combinan datos y etiquetas.
 - No desactivar el escalado de fuente del sistema (`allowFontScaling` por defecto); las pantallas deben
   funcionar con texto al 200 % (RNF06) usando `ScrollView` y sin alturas fijas en textos.
 - `accessibilityLabel` y `accessibilityRole` en todos los controles de los flujos críticos (TalkBack/VoiceOver).

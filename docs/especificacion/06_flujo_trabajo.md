@@ -71,7 +71,7 @@ React ni de SQLite.
   especialista-datos implementa la sincronización idempotente.»
 - Al final de cada una: «Usa el revisor para revisar la etapa N.»
 
-## Estado actual (actualizado el 19-12-2026; rama `etapa-7-entrega`)
+## Estado actual (actualizado el 20-12-2026; rama `etapa-7-entrega`)
 
 Cada agente actualiza esta sección al terminar un trabajo (regla «Registro obligatorio» de `CLAUDE.md`).
 
@@ -104,10 +104,30 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   juego. Pruebas del chat (123), ruff y mypy en verde; falta confirmarlo en el teléfono con Gemini real.
 - **Instrucciones de Codex y Gemini (19-12):** `AGENTS.md` (local, excluido por `.gitignore`) y `GEMINI.md` piden
   analizar y recomendar antes de ejecutar cada pedido, y registrar lo hecho en esta sección.
+- **Idiomas (19-12):** Gerald autorizó ampliar el alcance inicial del Informe 1. Bienvenida y Ajustes permiten
+  elegir español o inglés sin conexión. SecureStore guarda la preferencia del dispositivo. Los catálogos de
+  `movil/src/idiomas/` cubren la interfaz, el recorrido v105, preguntas y guías. Un texto nuevo del panel sin
+  traducción conserva el original. El asistente envía el idioma elegido al servidor en cada pregunta.
+  Falta revisar el inglés en el teléfono y la tableta, con modo avión, lector de pantalla y letra al 200 %,
+  además de verificar respuestas reales en ambos idiomas tras desplegar la API.
+- **Idioma del asistente (20-12):** `POST /api/v1/chat` recibe `idioma` (`es` por defecto, `en` para inglés)
+  como idioma de la app, pero el servidor detecta de forma determinista el idioma del último mensaje del
+  visitante por palabras frecuentes y tildes (si es ambiguo, usa el del mensaje anterior del visitante y, si no
+  hay, el de la app). El servidor envía al modelo una sola orden de idioma (sin «Responde en español de Chile»
+  fijo en `INSTRUCCIONES_BASE`) y usa ese mismo idioma efectivo para la respuesta, la atribución web
+  («Según la web:» / «According to the web:») y los textos fijos (`FUERA_DEL_DESTINO`, fuera de alcance y sin
+  datos). `separar_sugerencias` acepta `SUGERENCIAS:` y `SUGGESTIONS:` con o sin negrita; el clasificador
+  incluye el vocabulario del juego en inglés. Verificado en Docker contra `pasaporte_pruebas`: `ruff format
+  --check` (122 archivos), `ruff check`, `mypy` (47 archivos) y `pytest` en `test_chat.py`,
+  `test_chat_imagen.py` y `test_openapi.py` (143 pruebas en verde), y reconstruida la imagen `api` (`healthy`).
+  En `movil/`, `tsc --noEmit`, `npm run lint`, `npm run format:check` y Jest (1.588 pruebas en 102 suites) en
+  verde. Pendiente probar en vivo en el teléfono respuestas en español, inglés y casos cruzados con Gemini.
 - **Desarrollo:** en Ajustes, «Nueva visita con el contenido vigente» y «Desbloquear la Gran Travesía» (solo en
   modo desarrollo). La v105 está publicada en el servidor de desarrollo.
-- **Verificación del 19-12:** Jest 1.578 pruebas, TypeScript, ESLint y Prettier en verde; pytest 1.377 aprobadas y
-  2 omitidas contra `pasaporte_pruebas`; Ruff y mypy limpios; el bundle de Android compila.
+- **Verificación del 19-12 con idiomas:** Jest aprobó 1.587 pruebas en 102 suites. TypeScript, ESLint y
+  Prettier pasaron. La verificación anterior del servidor y el bundle se hizo antes de incorporar el inglés.
+  En ella pytest aprobó 1.377 pruebas y omitió 2 contra `pasaporte_pruebas`. Ruff y mypy pasaron y el bundle
+  de Android compiló.
 - **Pendiente:** prueba en el teléfono de la Fase B, de la pantalla compacta con pista y de las preguntas de la app
   al asistente, revisión independiente (`revisor`) de todo lo del 19-12, APK
   final, PR de `etapa-7-entrega` a `main` y tag.
