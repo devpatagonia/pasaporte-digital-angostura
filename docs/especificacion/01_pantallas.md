@@ -202,8 +202,10 @@ src/app/
 - Encabezado con **foto del tema** en lugar de la ilustración (21/12/2026; prop `fondo` de `VistaEstacion` →
   `foto` de `EncabezadoIlustrado`, datos en `src/datos/fondosEstacion.ts`): EST-01 lago con nubes, EST-02 bosque de
   robles, EST-03 pudú, EST-04 turbina Francis, EST-05 el Biobío en Loncopangue, EST-06 letrero de la Capital de la Miel,
-  EST-07 playa de un camping cerca de Quilaco, EST-08 la presa Angostura en montaje. Misma banda y proporción que el
-  dibujo (cede con la letra grande), sin texto encima.
+  EST-07 playa de un camping cerca de Quilaco, EST-08 la presa Angostura en montaje. **Portada** (21/12/2026, según
+  referencias del usuario): la foto cubre todo el encabezado (alto ≈ ancho, cede con la letra grande); arriba el botón
+  Volver y abajo número, nombre, tema y estado en blanco sobre un velo oscuro (`texto` al 74 %) que nace de un degradado.
+  El velo cubre todo el bloque de texto: blanco sobre la parte más clara de la foto queda sobre 7:1 (RNF06).
 - Especies de la estación (tarjetas) → se agregan a la colección al visitar (RN06); tocar abre la ficha
   (`/especie/<id_especie>`; botón con la etiqueta «nombre, científico» y la indicación «Abre la ficha»). Al volver,
   la estación se relee y se ve igual (los avisos ya cerrados no vuelven).
