@@ -27,6 +27,7 @@ import type { ConversacionVoz, ErrorVoz, EstadoVoz, TurnoVoz } from '@/voz/tipos
 import {
   Boton,
   BotonCircular,
+  Chip,
   Pantalla,
   Tarjeta,
   Texto,
@@ -37,6 +38,7 @@ import {
 import { EsferaVoz } from '@/ui/EsferaVoz';
 import { useConversacionVoz } from '@/voz/useConversacionVoz';
 import { tomarPuenteChat } from '@/voz/puenteChat';
+import { guardarVozElegida, leerVozElegida, OPCIONES_VOZ } from '@/voz/preferenciaVoz';
 
 /** Texto exacto del aviso de voz antes del primer uso (docs/especificacion/10_voz.md). */
 export const TEXTO_AVISO_VOZ =
@@ -448,6 +450,47 @@ export function PantallaVoz({
       </View>
 
       <View style={estilos.contenido}>
+        {conversacion.elegirVoz && conversacion.voz ? (
+          <View testID="voz-selector" style={estilos.selectorVoz}>
+            <Texto variante="etiqueta" tono="suave">
+              Voz de la respuesta
+            </Texto>
+            <View style={estilos.filaChips} accessibilityRole="radiogroup">
+              {OPCIONES_VOZ.map((opcion) => (
+                <Chip
+                  key={opcion.valor}
+                  testID={`voz-opcion-${opcion.valor}`}
+                  texto={opcion.texto}
+                  accessibilityHint="La próxima respuesta usará esta voz"
+                  seleccionado={conversacion.voz === opcion.valor}
+                  onPress={() => {
+                    conversacion.elegirVoz?.(opcion.valor);
+                    void guardarVozElegida(opcion.valor);
+                  }}
+                />
+              ))}
+            </View>
+            {conversacion.vozRespaldo ? (
+              <View
+                testID="voz-respaldo"
+                accessible
+                accessibilityLiveRegion="polite"
+                style={estilos.filaIcono}
+              >
+                <Ionicons
+                  name="phone-portrait-outline"
+                  size={tamanoIcono.pequeno}
+                  color={colores.primario}
+                  accessible={false}
+                />
+                <Texto variante="etiqueta" tono="suave" style={estilos.textoFlexible}>
+                  La voz elegida no está disponible ahora; respondo con la voz del teléfono.
+                </Texto>
+              </View>
+            ) : null}
+          </View>
+        ) : null}
+
         {sinPermiso ? (
           <Tarjeta testID="voz-sin-permiso" style={estilos.tarjetaTurno}>
             <View style={estilos.filaIcono}>
@@ -610,6 +653,18 @@ export default function AsistenteVoz() {
         }
       : {},
   );
+  const { elegirVoz } = conversacion;
+  // La voz elegida se recuerda en el teléfono; mientras se lee, vale la predeterminada.
+  useEffect(() => {
+    let vigente = true;
+    void leerVozElegida().then((voz) => {
+      if (vigente) elegirVoz?.(voz);
+    });
+    return () => {
+      vigente = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return <PantallaVoz conversacion={conversacion} />;
 }
 
@@ -655,6 +710,8 @@ const estilos = StyleSheet.create({
     paddingBottom: espaciado.sm,
   },
   tarjetaTurno: { gap: espaciado.sm },
+  selectorVoz: { gap: espaciado.xs },
+  filaChips: { flexDirection: 'row', flexWrap: 'wrap', gap: espaciado.xs },
   bloqueTurno: { gap: espaciado.xs },
   filaEtiqueta: {
     flexDirection: 'row',

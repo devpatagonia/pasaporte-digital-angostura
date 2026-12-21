@@ -85,3 +85,13 @@ test('acepta la voz natural en WAV y descarta formatos o datos inválidos', asyn
   responder({ ...base, audio: null });
   expect(await preguntarPorVoz(deps, audio)).toMatchObject({ tipo: 'ok', audio: null });
 });
+
+test('envía la voz elegida solo si hay una', async () => {
+  const base = { escuchado: true, transcripcion: 'Hola', idioma: 'es', respuesta: 'Hola' };
+  responder(base);
+  await preguntarPorVoz(deps, audio, [], 'es', undefined, 'telefono');
+  expect(JSON.parse(deps.fetch.mock.calls[0][1].body).voz).toBe('telefono');
+  responder(base);
+  await preguntarPorVoz(deps, audio);
+  expect(JSON.parse(deps.fetch.mock.calls[1][1].body)).not.toHaveProperty('voz');
+});

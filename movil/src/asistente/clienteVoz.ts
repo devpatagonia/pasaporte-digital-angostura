@@ -82,6 +82,8 @@ export async function preguntarPorVoz(
   mensajes: readonly MensajeAsistente[] = [],
   idioma: Idioma = 'es',
   senal?: AbortSignal,
+  /** Voz natural elegida o 'telefono' (el servidor no genera audio). Sin valor, la del servidor. */
+  voz?: string,
 ): Promise<ResultadoVoz> {
   if (!deps.urlBase || senal?.aborted) return { tipo: 'sin_conexion' };
   if (!audio.datos || audio.datos.length > 400000) return { tipo: 'no_disponible' };
@@ -95,6 +97,7 @@ export async function preguntarPorVoz(
         mensajes: historial(mensajes),
         idioma,
         audio: { formato: audio.formato, datos: audio.datos },
+        ...(voz ? { voz } : {}),
       }),
       signal: controlador.signal,
     });

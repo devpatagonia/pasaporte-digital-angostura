@@ -74,6 +74,11 @@ jest.mock('@expo/vector-icons', () => {
   };
 });
 
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: jest.fn(async () => null),
+  setItemAsync: jest.fn(async () => undefined),
+}));
+
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual('react-native');
   return { SafeAreaView: View };
@@ -323,5 +328,27 @@ describe('PantallaVoz (modo voz del asistente)', () => {
     }
     const sinEspera = mensajeErrorVoz('limite', null)!;
     expect(enIngles(sinEspera)).not.toBe(sinEspera);
+  });
+});
+
+describe('Selector de voz', () => {
+  it('cambia la voz, la recuerda y avisa cuando responde la del teléfono', async () => {
+    const Almacen = jest.requireMock('expo-secure-store');
+    const elegirVoz = jest.fn();
+    const conv = crearConversacion({ voz: 'Sulafat', elegirVoz, vozRespaldo: true });
+    await aceptarAviso(conv);
+    expect(screen.getByText('Voz de la respuesta')).toBeTruthy();
+    expect(screen.getByTestId('voz-opcion-Sulafat').props.accessibilityState).toMatchObject({
+      selected: true,
+    });
+    expect(screen.getByTestId('voz-respaldo')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('voz-opcion-telefono'));
+    expect(elegirVoz).toHaveBeenCalledWith('telefono');
+    expect(Almacen.setItemAsync).toHaveBeenCalledWith('pasaporte.voz', 'telefono');
+  });
+
+  it('sin selector cuando la conversación no ofrece voces', async () => {
+    await aceptarAviso(crearConversacion());
+    expect(screen.queryByTestId('voz-selector')).toBeNull();
   });
 });

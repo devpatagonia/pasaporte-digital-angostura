@@ -2,6 +2,7 @@
 // (lógica y gancho) y lo consume agy (pantalla). Cambiarlo es decisión de Claude Code, que integra.
 import type { Idioma } from '@/idiomas/traduccion';
 import type { FuenteAsistente } from '@/asistente/clienteAsistente';
+import type { VozElegida } from './preferenciaVoz';
 
 /** Estados que ve el visitante. Cada uno se muestra con texto e ícono (RNF06). */
 export type EstadoVoz =
@@ -89,4 +90,10 @@ export type ConversacionVoz = {
   interrumpir: () => void;
   /** Detiene todo, libera el micrófono y deja el estado 'inactivo'. */
   terminar: () => void;
+  /** Voz elegida (natural o del teléfono). Opcional para pantallas y pruebas sin selector. */
+  voz?: VozElegida;
+  /** Cambia la voz desde la respuesta siguiente. */
+  elegirVoz?: (voz: VozElegida) => void;
+  /** Se pidió una voz natural y no sonó (cuota agotada o falla): se usó la del teléfono. */
+  vozRespaldo?: boolean;
 };

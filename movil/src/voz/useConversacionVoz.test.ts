@@ -207,3 +207,11 @@ test('si la voz natural falla, lee la respuesta con la voz del teléfono', async
   expect(sintetizar).toHaveBeenCalledWith('Answer', 'en', expect.anything());
   expect(result.current.error).toBeNull();
 });
+test('la voz elegida viaja en la consulta y avisa cuando se usa la del teléfono', async () => {
+  grabacion.mockResolvedValueOnce('audio');
+  const { result } = await montar();
+  expect(consulta.mock.calls[0][5]).toBe('Sulafat');
+  expect(result.current.vozRespaldo).toBe(true);
+  await act(async () => result.current.elegirVoz?.('telefono'));
+  expect(result.current).toMatchObject({ voz: 'telefono', vozRespaldo: false });
+});

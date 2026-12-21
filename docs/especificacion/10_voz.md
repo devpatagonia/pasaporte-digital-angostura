@@ -55,7 +55,14 @@ Los valores se calibran en teléfonos reales (fase 5). El ruido de fondo se rees
 Sin autenticación, tag `asistente`, no guarda ni registra audio, transcripciones ni respuestas.
 
 - **Entrada:** `{ "cliente": <UUID v4>, "mensajes": [{rol, texto}], "idioma": "es"|"en",
-  "audio": { "formato": "m4a"|"aac"|"wav", "datos": "<base64>" } }`.
+  "audio": { "formato": "m4a"|"aac"|"wav", "datos": "<base64>" }, "voz": <voz> | "telefono" | null }`.
+  - `voz` (opcional; el visitante la elige dentro del modo voz, decisión de Gerald del 20/12/2026): una de las 30 voces
+    prebuilt de Gemini TTS, escrita exactamente como en la lista (`Zephyr`, `Puck`, `Charon`, `Kore`, `Fenrir`, `Leda`,
+    `Orus`, `Aoede`, `Callirrhoe`, `Autonoe`, `Enceladus`, `Iapetus`, `Umbriel`, `Algieba`, `Despina`, `Erinome`,
+    `Algenib`, `Rasalgethi`, `Laomedeia`, `Achernar`, `Alnilam`, `Schedar`, `Gacrux`, `Pulcherrima`, `Achird`,
+    `Zubenelgenubi`, `Vindemiatrix`, `Sadachbia`, `Sadaltager`, `Sulafat`), o el literal `telefono`. Ausente o
+    `null`: la voz por defecto del servidor (`CHAT_VOZ_TTS_VOZ`, Sulafat). Otro valor (otra mayúscula, vacío, número)
+    da 422 `{campo: "cuerpo.voz", mensaje: "valor no permitido"}` sin repetir el valor ni llamar a ningún proveedor.
   - `mensajes`: historial previo en texto, de 0 a 11, mismas reglas de largo que `/chat`. Si no está vacío,
     empieza con `usuario` y termina con `asistente`. Opcional (por defecto `[]`); `idioma` también (por defecto `es`).
   - `audio.datos`: base64 estándar de hasta 400.000 caracteres (≤ 300.000 bytes, unos 15 s a 32 kbps más margen).
@@ -87,9 +94,12 @@ Sin autenticación, tag `asistente`, no guarda ni registra audio, transcripcione
   `escuchado: false`, `transcripcion` y `respuesta` van vacías y `audio` es `null`.
 - **Voz natural (`audio`, decisión de Gerald del 20/12/2026):** voces de Gemini TTS gratis mientras dure la cuota; con
   `audio: null` la app lee `respuesta` con la voz del teléfono. Implementación en `api/app/servicio_tts.py`
-  (`sintetizar_voz(texto, idioma) -> bytes | None`, que nunca lanza error hacia la ruta).
-  - Solo se sintetiza si `escuchado` es true y `respuesta` (ya pasada por `limpiar_para_voz`) no está vacía y tiene
-    hasta 700 caracteres. También se sintetizan los mensajes fijos (fuera de alcance, pregunta larga).
+  (`sintetizar_voz(texto, idioma, voz=None) -> bytes | None`, que nunca lanza error hacia la ruta).
+  - Solo se sintetiza si `escuchado` es true, `respuesta` (ya pasada por `limpiar_para_voz`) no está vacía y tiene
+    hasta 700 caracteres, y la consulta no pidió `voz: "telefono"` (en ese caso no se llama al TTS, `audio` es `null`
+    y no se gasta cuota). También se sintetizan los mensajes fijos (fuera de alcance, pregunta larga).
+  - Voz: la que eligió el visitante en `voz`; sin elección, `CHAT_VOZ_TTS_VOZ`. La misma voz se usa en todos los
+    modelos de la rotación.
   - Llamada: `POST …/models/{modelo}:generateContent` con la misma `GEMINI_API_KEY`, `responseModalities: ["AUDIO"]`
     y `prebuiltVoiceConfig.voiceName`. Se envía solo la respuesta, sin dirección de estilo: en la prueba en el teléfono
     (20-12-2026) el modelo leía en voz alta «Dilo con calidez…:». La calidez la da la voz elegida.
@@ -128,6 +138,7 @@ Sin autenticación, tag `asistente`, no guarda ni registra audio, transcripcione
 | `voces.ts` | Elige la voz del teléfono: idioma exacto, luego variante (es-CL, es-419, es-US, es-MX, es-ES / en-US, en-GB), prefiere calidad `Enhanced` | Codex |
 | `grabadora.ts` | Envoltorio de `expo-audio`: permiso, modo de audio, grabar con medición, detener y borrar el archivo | Codex |
 | `lector.ts` | Envoltorio de `expo-speech`: hablar, detener, eventos de fin | Codex |
+| `preferenciaVoz.ts` | Voz elegida en «Voz de la respuesta» (Cálida = Sulafat, Amigable = Achird, Animada = Puck, Del teléfono = `telefono`), recordada en SecureStore (`pasaporte.voz`); viaja como `voz` en `/chat/voz`. Si la elegida no suena, se lee con la del teléfono y la pantalla lo avisa | Claude Code |
 | `reproductor.ts` | Reproduce la voz natural (`audio` WAV del servidor) desde la caché y borra el archivo; si no suena en 4 s, el gancho lee con `lector.ts` | Claude Code |
 | `../asistente/clienteVoz.ts` | Cliente de `/chat/voz` (tiempo máximo 45 s, mismos tipos de error que `preguntar`) | Codex |
 | `useConversacionVoz.ts` | Gancho que une todo y cumple `ConversacionVoz` | Codex |

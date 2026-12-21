@@ -185,6 +185,13 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   60/día, `CHAT_TOPE_VOZ_DIARIO` 600) e interruptor `CHAT_VOZ` en `infra/.env.ejemplo`; las instrucciones del chat
   escrito quedaron idénticas. Verificado: ruff, mypy y pytest (73 pruebas nuevas; suite completa 1.592 aprobadas y
   2 omitidas contra `pasaporte_pruebas`). **Pendiente:** probarlo con audio real del teléfono (fase 5).
+- **Modo voz, voz elegida por el visitante (20-12, especialista-api, pedido de Gerald):** `ConsultaVoz.voz` opcional
+  (una de las 30 voces prebuilt, `telefono` o null; otro valor 422 sin eco); con `telefono` el servidor no llama al TTS
+  y `audio` es null; con una voz prebuilt `sintetizar_voz` la usa en vez de `CHAT_VOZ_TTS_VOZ`. `openapi.json`,
+  `10_voz.md` y `05_api.md` al día. Verificado: ruff, mypy y pytest de chat y OpenAPI (265 aprobadas, 17 nuevas, todo
+  simulado). App: «Voz de la respuesta» en la pantalla de voz (Cálida = Sulafat, Amigable = Achird, Animada = Puck, Del
+  teléfono), recordada en SecureStore (`src/voz/preferenciaVoz.ts`); aviso cuando la voz elegida no sonó y respondió la del
+  teléfono. Base del asistente regenerada; jest 1797 en verde.
 - **Panel, fase 6 · CSV de Vista general (20-12, Codex, `panel-codex`):** «Descargar CSV» envía el mes
   por POST a `/admin/vista-general/csv`. Solo el encargado exporta. `consultar_vista_general` suprime y
   audita `exportar` para ese mes. CSV para Excel de Chile con `celda_segura` en todas las celdas.

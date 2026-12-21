@@ -13,6 +13,7 @@ import { crearDetector } from './detectorVoz';
 import { grabar, pedirPermiso } from './grabadora';
 import { leer } from './lector';
 import { reproducirAudio } from './reproductor';
+import { VOZ_PREDETERMINADA, type VozElegida } from './preferenciaVoz';
 import { estadoInicial, reducirConversacion, type Accion } from './maquinaConversacion';
 import {
   INACTIVIDAD_MS,
@@ -27,6 +28,8 @@ type Opciones = {
   /** Conversación al entrar. El gancho añade los pares nuevos en memoria. */
   mensajes?: readonly MensajeAsistente[];
   alAgregarTurnos?: (turnos: Par) => void;
+  /** Voz con que responde al entrar; se cambia con elegirVoz sin cortar la conversación. */
+  voz?: VozElegida;
 };
 
 function esperar(senal: AbortSignal) {
@@ -45,7 +48,10 @@ function crearConversacion(
   opciones: Opciones,
   idioma: Idioma,
   publicar: (estado: typeof estadoInicial) => void,
+  avisarRespaldo: (enRespaldo: boolean) => void,
 ) {
+  // Se lee en cada turno: cambiar la voz vale desde la respuesta siguiente.
+  let voz: VozElegida = opciones.voz ?? VOZ_PREDETERMINADA;
   let actual = estadoInicial;
   let activo = AppState.currentState === 'active';
   let control: AbortController | undefined;
@@ -108,6 +114,7 @@ function crearConversacion(
           [...historial, ...actual.turnos],
           idioma,
           senal,
+          voz,
         );
         if (senal.aborted) return;
         if (resultado.tipo !== 'ok') {
@@ -141,6 +148,8 @@ function crearConversacion(
             sono = false;
           }
         }
+        // Se pidió una voz natural y no sonó (cuota agotada o falla): la pantalla avisa que se usa la del teléfono.
+        if (!lectura.signal.aborted) avisarRespaldo(voz !== 'telefono' && !sono);
         if (!sono && !lectura.signal.aborted)
           await leer(resultado.respuesta, resultado.idioma, lectura.signal);
         const interrumpida = lectura.signal.aborted;
@@ -205,6 +214,10 @@ function crearConversacion(
       reanudar() {
         if (['silenciado', 'error', 'en_pausa'].includes(actual.estado)) void iniciar();
       },
+      elegirVoz(nueva: VozElegida) {
+        voz = nueva;
+        if (nueva === 'telefono') avisarRespaldo(false);
+      },
       interrumpir() {
         lectura?.abort();
       },
@@ -216,7 +229,21 @@ function crearConversacion(
 export function useConversacionVoz(opciones: Opciones = {}): ConversacionVoz {
   const { idioma } = useIdioma();
   const [estado, publicar] = useState(estadoInicial);
-  const [sesion] = useState(() => crearConversacion(opciones, idioma, publicar));
+  const [voz, setVoz] = useState<VozElegida>(opciones.voz ?? VOZ_PREDETERMINADA);
+  const [vozRespaldo, setVozRespaldo] = useState(false);
+  const [sesion] = useState(() =>
+    crearConversacion(opciones, idioma, publicar, (enRespaldo) => setVozRespaldo(enRespaldo)),
+  );
   useEffect(() => sesion.observar(), [sesion]);
-  return { ...estado, idioma, ...sesion.acciones };
+  return {
+    ...estado,
+    idioma,
+    ...sesion.acciones,
+    voz,
+    vozRespaldo,
+    elegirVoz: (nueva: VozElegida) => {
+      sesion.acciones.elegirVoz(nueva);
+      setVoz(nueva);
+    },
+  };
 }
