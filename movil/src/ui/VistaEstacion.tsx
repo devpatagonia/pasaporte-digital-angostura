@@ -5,7 +5,7 @@ import { AvisoLogros, type AvisoLogrosDatos } from './AvisoLogros';
 import { Boton } from './Boton';
 import { BotonHex } from './BotonHex';
 import { ChipEstado } from './ChipEstado';
-import { EncabezadoIlustrado } from './EncabezadoIlustrado';
+import { EncabezadoIlustrado, type FotoEncabezadoVista } from './EncabezadoIlustrado';
 import { FichaDato } from './FichaDato';
 import { Hexagono } from './Hexagono';
 import { ImagenContenido, type DatosImagenVista } from './ImagenContenido';
@@ -42,6 +42,8 @@ export type PropsVistaEstacion = {
   fuente: string; // se muestra «Fuente: …» al pie
   /** Imagen local de la estación con atribución y texto alternativo; null/undefined si no tiene. */
   imagen?: DatosImagenVista | null;
+  /** Foto del tema en el encabezado, en lugar de la ilustración (21/12/2026); null dibuja la ilustración. */
+  fondo?: FotoEncabezadoVista | null;
   especies: EspecieEstacion[]; // tarjetas con Hexagono; tocarlas abre la ficha
   /** Abre la ficha de una especie de la estación (al visitar ya quedó descubierta, RN06). */
   onAbrirEspecie: (idEspecie: number) => void;
@@ -132,6 +134,7 @@ export function VistaEstacion({
   texto,
   fuente,
   imagen = null,
+  fondo = null,
   especies,
   onAbrirEspecie,
   desafio,
@@ -169,6 +172,7 @@ export function VistaEstacion({
         variante="estacion"
         onAtras={onAtras}
         etiquetaIlustracion={imagen !== null ? 'ninguna' : 'dentro'}
+        foto={fondo}
         // Con letra grande la ilustración cede alto: el aviso de logros queda a la vista al abrir.
         cedeConLetra
       >

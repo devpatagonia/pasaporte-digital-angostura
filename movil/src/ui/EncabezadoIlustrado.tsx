@@ -1,5 +1,7 @@
+import { Image } from 'expo-image';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { useTraduccion } from '@/idiomas/Idioma';
 import {
   altoMinimoIlustracion,
   anchoMaximoContenido,
@@ -10,7 +12,16 @@ import {
 import { BandaElastica } from './BandaElastica';
 import { BotonCircular, type PropsBotonCircular } from './BotonCircular';
 import { Ilustracion, proporcionIlustracion, type VarianteIlustracion } from './Ilustracion';
+import { textoPieImagen } from './ImagenContenido';
 import { Texto } from './Texto';
+
+/** Foto real que reemplaza a la ilustración (misma banda y proporción), con su crédito debajo. */
+export type FotoEncabezadoVista = {
+  fuente: number;
+  textoAlternativo: string;
+  origen: string;
+  licencia: string;
+};
 
 /** Botón circular del encabezado (48 × 48) con ícono y etiqueta accesible obligatoria. */
 export type AccionEncabezado = Omit<PropsBotonCircular, 'testID'>;
@@ -53,6 +64,11 @@ export type PropsEncabezadoIlustrado = {
    * vista al abrir con letra al 200 %. Reducida, la etiqueta `dentro` pasa al pie.
    */
   cedeConLetra?: boolean;
+  /**
+   * Foto del tema (p. ej. la de cada estación) en lugar de la ilustración: ocupa la misma banda, cede con la
+   * letra igual que el dibujo y lleva debajo «Imagen: autor · licencia». Sin texto encima. No vale con `elastico`.
+   */
+  foto?: FotoEncabezadoVista | null;
   testID?: string;
 };
 
@@ -80,8 +96,10 @@ export function EncabezadoIlustrado({
   elastico = false,
   etiquetaIlustracion = 'dentro',
   cedeConLetra = false,
+  foto = null,
   testID,
 }: PropsEncabezadoIlustrado) {
+  const traducir = useTraduccion();
   const { width: anchoVentana, fontScale } = useWindowDimensions();
   const [anchoMedido, setAnchoMedido] = useState(0);
   const fraccion = cedeConLetra && !elastico ? fraccionIlustracionConLetra(fontScale) : 1;
@@ -93,10 +111,12 @@ export function EncabezadoIlustrado({
   const conIlustracion = !reducida || (fraccion > 0 && altoBanda >= altoMinimoIlustracion);
   const alMedir = (e: LayoutChangeEvent) => setAnchoMedido(e.nativeEvent.layout.width);
 
-  const etiquetaDentro = etiquetaIlustracion === 'dentro' && !reducida;
+  const conFoto = foto !== null && !elastico;
+  const etiquetaDentro = etiquetaIlustracion === 'dentro' && !reducida && !conFoto;
   // Con la banda reducida el cielo de arriba ya no está: la etiqueta `dentro` va al pie, sobre blanco.
   const etiquetaAlPie =
     conIlustracion &&
+    !conFoto &&
     (etiquetaIlustracion === 'pie' || (etiquetaIlustracion === 'dentro' && reducida));
   const hayBotones = Boolean(onAtras || accionDerecha);
   const hayContenido = hayBotones || children !== undefined;
@@ -123,7 +143,20 @@ export function EncabezadoIlustrado({
         </BandaElastica>
       ) : (
         <View testID="encabezado-zona-ilustracion" onLayout={cedeConLetra ? alMedir : undefined}>
-          {conIlustracion ? (
+          {conIlustracion && conFoto && foto !== null ? (
+            <Image
+              testID="encabezado-foto"
+              source={foto.fuente}
+              contentFit="cover"
+              style={{
+                width: '100%',
+                aspectRatio: 1 / (proporcionIlustracion(variante) * fraccion),
+              }}
+              accessible
+              accessibilityRole="image"
+              accessibilityLabel={traducir(foto.textoAlternativo)}
+            />
+          ) : conIlustracion ? (
             <Ilustracion
               variante={variante}
               etiqueta={etiquetaDentro}
@@ -144,6 +177,13 @@ export function EncabezadoIlustrado({
           ) : null}
         </View>
       )}
+      {conFoto && conIlustracion && foto !== null ? (
+        <View testID="encabezado-credito-foto" style={estilos.etiquetaPie}>
+          <Texto variante="pequeno" tono="suave">
+            {textoPieImagen(foto.origen, foto.licencia)}
+          </Texto>
+        </View>
+      ) : null}
       {etiquetaAlPie && !elastico ? (
         // Decorativa como la ilustración: oculta al lector de pantalla.
         <View

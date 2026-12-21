@@ -343,7 +343,7 @@ Negocios y servicios con su teléfono, tal como los trae el folleto oficial. Los
 
 ## Guías de consulta de las estaciones
 
-Cada estación tiene, bajo su texto, uno o más botones que abren una guía de consulta propia de esa estación: la lista de sus entradas con foto, y una ficha por entrada con su texto, sus datos, la foto con su autor y licencia, y las fuentes tocables. Son de consulta: no dan sellos ni cuentan para el pasaporte y funcionan sin conexión. Estas son las guías de cada estación (además de la Guía de aves del embalse en la estación 3 y la Guía de servicios en la estación 7).
+En las estaciones 1 a 7, toca el botón de la guía bajo el texto de la estación para abrir la lista. Toca una entrada para leer su ficha y usa «Volver» para regresar a la lista. Las fichas incluyen datos y enlaces a las fuentes. Las fotos indican autor y licencia. Las guías funcionan sin conexión, no dan sellos ni cuentan para el pasaporte. La estación 3 también ofrece la Guía de aves del embalse y la estación 7, la Guía de servicios.
 
 ### Guía del ciclo del agua (estación 1)
 Sigue el agua por la cuenca del Biobío: de la nieve de la cordillera al embalse Angostura, al mar y de vuelta a las nubes. Después conoce a los peces, anfibios, mamíferos y árboles que viven gracias a ella.

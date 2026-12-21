@@ -114,6 +114,7 @@ L();
 L('### Estación');
 L(
   '- Muestra el contenido de la estación, sus especies (se tocan para abrir la ficha) y su estado.',
+  '- Arriba, bajo el nombre, cada estación lleva una foto de su tema (por ejemplo, un lago con nubes en la 1, un pudú en la 3 o una turbina en la 4), con su autor y licencia debajo.',
 );
 L(
   '- Las estaciones 1 a 7 tienen un desafío: botón «Responder desafío». La estación 8, el Tour de la Energía, es guiada por el personal del Centro y no tiene desafío.',
@@ -299,7 +300,7 @@ L();
 L('## Guías de consulta de las estaciones');
 L();
 L(
-  'Cada estación tiene, bajo su texto, uno o más botones que abren una guía de consulta propia de esa estación: la lista de sus entradas con foto, y una ficha por entrada con su texto, sus datos, la foto con su autor y licencia, y las fuentes tocables. Son de consulta: no dan sellos ni cuentan para el pasaporte y funcionan sin conexión. Estas son las guías de cada estación (además de la Guía de aves del embalse en la estación 3 y la Guía de servicios en la estación 7).',
+  'En las estaciones 1 a 7, toca el botón de la guía bajo el texto de la estación para abrir la lista. Toca una entrada para leer su ficha y usa «Volver» para regresar a la lista. Las fichas incluyen datos y enlaces a las fuentes. Las fotos indican autor y licencia. Las guías funcionan sin conexión, no dan sellos ni cuentan para el pasaporte. La estación 3 también ofrece la Guía de aves del embalse y la estación 7, la Guía de servicios.',
 );
 L();
 for (const g of guiasEstacion) {

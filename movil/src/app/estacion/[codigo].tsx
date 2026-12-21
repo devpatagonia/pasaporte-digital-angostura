@@ -4,6 +4,7 @@ import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-
 
 import { detalleEstacion, type DetalleEstacion } from '@/datos/consultas';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
+import { fondoDeEstacion } from '@/datos/fondosEstacion';
 import { resolverImagenLocal } from '@/datos/resolverImagen';
 import { consumirAviso, consumirMsDesdeLectura, type AvisoEstacion } from '@/estado/avisosEstacion';
 import {
@@ -154,6 +155,7 @@ export default function Estacion() {
       texto={detalle.texto}
       fuente={detalle.fuente}
       imagen={imagenDeEstacion(detalle)}
+      fondo={fondoDeEstacion(detalle.codigo)}
       especies={detalle.especies.map((e) => ({
         id: e.id_especie,
         nombre: e.nombre_comun,
@@ -183,7 +185,7 @@ function guiasDeLaEstacion(codigo: string, router: ReturnType<typeof useRouter>)
     id: g.id,
     titulo: g.boton,
     indicacion: g.indicacion,
-    onAbrir: () => router.push({ pathname: '/guia-estacion/[id]/index', params: { id: g.id } }),
+    onAbrir: () => router.push({ pathname: '/guia-estacion/[id]', params: { id: g.id } }),
   }));
   if (codigo === 'EST-03') {
     return [

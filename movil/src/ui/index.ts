@@ -27,7 +27,11 @@ export type { PropsFondoPaisaje } from './FondoPaisaje';
 export { MascotaAsomada, IMAGEN_MASCOTA } from './MascotaAsomada';
 export type { PropsMascotaAsomada } from './MascotaAsomada';
 export { EncabezadoIlustrado } from './EncabezadoIlustrado';
-export type { PropsEncabezadoIlustrado, AccionEncabezado } from './EncabezadoIlustrado';
+export type {
+  PropsEncabezadoIlustrado,
+  AccionEncabezado,
+  FotoEncabezadoVista,
+} from './EncabezadoIlustrado';
 export { FichaDato } from './FichaDato';
 export type { PropsFichaDato } from './FichaDato';
 export { ChipEstado } from './ChipEstado';
