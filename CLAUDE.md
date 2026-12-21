@@ -60,6 +60,12 @@ Al terminar cada trabajo, antes del último commit o en un commit `Documentació
   línea de lo hecho (qué cambió, verificación y lo que quedó pendiente). Si algo pendiente se cerró, sácalo.
 - La especificación del área tocada (`01` a `07`, el DBML o `docs/handoff/`) si cambió una pantalla, un dato, el
   contrato o una regla.
+- **La base del asistente**, si cambió algo que el visitante ve o usa (pantalla, botón, función, regla del juego,
+  avatar, contenido): actualiza la guía de `movil/scripts/generar-base-asistente.mjs` y ejecuta `npm run asistente:base`
+  desde `movil/`, en el mismo cambio. El asistente solo sabe lo que dice `contenido/asistente/base_conocimiento.md`; la
+  prueba `src/pruebas/baseAsistente.test.ts` falla si la base quedó desactualizada o le falta una función de su lista.
+  Si la función trae palabras nuevas, súmalas también al vocabulario de la app en `CRITERIOS_ALCANCE`
+  (`api/app/servicio_chat.py`, en español e inglés): sin eso el filtro de alcance rechaza la pregunta antes de leer la base.
 - `CLAUDE.md`, solo si cambia una regla, el stack, la versión del contenido, los tipos de regla u otro dato que
   ya aparece en él.
 Así Claude Code, Codex y Gemini empiezan siempre con el mismo contexto. No se registra lo que ya cuenta `git log`

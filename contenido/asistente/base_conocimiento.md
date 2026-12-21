@@ -8,6 +8,8 @@ Generado automáticamente (npm run asistente:base). No editar a mano: se corrige
 - El Pasaporte Digital Visitante Angostura es una aplicación móvil que acompaña la visita. En cada estación se escanea un código QR (o se escribe el código, por ejemplo EST-03 o 3), se lee el contenido, se descubren especies, se responde un desafío y se gana un sello.
 - El recorrido tiene 8 estaciones: las 7 primeras son autoguiadas y la octava, el Tour de la Energía, es guiada por el personal del Centro. El recorrido orientativo dura unos 20 minutos.
 - La app funciona sin conexión a internet. Los datos de la visita son anónimos; solo se envían al servicio central si el visitante lo acepta. El uso de la app es voluntario.
+- Avatar opcional: para no perder el avance al cambiar de teléfono o reinstalar la app, el visitante puede crear un avatar del pasaporte. No pide nombre, correo ni teléfono: el apodo lo genera la app (por ejemplo «Huala del Biobío 4821») y la llave es un código de recuperación. Solo se guarda en la nube una copia del avance del juego. Es voluntario y sin avatar la app funciona igual.
+- La app está en español y en inglés: el idioma se elige en la Bienvenida o en Ajustes (Español / English).
 - Acertar un desafío no es requisito para avanzar. Solo el primer intento de cada desafío cuenta para las estadísticas.
 - Contacto del Centro de Visitantes: teléfono 43 2524767, correo cdv@parqueangostura.cl, sitio www.angosturadelbiobio.cl.
 - Aviso del contenido: Contenido basado en fuentes públicas, pendiente de validación del Centro de Visitantes.
@@ -18,6 +20,7 @@ Usa esta guía cuando pregunten cómo se usa la app, qué es o para qué sirve u
 
 ### Primeros pasos
 - Bienvenida: el botón «Comenzar recorrido» crea una visita anónima (sin nombre, correo ni datos personales).
+- Si el visitante ya tenía un pasaporte con avatar (en otro teléfono o antes de reinstalar), en la Bienvenida toca «Ya tengo un pasaporte» para recuperarlo con su código (ver «Tu avatar: guardar y recuperar el pasaporte»).
 - Aviso de datos: se elige «Acepto enviar datos anónimos» o «Prefiero no enviar». Con cualquiera de las dos la app funciona igual, y la decisión se puede cambiar en Ajustes.
 - La barra inferior tiene cinco pestañas: Mapa, Colección, Escanear (el botón hexagonal del centro), Pasaporte y Ajustes.
 
@@ -58,14 +61,27 @@ Usa esta guía cuando pregunten cómo se usa la app, qué es o para qué sirve u
 - Colección: las especies de flora y fauna descubiertas al visitar las estaciones, con filtro Flora o Fauna. Las no descubiertas aparecen como «Por descubrir» e indican qué estación visitar. Tocar una descubierta abre su ficha.
 - El botón «Guía de aves del embalse», en la Colección, abre las 100 aves del embalse Angostura con buscador, filtro por grupo y ficha con foto.
 
+### Tu avatar: guardar y recuperar el pasaporte
+- Para qué sirve: guardar el avance (sellos, especies, insignias, rondas, plumas y Gran Travesía) en la nube y recuperarlo si se pierde, se cambia o se reinstala el teléfono. Es opcional y no usa datos personales. Crearlo, respaldarlo y recuperarlo necesita internet.
+- Crear: en el Pasaporte, tarjeta «Tu avatar» → «Crear mi avatar». Se elige un ícono (huala, garza, martín pescador, perdiz, turca o yeco) y un apodo generado («Otro nombre» propone otro), se acepta el aviso de qué se guarda y se toca «Crear mi avatar».
+- Código de recuperación: al crearlo la app muestra una vez un código de 16 letras y números (por ejemplo ABCD-EFGH-JKMN-PQRS) y su código QR. Es la única llave del pasaporte: hay que guardarlo fuera del teléfono, con una captura o con «Guardar o enviar la imagen» (Fotos, WhatsApp o correo), y marcar «Ya guardé mi código». Si se pierde el código, no se puede recuperar el pasaporte. Después se puede volver a ver en Ajustes con «Ver mi código».
+- Autoguardado: no hay que respaldar a mano. La app respalda sola al crear el avatar, al abrir la app y después de cada visita, ronda o Gran Travesía; sin internet lo reintenta cada minuto. La tarjeta muestra «Último respaldo» y el botón «Respaldar ahora» por si se quiere forzar.
+- Recuperar en otro teléfono o tras reinstalar: Bienvenida → «Ya tengo un pasaporte» → escribir el código, «Escanear mi código» (con la cámara, por ejemplo apuntando a la imagen del código en otro teléfono) o «Leer desde una foto» (una captura guardada en la galería) → «Buscar mi pasaporte» → confirmar con «Sí, es mi pasaporte». El avance vuelve completo.
+- Dos teléfonos con el mismo pasaporte: manda el último que lo recuperó. El teléfono anterior deja de respaldar y avisa; para seguir en él hay que recuperar el pasaporte otra vez.
+- Borrar: en Ajustes, «Borrar mi avatar de la nube» elimina el avatar y su copia del avance del servidor.
+- Sin avatar, el avance queda solo en el teléfono: si se borra la app o se pierde el teléfono, ese avance no se puede recuperar.
+
 ### Ajustes
 - Muestra si se decidió enviar datos anónimos, cuántos datos quedan por enviar y el botón «Enviar ahora»; «Cambiar mi decisión» permite cambiarla.
 - «Borrar mis datos de este teléfono» borra la visita actual (avance, respuestas e insignias).
+- Idioma: Español o English.
+- «Tu avatar» (si se creó uno): «Ver mi código» y «Borrar mi avatar de la nube».
 - También muestra la versión de la app y del contenido.
 
 ### Este asistente
 - Es la burbuja de la esquina inferior derecha. Necesita internet; el resto de la app funciona sin conexión.
 - Responde sobre el Centro, el recorrido, la app y el destino. «Buscar en la web» busca una vez en internet, y se puede adjuntar una foto con el botón de imagen. No escribas datos personales.
+- Modo voz: el botón «Conversar por voz», dentro del asistente, permite conversar hablando, como una audioguía y sin tocar la pantalla. El asistente escucha, responde en voz alta con la voz del teléfono y vuelve a escuchar. Se puede silenciar el micrófono, interrumpir la respuesta o terminar. Necesita internet y permiso de micrófono. La voz se envía para entender la pregunta y no se guarda; las preguntas y respuestas quedan también en el chat.
 
 ## Estaciones del recorrido
 

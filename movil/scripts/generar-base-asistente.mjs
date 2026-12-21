@@ -51,6 +51,12 @@ L(
   '- La app funciona sin conexión a internet. Los datos de la visita son anónimos; solo se envían al servicio central si el visitante lo acepta. El uso de la app es voluntario.',
 );
 L(
+  '- Avatar opcional: para no perder el avance al cambiar de teléfono o reinstalar la app, el visitante puede crear un avatar del pasaporte. No pide nombre, correo ni teléfono: el apodo lo genera la app (por ejemplo «Huala del Biobío 4821») y la llave es un código de recuperación. Solo se guarda en la nube una copia del avance del juego. Es voluntario y sin avatar la app funciona igual.',
+);
+L(
+  '- La app está en español y en inglés: el idioma se elige en la Bienvenida o en Ajustes (Español / English).',
+);
+L(
   '- Acertar un desafío no es requisito para avanzar. Solo el primer intento de cada desafío cuenta para las estadísticas.',
 );
 L(
@@ -68,6 +74,9 @@ L();
 L('### Primeros pasos');
 L(
   '- Bienvenida: el botón «Comenzar recorrido» crea una visita anónima (sin nombre, correo ni datos personales).',
+);
+L(
+  '- Si el visitante ya tenía un pasaporte con avatar (en otro teléfono o antes de reinstalar), en la Bienvenida toca «Ya tengo un pasaporte» para recuperarlo con su código (ver «Tu avatar: guardar y recuperar el pasaporte»).',
 );
 L(
   '- Aviso de datos: se elige «Acepto enviar datos anónimos» o «Prefiero no enviar». Con cualquiera de las dos la app funciona igual, y la decisión se puede cambiar en Ajustes.',
@@ -153,11 +162,39 @@ L(
   '- El botón «Guía de aves del embalse», en la Colección, abre las 100 aves del embalse Angostura con buscador, filtro por grupo y ficha con foto.',
 );
 L();
+L('### Tu avatar: guardar y recuperar el pasaporte');
+L(
+  '- Para qué sirve: guardar el avance (sellos, especies, insignias, rondas, plumas y Gran Travesía) en la nube y recuperarlo si se pierde, se cambia o se reinstala el teléfono. Es opcional y no usa datos personales. Crearlo, respaldarlo y recuperarlo necesita internet.',
+);
+L(
+  '- Crear: en el Pasaporte, tarjeta «Tu avatar» → «Crear mi avatar». Se elige un ícono (huala, garza, martín pescador, perdiz, turca o yeco) y un apodo generado («Otro nombre» propone otro), se acepta el aviso de qué se guarda y se toca «Crear mi avatar».',
+);
+L(
+  '- Código de recuperación: al crearlo la app muestra una vez un código de 16 letras y números (por ejemplo ABCD-EFGH-JKMN-PQRS) y su código QR. Es la única llave del pasaporte: hay que guardarlo fuera del teléfono, con una captura o con «Guardar o enviar la imagen» (Fotos, WhatsApp o correo), y marcar «Ya guardé mi código». Si se pierde el código, no se puede recuperar el pasaporte. Después se puede volver a ver en Ajustes con «Ver mi código».',
+);
+L(
+  '- Autoguardado: no hay que respaldar a mano. La app respalda sola al crear el avatar, al abrir la app y después de cada visita, ronda o Gran Travesía; sin internet lo reintenta cada minuto. La tarjeta muestra «Último respaldo» y el botón «Respaldar ahora» por si se quiere forzar.',
+);
+L(
+  '- Recuperar en otro teléfono o tras reinstalar: Bienvenida → «Ya tengo un pasaporte» → escribir el código, «Escanear mi código» (con la cámara, por ejemplo apuntando a la imagen del código en otro teléfono) o «Leer desde una foto» (una captura guardada en la galería) → «Buscar mi pasaporte» → confirmar con «Sí, es mi pasaporte». El avance vuelve completo.',
+);
+L(
+  '- Dos teléfonos con el mismo pasaporte: manda el último que lo recuperó. El teléfono anterior deja de respaldar y avisa; para seguir en él hay que recuperar el pasaporte otra vez.',
+);
+L(
+  '- Borrar: en Ajustes, «Borrar mi avatar de la nube» elimina el avatar y su copia del avance del servidor.',
+);
+L(
+  '- Sin avatar, el avance queda solo en el teléfono: si se borra la app o se pierde el teléfono, ese avance no se puede recuperar.',
+);
+L();
 L('### Ajustes');
 L(
   '- Muestra si se decidió enviar datos anónimos, cuántos datos quedan por enviar y el botón «Enviar ahora»; «Cambiar mi decisión» permite cambiarla.',
 );
 L('- «Borrar mis datos de este teléfono» borra la visita actual (avance, respuestas e insignias).');
+L('- Idioma: Español o English.');
+L('- «Tu avatar» (si se creó uno): «Ver mi código» y «Borrar mi avatar de la nube».');
 L('- También muestra la versión de la app y del contenido.');
 L();
 L('### Este asistente');
@@ -166,6 +203,9 @@ L(
 );
 L(
   '- Responde sobre el Centro, el recorrido, la app y el destino. «Buscar en la web» busca una vez en internet, y se puede adjuntar una foto con el botón de imagen. No escribas datos personales.',
+);
+L(
+  '- Modo voz: el botón «Conversar por voz», dentro del asistente, permite conversar hablando, como una audioguía y sin tocar la pantalla. El asistente escucha, responde en voz alta con la voz del teléfono y vuelve a escuchar. Se puede silenciar el micrófono, interrumpir la respuesta o terminar. Necesita internet y permiso de micrófono. La voz se envía para entender la pregunta y no se guarda; las preguntas y respuestas quedan también en el chat.',
 );
 L();
 L('## Estaciones del recorrido');
@@ -280,6 +320,24 @@ for (const a of aves) {
 L();
 
 const destino = resolve(raiz, 'contenido/asistente/base_conocimiento.md');
+const texto = lineas.join('\n');
+// --comprobar: no escribe; falla si la base guardada no es la que sale de este guion (la usa una prueba Jest).
+if (process.argv.includes('--comprobar')) {
+  let actual = null;
+  try {
+    actual = readFileSync(destino, 'utf8');
+  } catch {
+    actual = null;
+  }
+  if (actual !== texto) {
+    console.error(
+      'La base del asistente está desactualizada: ejecuta npm run asistente:base desde movil/.',
+    );
+    process.exit(1);
+  }
+  console.log('Base del asistente al día.');
+  process.exit(0);
+}
 mkdirSync(dirname(destino), { recursive: true });
-writeFileSync(destino, lineas.join('\n'), 'utf8');
+writeFileSync(destino, texto, 'utf8');
 console.log(`Base del asistente: ${destino} (${lineas.join('\n').length} caracteres)`);
