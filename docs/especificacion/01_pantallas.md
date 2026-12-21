@@ -194,6 +194,9 @@ src/app/
 
 ### Estación (HU05, CU-06)
 
+> **«Mi pasaporte»** también abre con portada (21/12/2026): el río Biobío en Loncopangue (foto `QUILACO-08`) con «MI
+> PASAPORTE» en blanco encima (`fondoPasaporte()` en `src/datos/fondosEstacion.ts`).
+>
 > **Portada con foto también en las fichas de la Colección y de las guías (21/12/2026):** la Ficha de especie, la Ficha
 > de ave y la ficha de cada entrada de guía usan la
 > misma portada que Estación: la foto llena el encabezado y encima van los chips, el nombre común y el científico en
