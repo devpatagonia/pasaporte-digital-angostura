@@ -91,9 +91,8 @@ Sin autenticación, tag `asistente`, no guarda ni registra audio, transcripcione
   - Solo se sintetiza si `escuchado` es true y `respuesta` (ya pasada por `limpiar_para_voz`) no está vacía y tiene
     hasta 700 caracteres. También se sintetizan los mensajes fijos (fuera de alcance, pregunta larga).
   - Llamada: `POST …/models/{modelo}:generateContent` con la misma `GEMINI_API_KEY`, `responseModalities: ["AUDIO"]`
-    y `prebuiltVoiceConfig.voiceName`. El texto lleva una dirección breve, dos puntos y la respuesta (constante
-    `DIRECCION_VOZ`: «Dilo con calidez y cercanía, como una guía de parque que conversa con un visitante: …», en
-    inglés si la respuesta es en inglés), para que la instrucción no se lea en voz alta.
+    y `prebuiltVoiceConfig.voiceName`. Se envía solo la respuesta, sin dirección de estilo: en la prueba en el teléfono
+    (20-12-2026) el modelo leía en voz alta «Dilo con calidez…:». La calidez la da la voz elegida.
   - Audio: si llega WAV (`RIFF…WAVE`) se entrega igual; si llega PCM sin cabecera (`audio/L16` o `audio/pcm`, toma
     `rate=` del mime o 24 kHz) se envuelve en WAV mono de 16 bits. Otro formato cuenta como fallo de ese modelo.
   - Rotación en orden: `gemini-3.8-flash-lite-tts`, `gemini-3.8-flash-tts`, `gemini-3.1-flash-tts-preview` (cuota

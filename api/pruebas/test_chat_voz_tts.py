@@ -146,24 +146,22 @@ def test_respuesta_trae_audio_wav_valido(cliente, chat, tts):
     _, enviado, cabeceras, limite = tts.llamadas[0]
     assert cabeceras == {"x-goog-api-key": "clave-gemini-simulada"}
     assert limite == servicio_tts.TIEMPO_LIMITE_TTS_SEGUNDOS
-    # Dirección breve, dos puntos y el texto ya limpio para voz.
-    assert enviado["contents"] == [
-        {"parts": [{"text": f"{servicio_tts.DIRECCION_VOZ['es']}: {RESPUESTA}"}]}
-    ]
+    # Solo el texto ya limpio para voz, sin dirección de estilo (el modelo la leía en voz alta).
+    assert enviado["contents"] == [{"parts": [{"text": RESPUESTA}]}]
     configuracion = enviado["generationConfig"]
     assert configuracion["responseModalities"] == ["AUDIO"]
     voz = configuracion["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"]
     assert voz == "Sulafat"
 
 
-def test_respuesta_en_ingles_usa_direccion_en_ingles(cliente, chat, tts):
+def test_respuesta_en_ingles_se_envia_sin_direccion(cliente, chat, tts):
     chat.idioma = "en"
     chat.transcripcion = "Which birds can I see?"
     chat.respuesta = "You can see the kingfisher."
     r = cliente.post(RUTA, json=consulta(idioma="es"))
     assert r.status_code == 200 and r.json()["idioma"] == "en"
     texto = tts.llamadas[0][1]["contents"][0]["parts"][0]["text"]
-    assert texto == f"{servicio_tts.DIRECCION_VOZ['en']}: You can see the kingfisher."
+    assert texto == "You can see the kingfisher."
 
 
 def test_el_texto_se_envia_limpio_para_voz(cliente, chat, tts):
@@ -171,7 +169,7 @@ def test_el_texto_se_envia_limpio_para_voz(cliente, chat, tts):
     r = cliente.post(RUTA, json=consulta())
     assert r.json()["respuesta"] == "Martín pescador en la web."
     texto = tts.llamadas[0][1]["contents"][0]["parts"][0]["text"]
-    assert texto.endswith(": Martín pescador en la web.")
+    assert texto == "Martín pescador en la web."
 
 
 def test_pcm_sin_cabecera_se_envuelve_en_wav(cliente, chat, tts):

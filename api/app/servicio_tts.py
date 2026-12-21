@@ -65,12 +65,8 @@ VOCES_TTS = (
     "Sadaltager",
     "Sulafat",
 )
-# Dirección de estilo con la forma de la documentación (frase breve, dos puntos y el texto): así
-# el modelo no la lee en voz alta.
-DIRECCION_VOZ: dict[str, str] = {
-    "es": "Dilo con calidez y cercanía, como una guía de parque que conversa con un visitante",
-    "en": "Say this warmly and in a friendly way, like a park guide chatting with a visitor",
-}
+# Solo se envía la respuesta, sin dirección de estilo: en la prueba en el teléfono (20-12-2026)
+# el modelo leía en voz alta «Dilo con calidez…:». La calidez la da la voz (Sulafat por defecto).
 MAXIMO_CARACTERES_TTS = 700
 TIEMPO_LIMITE_TTS_SEGUNDOS = 12.0
 # Tope de toda la voz natural de un turno: la app espera la respuesta hasta 45 s en total.
@@ -215,9 +211,8 @@ def _extraer_audio(respuesta: dict[str, Any]) -> bytes:
 
 
 def _cuerpo(texto: str, idioma: IdiomaTts, voz: str) -> dict[str, Any]:
-    direccion = DIRECCION_VOZ.get(idioma, DIRECCION_VOZ["es"])
     return {
-        "contents": [{"parts": [{"text": f"{direccion}: {texto}"}]}],
+        "contents": [{"parts": [{"text": texto}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voz}}},
