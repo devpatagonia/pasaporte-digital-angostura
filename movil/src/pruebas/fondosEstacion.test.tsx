@@ -51,3 +51,37 @@ describe('foto de fondo de cada estación', () => {
     expect(screen.queryByText('Ilustración provisional')).toBeNull();
   });
 });
+
+describe('portada con foto en Estación', () => {
+  it('el título va en blanco sobre la foto, dentro del bloque con velo oscuro', async () => {
+    const { VistaEstacion } = jest.requireActual('@/ui') as typeof import('@/ui');
+    const { colores } = jest.requireActual('@/tema') as typeof import('@/tema');
+    const { StyleSheet } = jest.requireActual('react-native') as typeof import('react-native');
+    await render(
+      <VistaEstacion
+        numero={3}
+        nombre="Fauna local"
+        tema="Animales de la zona"
+        estado="visitada"
+        texto="Texto"
+        fuente="Fuente"
+        fondo={fondoDeEstacion('EST-03')}
+        especies={[]}
+        onAbrirEspecie={() => {}}
+        desafio="sin_desafio"
+        onAbrirDesafio={() => {}}
+        aviso={null}
+        onCerrarAviso={() => {}}
+        reducirMovimiento
+        onAtras={() => {}}
+      />,
+    );
+    expect(screen.getByTestId('encabezado-foto')).toBeTruthy();
+    expect(screen.getByTestId('encabezado-contenido')).toBeTruthy();
+    const titulo = screen.getByText('Fauna local');
+    expect(StyleSheet.flatten(titulo.props.style).color).toBe(colores.primarioTexto);
+    expect(StyleSheet.flatten(screen.getByText('Animales de la zona').props.style).color).toBe(
+      colores.primarioTexto,
+    );
+  });
+});

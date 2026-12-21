@@ -16,7 +16,7 @@ const colorPorTono = {
   error: colores.error,
   primario: colores.primario,
   sobrePrimario: colores.primarioTexto,
-  // Blanco sobre `oscuroEscaner` (17:1); solo en el escáner.
+  // Blanco sobre `oscuroEscaner` (17:1) en el escáner, o sobre el velo oscuro de la portada con foto de Estación.
   sobreOscuro: colores.primarioTexto,
 } as const;
 

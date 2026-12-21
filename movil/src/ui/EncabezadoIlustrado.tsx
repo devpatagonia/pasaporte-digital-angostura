@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useTraduccion } from '@/idiomas/Idioma';
 import {
   altoMinimoIlustracion,
@@ -119,6 +120,22 @@ export function EncabezadoIlustrado({
     (etiquetaIlustracion === 'pie' || (etiquetaIlustracion === 'dentro' && reducida));
   const hayBotones = Boolean(onAtras || accionDerecha);
   const hayContenido = hayBotones || children !== undefined;
+  if (conFoto && foto !== null) {
+    return (
+      <EncabezadoConFoto
+        foto={foto}
+        etiquetaFoto={traducir(foto.textoAlternativo)}
+        onAtras={onAtras}
+        accionDerecha={accionDerecha}
+        // Portada: la foto llena el encabezado (alto ≈ ancho); con letra grande cede como el dibujo.
+        altoMinimo={anchoBanda * PROPORCION_PORTADA * Math.max(fraccion, 0.5)}
+        alMedir={cedeConLetra ? alMedir : undefined}
+        testID={testID}
+      >
+        {children}
+      </EncabezadoConFoto>
+    );
+  }
   return (
     <View testID={testID} style={[estilos.raiz, elastico && estilos.raizElastica]}>
       {hayContenido ? (
@@ -142,20 +159,7 @@ export function EncabezadoIlustrado({
         </BandaElastica>
       ) : (
         <View testID="encabezado-zona-ilustracion" onLayout={cedeConLetra ? alMedir : undefined}>
-          {conIlustracion && conFoto && foto !== null ? (
-            <Image
-              testID="encabezado-foto"
-              source={foto.fuente}
-              contentFit="cover"
-              style={{
-                width: '100%',
-                aspectRatio: 1 / (proporcionIlustracion(variante) * fraccion),
-              }}
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel={traducir(foto.textoAlternativo)}
-            />
-          ) : conIlustracion ? (
+          {conIlustracion ? (
             <Ilustracion
               variante={variante}
               etiqueta={etiquetaDentro}
@@ -194,7 +198,104 @@ export function EncabezadoIlustrado({
   );
 }
 
+/** Alto de la portada con foto respecto de su ancho (casi cuadrada, como una portada de viaje). */
+const PROPORCION_PORTADA = 1.05;
+/** Opacidad del velo oscuro detrás del texto: blanco sobre la foto más clara queda sobre 4,5:1 (RNF06). */
+const OPACIDAD_VELO = 0.74;
+/** Alto del degradado que funde la foto con el velo, sobre el bloque de texto. */
+const ALTO_FUNDIDO = 96;
+
+/**
+ * Portada con foto (21/12/2026, pedido del usuario con referencias): la foto cubre todo el encabezado; arriba van
+ * los botones y abajo el título en blanco sobre un velo oscuro que nace de un degradado. El velo cubre todo el
+ * bloque de texto, así el contraste no depende de la foto ni del tamaño de letra.
+ */
+function EncabezadoConFoto({
+  foto,
+  etiquetaFoto,
+  onAtras,
+  accionDerecha,
+  altoMinimo,
+  alMedir,
+  children,
+  testID,
+}: {
+  foto: FotoEncabezadoVista;
+  etiquetaFoto: string;
+  onAtras?: () => void;
+  accionDerecha?: AccionEncabezado;
+  altoMinimo: number;
+  alMedir?: (e: LayoutChangeEvent) => void;
+  children?: ReactNode;
+  testID?: string;
+}) {
+  return (
+    <View
+      testID={testID}
+      onLayout={alMedir}
+      style={[estilos.raiz, estilos.portada, { minHeight: altoMinimo }]}
+    >
+      <Image
+        testID="encabezado-foto"
+        source={foto.fuente}
+        contentFit="cover"
+        style={StyleSheet.absoluteFill}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={etiquetaFoto}
+      />
+      <View style={[estilos.fila, estilos.filaPortada]}>
+        {onAtras ? (
+          <BotonCircular icono="arrow-back" etiqueta="Volver" onPress={onAtras} />
+        ) : (
+          <View />
+        )}
+        {accionDerecha ? <BotonCircular {...accionDerecha} /> : null}
+      </View>
+      {children !== undefined ? (
+        <View testID="encabezado-contenido" style={estilos.textoPortada}>
+          <Svg
+            pointerEvents="none"
+            style={estilos.fundido}
+            width="100%"
+            height={ALTO_FUNDIDO}
+            accessible={false}
+          >
+            <Defs>
+              <LinearGradient id="fundido" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={colores.texto} stopOpacity={0} />
+                <Stop offset="1" stopColor={colores.texto} stopOpacity={OPACIDAD_VELO} />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100%" height="100%" fill="url(#fundido)" />
+          </Svg>
+          <View pointerEvents="none" style={estilos.velo} />
+          <View style={estilos.contenidoPortada}>{children}</View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const estilos = StyleSheet.create({
+  portada: {
+    justifyContent: 'space-between',
+    overflow: 'hidden',
+    backgroundColor: colores.texto,
+  },
+  filaPortada: { padding: espaciado.md },
+  textoPortada: { paddingTop: ALTO_FUNDIDO },
+  fundido: { position: 'absolute', top: 0, left: 0, right: 0 },
+  velo: {
+    position: 'absolute',
+    top: ALTO_FUNDIDO,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: colores.texto,
+    opacity: OPACIDAD_VELO,
+  },
+  contenidoPortada: { gap: espaciado.md, padding: espaciado.md, paddingTop: 0 },
   raiz: { width: '100%' },
   // Crece con el alto libre; el contenido queda arriba y la banda abajo, y el sobrante (si la banda ya
   // llegó a su proporción natural) se ve como cielo liso entre ambos.

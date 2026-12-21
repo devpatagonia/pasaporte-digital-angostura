@@ -146,6 +146,8 @@ export function VistaEstacion({
   onAtras,
   testID,
 }: PropsVistaEstacion) {
+  // Con foto de portada, el título va en blanco sobre el velo oscuro del encabezado (≥ 4,5:1).
+  const sobreFoto = fondo !== null;
   const pie =
     desafio === 'por_responder' ? (
       <BotonHex
@@ -177,21 +179,27 @@ export function VistaEstacion({
         cedeConLetra
       >
         <View style={estilos.cabecera}>
-          <Texto variante="etiqueta" accessibilityLabel={`Estación ${numero}`}>
+          <Texto
+            variante="etiqueta"
+            tono={sobreFoto ? 'sobreOscuro' : 'normal'}
+            accessibilityLabel={`Estación ${numero}`}
+          >
             {etiquetaNumeroEstacion(numero)}
           </Texto>
-          <Titulo display="mediano">{nombre}</Titulo>
-          <Texto tono="suave">{tema}</Texto>
+          <Titulo display="mediano" style={sobreFoto ? estilos.textoSobreFoto : undefined}>
+            {nombre}
+          </Titulo>
+          <Texto tono={sobreFoto ? 'sobreOscuro' : 'suave'}>{tema}</Texto>
           <ChipEstado testID="estacion-estado" estado={estado} />
           {guiada ? (
             <View testID="estacion-guiada" style={estilos.guiada}>
               <Ionicons
                 name="people-outline"
                 size={tamanoIcono.normal}
-                color={colores.textoSuave}
+                color={sobreFoto ? colores.primarioTexto : colores.textoSuave}
                 accessible={false}
               />
-              <Texto tono="suave" style={estilos.textoGuiada}>
+              <Texto tono={sobreFoto ? 'sobreOscuro' : 'suave'} style={estilos.textoGuiada}>
                 {TEXTO_GUIADA_ESTACION}
               </Texto>
             </View>
@@ -262,6 +270,7 @@ export function VistaEstacion({
 }
 
 const estilos = StyleSheet.create({
+  textoSobreFoto: { color: colores.primarioTexto },
   raiz: { paddingHorizontal: 0, paddingVertical: 0 },
   cabecera: { gap: espaciado.xs },
   guiada: { flexDirection: 'row', alignItems: 'center', gap: espaciado.xs },
