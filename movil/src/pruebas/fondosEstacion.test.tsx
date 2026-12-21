@@ -42,12 +42,12 @@ describe('foto de fondo de cada estación', () => {
     expect(fondoDeEstacion('EST-99')).toBeNull();
   });
 
-  it('el encabezado muestra la foto con su crédito y sin la etiqueta de ilustración', async () => {
+  it('el encabezado muestra la foto, sin crédito visible ni la etiqueta de ilustración', async () => {
     const foto = fondoDeEstacion('EST-01');
     await render(<EncabezadoIlustrado variante="estacion" foto={foto} onAtras={() => {}} />);
     expect(screen.getByTestId('encabezado-foto')).toBeTruthy();
     expect(screen.queryByTestId('encabezado-ilustracion')).toBeNull();
-    expect(screen.getByText(`Imagen: ${foto?.origen} · ${foto?.licencia}`)).toBeTruthy();
+    expect(screen.queryByText(/^Imagen: /)).toBeNull();
     expect(screen.queryByText('Ilustración provisional')).toBeNull();
   });
 });

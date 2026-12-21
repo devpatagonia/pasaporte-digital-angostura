@@ -53,7 +53,7 @@ function claveFuente(fuente: FuenteImagenVista | null): ClaveFuente | null {
  * Nunca consulta la red; muestra estados de carga y error con ícono + texto (RNF06),
  * expone `accessibilityRole="image"` con `texto_alternativo` al quedar lista (no accesible
  * mientras carga para evitar doble foco en TalkBack), respeta reducir movimiento y presenta
- * el pie «Imagen: <origen> · <licencia>» debajo sobre fondo claro.
+ * no muestra el crédito: origen y licencia se reciben pero no se ven desde el 21/12/2026.
  */
 export function ImagenContenido({
   fuente,
@@ -142,12 +142,8 @@ export function ImagenContenido({
           </View>
         ) : null}
       </View>
-
-      <View testID={`${testID}-pie`}>
-        <Texto variante="pequeno" tono="suave">
-          {textoPieImagen(origen, licencia)}
-        </Texto>
-      </View>
+      {/* El crédito «Imagen: autor · licencia» no se muestra en pantalla (decisión del usuario del 21/12/2026,
+          por estética); los créditos de cada foto están en docs/fuentes/README.md. */}
     </View>
   );
 }

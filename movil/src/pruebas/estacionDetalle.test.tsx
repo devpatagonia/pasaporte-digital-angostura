@@ -339,11 +339,8 @@ describe('Estación (HU05)', () => {
           name: '[PRUEBA] Ilustración del embalse Angostura y su entorno natural',
         }),
       ).toBeTruthy();
-      expect(
-        screen.getByText(
-          'Imagen: [PRUEBA] imagen sintética generada por el equipo · [PRUEBA] imagen sintética generada por el equipo',
-        ),
-      ).toBeTruthy();
+      // Sin crédito visible (decisión del usuario del 21/12/2026).
+      expect(screen.queryByText(/^Imagen: /)).toBeNull();
       // Con imagen real de la estación, el dibujo no lleva la etiqueta «Ilustración provisional».
       expect(
         screen.queryByText('Ilustración provisional', { includeHiddenElements: true }),

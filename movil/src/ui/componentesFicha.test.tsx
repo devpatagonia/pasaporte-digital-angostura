@@ -69,7 +69,7 @@ describe('textos de la ficha', () => {
 });
 
 describe('VistaFichaEspecie', () => {
-  it('con imagen: usa ImagenContenido (1:1, alt, pie con origen y licencia) y omite Hexagono de respaldo', async () => {
+  it('con imagen: usa ImagenContenido (1:1, alt, sin crédito visible) y omite Hexagono de respaldo', async () => {
     await montar({
       ...descubierta,
       imagen: {
@@ -86,12 +86,9 @@ describe('VistaFichaEspecie', () => {
     expect(img.props.source).toEqual({ uri: 'file:///imagenes/prueba.webp' });
     expect(estilo(screen.getByTestId('ficha-imagen-marco')).aspectRatio).toBe(1);
     expect(screen.queryByTestId('ficha-hex-icono', oculto)).toBeNull();
-    const pie = within(screen.getByTestId('ficha-imagen-pie')).getByText(
-      'Imagen: [PRUEBA] Equipo Angostura · [PRUEBA] CC BY 4.0',
-    );
-    // Texto oscuro (gris de la paleta) sobre blanco, tamaño de metadato (≥ 14).
-    expect(estilo(pie).color).toBe(colores.textoSuave);
-    expect(estilo(pie).fontSize).toBeGreaterThanOrEqual(tipografia.pequeno.fontSize);
+    // Sin crédito visible (decisión del usuario del 21/12/2026).
+    expect(screen.queryByTestId('ficha-imagen-pie')).toBeNull();
+    expect(screen.queryByText(/^Imagen: /)).toBeNull();
   });
 
   it('con foto real no muestra «Ilustración provisional» (ni al pie ni sobre el dibujo)', async () => {

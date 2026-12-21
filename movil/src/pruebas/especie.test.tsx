@@ -334,11 +334,8 @@ describe('Ficha de especie (HU07)', () => {
     expect(
       screen.getByRole('image', { name: '[PRUEBA] Ilustración botánica de especie nativa' }),
     ).toBeTruthy();
-    expect(
-      screen.getByText(
-        'Imagen: [PRUEBA] imagen sintética generada por el equipo · [PRUEBA] imagen sintética generada por el equipo',
-      ),
-    ).toBeTruthy();
+    // Sin crédito visible (decisión del usuario del 21/12/2026).
+    expect(screen.queryByText(/^Imagen: /)).toBeNull();
     expect(screen.queryByTestId('ficha-hex-icono', oculto)).toBeNull();
   });
 });

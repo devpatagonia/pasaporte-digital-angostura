@@ -1,8 +1,7 @@
-// ImagenContenido (parte 6f, HU05, RNF06): carga, lista, error/respaldo, alt, pie 200% y reducir movimiento.
+// ImagenContenido (parte 6f, HU05, RNF06): carga, lista, error/respaldo, alt, sin crédito visible y reducir movimiento.
 import { AccessibilityInfo, StyleSheet } from 'react-native';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-import { colores, tipografia } from '@/tema';
 import {
   ImagenContenido,
   TEXTO_CARGANDO_IMAGEN,
@@ -40,7 +39,7 @@ describe('ImagenContenido (expo-image, RNF06)', () => {
       .mockReturnValue({ remove: jest.fn() } as never);
   });
 
-  it('muestra estado de carga con icono + texto, rol image con alt, proporcion fija y pie ampliable al 200%', async () => {
+  it('muestra estado de carga con icono + texto, rol image con alt, proporcion fija y sin crédito visible', async () => {
     await render(
       <ImagenContenido
         fuente={{ uri: 'file:///imagenes/demo.png' }}
@@ -65,15 +64,11 @@ describe('ImagenContenido (expo-image, RNF06)', () => {
     expect(imagenCargando.props.source).toEqual({ uri: 'file:///imagenes/demo.png' });
     expect(screen.queryByRole('image')).toBeNull();
 
-    // Pie debajo de la foto, sin altura fija ni tope de escala (200%).
-    const textoPie = within(screen.getByTestId('imagen-contenido-pie')).getByText(
-      textoPieImagen('[PRUEBA] Centro Angostura', '[PRUEBA] CC BY 4.0'),
-    );
-    expect(textoPie.props.children).toBe('Imagen: [PRUEBA] Centro Angostura · [PRUEBA] CC BY 4.0');
-    expect(estilo(textoPie).color).toBe(colores.textoSuave);
-    expect(estilo(textoPie).fontSize).toBeGreaterThanOrEqual(tipografia.pequeno.fontSize);
-    expect(estilo(textoPie).height).toBeUndefined();
-    expect(textoPie.props.maxFontSizeMultiplier).toBeUndefined();
+    // Sin crédito visible bajo la foto (decisión del usuario del 21/12/2026).
+    expect(screen.queryByTestId('imagen-contenido-pie')).toBeNull();
+    expect(
+      screen.queryByText(textoPieImagen('[PRUEBA] Centro Angostura', '[PRUEBA] CC BY 4.0')),
+    ).toBeNull();
 
     // Al cargar, desaparece el indicador de carga y la imagen vuelve a ser accesible con su alt.
     await act(async () => {
@@ -87,7 +82,7 @@ describe('ImagenContenido (expo-image, RNF06)', () => {
     expect(imagenLista.props.accessible).toBe(true);
   });
 
-  it('al fallar la carga muestra estado de error con icono + texto y mantiene el pie', async () => {
+  it('al fallar la carga muestra estado de error con icono + texto y sin crédito', async () => {
     await render(
       <ImagenContenido
         fuente={{ uri: 'file:///imagenes/danada.png' }}
@@ -111,7 +106,7 @@ describe('ImagenContenido (expo-image, RNF06)', () => {
     expect(screen.getByTestId('imagen-contenido-error').props.accessibilityLabel).toBe(
       `[PRUEBA] Hoja de roble. ${TEXTO_IMAGEN_NO_DISPONIBLE}`,
     );
-    expect(screen.getByTestId('imagen-contenido-pie')).toBeTruthy();
+    expect(screen.queryByTestId('imagen-contenido-pie')).toBeNull();
   });
 
   it('con fuente null (archivo faltante) entra directo a respaldo con icono + texto', async () => {

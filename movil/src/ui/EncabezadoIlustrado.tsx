@@ -12,7 +12,6 @@ import {
 import { BandaElastica } from './BandaElastica';
 import { BotonCircular, type PropsBotonCircular } from './BotonCircular';
 import { Ilustracion, proporcionIlustracion, type VarianteIlustracion } from './Ilustracion';
-import { textoPieImagen } from './ImagenContenido';
 import { Texto } from './Texto';
 
 /** Foto real que reemplaza a la ilustración (misma banda y proporción), con su crédito debajo. */
@@ -66,7 +65,7 @@ export type PropsEncabezadoIlustrado = {
   cedeConLetra?: boolean;
   /**
    * Foto del tema (p. ej. la de cada estación) en lugar de la ilustración: ocupa la misma banda, cede con la
-   * letra igual que el dibujo y lleva debajo «Imagen: autor · licencia». Sin texto encima. No vale con `elastico`.
+   * letra igual que el dibujo. Sin texto encima ni crédito visible (21/12/2026). No vale con `elastico`.
    */
   foto?: FotoEncabezadoVista | null;
   testID?: string;
@@ -177,13 +176,6 @@ export function EncabezadoIlustrado({
           ) : null}
         </View>
       )}
-      {conFoto && conIlustracion && foto !== null ? (
-        <View testID="encabezado-credito-foto" style={estilos.etiquetaPie}>
-          <Texto variante="pequeno" tono="suave">
-            {textoPieImagen(foto.origen, foto.licencia)}
-          </Texto>
-        </View>
-      ) : null}
       {etiquetaAlPie && !elastico ? (
         // Decorativa como la ilustración: oculta al lector de pantalla.
         <View
