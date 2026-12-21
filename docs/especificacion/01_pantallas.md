@@ -194,12 +194,16 @@ src/app/
 
 ### Estación (HU05, CU-06)
 
+> **Créditos de fotos ocultos (21/12/2026, decisión del usuario por estética):** ninguna foto de la app muestra el pie
+> «Imagen: autor · licencia» (`ImagenContenido` y el encabezado con foto). Autor, página y licencia de cada foto siguen
+> en los datos y en `docs/fuentes/README.md`. Donde este archivo hable del pie con el crédito, ya no se dibuja.
+
 - Número y nombre, tema, imagen (si hay), texto, fuente al pie («Fuente: …»).
 - Encabezado con **foto del tema** en lugar de la ilustración (21/12/2026; prop `fondo` de `VistaEstacion` →
   `foto` de `EncabezadoIlustrado`, datos en `src/datos/fondosEstacion.ts`): EST-01 lago con nubes, EST-02 bosque de
   robles, EST-03 pudú, EST-04 turbina Francis, EST-05 el Biobío en Loncopangue, EST-06 letrero de la Capital de la Miel,
   EST-07 playa de un camping cerca de Quilaco, EST-08 la presa Angostura en montaje. Misma banda y proporción que el
-  dibujo (cede con la letra grande), sin texto encima y con «Imagen: autor · licencia» debajo.
+  dibujo (cede con la letra grande), sin texto encima.
 - Especies de la estación (tarjetas) → se agregan a la colección al visitar (RN06); tocar abre la ficha
   (`/especie/<id_especie>`; botón con la etiqueta «nombre, científico» y la indicación «Abre la ficha»). Al volver,
   la estación se relee y se ve igual (los avisos ya cerrados no vuelven).
@@ -329,7 +333,7 @@ src/app/
   «Etapa N», «Paso N» o «Hito N» según su `unidad`; con `ciclo` la última vuelve a la primera y `cierre` es la frase final)
   o una colección sin orden. Cada fila (≥ 44 pt) lleva miniatura si hay foto, ícono, título y subtítulo. Al final, la nota
   de fotos y las fuentes.
-- Ficha: foto opcional con «Imagen: autor / Wikimedia Commons · licencia», chip («Etapa N de M» en una secuencia; el grupo
+- Ficha: foto opcional, chip («Etapa N de M» en una secuencia; el grupo
   en los demás), secciones con títulos («Qué ocurre», «En el Biobío»…; una puede ser destacada), datos (familia, estado
   UICN con su fuente, nombre científico), etiquetas, botón «Siguiente» solo en secuencias (en un ciclo, la última vuelve al
   inicio; en una secuencia lineal no hay) y fuentes tocables. Un código inexistente muestra «No encontramos esa ficha» y una
@@ -351,7 +355,7 @@ src/app/
   «Quitar filtro» cuando hay un grupo activo; contador «N especies» con
   región viva; estado vacío con texto. Cada fila es un botón (≥ 44 pt) con etiqueta «nombre, científico[, también en
   tu Colección]» y la indicación «Abre la ficha del ave».
-- Ficha (`/ave/AVE-001`): foto con «Imagen: autor / Wikimedia Commons · licencia», chips de grupo y «En tu Colección»
+- Ficha (`/ave/AVE-001`): foto, chips de grupo y «En tu Colección»
   (si es una de las 7 aves que también son especies de la Colección: Huala, Garza grande, Yeco, Martín pescador,
   Perdiz chilena, Turca y Churrín del norte), nombre común y científico, Familia / Orden / En inglés, descripción
   (extracto de Wikipedia en español, CC BY-SA 4.0), categoría UICN global (o «Sin categoría UICN en las fuentes
