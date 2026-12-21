@@ -157,6 +157,7 @@ export const GUIA_QUILACO: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Panal con abejas dentro de una colmena de observación',
       fuentes: ['pmc'],
     },
     {
@@ -178,6 +179,7 @@ export const GUIA_QUILACO: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Rebaño de cabras en un camino de cordillera',
       fuentes: ['pmc'],
     },
     {
@@ -219,6 +221,7 @@ export const GUIA_QUILACO: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Dos chivos blancos de cuernos largos',
       fuentes: ['pmc'],
     },
     {
@@ -240,6 +243,7 @@ export const GUIA_QUILACO: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Plaza de armas de Quilaco, con árboles y senderos',
       fuentes: ['pmc'],
     },
   ],

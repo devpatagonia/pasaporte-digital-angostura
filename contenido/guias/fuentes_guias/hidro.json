@@ -159,7 +159,7 @@
    ]
   },
   {
-   "codigo": "HIDRO-05",
+   "codigo": "HIDRO-05", "alt": "El río Biobío visto desde el puente de Quilaco", "foto": {"commons": "Rio bio bio desde puente quilaco.jpg"},
    "grupo": "energia",
    "titulo": "El agua sigue su camino",
    "subtitulo": "No se gasta: vuelve al río",
@@ -181,7 +181,7 @@
    ]
   },
   {
-   "codigo": "HIDRO-06",
+   "codigo": "HIDRO-06", "alt": "Valle con bosque nativo en la Reserva Nacional Alto Biobío", "foto": {"commons": "La belleza de Alto BioBio.jpg"},
    "grupo": "obra",
    "titulo": "El estudio ambiental",
    "subtitulo": "2008 y 2009",
@@ -300,7 +300,7 @@
    ]
   },
   {
-   "codigo": "HIDRO-11",
+   "codigo": "HIDRO-11", "alt": "Avenida Arturo Prat, en el pueblo de Quilaco", "foto": {"commons": "Quilaco - Av. Arturo Prat (1).jpg"},
    "grupo": "entorno",
    "titulo": "La gente de la zona",
    "subtitulo": "Más de 4.000 trabajadores",
@@ -321,7 +321,7 @@
    ]
   },
   {
-   "codigo": "HIDRO-12",
+   "codigo": "HIDRO-12", "alt": "Playa de un camping cerca de Quilaco, con quitasoles de paja y cordillera al fondo", "foto": {"commons": "Tropelhueno.jpg"},
    "grupo": "entorno",
    "titulo": "Un destino turístico",
    "subtitulo": "Angostura del Biobío",

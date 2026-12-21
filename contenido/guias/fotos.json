@@ -162,6 +162,12 @@
   "HIDRO-04": {
     "commons": "0460 jfPulo Fields Rice Sunsets San Rafael Bulacanfvf 13.JPG"
   },
+  "HIDRO-05": {
+    "commons": "Rio bio bio desde puente quilaco.jpg"
+  },
+  "HIDRO-06": {
+    "commons": "La belleza de Alto BioBio.jpg"
+  },
   "HIDRO-07": {
     "commons": "Construcción Presa Angostura - panoramio (1).jpg"
   },
@@ -171,8 +177,27 @@
   "HIDRO-09": {
     "commons": "Construcción Presa Angostura - panoramio (2).jpg"
   },
+  "HIDRO-11": {
+    "commons": "Quilaco - Av. Arturo Prat (1).jpg"
+  },
+  "HIDRO-12": {
+    "commons": "Tropelhueno.jpg"
+  },
+  "PARQUE-04": {
+    "commons": "Tropelhueno.jpg"
+  },
+  "PARQUE-06": {
+    "credito": {
+      "origen": "Jason Quinn / Wikimedia Commons",
+      "licencia": "CC BY-SA 3.0",
+      "pagina": "https://commons.wikimedia.org/wiki/File:Blackneck_swan_pair_hornopiren_chile_feb_2010.jpg"
+    }
+  },
   "PARQUE-07": {
     "commons": "Quilaco - Puente sobre río Biobío.jpg"
+  },
+  "PARQUE-09": {
+    "commons": "Las Canteras. - panoramio (2).jpg"
   },
   "QUILACO-01": {
     "commons": "Cerámica complejo Pitren 01.jpg"
@@ -186,16 +211,55 @@
   "QUILACO-05": {
     "commons": "Quilaco - Escudo.jpg"
   },
+  "QUILACO-06": {
+    "commons": "Colmena de abejas.jpg"
+  },
+  "QUILACO-07": {
+    "commons": "Cabras Paso Pehuenche.JPG"
+  },
   "QUILACO-08": {
     "commons": "Der Bio Bio bei Loncopangue.jpg"
+  },
+  "QUILACO-09": {
+    "commons": "Chivos - Flickr - rgamper.jpg"
+  },
+  "QUILACO-10": {
+    "commons": "Quilaco - Plaza de armas de Quilaco (2).jpg"
+  },
+  "SB-01": {
+    "commons": "Complejo Pitren y Vergel.jpg"
+  },
+  "SB-02": {
+    "commons": "Bosques de Pemehue.jpg"
   },
   "SB-03": {
     "commons": "Santa Bárbara - Plaza de Armas.jpg"
   },
+  "SB-04": {
+    "commons": "Santa Barbara - Ilustre Municipalidad (1).jpg"
+  },
+  "SB-05": {
+    "commons": "Volcan Callaqui desde Paso Las Bayas, Pitril.jpg"
+  },
   "SB-06": {
     "commons": "Santa Bárbara VIII Región.jpg"
   },
+  "SB-07": {
+    "commons": "El rio dulce de Bio bio.jpg"
+  },
+  "SB-08": {
+    "commons": "Vista al sur desde Pemehue.jpg"
+  },
   "SB-09": {
     "commons": "Santa Bárbara - Santuario Santa Bárbara.jpg"
+  },
+  "SB-10": {
+    "commons": "Las Canteras. - panoramio (3).jpg"
+  },
+  "SB-11": {
+    "commons": "Baile de cueca en Parada Militar 2024.jpg"
+  },
+  "SB-12": {
+    "commons": "Kultrun MNHN.jpg"
   }
 }

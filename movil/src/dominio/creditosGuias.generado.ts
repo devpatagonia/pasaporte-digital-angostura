@@ -132,6 +132,14 @@ export const CREDITOS_GUIAS: Readonly<Record<string, { origen: string; licencia:
     origen: 'Judgefloro / Wikimedia Commons',
     licencia: 'Public domain',
   },
+  'HIDRO-05': {
+    origen: 'Sebastianperezlizana / Wikimedia Commons',
+    licencia: 'CC BY-SA 3.0',
+  },
+  'HIDRO-06': {
+    origen: 'Catalinaguirre / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
   'HIDRO-07': {
     origen: 'Marcelo A Contreras (Panoramio) / Wikimedia Commons',
     licencia: 'CC BY-SA 3.0',
@@ -144,9 +152,29 @@ export const CREDITOS_GUIAS: Readonly<Record<string, { origen: string; licencia:
     origen: 'Marcelo A Contreras (Panoramio) / Wikimedia Commons',
     licencia: 'CC BY-SA 3.0',
   },
+  'HIDRO-11': {
+    origen: 'LuisCG11 / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
+  'HIDRO-12': {
+    origen: 'Bastet&Anubis / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
+  'PARQUE-04': {
+    origen: 'Bastet&Anubis / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
+  'PARQUE-06': {
+    origen: 'Jason Quinn / Wikimedia Commons',
+    licencia: 'CC BY-SA 3.0',
+  },
   'PARQUE-07': {
     origen: 'LuisCG11 / Wikimedia Commons',
     licencia: 'CC BY-SA 4.0',
+  },
+  'PARQUE-09': {
+    origen: 'R.A.T.P. / Wikimedia Commons',
+    licencia: 'CC BY-SA 3.0',
   },
   'QUILACO-01': {
     origen: 'Yastay / Wikimedia Commons',
@@ -164,20 +192,72 @@ export const CREDITOS_GUIAS: Readonly<Record<string, { origen: string; licencia:
     origen: 'LuisCG11 / Wikimedia Commons',
     licencia: 'CC BY-SA 4.0',
   },
+  'QUILACO-06': {
+    origen: 'BlueInOrbit / Wikimedia Commons',
+    licencia: 'CC0',
+  },
+  'QUILACO-07': {
+    origen: 'Ccarosio / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
   'QUILACO-08': {
     origen: 'EinfachFrankfurt1955 / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
+  'QUILACO-09': {
+    origen: 'Ralf Christian Gamper / Wikimedia Commons',
+    licencia: 'CC BY-SA 2.0',
+  },
+  'QUILACO-10': {
+    origen: 'LuisCG11 / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
+  'SB-01': {
+    origen: 'Jaime.Santa / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
+  'SB-02': {
+    origen: 'Pazuag / Wikimedia Commons',
     licencia: 'CC BY-SA 4.0',
   },
   'SB-03': {
     origen: 'LuisCG11 / Wikimedia Commons',
     licencia: 'CC BY-SA 4.0',
   },
+  'SB-04': {
+    origen: 'LuisCG11 / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
+  'SB-05': {
+    origen: 'Pazuag / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
   'SB-06': {
     origen: 'Cuidro / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
+  'SB-07': {
+    origen: 'Catalinaguirre / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
+  'SB-08': {
+    origen: 'Pazuag / Wikimedia Commons',
     licencia: 'CC BY-SA 4.0',
   },
   'SB-09': {
     origen: 'LuisCG11 / Wikimedia Commons',
     licencia: 'CC BY-SA 4.0',
+  },
+  'SB-10': {
+    origen: 'R.A.T.P. / Wikimedia Commons',
+    licencia: 'CC BY-SA 3.0',
+  },
+  'SB-11': {
+    origen: 'Vocería de Gobierno / Wikimedia Commons',
+    licencia: 'CC BY-SA 2.0',
+  },
+  'SB-12': {
+    origen: 'Gmagno / Wikimedia Commons',
+    licencia: 'CC BY-SA 3.0',
   },
 };

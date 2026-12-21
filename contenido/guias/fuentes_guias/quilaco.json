@@ -46,12 +46,12 @@
     {"titulo": "Cuáles son", "texto": "Quilaco, Campamento, Loncopangue y Rucalhue son las localidades más representativas de la comuna por su infraestructura, conectividad y población. También hay sectores como Piñiquihue, Vaitea y Bellavista."},
     {"titulo": "Una identidad por sector", "texto": "Su poblamiento diverso refleja un arraigo local más que una identidad común de la comuna: no hay tradiciones ni celebraciones compartidas por todos los sectores, aunque se mantienen costumbres típicas del centro sur y sur de Chile.", "destacada": true}],
    "alt": "Letrero con el escudo de Quilaco, en madera y colores", "fuentes": ["wpq", "pmc"]},
-  {"codigo": "QUILACO-06", "grupo": "comuna", "titulo": "Artesanía y miel", "subtitulo": "Oficios de la comuna", "icono": "hand-left-outline",
+  {"codigo": "QUILACO-06", "alt": "Panal con abejas dentro de una colmena de observación", "foto": {"commons": "Colmena de abejas.jpg"}, "grupo": "comuna", "titulo": "Artesanía y miel", "subtitulo": "Oficios de la comuna", "icono": "hand-left-outline",
    "secciones": [
     {"titulo": "Qué se hace", "texto": "En Quilaco se desarrolla sobre todo la artesanía y la producción de miel y de otros productos naturales. En el sector de Bellavista hay telar, mantas y crochet, además de miel y cordero."},
     {"titulo": "Para el visitante", "texto": "El plan de cultura propone que estos productos formen parte de una experiencia turística más amplia, en que los visitantes conozcan la elaboración de la miel, de la madera, de la lana y de los productos de la ganadería.", "destacada": true}],
    "fuentes": ["pmc"]},
-  {"codigo": "QUILACO-07", "grupo": "comuna", "titulo": "Campamento y la ganadería", "subtitulo": "Un sector nacido del canal", "icono": "paw-outline",
+  {"codigo": "QUILACO-07", "alt": "Rebaño de cabras en un camino de cordillera", "foto": {"commons": "Cabras Paso Pehuenche.JPG"}, "grupo": "comuna", "titulo": "Campamento y la ganadería", "subtitulo": "Un sector nacido del canal", "icono": "paw-outline",
    "secciones": [
     {"titulo": "Qué ocurrió", "texto": "El sector Campamento nació por la migración durante la construcción del Canal Biobío Sur. Junto al estero Pile y al río Biobío se desarrollan el fútbol, las fiestas costumbristas y tradiciones ganaderas como la crianza de bovinos y la domadura de equinos."},
     {"titulo": "Un detalle", "texto": "El sector queda en dirección a Mulchén, donde grandes portones recibían antes al viajero.", "destacada": true}],
@@ -62,12 +62,12 @@
     {"titulo": "Qué es", "texto": "La Feria Costumbrista de la Cereza se celebra en Loncopangue, una de las localidades principales de la comuna. En las reuniones del Plan Municipal de Cultura se destacó la organización y la producción de la Fiesta de la Cereza por parte de la comunidad."},
     {"titulo": "El lugar", "texto": "Loncopangue está junto al río Biobío, rodeado de cerros y bosque.", "destacada": true}],
    "alt": "El río Biobío con rápidos cerca de Loncopangue, entre cerros y bosque", "fuentes": ["pmc"]},
-  {"codigo": "QUILACO-09", "grupo": "fiestas", "titulo": "Fiesta del Chivo", "subtitulo": "Piñiquihue", "icono": "restaurant-outline",
+  {"codigo": "QUILACO-09", "alt": "Dos chivos blancos de cuernos largos", "foto": {"commons": "Chivos - Flickr - rgamper.jpg"}, "grupo": "fiestas", "titulo": "Fiesta del Chivo", "subtitulo": "Piñiquihue", "icono": "restaurant-outline",
    "secciones": [
     {"titulo": "Qué es", "texto": "Piñiquihue, el Rincón, es un sector rural de naturaleza, árboles nativos y tradiciones campesinas. De su ganadería nace la Fiesta del Chivo, que cada año crece en participantes y reúne gastronomía y artesanos del sector."},
     {"titulo": "Por qué importa", "texto": "Los vecinos la reconocen como el mayor hito cultural de la localidad.", "destacada": true}],
    "fuentes": ["pmc"]},
-  {"codigo": "QUILACO-10", "grupo": "fiestas", "titulo": "Otras celebraciones", "subtitulo": "Un calendario rural", "icono": "calendar-outline",
+  {"codigo": "QUILACO-10", "alt": "Plaza de armas de Quilaco, con árboles y senderos", "foto": {"commons": "Quilaco - Plaza de armas de Quilaco (2).jpg"}, "grupo": "fiestas", "titulo": "Otras celebraciones", "subtitulo": "Un calendario rural", "icono": "calendar-outline",
    "secciones": [
     {"titulo": "Cuáles son", "texto": "El Plan Municipal de Cultura destaca la Feria Costumbrista de Rucalhue, la Feria Sabor Campesino de Campamento, el Festival Quilaco Canta Entre Ríos, la Fiesta Tradicional San Francisco, San Ramón, la Feria Costumbrista de Quilaco y la Cruz de Mayo."},
     {"titulo": "Tradiciones por rescatar", "texto": "En las reuniones con vecinos se pidió retomar tradiciones como la Cruz de Mayo y el Mes de María, y rescatar a cultores campesinos como yerbateros, carboneros, herreros y curadores de semillas.", "destacada": true}],

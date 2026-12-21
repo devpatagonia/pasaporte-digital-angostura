@@ -131,7 +131,7 @@
    ]
   },
   {
-   "codigo": "PARQUE-04",
+   "codigo": "PARQUE-04", "alt": "Playa de un camping cerca de Quilaco, con quitasoles de paja y cordillera al fondo", "foto": {"commons": "Tropelhueno.jpg"},
    "grupo": "parque",
    "titulo": "Playas de libre acceso",
    "subtitulo": "Quilaco y Santa Bárbara",
@@ -173,7 +173,7 @@
    ]
   },
   {
-   "codigo": "PARQUE-06",
+   "codigo": "PARQUE-06", "alt": "Pareja de cisnes de cuello negro nadando",
    "grupo": "parque",
    "titulo": "Observación de aves",
    "subtitulo": "Más de 100 especies registradas",
@@ -240,7 +240,7 @@
    ]
   },
   {
-   "codigo": "PARQUE-09",
+   "codigo": "PARQUE-09", "alt": "Colmenas de abejas en un campo con árboles", "foto": {"commons": "Las Canteras. - panoramio (2).jpg"},
    "grupo": "cerca",
    "titulo": "Parque Apícola",
    "subtitulo": "La miel de Santa Bárbara",

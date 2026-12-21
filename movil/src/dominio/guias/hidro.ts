@@ -139,6 +139,7 @@ export const GUIA_HIDRO: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'El río Biobío visto desde el puente de Quilaco',
       fuentes: ['bpa', 'mch'],
     },
     {
@@ -160,6 +161,7 @@ export const GUIA_HIDRO: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Valle con bosque nativo en la Reserva Nacional Alto Biobío',
       fuentes: ['dinamo'],
     },
     {
@@ -267,6 +269,7 @@ export const GUIA_HIDRO: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Avenida Arturo Prat, en el pueblo de Quilaco',
       fuentes: ['dinamo'],
     },
     {
@@ -288,6 +291,8 @@ export const GUIA_HIDRO: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo:
+        'Playa de un camping cerca de Quilaco, con quitasoles de paja y cordillera al fondo',
       fuentes: ['dinamo'],
     },
   ],

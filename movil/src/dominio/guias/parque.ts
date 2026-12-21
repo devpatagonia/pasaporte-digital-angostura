@@ -104,6 +104,8 @@ export const GUIA_PARQUE: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo:
+        'Playa de un camping cerca de Quilaco, con quitasoles de paja y cordillera al fondo',
       fuentes: ['playas'],
     },
     {
@@ -146,6 +148,7 @@ export const GUIA_PARQUE: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Pareja de cisnes de cuello negro nadando',
       fuentes: ['colbun10'],
     },
     {
@@ -210,6 +213,7 @@ export const GUIA_PARQUE: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Colmenas de abejas en un campo con árboles',
       fuentes: ['apicola'],
     },
   ],

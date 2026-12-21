@@ -47,6 +47,7 @@ export const GUIA_SANTABARBARA: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Figura de piedra del complejo Pitrén y El Vergel',
       fuentes: ['wpsb'],
     },
     {
@@ -68,6 +69,7 @@ export const GUIA_SANTABARBARA: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Bosque de araucarias en la Reserva Nacional Altos de Pemehue',
       fuentes: ['wpsb'],
     },
     {
@@ -110,6 +112,7 @@ export const GUIA_SANTABARBARA: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Edificio de la Municipalidad de Santa Bárbara',
       fuentes: ['wpsb'],
     },
     {
@@ -131,6 +134,7 @@ export const GUIA_SANTABARBARA: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Volcán Callaqui nevado visto desde Pitril, en la precordillera',
       fuentes: ['wpsb'],
     },
     {
@@ -174,6 +178,7 @@ export const GUIA_SANTABARBARA: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Río de aguas rápidas entre cerros con bosque en el Alto Biobío',
       fuentes: ['wpsb'],
     },
     {
@@ -195,6 +200,7 @@ export const GUIA_SANTABARBARA: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Cordillera nevada y araucarias vistas desde Altos de Pemehue',
       fuentes: ['wpsb'],
     },
     {
@@ -238,6 +244,7 @@ export const GUIA_SANTABARBARA: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Hilera de colmenas de colores en un campo',
       fuentes: ['wpsb'],
     },
     {
@@ -259,6 +266,7 @@ export const GUIA_SANTABARBARA: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Parejas bailando cueca en una celebración de Fiestas Patrias',
       fuentes: ['wpsb'],
     },
     {
@@ -280,6 +288,7 @@ export const GUIA_SANTABARBARA: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Kultrún, tambor ceremonial mapuche, en una vitrina de museo',
       fuentes: ['ul'],
     },
   ],
