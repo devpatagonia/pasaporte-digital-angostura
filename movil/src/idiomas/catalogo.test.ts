@@ -13,6 +13,7 @@ import {
 } from '@/dominio/guiaServicios';
 import { FESTIVIDADES_MAPA, PUNTOS_MAPA, SERVICIOS_MAPA } from '@/dominio/puntosMapa';
 import { enIngles, textoEnIngles, tieneTraduccion } from './traduccion';
+import textosEstaciones105 from './pruebas/textosEstaciones105.json';
 
 function textosDeGuia(g: (typeof GUIAS_ESTACION)[number]): (string | null)[] {
   return [
@@ -70,6 +71,15 @@ it('incluye el recorrido, especies, insignias, desafíos y preguntas con opcione
   }
   verificar(textos);
 });
+
+// RN01: la visita abierta sigue leyendo el texto original aunque se instale la versión 106.
+it.each(Object.entries(textosEstaciones105))(
+  'mantiene en inglés %s en una visita iniciada con la versión 105',
+  (_, texto) => {
+    expect(tieneTraduccion(texto)).toBe(true);
+    expect(textoEnIngles(texto)).not.toBe(texto);
+  },
+);
 
 it('cubre las fichas de aves, las de destino y los servicios', () => {
   verificar([

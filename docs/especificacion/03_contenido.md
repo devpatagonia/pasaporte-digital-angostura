@@ -13,6 +13,8 @@ README).
 La 104 (19/12/2026) pasa de 4 a 15 insignias (INS-05 a INS-15) y usa los tipos de regla nuevos `rondas_superadas` y
 `plumas_obtenidas` (ver «Tipos de regla de las insignias»).
 La 106 (21/12/2026) solo enriquece con datos citados el texto de las estaciones 1 a 7 (mismas 18 insignias, desafíos y especies).
+El catálogo `movil/src/idiomas/recorrido.json` conserva también las siete traducciones de la 105 para que las visitas
+iniciadas con esa versión puedan seguir en inglés sin conexión (RN01).
 La 105 (19/12/2026) pasa a 18 insignias: INS-16 `vuelo_perfecto` (umbral 1), INS-17 `racha_maxima` (umbral 10) e
 INS-18 `gran_travesia` (umbral 1), tipos nuevos de la migración 0013.
 Al iniciar, la app lo carga en SQLite si no hay versión instalada (HU02) o si su `version.numero` es **mayor** que el

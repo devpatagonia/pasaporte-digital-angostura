@@ -16,7 +16,7 @@ export default function FichaDeGuia() {
   const volver = () => {
     if (router.canGoBack()) router.back();
     else if (guia !== null)
-      router.replace({ pathname: '/guia-estacion/[id]/index', params: { id: guia.id } });
+      router.replace({ pathname: '/guia-estacion/[id]', params: { id: guia.id } });
     else router.replace('/mapa');
   };
 
