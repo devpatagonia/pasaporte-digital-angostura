@@ -1,6 +1,7 @@
 """Asistente (POST /api/v1/chat): proveedor simulado, sin llamadas reales ni costo."""
 
 import logging
+import re
 from pathlib import Path
 from uuid import uuid4
 
@@ -927,6 +928,178 @@ def test_el_filtro_deja_dentro_la_guia_del_ciclo_del_agua(reglas):
     assert "«¿Qué es la escorrentía?»" in reglas
     assert "«¿Dónde nace el Biobío?»" in reglas
     assert "«What is the water cycle guide?»" in reglas
+
+
+# Guías de consulta de las estaciones 1 a 7 (21-12-2026, contenido v106): su vocabulario debe estar
+# en los criterios para que el filtro no rechace la pregunta antes de leer la base.
+VOCABULARIO_GUIAS_ESTACIONES = (
+    # Árboles nativos (estación 2)
+    "árboles nativos",
+    "roble",
+    "raulí",
+    "coihue",
+    "ciprés de la cordillera",
+    "guindo santo",
+    "pitra",
+    "corcolén",
+    "native trees",
+    "oak",
+    # Animales del entorno y del agua (estaciones 1 y 3)
+    "puma",
+    "chingue",
+    "skunk",
+    "pudú",
+    "lagartija",
+    "lizard",
+    "culebra",
+    "snake",
+    "pancora",
+    "coipo",
+    "puye",
+    "carmelita",
+    "bagrecito",
+    "trucha",
+    "rana chilena",
+    "ranita de Darwin",
+    # La central (estación 4)
+    "turbina Francis",
+    "generador",
+    "línea de transmisión",
+    "caverna de máquinas",
+    "presa",
+    "turbine",
+    "generator",
+    "transmission line",
+    "dam",
+    "power plant",
+    # Historia y cultura de Quilaco y Santa Bárbara (estaciones 5 y 6)
+    "misión",
+    "Pitrén",
+    "El Vergel",
+    "Mallacán",
+    "Nelkewe",
+    "pehuenche",
+    "fuerte",
+    "Cruz de Mayo",
+    "Fiesta de la Cereza",
+    "Fiesta del Chivo",
+    "Festival de la Miel",
+    "miel",
+    "apicultura",
+    "santuario",
+    "Ül",
+    "mission",
+    "fort",
+    "honey",
+    "beekeeping",
+    "shrine",
+    "festival",
+    # El parque (estación 7)
+    "Centro de Visitantes",
+    "mirador",
+    "sendero",
+    "playa",
+    "Arboretum",
+    "Siete Picos",
+    "Parque Apícola",
+    "visitor center",
+    "lookout",
+    "trail",
+    "beach",
+)
+
+
+def _contiene_palabra(texto: str, termino: str) -> bool:
+    # Palabra completa: «dam» no vale por «Ámsterdam» ni «fort» por «comfort».
+    return re.search(rf"(?<!\w){re.escape(termino)}(?!\w)", texto, re.IGNORECASE) is not None
+
+
+@pytest.mark.parametrize(
+    "reglas",
+    [
+        servicio_chat.CRITERIOS_ALCANCE,
+        servicio_chat.INSTRUCCIONES_CLASIFICADOR,
+        servicio_chat.INSTRUCCIONES_TRANSCRIPCION,
+    ],
+    ids=["criterios", "clasificador", "transcripcion"],
+)
+def test_el_filtro_deja_dentro_las_guias_de_las_estaciones(reglas):
+    assert "LAS GUÍAS DE LAS ESTACIONES SON DENTRO" in reglas
+    faltan = [t for t in VOCABULARIO_GUIAS_ESTACIONES if not _contiene_palabra(reglas, t)]
+    assert faltan == []
+    for ejemplo in (
+        "«¿Cuántas turbinas Francis tiene la central?»",
+        "«¿Qué es la Fiesta del Chivo?»",
+        "«When is the Honey Festival?»",
+        "«Is there a trail to the lookout?»",
+    ):
+        assert ejemplo in reglas
+    # La miel o un festival no abren la puerta a temas ajenos: las recetas siguen fuera.
+    assert "una receta de cocina, aunque lleve miel, sigue FUERA" in reglas
+    assert "«Dame una receta de queque con miel»" in reglas
+
+
+PREGUNTAS_GUIAS_ESTACIONES = (
+    # (pregunta del visitante, término de los criterios que la deja dentro)
+    ("¿Cómo es el guindo santo?", "guindo santo"),
+    ("¿Dónde vive la ranita de Darwin?", "ranita de Darwin"),
+    ("¿El chingue es peligroso?", "chingue"),
+    ("¿Cuántas turbinas Francis tiene la central?", "turbina Francis"),
+    ("¿Qué tan grande es la caverna de máquinas?", "caverna de máquinas"),
+    ("¿Quién fundó la misión de Quilaco?", "misión"),
+    ("¿Qué significa Nelkewe?", "Nelkewe"),
+    ("¿Cuándo es el Festival de la Miel?", "Festival de la Miel"),
+    ("¿Qué es el Ül?", "Ül"),
+    ("¿Dónde queda el Parque Apícola?", "Parque Apícola"),
+    ("¿Se puede subir a Siete Picos?", "Siete Picos"),
+    ("What does a pudu look like?", "pudu"),
+    ("Is the long-tailed snake dangerous?", "snake"),
+    ("How does the Francis turbine work?", "Francis turbine"),
+    ("How tall is the dam?", "dam"),
+    ("Why is Santa Bárbara known for beekeeping?", "beekeeping"),
+    ("When was the fort of Santa Bárbara founded?", "fort"),
+    ("Is there a trail to the lookout?", "lookout"),
+    ("Can I swim at the beach of the reservoir?", "beach"),
+)
+
+
+@pytest.mark.parametrize(("pregunta", "termino"), PREGUNTAS_GUIAS_ESTACIONES)
+def test_preguntas_de_las_guias_pasan_el_filtro_y_llegan_al_modelo(
+    cliente, monkeypatch, filtro_real, pregunta, termino
+):
+    llamadas = []
+
+    def falso(url, cuerpo, cabeceras):
+        sistema = cuerpo["systemInstruction"]["parts"][0]["text"]
+        llamadas.append(sistema)
+        if sistema == servicio_chat.INSTRUCCIONES_CLASIFICADOR:
+            assert pregunta in cuerpo["contents"][0]["parts"][0]["text"]
+            # Clasificador simulado: DENTRO solo si los criterios que recibe nombran el tema.
+            return _veredicto("DENTRO" if _contiene_palabra(sistema, termino) else "FUERA")
+        return _veredicto("Respuesta desde la base.")
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    r = cliente.post("/api/v1/chat", json=_consulta(pregunta))
+    assert r.status_code == 200
+    assert r.json()["respuesta"] == "Respuesta desde la base."
+    assert len(llamadas) == 2 and "## Guías de consulta de las estaciones" in llamadas[1]
+
+
+def test_receta_con_miel_sigue_fuera_y_no_llega_al_modelo(cliente, monkeypatch, filtro_real):
+    llamadas = []
+
+    def falso(url, cuerpo, cabeceras):
+        sistema = cuerpo["systemInstruction"]["parts"][0]["text"]
+        llamadas.append(sistema)
+        assert sistema == servicio_chat.INSTRUCCIONES_CLASIFICADOR
+        assert "una receta de cocina, aunque lleve miel, sigue FUERA" in sistema
+        return _veredicto("FUERA")
+
+    monkeypatch.setattr(servicio_chat, "enviar_http", falso)
+    r = cliente.post("/api/v1/chat", json=_consulta("Dame una receta de queque con miel"))
+    assert r.status_code == 200
+    assert r.json()["respuesta"] == servicio_chat.RESPUESTA_FUERA_DE_ALCANCE
+    assert len(llamadas) == 1
 
 
 def test_el_modelo_que_responde_explica_la_aplicacion_con_la_guia_de_la_base():

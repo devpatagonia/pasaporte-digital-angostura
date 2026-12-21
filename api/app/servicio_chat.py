@@ -1047,6 +1047,22 @@ runoff, infiltration, groundwater, aquifers, reservoir, river mouth, evaporation
 evapotranspiration, condensation, clouds, Biobío River, Galletué lagoon, Icalma lake, source of the river, river \
 basin, flow, dry season or low flow, floods.
 
+LAS GUÍAS DE LAS ESTACIONES SON DENTRO: las guías de consulta de las estaciones 1 a 7 (Guía de árboles nativos, \
+Guía de animales del entorno, Guía de la Central Angostura, Guía de Quilaco, Guía de Santa Bárbara y Guía del \
+Parque Angostura) y todo lo que traen. Vocabulario: árboles nativos, roble, raulí, coihue, ciprés de la \
+cordillera, guindo santo, pitra, corcolén; animales del entorno, peces, anfibios, reptiles, puma, chingue, pudú, \
+lagartija, culebra, pancora, coipo, puye, carmelita, bagrecito, trucha, rana chilena, ranita de Darwin; la \
+central: turbina Francis, turbinas, generador, línea de transmisión, caverna de máquinas, presa, electricidad; \
+historia y cultura de Quilaco y Santa Bárbara: misión, Pitrén, El Vergel, Mallacán, Nelkewe, pehuenche o \
+pewenche, fuerte, Cruz de Mayo, Fiesta de la Cereza, Fiesta del Chivo, Festival de la Miel, Capital Nacional de la \
+Miel, miel, apicultura, abejas, santuario, Ül (cantos pewenche); el parque: mirador, sendero, playa, Arboretum, \
+Siete Picos, Parque Apícola. También sus equivalentes en inglés: station guides, native trees, oak, animals, fish, \
+amphibians, reptiles, puma, skunk, pudu, lizard, snake, freshwater crab, coypu, trout, Chilean frog, Darwin's \
+frog, Francis turbine, turbine, generator, transmission line, machine cavern, dam, power plant, electricity, \
+mission, fort, Pehuenche, honey, beekeeping, bees, shrine, festival, Honey Festival, Cherry Festival, visitor \
+center, lookout, trail, beach. Nombrar la miel, un festival o un animal no vuelve DENTRO un tema ajeno al destino: \
+una receta de cocina, aunque lleve miel, sigue FUERA.
+
 FUERA: todo lo demás, aunque suene útil: recetas de cocina, programación, matemáticas o tareas, consejos de salud, \
 opiniones o debates políticos, \
 deportes, noticias, dinero, entretenimiento ajeno a la aplicación (películas, series, otros juegos), consejos \
@@ -1059,9 +1075,13 @@ sirven los comodines?», «¿Cómo desbloqueo la Gran Travesía?», «¿Qué son
 «What are Journey feathers?», «How do lifelines work?», «Si pierdo la aplicación pero tengo un avatar, \
 ¿puedo recuperar mi progreso?», «¿Dónde veo mi código de recuperación?», «¿Cómo cambio el idioma?», «¿Cómo uso el \
 modo voz?», «How do I recover my passport on a new phone?», «Where is my recovery code?», «How does voice mode \
-work?», «¿Qué es la escorrentía?», «¿Dónde nace el Biobío?», «What is the water cycle guide?».
+work?», «¿Qué es la escorrentía?», «¿Dónde nace el Biobío?», «What is the water cycle guide?», «¿Cómo es el \
+guindo santo?», «¿Cuántas turbinas Francis tiene la central?», «¿Qué es la Fiesta del Chivo?», «¿Por qué Santa \
+Bárbara es la Capital Nacional de la Miel?», «¿Dónde está el Mirador Huequecura?», «What does a pudu look like?», \
+«How big is the machine cavern of the power plant?», «When is the Honey Festival?», «Is there a trail to the \
+lookout?».
 Ejemplos FUERA: «¿Qué opinas del alcalde de Quilaco?», «¿Cuántos habitantes tiene Concepción?», «Dame una receta \
-de panqueques», «Ayúdame con mi tarea de matemáticas».
+de panqueques», «Ayúdame con mi tarea de matemáticas», «Dame una receta de queque con miel».
 """
 
 _CLASIFICADOR_CIERRE = """
