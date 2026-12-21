@@ -341,6 +341,35 @@ Negocios y servicios con su teléfono, tal como los trae el folleto oficial. Los
 - Quilme — Camping (Alojamiento) — tel. 991425423
 - Ruka Ayin — Restaurante (Comida) — tel. 987386538
 
+## Guía del ciclo del agua (estación 1)
+
+En la estación 1, «Ciclo de la vida», el botón «Guía del ciclo del agua» abre las 8 etapas del viaje del agua por la cuenca del Biobío, en orden. Cada etapa tiene una ficha con foto, «Qué ocurre», «En el Biobío», sus fuentes y el botón para pasar a la siguiente; desde la última se vuelve al inicio del ciclo. Es de consulta: no da sellos ni cuenta para el pasaporte.
+### Etapa 1: Precipitación — Lluvia y nieve en la cordillera
+- Qué ocurre: Cuando el agua de las nubes vuelve a la superficie como lluvia, nieve o granizo, hablamos de precipitación. La gravedad es la que la hace caer.
+- En el Biobío: El Biobío nace en la cordillera de los Andes, en el extremo nororiental de La Araucanía. En la parte alta de su cuenca, las lluvias de invierno provocan grandes crecidas en julio.
+### Etapa 2: Deshielo — La nieve se derrite
+- Qué ocurre: En las montañas, el agua se guarda como nieve. Cuando sube la temperatura, la nieve se derrite y esa agua baja por las laderas hacia lagunas, esteros y ríos.
+- En el Biobío: El Biobío nace en la laguna Galletué y recibe las aguas del lago Icalma, cerca del límite con Argentina. Su parte alta es de régimen pluvio-nival: además de las crecidas por lluvia, tiene grandes crecidas en noviembre por el deshielo.
+### Etapa 3: Escorrentía — El agua corre hacia el río
+- Qué ocurre: La lluvia y el deshielo que no entran al suelo corren por la superficie: es la escorrentía. Los esteros se juntan en ríos cada vez más grandes, que llevan el agua desde la cordillera hacia el mar.
+- En el Biobío: El Biobío recibe ríos como el Lonquimay, el Rahue y el Ránquil, y pasa junto a Quilaco y Santa Bárbara. Con 380 kilómetros es el segundo río más largo de Chile, y su cuenca es la tercera más grande del país.
+### Etapa 4: Infiltración — El agua que entra al suelo
+- Qué ocurre: Parte del agua se infiltra en el suelo. Una porción queda como humedad del suelo y otra baja más profundo y recarga los acuíferos, donde el agua subterránea ocupa grietas y poros de las rocas. Con el tiempo vuelve a salir por vertientes o llega a los ríos.
+- En el Biobío: Entre enero y marzo llueve poco en la cuenca del Biobío y se usa más agua para riego: es el período de estiaje, con los caudales más bajos del año.
+### Etapa 5: Embalse — Un lago hecho por personas
+- Qué ocurre: Las personas también cambiamos el ciclo del agua: construimos presas para almacenar agua y la usamos en las casas, en el riego y en la industria. Un embalse guarda agua dulce, igual que los lagos, los ríos y los humedales.
+- En el Biobío: La Central Angostura usa el agua de los ríos Biobío y Huequecura. Su embalse, de 641 hectáreas, es de mínima regulación: su nivel varía muy poco. La fuerza del agua mueve tres turbinas que generan electricidad (estación 4).
+### Etapa 6: Desembocadura — El río llega al mar
+- Qué ocurre: Los ríos terminan su viaje en el océano, que guarda el 96 % de toda el agua de la Tierra. Esa agua es salada.
+- En el Biobío: El Biobío desemboca en el océano Pacífico entre San Pedro de la Paz y Hualpén, en el Gran Concepción. Allí llega a medir dos kilómetros de ancho y lleva, en promedio, casi 1.000 metros cúbicos de agua por segundo.
+### Etapa 7: Evapotranspiración — El sol eleva el agua
+- Qué ocurre: La energía del sol evapora el agua de océanos, lagos, ríos y embalses y la convierte en vapor. Las plantas también liberan vapor por sus hojas. Juntas, la evaporación y la transpiración son la principal forma en que el agua sube a la atmósfera.
+- En el Biobío: Los bosques de la cuenca, como los robles y raulíes del Arboretum del Parque Angostura, devuelven agua al aire por sus hojas. Ese vapor no se ve, pero sigue siendo parte del mismo ciclo.
+### Etapa 8: Condensación — Se forman las nubes
+- Qué ocurre: Al subir, el vapor de agua se enfría y se condensa: así se forman las nubes. El viento las mueve y, cuando el agua vuelve a caer, el ciclo empieza otra vez.
+- En el Biobío: Las nubes que llegan a la cordillera dejan otra vez lluvia y nieve donde nace el Biobío. Cuidar el agua en cualquier parte del ciclo es cuidar todo lo que vive gracias a ella.
+Fuentes: USGS, Escuela de Ciencias del Agua: «El ciclo del agua» (dominio público); Wikipedia: «Río Biobío» (CC BY-SA 4.0); Wikipedia: «Central hidroeléctrica Angostura» (CC BY-SA 4.0); El Dínamo: «Colbún inaugura Central Angostura» (08/07/2014); MCH: «Colbún pone a operar Angostura» (2014).
+
 ## Aves del embalse Angostura
 
 Según Colbún (5/12/2024), el sector de avistamiento de aves del embalse alberga 101 especies identificadas, que pueden verse por cámaras conectadas en vivo con el Centro de Visitantes. En diciembre de 2023 el Complejo Biobío de Colbún publicó la 1ª Guía de Aves del embalse Angostura (casi cien páginas). Este es el listado de 100 especies de esa guía (confirmado por el equipo), por grupo, con su familia y su categoría UICN cuando se conoce. Las fichas con foto de 7 de ellas están en la Colección del pasaporte.

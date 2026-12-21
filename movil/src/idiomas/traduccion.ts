@@ -1,4 +1,5 @@
 import aves from './aves.json';
+import cicloAgua from './cicloAgua.json';
 import destino from './destino.json';
 import interfaz from './interfaz.json';
 import preguntas from './preguntas.json';
@@ -10,6 +11,7 @@ export type Idioma = 'es' | 'en';
 // Una versión descargada que cambie el texto conserva el original hasta tener traducción.
 const ingles: Readonly<Record<string, string>> = {
   ...aves,
+  ...cicloAgua,
   ...destino,
   ...preguntas,
   ...recorrido,
@@ -49,6 +51,8 @@ const cantidades: Readonly<Record<string, string>> = {
   'mejor corriente: #': 'best streak: #',
   'Pregunta # de #': 'Question # of #',
   'Estación #': 'Station #',
+  'Etapa #': 'Stage #',
+  'Etapa # de #': 'Stage # of #',
   'ESTACIÓN #': 'STATION #',
   'Atractivo #': 'Attraction #',
   'atractivo #': 'attraction #',

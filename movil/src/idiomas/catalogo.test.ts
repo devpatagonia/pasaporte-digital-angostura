@@ -4,6 +4,7 @@ import ts from 'typescript';
 import contenido from '../../../contenido/contenido_real.json';
 import banco from '../../../contenido/banco_preguntas.json';
 import { AVES, FUENTES_GUIA_AVES, NOMBRE_GRUPO_AVE } from '@/dominio/guiaAves';
+import { ETAPAS_CICLO_AGUA, FUENTES_CICLO_AGUA } from '@/dominio/guiaCicloAgua';
 import {
   CATEGORIAS_GUIA,
   GUIA_SERVICIOS,
@@ -55,6 +56,14 @@ it('cubre las fichas de aves, las de destino y los servicios', () => {
     FUENTES_GUIA_AVES,
     ...Object.values(NOMBRE_GRUPO_AVE),
     ...AVES.flatMap((a) => [a.nombreComun, a.uicn, a.descripcion, a.imagen.textoAlternativo]),
+    ...ETAPAS_CICLO_AGUA.flatMap((e) => [
+      e.proceso,
+      e.titulo,
+      e.queOcurre,
+      e.enElBiobio,
+      e.imagen.textoAlternativo,
+    ]),
+    ...FUENTES_CICLO_AGUA.map((f) => f.titulo),
     ...[...PUNTOS_MAPA, ...SERVICIOS_MAPA].flatMap((p) => [p.nombre, p.descripcion, ...p.datos]),
     ...FESTIVIDADES_MAPA.flatMap((f) => [f.nombre, f.mes]),
     ...CATEGORIAS_GUIA,

@@ -79,6 +79,7 @@ Congelamiento de código y APK final v1.0.0: 20-12-2026. Presentación: lunes 21
 se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada pantalla está en
 `01_pantallas.md`; el de los datos, en `02_datos_locales.md`, `03_contenido.md` y `05_api.md`.
 
+- **Guía del ciclo del agua (20-12, HU05):** botón en la estación 1 que abre las 8 etapas del ciclo del agua en la cuenca del Biobío (lista y ficha con foto, «Qué ocurre», «En el Biobío», fuentes y «Siguiente»). Datos de USGS, Wikipedia, El Dínamo y MCH; 8 fotos de Commons ≤ 300 KB; inglés en `cicloAgua.json`; la base del asistente la incluye y el filtro de alcance suma su vocabulario. Falta verla en el teléfono.
 - Guía de servicios (20/12/2026): los filtros de comuna y categoría van en un menú desplegable «Filtros» (muestra los activos, trae «Quitar filtros»); la búsqueda sigue visible. Traducido; base del asistente regenerada; jest 1798 en verde. Falta verlo en el teléfono.
 - **Del 12 al 18-12:** pruebas automáticas CP-01 a CP-09 con Maestro; plano oficial del destino y guía de
   servicios en el Mapa (la vista «Estaciones» no se toca); asistente del Centro (`/chat` con Gemini y respaldo

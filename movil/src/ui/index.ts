@@ -369,6 +369,10 @@ export type { PropsVistaFinRonda, PreguntaAprendida } from './VistaFinRonda';
 export type { PropsVistaGuiaAves } from './VistaGuiaAves';
 export { VistaFichaAve, TEXTO_UICN_SIN_DATO, tituloArticulo } from './VistaFichaAve';
 export type { PropsVistaFichaAve } from './VistaFichaAve';
+export { VistaGuiaCicloAgua } from './VistaGuiaCicloAgua';
+export type { PropsVistaGuiaCicloAgua } from './VistaGuiaCicloAgua';
+export { VistaEtapaCiclo } from './VistaEtapaCiclo';
+export type { PropsVistaEtapaCiclo } from './VistaEtapaCiclo';
 export { BurbujaAsistente, LADO_BURBUJA } from './BurbujaAsistente';
 export {
   HojaAsistente,

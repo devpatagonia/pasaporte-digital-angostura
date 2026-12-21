@@ -12,6 +12,7 @@ import {
   normalizarEtiquetaSerieRnf02,
 } from '@/estado/medicionRnf02';
 import { espaciado } from '@/tema';
+import { ESTACION_GUIA_CICLO } from '@/dominio/guiaCicloAgua';
 import {
   Cargando,
   MensajeError,
@@ -162,6 +163,15 @@ export default function Estacion() {
       onAbrirEspecie={(id) => router.push(`/especie/${id}`)}
       desafio={desafio}
       onAbrirDesafio={() => router.push(`/desafio/${detalle.codigo}`)}
+      guia={
+        detalle.codigo === ESTACION_GUIA_CICLO
+          ? {
+              titulo: 'Guía del ciclo del agua',
+              indicacion: 'Abre las 8 etapas del viaje del agua por la cuenca del Biobío',
+              onAbrir: () => router.push('/guia-ciclo-agua'),
+            }
+          : undefined
+      }
       aviso={carga.aviso}
       onCerrarAviso={descartarAviso}
       reducirMovimiento={reducirMovimiento}

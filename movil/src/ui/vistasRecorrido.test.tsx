@@ -485,6 +485,17 @@ function montarEstacion(cambios: Partial<Parameters<typeof VistaEstacion>[0]> = 
 }
 
 describe('VistaEstacion', () => {
+  it('muestra el botón de la guía de la estación solo si la estación tiene una', async () => {
+    const onAbrir = jest.fn();
+    await montarEstacion({
+      guia: { titulo: 'Guía del ciclo del agua', indicacion: 'Abre la guía', onAbrir },
+    }).vista;
+    await fireEvent.press(screen.getByTestId('estacion-guia'));
+    expect(onAbrir).toHaveBeenCalled();
+    await montarEstacion().vista;
+    expect(screen.queryByTestId('estacion-guia')).toBeNull();
+  });
+
   it('encabezado: «ESTACIÓN 03», nombre como encabezado, tema y estado con ícono + texto', async () => {
     await montarEstacion().vista;
     const etiqueta = screen.getByText('ESTACIÓN 03');

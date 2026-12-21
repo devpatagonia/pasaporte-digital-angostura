@@ -230,6 +230,37 @@ web confiables. Huala, cormorán yeco, garza grande y martín pescador están re
 monitoreos de avifauna de Colbún. La cifra de 93 aves es la de los monitoreos 2017-2020 y la de más de 100 es la de
 la 1ª Guía de Aves del embalse Angostura. El churrín del norte se mantiene como endémico y el corcolén como *Azara* sp.
 
+## Guía del ciclo del agua (20/12/2026)
+
+Guía de consulta de la estación 1 («Ciclo de la vida»): 8 etapas del ciclo del agua aplicadas a la cuenca del Biobío
+(`movil/src/dominio/guiaCicloAgua.ts`). Cada dato sale de estas fuentes; nada se inventó ni se pidió al Centro.
+
+- **Procesos del ciclo (definiciones generales):** USGS, Escuela de Ciencias del Agua, «El ciclo del agua» (dominio
+  público): https://www.usgs.gov/water-science-school/science/el-ciclo-del-agua-water-cycle-spanish (océanos con el
+  96 % del agua, condensación y nubes, evapotranspiración como principal paso a la atmósfera, infiltración, acuíferos,
+  vertientes, presas y usos humanos).
+- **Río Biobío:** Wikipedia en español, «Río Biobío» (CC BY-SA 4.0): https://es.wikipedia.org/wiki/R%C3%ADo_Biob%C3%ADo
+  (nace en la laguna Galletué y recibe el lago Icalma; afluentes Lonquimay, Rahue y Ránquil; 380 km, segundo más largo,
+  tercera cuenca del país; subcuenca alta pluvio-nival con crecidas en julio y noviembre; estiaje enero-marzo por
+  pocas lluvias y riego; desemboca entre San Pedro de la Paz y Hualpén, hasta 2 km de ancho, casi 1.000 m³/s).
+- **Embalse Angostura:** Wikipedia, «Central hidroeléctrica Angostura» (ríos Biobío y Huequecura, 3 turbinas Francis):
+  https://es.wikipedia.org/wiki/Central_hidroel%C3%A9ctrica_Angostura; El Dínamo, 08/07/2014 (641 ha) y MCH, 2014
+  (mínima regulación), las mismas fuentes que ya usa EST-04.
+- **Arboretum (robles y raulíes):** el mismo dato de EST-02 (`docs/fuentes/contenido_recorrido_borrador.md`).
+- **Fotos** (Wikimedia Commons, redimensionadas a 1000 px de ancho y ≤ 300 KB, RNF12; dos recortadas para quitar un
+  objeto y una marca de agua):
+
+| Archivo | Autor y página | Fecha | Licencia |
+|---|---|---|---|
+| `movil/assets/ciclo/CICLO-01.jpg` (131.724 bytes) | TRTPUWU, https://commons.wikimedia.org/wiki/File:Volcan_Lonquimay_despues_de_una_caida_de_nieve_(2024).jpg | 20/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/ciclo/CICLO-02.jpg` (87.814 bytes) | Ersepulveda, https://commons.wikimedia.org/wiki/File:Laguna_Galletue_desde_mirador_(sector_Litrancura).jpg | 20/12/2026 | CC BY-SA 4.0 (recortada) |
+| `movil/assets/ciclo/CICLO-03.jpg` (186.071 bytes) | LuisCG11, https://commons.wikimedia.org/wiki/File:Quilaco_-_Puente_sobre_r%C3%ADo_Biob%C3%ADo.jpg | 20/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/ciclo/CICLO-04.jpg` (214.277 bytes) | CARLOS TEIXIDOR CADENAS, https://commons.wikimedia.org/wiki/File:Bosque_de_araucarias._Cerro_junto_a_Icalma._Regi%C3%B3n_de_La_Araucan%C3%ADa._Chile.jpg | 20/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/ciclo/CICLO-05.jpg` (137.707 bytes) | Marcelo A Contreras (Panoramio), https://commons.wikimedia.org/wiki/File:Construcci%C3%B3n_Presa_Angostura_-_panoramio_(2).jpg | 20/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/ciclo/CICLO-06.jpg` (133.135 bytes) | Serdna31, https://commons.wikimedia.org/wiki/File:Desembocadura_del_Rio_bio_bio.jpg | 20/12/2026 | CC BY-SA 4.0 (recortada) |
+| `movil/assets/ciclo/CICLO-07.jpg` (232.658 bytes) | Krzysztof Ziarnek, Kenraiz, https://commons.wikimedia.org/wiki/File:Nothofagus_obliqua_kz11.jpg | 20/12/2026 | CC BY 4.0 |
+| `movil/assets/ciclo/CICLO-08.jpg` (159.837 bytes) | Carolina Ramos C, https://commons.wikimedia.org/wiki/File:Atardecer_Lago_Galletue.jpg | 20/12/2026 | CC BY-SA 4.0 |
+
 ## Aves del embalse Angostura (19/12/2026)
 
 - **Cifra de 101 especies y cámaras en vivo:** nota de Colbún del 05/12/2024 por los 10 años de la Central

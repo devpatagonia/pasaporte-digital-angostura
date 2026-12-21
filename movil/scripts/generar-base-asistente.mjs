@@ -26,6 +26,7 @@ function cargarModuloTs(ruta) {
 const contenido = JSON.parse(readFileSync(resolve(raiz, 'contenido/contenido_real.json'), 'utf8'));
 const mapa = cargarModuloTs('movil/src/dominio/puntosMapa.ts');
 const guia = cargarModuloTs('movil/src/dominio/guiaServicios.ts');
+const ciclo = cargarModuloTs('movil/src/dominio/guiaCicloAgua.ts');
 
 const lineas = [];
 const L = (texto = '') => lineas.push(texto);
@@ -288,6 +289,19 @@ for (const e of guia.GUIA_SERVICIOS) {
     `- ${e.nombre} — ${e.rubro} (${e.categoria}) — tel. ${e.telefono}${marcas.length ? ` [${marcas.join(', ')}]` : ''}`,
   );
 }
+L();
+
+L('## Guía del ciclo del agua (estación 1)');
+L();
+L(
+  'En la estación 1, «Ciclo de la vida», el botón «Guía del ciclo del agua» abre las 8 etapas del viaje del agua por la cuenca del Biobío, en orden. Cada etapa tiene una ficha con foto, «Qué ocurre», «En el Biobío», sus fuentes y el botón para pasar a la siguiente; desde la última se vuelve al inicio del ciclo. Es de consulta: no da sellos ni cuenta para el pasaporte.',
+);
+for (const e of ciclo.ETAPAS_CICLO_AGUA) {
+  L(`### Etapa ${e.orden}: ${e.proceso} — ${e.titulo}`);
+  L(`- Qué ocurre: ${e.queOcurre}`);
+  L(`- En el Biobío: ${e.enElBiobio}`);
+}
+L(`Fuentes: ${ciclo.FUENTES_CICLO_AGUA.map((f) => f.titulo).join('; ')}.`);
 L();
 
 L('## Aves del embalse Angostura');
