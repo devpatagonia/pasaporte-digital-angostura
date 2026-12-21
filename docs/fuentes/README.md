@@ -322,6 +322,14 @@ fotos de la turbina, el generador y las líneas de transmisión (estación 4) so
 | `movil/assets/guias/SB-10.jpg` (155.080 bytes) | R.A.T.P. https://commons.wikimedia.org/wiki/File:Las_Canteras._-_panoramio_(3).jpg | 21/12/2026 | CC BY-SA 3.0 |
 | `movil/assets/guias/SB-11.jpg` (102.139 bytes) | Vocería de Gobierno. https://commons.wikimedia.org/wiki/File:Baile_de_cueca_en_Parada_Militar_2024.jpg | 21/12/2026 | CC BY-SA 2.0 |
 | `movil/assets/guias/SB-12.jpg` (45.311 bytes) | Gmagno. https://commons.wikimedia.org/wiki/File:Kultrun_MNHN.jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/HIDRO-01.jpg` (78.509 bytes) | Albinfo. https://commons.wikimedia.org/wiki/File:Embalse_Ralco.JPG Foto parecida, no del lugar exacto (pedido del usuario, 21/12/2026). | 21/12/2026 | CC0 |
+| `movil/assets/guias/HIDRO-10.jpg` (104.349 bytes) | Ignaciomorgan. https://commons.wikimedia.org/wiki/File:Enel-Generacion-Central-Ralco.jpg Foto parecida, no del lugar exacto (pedido del usuario, 21/12/2026). | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/PARQUE-01.jpg` (66.672 bytes) | Charlie danvers. https://commons.wikimedia.org/wiki/File:Dentro_centro_interpretacion_todas_las_aguas_del_mundo.jpg Foto parecida, no del lugar exacto (pedido del usuario, 21/12/2026). | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/PARQUE-02.jpg` (79.864 bytes) | Christianfotografo. https://commons.wikimedia.org/wiki/File:Central_pangue_alto_bio-bio.jpg Foto parecida, no del lugar exacto (pedido del usuario, 21/12/2026). | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/PARQUE-03.jpg` (181.800 bytes) | Rodolfo Ditzel Lacoa. https://commons.wikimedia.org/wiki/File:Entrada_Senderos_2.jpg Foto parecida, no del lugar exacto (pedido del usuario, 21/12/2026). | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/PARQUE-05.jpg` (207.542 bytes) | Thayne Tuason. https://commons.wikimedia.org/wiki/File:Mexico_City-_Viveros_de_Coyoacan-_native_oak_tree_seedlings.jpg Foto parecida, no del lugar exacto (pedido del usuario, 21/12/2026). | 21/12/2026 | CC BY 4.0 |
+| `movil/assets/guias/PARQUE-08.jpg` (82.597 bytes) | Pazuag. https://commons.wikimedia.org/wiki/File:Laguna_Santa_Rosa_altos_de_pemehue.jpg Foto parecida, no del lugar exacto (pedido del usuario, 21/12/2026). | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/QUILACO-04.jpg` (118.981 bytes) | Carlos Figueroa Rojas. https://commons.wikimedia.org/wiki/File:Canal_en_Hijuelas_20231005_01.jpg Foto parecida, no del lugar exacto (pedido del usuario, 21/12/2026). | 21/12/2026 | CC BY-SA 4.0 |
 
 **Foto del encabezado de cada estación (21/12/2026).** Siete reutilizan fotos de las guías (EST-01 `CICLO-08`, EST-02
 `CICLO-07`, EST-03 `FAUNA-03`, EST-04 `HIDRO-02`, EST-05 `QUILACO-08`, EST-06 `SB-06`, EST-08 `HIDRO-09`; créditos en la
