@@ -47,6 +47,7 @@ src/app/
 ## Pantallas
 
 ### Bienvenida (HU01)
+
 - Arriba a la derecha, el globo «ES / EN» abre el selector con «Español» y «English». El idioma inicial es
   español. Al aplicar se guarda la preferencia local (`pasaporte.idioma`, `es` o `en`, en SecureStore) y
   se actualiza la interfaz sin iniciar otra visita. Cerrar sin aplicar conserva la selección anterior.
@@ -58,12 +59,14 @@ src/app/
 - CP-01: en modo avión crea la sesión y deja disponibles las 8 estaciones.
 
 ### Aviso de datos (HU12, CU-02)
+
 - Texto breve: qué se envía (visitas, respuestas, insignias, plataforma, versión), qué NO
   (nombre, RUT, correo, ubicación, fotos — RNF09), para qué (mejorar el centro), que es opcional y revocable.
 - Dos botones de igual peso visual: «Acepto enviar datos anónimos» / «Prefiero no enviar».
 - Desde Ajustes se puede cambiar la decisión en cualquier momento.
 
 ### Mapa (HU03, CU-03)
+
 - La ruta `/mapa` abre en la vista **Mapa**. El encabezado «Pasaporte Digital Angostura», «Funciona sin
   internet» y la tarjeta de avance con barra y texto «N de M sellos» son comunes a ambas vistas. N y M
   corresponden a las estaciones con sello y al total de la versión de la sesión.
@@ -93,7 +96,7 @@ src/app/
 - **Guía de servicios** (`/guia-servicios`, 17/12/2026): pantalla dedicada con los 84 negocios del folleto oficial
   del destino (60 de Santa Bárbara y 24 de Quilaco): alojamiento, comida, guías y aventura, transporte, artesanía
   y otros, agrupados por sector, con su rubro y teléfono, y las marcas del folleto «Registrado en SERNATUR» y
-  «Sello de calidad turística». Se busca por nombre o rubro (sin distinguir tildes) y se filtra por comuna y
+  «Sello de calidad turística». Se busca por nombre o rubro (sin distinguir tildes) y se filtra con un menú desplegable «Filtros» (cerrado muestra cuántos hay activos; abierto trae comuna, categoría y «Quitar filtros») por comuna y
   categoría; al final trae las tres oficinas de información turística (teléfono, correo, web). Tocar un teléfono
   abre la app de llamadas (`tel:`), un correo la de correo y una web el navegador; nada de eso necesita conexión
   de la app y no se envía nada. No exige sesión ni registra nada del visitante. Los datos son contenido local
@@ -164,6 +167,7 @@ src/app/
 - No participa en sellos, progreso, insignias, eventos ni sincronización.
 
 ### Escanear (HU04, CU-04)
+
 - **Sin desplazamiento** (en Android la vista de la cámara se corta al desplazar): título arriba; la cámara ocupa
   todo el espacio disponible hasta la barra de pestañas, con marco hexagonal grande; el estado y la linterna van
   **superpuestos** sobre la cámara, abajo; al pie, botón secundario con ícono de teclado «Ingresar código». Con
@@ -178,6 +182,7 @@ src/app/
   (si el sistema aún deja pedirlo) o «Abrir ajustes» como acción secundaria.
 
 ### Ingresar código (HU04, CU-05, CP-03, CP-04) — `/ingresar-codigo`
+
 - Pantalla del stack con botón atrás: título, «Escribe el código del panel, por ejemplo EST-04 o 4», campo con foco
   automático (acepta `EST-03`, `est-03`, `3`), botón «Abrir» y el mensaje de error bajo el campo; el teclado no
   tapa nada.
@@ -186,6 +191,7 @@ src/app/
   a Escanear.
 
 ### Estación (HU05, CU-06)
+
 - Número y nombre, tema, imagen (si hay), texto, fuente al pie («Fuente: …»).
 - Especies de la estación (tarjetas) → se agregan a la colección al visitar (RN06); tocar abre la ficha
   (`/especie/<id_especie>`; botón con la etiqueta «nombre, científico» y la indicación «Abre la ficha»). Al volver,
@@ -204,6 +210,7 @@ src/app/
   una cuarta visita no lo vuelve a otorgar (RN07).
 
 ### Desafío (HU08, CU-07) — ronda «Travesía del Biobío» (19/12/2026)
+
 - «Responder desafío» (en la Estación) abre `/desafio/<código>`: un solo sistema de preguntas en la app (el quiz
   aparte del Pasaporte se retiró). Banda celeste «DESAFÍO · ESTACIÓN 03» con el botón «Volver a la estación».
 - **Regla nueva (decisión del usuario, reemplaza a RN03 del Informe 1):** una estación con desafío queda
@@ -260,6 +267,7 @@ src/app/
   tarjeta «Plumas de la Travesía» con la mejor marca de cada estación con desafío y el total («7 de 21 plumas»).
 
 ### Colección (HU06, CU-08)
+
 - Grilla/lista de especies descubiertas (nombre común, nombre científico, miniatura) y contador
   «4 de 14 especies descubiertas». Las no descubiertas se muestran como «Por descubrir» sin detalle.
 - Tocar una **descubierta** abre la ficha (`/especie/<id_especie>`; botón con su etiqueta y la indicación «Abre la
@@ -279,6 +287,7 @@ src/app/
   en texto con ícono (instalada, al día o error con su causa); ver `02_datos_locales.md` (actualización de contenido).
 
 ### Ficha de especie (HU07) — `/especie/[id]`
+
 - Se abre desde la Colección (tarjetas descubiertas) o desde una Estación (tarjetas de especies). `id` es el
   `id_especie`; si no es un entero (`abc`, `3.5`, vacío) se trata como inexistente sin consultar.
 - Botón «Volver» visible: vuelve a la pantalla de origen (`router.back()`); si se entró directo, a la Colección.
@@ -300,6 +309,7 @@ src/app/
   `contenido/imagenes/`; mientras tanto la pantalla pasa `imagen: null` (la vista ya admite imagen + licencia).
 
 ### Guía de aves del embalse — `/guia-aves` y `/ave/[codigo]` (19/12/2026)
+
 - Se abre con el botón **Guía de aves del embalse** de la Colección (bajo el contador). Pantalla de **consulta**: las
   100 especies de la 1ª Guía de Aves del embalse Angostura (Colbún, 2023; listado confirmado por el equipo). No se
   coleccionan, no cuentan para el pasaporte, el porcentaje ni las insignias (RN06, RN07 y CP-06 no cambian), no exigen
@@ -321,6 +331,7 @@ src/app/
 - El asistente aparece en la ficha del ave (`/ave/`), no en la lista.
 
 ### Pasaporte (HU09, HU10, CU-09)
+
 - Encabezado ilustrado con «MI PASAPORTE» en texto oscuro.
 - **Avance** en una tarjeta: el porcentaje en texto grande («38 %», espacio sin corte U+00A0 antes de «%»),
   «N de M sellos» y cuánto falta («Te faltan 5 sellos para completarlo.» / «Te falta 1 sello…» /
@@ -355,6 +366,7 @@ src/app/
 - Ya no hay tarjeta «Jugar quiz»: desde el 19/12/2026 el quiz se juega dentro del desafío de cada estación.
 
 ### Quiz de práctica (ampliación de HU08) — `/quiz` (retirado el 19/12/2026)
+
 - **Retirado:** la ruta `/quiz` y la tarjeta del Pasaporte se quitaron; el quiz vive dentro del Desafío de cada
   estación (ver «Desafío»). Lo que sigue se conserva como registro del diseño original.
 - Modo aparte del desafío de la estación: **no** da sellos ni insignias, **no** escribe en SQLite, **no** genera
@@ -394,6 +406,7 @@ src/app/
   también se cierra con el botón atrás de Android. Al cerrar, el foco vuelve a la tarjeta.
 
 ### Ajustes
+
 - «Idioma» muestra la selección actual y abre el mismo selector que Bienvenida. La preferencia pertenece
   al dispositivo y es independiente de la sesión, del consentimiento y de la versión del recorrido.
   La app incluye traducciones locales de interfaz, recorrido, preguntas y guías. Si llega un texto nuevo
@@ -454,10 +467,12 @@ src/app/
   proyecto de título. Las fuentes de cada texto están en `docs/fuentes/README.md`.
 
 ### Avatar del pasaporte (opcional, 20/12/2026, `08_avatar.md`)
+
 Todo depende de `EXPO_PUBLIC_AVATAR_ACTIVO=1` (`useAvatar().activo`): sin la bandera ninguna pantalla cambia y las
 rutas `/avatar/*` redirigen a `/`. Necesita internet; el resto de la app sigue igual sin conexión. Sin burbuja del
 asistente en estas rutas. Textos en español e inglés (`src/idiomas/interfaz.json`); el apodo es un nombre propio y
 no se traduce.
+
 - **Pasaporte → tarjeta «Tu avatar»** (después de Plumas y Gran Travesía; `TarjetaAvatar`). Sin avatar: «Guarda tu
   pasaporte en la nube para recuperarlo si cambias de teléfono.», «Es opcional y necesitas internet…» y «Crear mi
   avatar». Con avatar: foto del ave, apodo, estado con ícono y texto («Último respaldo: hoy a las 14:05» / «…: 17 de
@@ -493,6 +508,7 @@ no se traduce.
   ya no reconoce el código (401/404), la app olvida el avatar en este teléfono y lo explica.
 
 ## Reglas de interfaz (todas las pantallas)
+
 - Español de Chile con tuteo e inglés. Frases cortas, sin jerga técnica para el visitante.
   El español es el original. Las traducciones se incluyen en `movil/src/idiomas/` y se aplican al mostrar
   el texto. El dominio sigue usando los mismos códigos, opciones, respuestas correctas y reglas.

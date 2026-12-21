@@ -53,6 +53,12 @@ export function VistaGuiaServicios({ onAbrirEnlace, onAtras, testID }: PropsVist
   const [comuna, setComuna] = useState<ComunaGuia | null>(null);
   const [categoria, setCategoria] = useState<CategoriaGuia | null>(null);
   const [enfocado, setEnfocado] = useState(false);
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
+  const filtrosActivos = (comuna !== null ? 1 : 0) + (categoria !== null ? 1 : 0);
+  const resumenFiltros = [comuna, categoria]
+    .filter((f) => f !== null)
+    .map((f) => traducir(f as string))
+    .join(' · ');
 
   const visibles = useMemo(
     () => filtrarGuia(GUIA_SERVICIOS, { comuna, categoria, texto }, traducir),
@@ -125,41 +131,116 @@ export function VistaGuiaServicios({ onAbrirEnlace, onAtras, testID }: PropsVist
                 { borderColor: enfocado ? colores.primario : colores.textoSuave },
               ]}
             />
-            <View testID="guia-filtros-comuna" style={estilos.chips}>
-              <Chip
-                testID="filtro-comuna-todas"
-                texto="Ambas comunas"
-                seleccionado={comuna === null}
-                onPress={() => setComuna(null)}
+            <Pressable
+              testID="guia-filtros-boton"
+              accessibilityRole="button"
+              accessibilityState={{ expanded: filtrosAbiertos }}
+              accessibilityLabel={traducir(
+                filtrosActivos > 0
+                  ? `Filtros, ${filtrosActivos} activos: ${resumenFiltros}`
+                  : 'Filtros',
+              )}
+              accessibilityHint={traducir(
+                filtrosAbiertos
+                  ? 'Oculta las opciones de filtro'
+                  : 'Muestra las opciones de filtro',
+              )}
+              onPress={() => setFiltrosAbiertos((abierto) => !abierto)}
+              style={({ pressed }) => [
+                estilos.botonFiltros,
+                filtrosActivos > 0 && estilos.botonFiltrosActivo,
+                pressed && { opacity: opacidad.presionado },
+              ]}
+            >
+              <Ionicons
+                name="options-outline"
+                size={tamanoIcono.normal}
+                color={colores.primario}
+                accessible={false}
               />
-              {COMUNAS.map((c) => (
-                <Chip
-                  key={c}
-                  testID={`filtro-comuna-${c === 'Quilaco' ? 'quilaco' : 'santa-barbara'}`}
-                  texto={c}
-                  seleccionado={comuna === c}
-                  onPress={() => setComuna(c)}
-                />
-              ))}
-            </View>
-            <View testID="guia-filtros-categoria" style={estilos.chips}>
-              <Chip
-                testID="filtro-categoria-todas"
-                texto="Todas"
-                accessibilityLabel="Todas las categorías"
-                seleccionado={categoria === null}
-                onPress={() => setCategoria(null)}
+              <View style={estilos.textoFlexible}>
+                <Texto variante="etiqueta">
+                  {filtrosActivos > 0 ? `${traducir('Filtros')} (${filtrosActivos})` : 'Filtros'}
+                </Texto>
+                {filtrosActivos > 0 ? (
+                  <Texto tono="suave" literal>
+                    {resumenFiltros}
+                  </Texto>
+                ) : null}
+              </View>
+              <Ionicons
+                name={filtrosAbiertos ? 'chevron-up' : 'chevron-down'}
+                size={tamanoIcono.normal}
+                color={colores.texto}
+                accessible={false}
               />
-              {CATEGORIAS_GUIA.map((c, i) => (
-                <Chip
-                  key={c}
-                  testID={`filtro-categoria-${i}`}
-                  texto={c}
-                  seleccionado={categoria === c}
-                  onPress={() => setCategoria(c)}
-                />
-              ))}
-            </View>
+            </Pressable>
+            {filtrosAbiertos ? (
+              <View testID="guia-filtros-panel" style={estilos.panelFiltros}>
+                <View style={estilos.grupoFiltro}>
+                  <Texto variante="etiqueta" tono="suave">
+                    Comuna
+                  </Texto>
+                  <View testID="guia-filtros-comuna" style={estilos.chips}>
+                    <Chip
+                      testID="filtro-comuna-todas"
+                      texto="Ambas comunas"
+                      seleccionado={comuna === null}
+                      onPress={() => setComuna(null)}
+                    />
+                    {COMUNAS.map((c) => (
+                      <Chip
+                        key={c}
+                        testID={`filtro-comuna-${c === 'Quilaco' ? 'quilaco' : 'santa-barbara'}`}
+                        texto={c}
+                        seleccionado={comuna === c}
+                        onPress={() => setComuna(c)}
+                      />
+                    ))}
+                  </View>
+                </View>
+                <View style={estilos.grupoFiltro}>
+                  <Texto variante="etiqueta" tono="suave">
+                    Categoría
+                  </Texto>
+                  <View testID="guia-filtros-categoria" style={estilos.chips}>
+                    <Chip
+                      testID="filtro-categoria-todas"
+                      texto="Todas"
+                      accessibilityLabel="Todas las categorías"
+                      seleccionado={categoria === null}
+                      onPress={() => setCategoria(null)}
+                    />
+                    {CATEGORIAS_GUIA.map((c, i) => (
+                      <Chip
+                        key={c}
+                        testID={`filtro-categoria-${i}`}
+                        texto={c}
+                        seleccionado={categoria === c}
+                        onPress={() => setCategoria(c)}
+                      />
+                    ))}
+                  </View>
+                </View>
+                {filtrosActivos > 0 ? (
+                  <Pressable
+                    testID="guia-filtros-quitar"
+                    accessibilityRole="button"
+                    accessibilityLabel={traducir('Quitar filtros')}
+                    onPress={() => {
+                      setComuna(null);
+                      setCategoria(null);
+                    }}
+                    style={({ pressed }) => [
+                      estilos.quitarFiltros,
+                      pressed && { opacity: opacidad.presionado },
+                    ]}
+                  >
+                    <Texto tono="primario">Quitar filtros</Texto>
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
             <View testID="guia-conteo" accessible accessibilityLiveRegion="polite">
               <Texto tono="suave">
                 {visibles.length === 1 ? '1 resultado' : `${visibles.length} resultados`}
@@ -330,6 +411,31 @@ const estilos = StyleSheet.create({
     minHeight: tactilMinimo,
   },
   filtros: { gap: espaciado.sm },
+  botonFiltros: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espaciado.sm,
+    minHeight: altoBoton,
+    paddingHorizontal: espaciado.md,
+    paddingVertical: espaciado.sm,
+    borderWidth: grosorBorde.grueso,
+    borderColor: colores.textoSuave,
+    borderRadius: radio.md,
+    backgroundColor: colores.fondo,
+  },
+  botonFiltrosActivo: { borderColor: colores.primario },
+  panelFiltros: {
+    gap: espaciado.md,
+    padding: espaciado.md,
+    borderRadius: radio.md,
+    backgroundColor: colores.superficie,
+  },
+  grupoFiltro: { gap: espaciado.xs },
+  quitarFiltros: {
+    minHeight: tactilMinimo,
+    alignSelf: 'flex-start',
+    justifyContent: 'center',
+  },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espaciado.sm },
   campo: {
     ...tipografia.subtitulo,

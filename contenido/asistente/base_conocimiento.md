@@ -26,7 +26,7 @@ Usa esta guía cuando pregunten cómo se usa la app, qué es o para qué sirve u
 
 ### Mapa
 - Muestra el avance («N de 8 sellos») y un selector con dos vistas: Mapa y Estaciones.
-- Vista Mapa: el plano oficial del destino Angostura del Biobío con los atractivos numerados de Santa Bárbara y Quilaco (se tocan para ver su detalle), la leyenda de servicios y las principales festividades. El botón «Guía de servicios» abre alojamiento, comida, guías y otros servicios con teléfonos, buscador y filtros.
+- Vista Mapa: el plano oficial del destino Angostura del Biobío con los atractivos numerados de Santa Bárbara y Quilaco (se tocan para ver su detalle), la leyenda de servicios y las principales festividades. El botón «Guía de servicios» abre alojamiento, comida, guías y otros servicios con teléfonos y buscador; el botón «Filtros» despliega un menú para filtrar por comuna y categoría (muestra cuántos filtros hay activos y trae «Quitar filtros»).
 - Vista Estaciones: la lista de las 8 estaciones con su estado (Siguiente, Pendiente, Sello obtenido, Completada). Tocar una estación con sello la abre; una pendiente explica cómo obtener su sello.
 
 ### Escanear e Ingresar código

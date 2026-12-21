@@ -55,13 +55,33 @@ describe('Guía de servicios (pantalla)', () => {
     await fireEvent.changeText(screen.getByTestId('guia-busqueda'), 'aranguiz');
     expect(screen.getByText('1 resultado')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('guia-busqueda'), '');
+    expect(screen.queryByTestId('guia-filtros-panel')).toBeNull();
+    await fireEvent.press(screen.getByTestId('guia-filtros-boton'));
     await fireEvent.press(screen.getByTestId('filtro-comuna-quilaco'));
     expect(screen.getByText('24 resultados')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('filtro-categoria-3'));
     expect(screen.getByText('2 resultados')).toBeTruthy();
+    expect(screen.getByText('Filtros (2)')).toBeTruthy();
+    expect(screen.getByText('Quilaco · Transporte')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('filtro-categoria-todas'));
     await fireEvent.press(screen.getByTestId('filtro-comuna-todas'));
     expect(screen.getByText('84 resultados')).toBeTruthy();
+  });
+
+  it('el menú de filtros se abre, muestra los activos y «Quitar filtros» los limpia', async () => {
+    await montar();
+    const boton = screen.getByTestId('guia-filtros-boton');
+    expect(boton.props.accessibilityState).toMatchObject({ expanded: false });
+    await fireEvent.press(boton);
+    expect(screen.getByTestId('guia-filtros-boton').props.accessibilityState).toMatchObject({
+      expanded: true,
+    });
+    expect(screen.queryByTestId('guia-filtros-quitar')).toBeNull();
+    await fireEvent.press(screen.getByTestId('filtro-comuna-quilaco'));
+    await fireEvent.press(screen.getByTestId('guia-filtros-quitar'));
+    expect(screen.getByText('84 resultados')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('guia-filtros-boton'));
+    expect(screen.queryByTestId('guia-filtros-panel')).toBeNull();
   });
 
   it('avisa cuando no hay resultados', async () => {
