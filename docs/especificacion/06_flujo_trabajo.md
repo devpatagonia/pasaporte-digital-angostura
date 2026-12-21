@@ -79,6 +79,15 @@ Congelamiento de código y APK final v1.0.0: 20-12-2026. Presentación: lunes 21
 se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada pantalla está en
 `01_pantallas.md`; el de los datos, en `02_datos_locales.md`, `03_contenido.md` y `05_api.md`.
 
+- **Entregables de la Nota 3 (21-12, Documentación).** En `docs/entrega/` se agregan:
+  - `Manual_tecnico_instalacion.md`: requisitos, versiones, arquitectura, instalación, base de datos, app, despliegue y
+    solución de errores.
+  - `esquema_postgresql.sql`: pg_dump `--schema-only` de la base de desarrollo, sin datos.
+  - `Datos_y_perfiles_de_prueba.md`: los cuatro roles del panel, sin contraseñas, PIN ni claves.
+
+  Además, `docs/inventario_desarrollo_resultados.md` sirve para el informe final. La cobertura del dominio no se midió:
+  el proceso se detuvo porque el equipo se quedó sin memoria. Pendiente: pasar los tres documentos a PDF para el AAI.
+
 - **Guías e inglés de la v105 (21-12, HU05, Codex).** Las siete estaciones abren la lista sin el sufijo
   `/index` y «Volver» desde una ficha sin historial regresa a la lista. Se recuperaron las siete traducciones
   para visitas abiertas en la v105 (RN01) y se actualizó la base del asistente. Los 15 casos nuevos fallaron
