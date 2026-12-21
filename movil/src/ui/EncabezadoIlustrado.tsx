@@ -13,11 +13,12 @@ import {
 import { BandaElastica } from './BandaElastica';
 import { BotonCircular, type PropsBotonCircular } from './BotonCircular';
 import { Ilustracion, proporcionIlustracion, type VarianteIlustracion } from './Ilustracion';
+import type { FuenteImagenVista } from './ImagenContenido';
 import { Texto } from './Texto';
 
-/** Foto real que reemplaza a la ilustración (misma banda y proporción), con su crédito debajo. */
+/** Foto real que reemplaza a la ilustración como portada (el crédito queda en los datos, no se muestra). */
 export type FotoEncabezadoVista = {
-  fuente: number;
+  fuente: FuenteImagenVista;
   textoAlternativo: string;
   origen: string;
   licencia: string;

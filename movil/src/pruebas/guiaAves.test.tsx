@@ -162,7 +162,8 @@ describe('Ficha de ave', () => {
     await render(<VistaFichaAve ave={ave} imagen={1} onAtras={jest.fn()} testID="ficha" />);
     expect(screen.getByText('Cisne de cuello negro')).toBeTruthy();
     expect(screen.getByText('Cygnus melancoryphus')).toBeTruthy();
-    expect(screen.getByTestId('ave-imagen')).toBeTruthy();
+    // Portada: la foto llena el encabezado (21/12/2026).
+    expect(screen.getByTestId('encabezado-foto')).toBeTruthy();
     expect(screen.getByTestId('ave-dato-familia')).toBeTruthy();
     expect(screen.getByTestId('ave-descripcion')).toBeTruthy();
     expect(screen.getByLabelText('Categoría UICN: Preocupación menor (LC)')).toBeTruthy();

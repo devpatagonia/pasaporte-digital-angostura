@@ -6,7 +6,6 @@ import { colores, espaciado, grosorBorde, radio, tamanoIcono } from '@/tema';
 import { Chip } from './Chip';
 import { EncabezadoIlustrado } from './EncabezadoIlustrado';
 import { FichaDato } from './FichaDato';
-import { ImagenContenido } from './ImagenContenido';
 import { Pantalla } from './Pantalla';
 import { Texto } from './Texto';
 import { Titulo } from './Titulo';
@@ -37,38 +36,42 @@ export function VistaFichaAve({ ave, imagen, onAtras, testID }: PropsVistaFichaA
       : null,
   ].filter((d) => d !== null);
 
+  // Portada (21/12/2026, como en Estación): la foto llena el encabezado y el nombre va encima en blanco.
+  const sobreFoto = imagen !== null;
+  const cabecera = (
+    <View style={estilos.cabecera}>
+      <View testID="ave-chips" style={estilos.chips}>
+        <Chip testID="ave-chip-grupo" texto={nombreGrupoAve(ave.grupo)} />
+        {ave.especieColeccion !== null ? (
+          <Chip testID="ave-chip-coleccion" texto="En tu Colección" icono="leaf" />
+        ) : null}
+      </View>
+      <Titulo display="mediano" style={sobreFoto ? estilos.textoSobreFoto : undefined}>
+        {ave.nombreComun}
+      </Titulo>
+      <Texto tono={sobreFoto ? 'sobreOscuro' : 'suave'} style={estilos.cursiva}>
+        {ave.nombreCientifico}
+      </Texto>
+    </View>
+  );
+
   return (
     <Pantalla testID={testID} contenidoStyle={estilos.raiz}>
-      <EncabezadoIlustrado
-        variante="especie"
-        etiquetaIlustracion={imagen !== null ? 'ninguna' : 'pie'}
-        onAtras={onAtras}
-      />
+      {imagen !== null ? (
+        <EncabezadoIlustrado
+          variante="especie"
+          foto={{ ...ave.imagen, fuente: imagen }}
+          onAtras={onAtras}
+          cedeConLetra
+        >
+          {cabecera}
+        </EncabezadoIlustrado>
+      ) : (
+        <EncabezadoIlustrado variante="especie" etiquetaIlustracion="pie" onAtras={onAtras} />
+      )}
 
       <View style={estilos.cuerpo}>
-        {imagen !== null ? (
-          <ImagenContenido
-            testID="ave-imagen"
-            fuente={imagen}
-            textoAlternativo={ave.imagen.textoAlternativo}
-            origen={ave.imagen.origen}
-            licencia={ave.imagen.licencia}
-            relacion="especie"
-          />
-        ) : null}
-
-        <View style={estilos.cabecera}>
-          <View testID="ave-chips" style={estilos.chips}>
-            <Chip testID="ave-chip-grupo" texto={nombreGrupoAve(ave.grupo)} />
-            {ave.especieColeccion !== null ? (
-              <Chip testID="ave-chip-coleccion" texto="En tu Colección" icono="leaf" />
-            ) : null}
-          </View>
-          <Titulo display="mediano">{ave.nombreComun}</Titulo>
-          <Texto tono="suave" style={estilos.cursiva}>
-            {ave.nombreCientifico}
-          </Texto>
-        </View>
+        {imagen === null ? cabecera : null}
 
         {datos.length > 0 ? (
           <View testID="ave-datos" style={estilos.fichas}>
@@ -155,6 +158,7 @@ const estilos = StyleSheet.create({
   cabecera: { gap: espaciado.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espaciado.sm },
   cursiva: { fontStyle: 'italic' },
+  textoSobreFoto: { color: colores.primarioTexto },
   fichas: {
     flexDirection: 'row',
     flexWrap: 'wrap',

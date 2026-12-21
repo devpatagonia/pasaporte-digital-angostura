@@ -164,38 +164,55 @@ export function VistaFichaEspecie({ ficha, onAtras, onEscanear, testID }: PropsV
       </Hexagono>
     ) : undefined;
 
+  // Portada (21/12/2026, como en Estación): con foto, la foto llena el encabezado y el nombre va encima en blanco
+  // sobre el velo oscuro. Con el archivo faltante, `ImagenContenido` muestra su estado de error bajo el dibujo.
+  const portada =
+    ficha.imagen !== null && ficha.imagen.fuente !== null
+      ? { ...ficha.imagen, fuente: ficha.imagen.fuente }
+      : null;
+  const sobreFoto = portada !== null;
+  const cabecera = (
+    <View style={estilos.cabecera}>
+      <View testID="ficha-chips" style={estilos.chips}>
+        {ficha.grupo ? (
+          <Chip
+            testID="ficha-chip-grupo"
+            texto={NOMBRE_GRUPO[ficha.grupo]}
+            accessibilityLabel={NOMBRE_GRUPO[ficha.grupo]}
+          />
+        ) : null}
+        <Chip testID="ficha-chip-descubierta" texto="Descubierta" icono="checkmark-circle" />
+      </View>
+      <Titulo display="mediano" style={sobreFoto ? estilos.textoSobreFoto : undefined}>
+        {ficha.nombre}
+      </Titulo>
+      <Texto tono={sobreFoto ? 'sobreOscuro' : 'suave'} style={estilos.cursiva}>
+        {ficha.cientifico}
+      </Texto>
+    </View>
+  );
+
   return (
     <Pantalla testID={testID} contenidoStyle={estilos.raiz}>
-      {/* Etiqueta «Ilustración provisional» al pie (el hexágono grande no la tapa con letra al 200 %);
-          con foto real de la especie se omite. */}
-      <EncabezadoIlustrado
-        variante="especie"
-        etiquetaIlustracion={ficha.imagen !== null ? 'ninguna' : 'pie'}
-        onAtras={onAtras}
-        flotante={hexagonoRespaldo}
-      />
+      {/* Sin foto: etiqueta «Ilustración provisional» al pie (el hexágono grande no la tapa con letra al 200 %). */}
+      {portada !== null ? (
+        <EncabezadoIlustrado variante="especie" foto={portada} onAtras={onAtras} cedeConLetra>
+          {cabecera}
+        </EncabezadoIlustrado>
+      ) : (
+        <EncabezadoIlustrado
+          variante="especie"
+          etiquetaIlustracion={ficha.imagen !== null ? 'ninguna' : 'pie'}
+          onAtras={onAtras}
+          flotante={hexagonoRespaldo}
+        />
+      )}
 
       <View style={estilos.cuerpo}>
-        {ficha.imagen !== null ? (
+        {ficha.imagen !== null && portada === null ? (
           <ImagenContenido testID="ficha-imagen" {...ficha.imagen} relacion="especie" />
         ) : null}
-
-        <View style={estilos.cabecera}>
-          <View testID="ficha-chips" style={estilos.chips}>
-            {ficha.grupo ? (
-              <Chip
-                testID="ficha-chip-grupo"
-                texto={NOMBRE_GRUPO[ficha.grupo]}
-                accessibilityLabel={NOMBRE_GRUPO[ficha.grupo]}
-              />
-            ) : null}
-            <Chip testID="ficha-chip-descubierta" texto="Descubierta" icono="checkmark-circle" />
-          </View>
-          <Titulo display="mediano">{ficha.nombre}</Titulo>
-          <Texto tono="suave" style={estilos.cursiva}>
-            {ficha.cientifico}
-          </Texto>
-        </View>
+        {portada === null ? cabecera : null}
 
         {ficha.estaciones.length > 0 || ficha.habitat !== null ? (
           <View testID="ficha-datos" style={estilos.fichas}>
@@ -227,6 +244,7 @@ const estilos = StyleSheet.create({
   cabecera: { gap: espaciado.xs },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: espaciado.sm },
   cursiva: { fontStyle: 'italic' },
+  textoSobreFoto: { color: colores.primarioTexto },
   fichas: {
     flexDirection: 'row',
     flexWrap: 'wrap',

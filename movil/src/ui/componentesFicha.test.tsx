@@ -1,6 +1,6 @@
 // Componentes de la Ficha de especie (08): VistaFichaEspecie y lo que se agregó a Chip, FichaDato y Hexagono.
 import { StyleSheet } from 'react-native';
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { colores, tipografia } from '@/tema';
 import { Chip } from './Chip';
@@ -69,7 +69,7 @@ describe('textos de la ficha', () => {
 });
 
 describe('VistaFichaEspecie', () => {
-  it('con imagen: usa ImagenContenido (1:1, alt, sin crédito visible) y omite Hexagono de respaldo', async () => {
+  it('con imagen: la foto es la portada (alt, nombre en blanco encima, sin crédito) y omite Hexagono', async () => {
     await montar({
       ...descubierta,
       imagen: {
@@ -79,12 +79,15 @@ describe('VistaFichaEspecie', () => {
         licencia: '[PRUEBA] CC BY 4.0',
       },
     }).vista;
-    await act(async () => {
-      fireEvent(screen.getByTestId('ficha-imagen-imagen', oculto), 'load');
-    });
     const img = screen.getByRole('image', { name: '[PRUEBA] Cisne de cuello negro nadando' });
     expect(img.props.source).toEqual({ uri: 'file:///imagenes/prueba.webp' });
-    expect(estilo(screen.getByTestId('ficha-imagen-marco')).aspectRatio).toBe(1);
+    expect(screen.getByTestId('encabezado-foto')).toBe(img);
+    expect(screen.queryByTestId('ficha-imagen')).toBeNull();
+    // El nombre va encima de la foto, en blanco sobre el velo oscuro.
+    expect(
+      within(screen.getByTestId('encabezado-contenido')).getByText(descubierta.nombre),
+    ).toBeTruthy();
+    expect(estilo(screen.getByText(descubierta.nombre)).color).toBe(colores.primarioTexto);
     expect(screen.queryByTestId('ficha-hex-icono', oculto)).toBeNull();
     // Sin crédito visible (decisión del usuario del 21/12/2026).
     expect(screen.queryByTestId('ficha-imagen-pie')).toBeNull();
@@ -103,8 +106,9 @@ describe('VistaFichaEspecie', () => {
     }).vista;
     expect(screen.queryByTestId('encabezado-etiqueta-pie', oculto)).toBeNull();
     expect(screen.queryByText('Ilustración provisional', oculto)).toBeNull();
-    // El dibujo decorativo sigue arriba.
-    expect(screen.getByTestId('encabezado-ilustracion', oculto)).toBeTruthy();
+    // La foto reemplaza al dibujo.
+    expect(screen.queryByTestId('encabezado-ilustracion', oculto)).toBeNull();
+    expect(screen.getByTestId('encabezado-foto')).toBeTruthy();
   });
 
   it('sin imagen: hexágono decorativo con el ícono del grupo y sin ImagenContenido', async () => {
