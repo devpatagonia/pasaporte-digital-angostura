@@ -71,7 +71,7 @@ React ni de SQLite.
   especialista-datos implementa la sincronización idempotente.»
 - Al final de cada una: «Usa el revisor para revisar la etapa N.»
 
-## Estado actual (actualizado el 20-12-2026; rama `etapa-7-entrega`)
+## Estado actual (actualizado el 21-12-2026; rama `etapa-7-entrega`)
 
 Cada agente actualiza esta sección al terminar un trabajo (regla «Registro obligatorio» de `CLAUDE.md`).
 
@@ -79,7 +79,7 @@ Congelamiento de código y APK final v1.0.0: 20-12-2026. Presentación: lunes 21
 se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada pantalla está en
 `01_pantallas.md`; el de los datos, en `02_datos_locales.md`, `03_contenido.md` y `05_api.md`.
 
-- **Guía del ciclo del agua (20-12, HU05):** botón en la estación 1 que abre las 8 etapas del ciclo del agua en la cuenca del Biobío (lista y ficha con foto, «Qué ocurre», «En el Biobío», fuentes y «Siguiente»). Datos de USGS, Wikipedia, El Dínamo y MCH; 8 fotos de Commons ≤ 300 KB; inglés en `cicloAgua.json`; la base del asistente la incluye y el filtro de alcance suma su vocabulario. Falta verla en el teléfono.
+- **Guías de consulta en las estaciones 1 a 7 + contenido v106 (21-12, HU05):** cada estación abre sus guías desde su pantalla (marco genérico `guiasEstacion`, rutas `/guia-estacion/<id>`): EST-01 ciclo del agua + 8 especies del agua, EST-02 árboles nativos, EST-03 animales (y ahora la Guía de aves, que salió de la Colección), EST-04 «Cómo funciona la Central Angostura» (pasos e hitos), EST-05 Quilaco, EST-06 Santa Bárbara, EST-07 Parque Angostura (más la Guía de servicios). 37+ fotos de Commons con crédito en `movil/assets/guias/`; textos y fuentes en `contenido/guias/`; inglés en `guias.json`. El texto de las estaciones 1 a 7 se enriqueció con datos citados: **contenido 106** (copia en `assets/`, pruebas ajustadas de 105 a 106). La base del asistente las incluye (sección «Guías de consulta de las estaciones»). **Pendiente:** publicar la v106 en el servidor de desarrollo y sumar el vocabulario al filtro `CRITERIOS_ALCANCE` (`especialista-api`); verlo en el teléfono (recargar Metro con `npx expo start --clear`).
 - Guía de servicios (20/12/2026): los filtros de comuna y categoría van en un menú desplegable «Filtros» (muestra los activos, trae «Quitar filtros»); la búsqueda sigue visible. Traducido; base del asistente regenerada; jest 1798 en verde. Falta verlo en el teléfono.
 - **Del 12 al 18-12:** pruebas automáticas CP-01 a CP-09 con Maestro; plano oficial del destino y guía de
   servicios en el Mapa (la vista «Estaciones» no se toca); asistente del Centro (`/chat` con Gemini y respaldo

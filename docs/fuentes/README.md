@@ -230,36 +230,83 @@ web confiables. Huala, cormorán yeco, garza grande y martín pescador están re
 monitoreos de avifauna de Colbún. La cifra de 93 aves es la de los monitoreos 2017-2020 y la de más de 100 es la de
 la 1ª Guía de Aves del embalse Angostura. El churrín del norte se mantiene como endémico y el corcolén como *Azara* sp.
 
-## Guía del ciclo del agua (20/12/2026)
+## Guías de consulta de las estaciones (20 y 21/12/2026)
 
-Guía de consulta de la estación 1 («Ciclo de la vida»): 8 etapas del ciclo del agua aplicadas a la cuenca del Biobío
-(`movil/src/dominio/guiaCicloAgua.ts`). Cada dato sale de estas fuentes; nada se inventó ni se pidió al Centro.
+Cada estación de la 1 a la 7 abre, desde su pantalla, una guía de consulta (`movil/src/dominio/guias/<id>.ts`). Cada dato
+sale de fuentes web citadas en la propia guía (sección «Fuentes» de cada ficha); nada se inventó ni se pidió al Centro.
+Los datos de especies (familia, estado de conservación UICN) vienen de Wikidata y se citan como tal.
 
-- **Procesos del ciclo (definiciones generales):** USGS, Escuela de Ciencias del Agua, «El ciclo del agua» (dominio
-  público): https://www.usgs.gov/water-science-school/science/el-ciclo-del-agua-water-cycle-spanish (océanos con el
-  96 % del agua, condensación y nubes, evapotranspiración como principal paso a la atmósfera, infiltración, acuíferos,
-  vertientes, presas y usos humanos).
-- **Río Biobío:** Wikipedia en español, «Río Biobío» (CC BY-SA 4.0): https://es.wikipedia.org/wiki/R%C3%ADo_Biob%C3%ADo
-  (nace en la laguna Galletué y recibe el lago Icalma; afluentes Lonquimay, Rahue y Ránquil; 380 km, segundo más largo,
-  tercera cuenca del país; subcuenca alta pluvio-nival con crecidas en julio y noviembre; estiaje enero-marzo por
-  pocas lluvias y riego; desemboca entre San Pedro de la Paz y Hualpén, hasta 2 km de ancho, casi 1.000 m³/s).
-- **Embalse Angostura:** Wikipedia, «Central hidroeléctrica Angostura» (ríos Biobío y Huequecura, 3 turbinas Francis):
-  https://es.wikipedia.org/wiki/Central_hidroel%C3%A9ctrica_Angostura; El Dínamo, 08/07/2014 (641 ha) y MCH, 2014
-  (mínima regulación), las mismas fuentes que ya usa EST-04.
-- **Arboretum (robles y raulíes):** el mismo dato de EST-02 (`docs/fuentes/contenido_recorrido_borrador.md`).
-- **Fotos** (Wikimedia Commons, redimensionadas a 1000 px de ancho y ≤ 300 KB, RNF12; dos recortadas para quitar un
-  objeto y una marca de agua):
+| Estación | Guía (`id`) | Fuentes principales |
+|---|---|---|
+| EST-01 Ciclo de la vida | Ciclo del agua y especies del agua (`agua`) | USGS, Escuela de Ciencias del Agua, «El ciclo del agua» (dominio público): https://www.usgs.gov/water-science-school/science/el-ciclo-del-agua-water-cycle-spanish; Wikipedia, «Río Biobío»: https://es.wikipedia.org/wiki/R%C3%ADo_Biob%C3%ADo (nace en la laguna Galletué, 380 km, segundo más largo, tercera cuenca); El Dínamo y MCH (embalse de 641 ha, mínima regulación); Wikipedia de cada especie |
+| EST-02 Flora local | Árboles nativos (`flora`) | Wikipedia de cada especie; Diario Concepción, 26/10/2017 (Arboretum) |
+| EST-03 Fauna local | Animales de la zona (`fauna`) y Guía de aves del embalse (`aves`, ya existente, ahora se abre aquí) | Wikipedia, «Santa Bárbara (Chile)», «Flora y fauna»; Wikipedia de cada especie |
+| EST-04 Proyecto hidroeléctrico | Cómo funciona la Central Angostura (`hidro`) | Bonneville Power Administration (EE. UU., dominio público), «Generación de energía eléctrica: De agua a vatios»; El Dínamo (08/07/2014); MCH (2014); Wikipedia, «Central hidroeléctrica Angostura»; Colbún, 10 años de Central Angostura (2024) |
+| EST-05 Comuna de Quilaco | Guía de Quilaco (`quilaco`) | Wikipedia, «Quilaco»; Municipalidad de Quilaco, Plan Municipal de Cultura 2026-2030 (Red Cultura): https://www.cultura.gob.cl/redcultura/wp-content/uploads/sites/69/2026/10/pmc-quilaco-2026-2030.pdf |
+| EST-06 Comuna de Santa Bárbara | Guía de Santa Bárbara (`santabarbara`) | Wikipedia, «Santa Bárbara (Chile)»; Ministerio de las Culturas, lanzamiento de Ül (09/12/2024) |
+| EST-07 Destino turístico | Guía del Parque Angostura (`parque`); además se abre la Guía de servicios | Sitio oficial Angostura del Biobío (`?p=4381`, `4383`, `4385`, `4387`, `5366`, `5662`); Diario Concepción; Colbún, 10 años de Central Angostura (2024); Wikipedia, «Quilaco» |
+
+**Textos de las estaciones (versión 106, 21/12/2026).** Se sumaron datos citados al texto de las estaciones 1 a 7 (EST-01:
+Biobío 380 km y cuenca; EST-02: inauguración del 26/10/2017; EST-03: reptiles; EST-04: tres turbinas Francis y 180.000
+hogares, MCH; EST-05: complejo Pitrén; EST-06: valle de Nelkewe y Oficina Municipal de la Miel; EST-07: Centro de Visitantes y
+temporada de playas). Cada estación conserva su campo `fuente`.
+
+**Fotos** (Wikimedia Commons, redimensionadas a ≤ 300 KB, RNF12; algunas recortadas para quitar un objeto o una marca de
+agua). Los créditos de cada foto también están en `contenido/guias/creditos.json` y en la ficha dentro de la app. Las
+fotos de la turbina, el generador y las líneas de transmisión (estación 4) son de otras instalaciones y la guía lo avisa.
 
 | Archivo | Autor y página | Fecha | Licencia |
 |---|---|---|---|
-| `movil/assets/ciclo/CICLO-01.jpg` (131.724 bytes) | TRTPUWU, https://commons.wikimedia.org/wiki/File:Volcan_Lonquimay_despues_de_una_caida_de_nieve_(2024).jpg | 20/12/2026 | CC BY-SA 4.0 |
-| `movil/assets/ciclo/CICLO-02.jpg` (87.814 bytes) | Ersepulveda, https://commons.wikimedia.org/wiki/File:Laguna_Galletue_desde_mirador_(sector_Litrancura).jpg | 20/12/2026 | CC BY-SA 4.0 (recortada) |
-| `movil/assets/ciclo/CICLO-03.jpg` (186.071 bytes) | LuisCG11, https://commons.wikimedia.org/wiki/File:Quilaco_-_Puente_sobre_r%C3%ADo_Biob%C3%ADo.jpg | 20/12/2026 | CC BY-SA 4.0 |
-| `movil/assets/ciclo/CICLO-04.jpg` (214.277 bytes) | CARLOS TEIXIDOR CADENAS, https://commons.wikimedia.org/wiki/File:Bosque_de_araucarias._Cerro_junto_a_Icalma._Regi%C3%B3n_de_La_Araucan%C3%ADa._Chile.jpg | 20/12/2026 | CC BY-SA 4.0 |
-| `movil/assets/ciclo/CICLO-05.jpg` (137.707 bytes) | Marcelo A Contreras (Panoramio), https://commons.wikimedia.org/wiki/File:Construcci%C3%B3n_Presa_Angostura_-_panoramio_(2).jpg | 20/12/2026 | CC BY-SA 3.0 |
-| `movil/assets/ciclo/CICLO-06.jpg` (133.135 bytes) | Serdna31, https://commons.wikimedia.org/wiki/File:Desembocadura_del_Rio_bio_bio.jpg | 20/12/2026 | CC BY-SA 4.0 (recortada) |
-| `movil/assets/ciclo/CICLO-07.jpg` (232.658 bytes) | Krzysztof Ziarnek, Kenraiz, https://commons.wikimedia.org/wiki/File:Nothofagus_obliqua_kz11.jpg | 20/12/2026 | CC BY 4.0 |
-| `movil/assets/ciclo/CICLO-08.jpg` (159.837 bytes) | Carolina Ramos C, https://commons.wikimedia.org/wiki/File:Atardecer_Lago_Galletue.jpg | 20/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/AGUA-01.jpg` (12.049 bytes) | Lycaon.cl. https://commons.wikimedia.org/wiki/File:Galaxias_maculatus.jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/AGUA-02.jpg` (74.920 bytes) | Pablo R Reyes Lobao-Tello. https://commons.wikimedia.org/wiki/File:Percilia_irwini.png | 21/12/2026 | CC BY 3.0 |
+| `movil/assets/guias/AGUA-03.jpg` (19.622 bytes) | J. H. Richard. https://commons.wikimedia.org/wiki/File:Trichomycterus_areolatus.jpg | 21/12/2026 | Public domain |
+| `movil/assets/guias/AGUA-04.jpg` (50.637 bytes) | Mike Anderson. https://commons.wikimedia.org/wiki/File:Female_Rainbow_Trout_in_hand.JPG | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/AGUA-05.jpg` (93.955 bytes) | José Grau de Puerto Montt. https://commons.wikimedia.org/wiki/File:Caudiverbera.jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/AGUA-06.jpg` (73.009 bytes) | Mono Andes. https://commons.wikimedia.org/wiki/File:Rhinoderma_darwinii.jpg | 21/12/2026 | CC BY-SA 2.0 |
+| `movil/assets/guias/AGUA-07.jpg` (84.131 bytes) | Philippe Amelant. https://commons.wikimedia.org/wiki/File:Myocastor_coypus_-_ragondin.jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/AGUA-08.jpg` (99.816 bytes) | Consultaplantas. https://commons.wikimedia.org/wiki/File:Myrceugenia_exsucca_3c.JPG | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/CICLO-01.jpg` (131.724 bytes) | TRTPUWU. https://commons.wikimedia.org/wiki/File:Volcan_Lonquimay_despues_de_una_caida_de_nieve_(2024).jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/CICLO-02.jpg` (87.814 bytes) | Ersepulveda. https://commons.wikimedia.org/wiki/File:Laguna_Galletue_desde_mirador_(sector_Litrancura).jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/CICLO-03.jpg` (186.071 bytes) | LuisCG11. https://commons.wikimedia.org/wiki/File:Quilaco_-_Puente_sobre_r%C3%ADo_Biob%C3%ADo.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/CICLO-04.jpg` (214.277 bytes) | Carlos Teixidor Cadenas. https://commons.wikimedia.org/wiki/File:Bosque_de_araucarias._Cerro_junto_a_Icalma._Regi%C3%B3n_de_La_Araucan%C3%ADa._Chile.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/CICLO-05.jpg` (137.707 bytes) | Marcelo A Contreras (Panoramio). https://commons.wikimedia.org/wiki/File:Construcci%C3%B3n_Presa_Angostura_-_panoramio_(2).jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/CICLO-06.jpg` (133.135 bytes) | Serdna31. https://commons.wikimedia.org/wiki/File:Desembocadura_del_Rio_bio_bio.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/CICLO-07.jpg` (232.658 bytes) | Krzysztof Ziarnek. Kenraiz. https://commons.wikimedia.org/wiki/File:Nothofagus_obliqua_kz11.jpg | 21/12/2026 | CC BY 4.0 |
+| `movil/assets/guias/CICLO-08.jpg` (159.837 bytes) | Carolina Ramos C. https://commons.wikimedia.org/wiki/File:Atardecer_Lago_Galletue.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/FAUNA-01.jpg` (87.517 bytes) | Carlos. https://commons.wikimedia.org/wiki/File:Puma_-_49044464307.jpg | 21/12/2026 | CC BY 2.0 |
+| `movil/assets/guias/FAUNA-02.jpg` (150.970 bytes) | Inao Vásquez. https://commons.wikimedia.org/wiki/File:Chingue_(Conepatus_chinga)_Inao_V%C3%A1squez_001.jpg | 21/12/2026 | CC BY-SA 2.0 |
+| `movil/assets/guias/FAUNA-03.jpg` (59.667 bytes) | Jaime E. Jimenez. https://commons.wikimedia.org/wiki/File:Pudupuda_hem_8_FdoVidal_Villarr_08Abr06-PhotoJimenez.JPG | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/FAUNA-04.jpg` (144.147 bytes) | Lauchaseca. https://commons.wikimedia.org/wiki/File:Liolaemus_Tenuis.jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/FAUNA-05.jpg` (110.538 bytes) | Lycaon.cl. https://commons.wikimedia.org/wiki/File:Culebra_de_cola_larga.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/FAUNA-06.jpg` (182.363 bytes) | Austral blizzard. https://commons.wikimedia.org/wiki/File:Tachymenis_chilensis.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/FAUNA-07.jpg` (83.734 bytes) | Leufu. https://commons.wikimedia.org/wiki/File:Aegla.JPG | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/FLORA-01.jpg` (82.171 bytes) | Dick Culbert from Gibsons. B.C.. Canada. https://commons.wikimedia.org/wiki/File:Nothofagus_obliqua_(8645995778).jpg | 21/12/2026 | CC BY 2.0 |
+| `movil/assets/guias/FLORA-02.jpg` (147.658 bytes) | Pato Novoa. https://commons.wikimedia.org/wiki/File:Nothofagus_alpina._Raul%C3%AD_by_Pato_Novoa.jpg | 21/12/2026 | CC BY 2.0 |
+| `movil/assets/guias/FLORA-03.jpg` (157.398 bytes) | Wikimedia Commons. https://commons.wikimedia.org/wiki/File:Nothofagus_dombeyi.jpg | 21/12/2026 | Public domain |
+| `movil/assets/guias/FLORA-04.jpg` (182.635 bytes) | Dick Culbert from Gibsons. B.C.. Canada. https://commons.wikimedia.org/wiki/File:Austrocedrus_chilensis_Maule_River.jpg | 21/12/2026 | CC BY 2.0 |
+| `movil/assets/guias/FLORA-05.jpg` (40.049 bytes) | Kurt Stüber. https://commons.wikimedia.org/wiki/File:Eucryphia_glutinosa2.jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/FLORA-06.jpg` (99.816 bytes) | Consultaplantas. https://commons.wikimedia.org/wiki/File:Myrceugenia_exsucca_3c.JPG | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/FLORA-07.jpg` (118.325 bytes) | Stan Shebs. https://commons.wikimedia.org/wiki/File:Azara_petiolaris_1.jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/HIDRO-02.jpg` (118.098 bytes) | Wasrts. https://commons.wikimedia.org/wiki/File:Turbine_Runner._Francis_Type.JPG | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/HIDRO-03.jpg` (69.068 bytes) | Qurren. https://commons.wikimedia.org/wiki/File:Okukiyotsu_II_power_station_B1.jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/HIDRO-04.jpg` (76.346 bytes) | Judgefloro. https://commons.wikimedia.org/wiki/File:0460_jfPulo_Fields_Rice_Sunsets_San_Rafael_Bulacanfvf_13.JPG | 21/12/2026 | Public domain |
+| `movil/assets/guias/HIDRO-07.jpg` (74.299 bytes) | Marcelo A Contreras (Panoramio). https://commons.wikimedia.org/wiki/File:Construcci%C3%B3n_Presa_Angostura_-_panoramio_(1).jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/HIDRO-08.jpg` (70.784 bytes) | Marcelo A Contreras (Panoramio). https://commons.wikimedia.org/wiki/File:Construcci%C3%B3n_Presa_Angostura_-_panoramio.jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/HIDRO-09.jpg` (94.134 bytes) | Marcelo A Contreras (Panoramio). https://commons.wikimedia.org/wiki/File:Construcci%C3%B3n_Presa_Angostura_-_panoramio_(2).jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/PARQUE-07.jpg` (123.753 bytes) | LuisCG11. https://commons.wikimedia.org/wiki/File:Quilaco_-_Puente_sobre_r%C3%ADo_Biob%C3%ADo.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/QUILACO-01.jpg` (79.702 bytes) | Yastay. https://commons.wikimedia.org/wiki/File:Cer%C3%A1mica_complejo_Pitren_01.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/QUILACO-02.jpg` (49.439 bytes) | Sebastianperezlizana. https://commons.wikimedia.org/wiki/File:Rio_bio_bio_desde_puente_quilaco.jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/QUILACO-03.jpg` (191.163 bytes) | LuisCG11. https://commons.wikimedia.org/wiki/File:Quilaco_-_Plaza_de_armas_de_Quilaco_(1).jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/QUILACO-05.jpg` (137.172 bytes) | LuisCG11. https://commons.wikimedia.org/wiki/File:Quilaco_-_Escudo.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/QUILACO-08.jpg` (121.856 bytes) | EinfachFrankfurt1955. https://commons.wikimedia.org/wiki/File:Der_Bio_Bio_bei_Loncopangue.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/SB-03.jpg` (132.533 bytes) | LuisCG11. https://commons.wikimedia.org/wiki/File:Santa_B%C3%A1rbara_-_Plaza_de_Armas.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/SB-06.jpg` (56.605 bytes) | Cuidro. https://commons.wikimedia.org/wiki/File:Santa_B%C3%A1rbara_VIII_Regi%C3%B3n.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/SB-09.jpg` (141.718 bytes) | LuisCG11. https://commons.wikimedia.org/wiki/File:Santa_B%C3%A1rbara_-_Santuario_Santa_B%C3%A1rbara.jpg | 21/12/2026 | CC BY-SA 4.0 |
+
+**Cómo se generan.** `contenido/guias/`: `fuentes_guias/<id>.json` (texto en español) → `preparar.py` (Wikidata, Wikipedia,
+Commons) → `componer.py` (escribe `movil/src/dominio/guias/<id>.ts`) → `descargar_fotos.py` (fotos y créditos). Las
+traducciones salen con `faltantes.mjs` y `traducir.py` hacia `movil/src/idiomas/guias.json`.
+La guía `agua` (EST-01) se editó a mano en `agua.ts`, que es su fuente de verdad.
 
 ## Aves del embalse Angostura (19/12/2026)
 

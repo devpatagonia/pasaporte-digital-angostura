@@ -1,9 +1,9 @@
 # 03 · Contenido del recorrido
 
-La app empaqueta `contenido/contenido_real.json` (versión **105**; copia en `movil/assets/contenido/`, con
+La app empaqueta `contenido/contenido_real.json` (versión **106**; copia en `movil/assets/contenido/`, con
 `npm run contenido:copiar`; una prueba exige que sean idénticas). Va sin marcas `[PRUEBA]`; la app avisa en Ajustes que
 está pendiente de validación del Centro. `contenido/contenido_prueba.json` (todo marcado `[PRUEBA]`, versión 3) se
-conserva para Jest, pytest y los guiones e2e. Las versiones nuevas del panel deben ser mayores que 105.
+conserva para Jest, pytest y los guiones e2e. Las versiones nuevas del panel deben ser mayores que 106.
 La 101 (12/12/2026) aplica la revisión de temas contra el museo: cada especie va en la estación de su tema,
 los textos de las estaciones 3 a 6 se completaron con fuentes citadas y la 8.ª nombra la represa.
 La 102 (12/12/2026) agrega una foto con licencia libre a cada una de las 14 especies (créditos en
@@ -12,6 +12,7 @@ La 103 (12/12/2026) agrega una foto con licencia libre (16:9) a cada una de las 
 README).
 La 104 (19/12/2026) pasa de 4 a 15 insignias (INS-05 a INS-15) y usa los tipos de regla nuevos `rondas_superadas` y
 `plumas_obtenidas` (ver «Tipos de regla de las insignias»).
+La 106 (21/12/2026) solo enriquece con datos citados el texto de las estaciones 1 a 7 (mismas 18 insignias, desafíos y especies).
 La 105 (19/12/2026) pasa a 18 insignias: INS-16 `vuelo_perfecto` (umbral 1), INS-17 `racha_maxima` (umbral 10) e
 INS-18 `gran_travesia` (umbral 1), tipos nuevos de la migración 0013.
 Al iniciar, la app lo carga en SQLite si no hay versión instalada (HU02) o si su `version.numero` es **mayor** que el

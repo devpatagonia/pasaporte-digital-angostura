@@ -25,9 +25,9 @@ src/app/
 ├── estacion/[codigo].tsx  HU05 · CU-06
 ├── desafio/[id].tsx       HU08 · CU-07
 ├── especie/[id].tsx       HU07
-├── guia-aves.tsx          HU07 · Guía de aves del embalse (consulta; se abre desde la Colección)
-├── guia-ciclo-agua.tsx    HU05 · Guía del ciclo del agua (consulta; se abre desde la estación 1)
-├── ciclo-agua/[codigo].tsx  HU05 · Ficha de una etapa del ciclo del agua
+├── guia-aves.tsx          HU07 · Guía de aves del embalse (consulta; se abre desde la estación 3)
+├── guia-estacion/[id]/index.tsx   HU05 · Guía de consulta de una estación (lista; se abre desde la estación)
+├── guia-estacion/[id]/[codigo].tsx  HU05 · Ficha de una entrada de la guía
 ├── ave/[codigo].tsx       HU07 · Ficha de un ave de la guía
 └── avatar/                Avatar del pasaporte (08_avatar.md; solo con EXPO_PUBLIC_AVATAR_ACTIVO=1)
     ├── crear.tsx          Elegir ave y apodo, aceptar y crear
@@ -310,26 +310,31 @@ src/app/
 - Imágenes: el contenido de prueba no trae imágenes y aún no existe el mapa archivo → recurso empaquetado de
   `contenido/imagenes/`; mientras tanto la pantalla pasa `imagen: null` (la vista ya admite imagen + licencia).
 
-### Guía del ciclo del agua — `/guia-ciclo-agua` y `/ciclo-agua/[codigo]` (20/12/2026)
+### Guías de las estaciones — `/guia-estacion/[id]` y `/guia-estacion/[id]/[codigo]` (20 y 21/12/2026)
 
-- Se abre con el botón **Guía del ciclo del agua** de la estación 1 «Ciclo de la vida» (bajo el texto de la estación;
-  prop `guia` de `VistaEstacion`, solo en EST-01). Pantalla de **consulta**: no da sellos, no cuenta para el pasaporte,
-  el porcentaje ni las insignias, no exige sesión y no registra nada del visitante. Todo es local y sin conexión.
-- Lista: «GUÍA DEL CICLO DEL AGUA», una introducción y las 8 etapas en el orden del viaje del agua (la numeración es
-  la secuencia real del ciclo): Precipitación, Deshielo, Escorrentía, Infiltración, Embalse, Desembocadura,
-  Evapotranspiración y Condensación. Cada fila (≥ 44 pt) tiene miniatura con su número, ícono, proceso y frase, con la
-  etiqueta «Etapa N: proceso, frase» y la indicación «Abre la ficha de la etapa». Cierra con la vuelta del ciclo y
-  las fuentes.
-- Ficha (`/ciclo-agua/CICLO-01`): foto con «Imagen: autor / Wikimedia Commons · licencia», chip «Etapa N de 8»,
-  proceso y frase, «Qué ocurre» (definición general, USGS), recuadro «En el Biobío» (dato local con fuente), botón
-  «Siguiente: <proceso>» (en la última, «Volver al inicio del ciclo»; reemplaza la ficha para que «Volver» regrese a
-  la lista) y las fuentes tocables (abren el navegador). Un código inexistente muestra «No encontramos esa etapa».
-- Datos: `src/dominio/guiaCicloAgua.ts`; fotos en `movil/assets/ciclo/` (`src/datos/imagenesCicloAgua.ts`); textos
-  en inglés en `src/idiomas/cicloAgua.json`. Fuentes y créditos en `docs/fuentes/README.md`.
+- Cada estación de la 1 a la 7 tiene botones bajo su texto, uno por guía (prop `guias` de `VistaEstacion`; testIDs
+  `estacion-guia-<id>`). Son pantallas de **consulta**: no dan sellos, no cuentan para el pasaporte, el porcentaje ni las
+  insignias, no exigen sesión y no registran nada del visitante. Todo es local y sin conexión.
+- Guías propias (`src/dominio/guias/`): EST-01 `agua` (ciclo del agua y especies del agua), EST-02 `flora`, EST-03 `fauna`,
+  EST-04 `hidro`, EST-05 `quilaco`, EST-06 `santabarbara`, EST-07 `parque`. Además, en EST-03 se abre la Guía de aves del
+  embalse (antes en la Colección; `/guia-aves`) y en EST-07 la Guía de servicios (`/guia-servicios`).
+- Lista: título, introducción y los grupos de la guía. Un grupo puede ser una **secuencia** (`secuencial`: filas con número,
+  «Etapa N», «Paso N» o «Hito N» según su `unidad`; con `ciclo` la última vuelve a la primera y `cierre` es la frase final)
+  o una colección sin orden. Cada fila (≥ 44 pt) lleva miniatura si hay foto, ícono, título y subtítulo. Al final, la nota
+  de fotos y las fuentes.
+- Ficha: foto opcional con «Imagen: autor / Wikimedia Commons · licencia», chip («Etapa N de M» en una secuencia; el grupo
+  en los demás), secciones con títulos («Qué ocurre», «En el Biobío»…; una puede ser destacada), datos (familia, estado
+  UICN con su fuente, nombre científico), etiquetas, botón «Siguiente» solo en secuencias (en un ciclo, la última vuelve al
+  inicio; en una secuencia lineal no hay) y fuentes tocables. Un código inexistente muestra «No encontramos esa ficha» y una
+  guía inexistente, «No encontramos esa guía».
+- Datos: `src/dominio/guiasEstacion.ts` (tipos y ayudas); fotos en `movil/assets/guias/` (`src/datos/imagenesGuias.generado.ts`,
+  créditos en `src/dominio/creditosGuias.generado.ts`); textos en inglés en `src/idiomas/guias.json`. Fuentes y créditos en
+  `docs/fuentes/README.md`. Las guías se redactan en `contenido/guias/fuentes_guias/<id>.json` y se componen con los guiones
+  de `contenido/guias/`.
 
 ### Guía de aves del embalse — `/guia-aves` y `/ave/[codigo]` (19/12/2026)
 
-- Se abre con el botón **Guía de aves del embalse** de la Colección (bajo el contador). Pantalla de **consulta**: las
+- Se abre con el botón **Guía de aves del embalse** de la estación 3 «Fauna local» (antes estaba en la Colección). Pantalla de **consulta**: las
   100 especies de la 1ª Guía de Aves del embalse Angostura (Colbún, 2023; listado confirmado por el equipo). No se
   coleccionan, no cuentan para el pasaporte, el porcentaje ni las insignias (RN06, RN07 y CP-06 no cambian), no exigen
   sesión y no registran nada del visitante. Todo es local y funciona sin conexión.
