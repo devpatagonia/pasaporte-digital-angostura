@@ -302,6 +302,26 @@ fotos de la turbina, el generador y las líneas de transmisión (estación 4) so
 | `movil/assets/guias/SB-03.jpg` (132.533 bytes) | LuisCG11. https://commons.wikimedia.org/wiki/File:Santa_B%C3%A1rbara_-_Plaza_de_Armas.jpg | 21/12/2026 | CC BY-SA 4.0 |
 | `movil/assets/guias/SB-06.jpg` (56.605 bytes) | Cuidro. https://commons.wikimedia.org/wiki/File:Santa_B%C3%A1rbara_VIII_Regi%C3%B3n.jpg | 21/12/2026 | CC BY-SA 4.0 |
 | `movil/assets/guias/SB-09.jpg` (141.718 bytes) | LuisCG11. https://commons.wikimedia.org/wiki/File:Santa_B%C3%A1rbara_-_Santuario_Santa_B%C3%A1rbara.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/HIDRO-05.jpg` (49.439 bytes) | Sebastianperezlizana. https://commons.wikimedia.org/wiki/File:Rio_bio_bio_desde_puente_quilaco.jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/HIDRO-06.jpg` (94.035 bytes) | Catalinaguirre. https://commons.wikimedia.org/wiki/File:La_belleza_de_Alto_BioBio.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/HIDRO-11.jpg` (135.961 bytes) | LuisCG11. https://commons.wikimedia.org/wiki/File:Quilaco_-_Av._Arturo_Prat_(1).jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/HIDRO-12.jpg` (108.899 bytes) | Bastet&Anubis. https://commons.wikimedia.org/wiki/File:Tropelhueno.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/PARQUE-04.jpg` (108.899 bytes) | Bastet&Anubis. https://commons.wikimedia.org/wiki/File:Tropelhueno.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/PARQUE-06.jpg` (101.240 bytes) | Jason Quinn. https://commons.wikimedia.org/wiki/File:Blackneck_swan_pair_hornopiren_chile_feb_2010.jpg Copia de la foto de la Guía de aves (AVE-001). | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/PARQUE-09.jpg` (168.870 bytes) | R.A.T.P. https://commons.wikimedia.org/wiki/File:Las_Canteras._-_panoramio_(2).jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/QUILACO-06.jpg` (108.961 bytes) | BlueInOrbit. https://commons.wikimedia.org/wiki/File:Colmena_de_abejas.jpg | 21/12/2026 | CC0 |
+| `movil/assets/guias/QUILACO-07.jpg` (104.695 bytes) | Ccarosio. https://commons.wikimedia.org/wiki/File:Cabras_Paso_Pehuenche.JPG | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/QUILACO-09.jpg` (105.003 bytes) | Ralf Christian Gamper. https://commons.wikimedia.org/wiki/File:Chivos_-_Flickr_-_rgamper.jpg | 21/12/2026 | CC BY-SA 2.0 |
+| `movil/assets/guias/QUILACO-10.jpg` (197.408 bytes) | LuisCG11. https://commons.wikimedia.org/wiki/File:Quilaco_-_Plaza_de_armas_de_Quilaco_(2).jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/SB-01.jpg` (45.637 bytes) | Jaime.Santa. https://commons.wikimedia.org/wiki/File:Complejo_Pitren_y_Vergel.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/SB-02.jpg` (118.455 bytes) | Pazuag. https://commons.wikimedia.org/wiki/File:Bosques_de_Pemehue.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/SB-04.jpg` (130.045 bytes) | LuisCG11. https://commons.wikimedia.org/wiki/File:Santa_Barbara_-_Ilustre_Municipalidad_(1).jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/SB-05.jpg` (106.183 bytes) | Pazuag. https://commons.wikimedia.org/wiki/File:Volcan_Callaqui_desde_Paso_Las_Bayas,_Pitril.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/SB-07.jpg` (94.615 bytes) | Catalinaguirre. https://commons.wikimedia.org/wiki/File:El_rio_dulce_de_Bio_bio.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/SB-08.jpg` (60.509 bytes) | Pazuag. https://commons.wikimedia.org/wiki/File:Vista_al_sur_desde_Pemehue.jpg | 21/12/2026 | CC BY-SA 4.0 |
+| `movil/assets/guias/SB-10.jpg` (155.080 bytes) | R.A.T.P. https://commons.wikimedia.org/wiki/File:Las_Canteras._-_panoramio_(3).jpg | 21/12/2026 | CC BY-SA 3.0 |
+| `movil/assets/guias/SB-11.jpg` (102.139 bytes) | Vocería de Gobierno. https://commons.wikimedia.org/wiki/File:Baile_de_cueca_en_Parada_Militar_2024.jpg | 21/12/2026 | CC BY-SA 2.0 |
+| `movil/assets/guias/SB-12.jpg` (45.311 bytes) | Gmagno. https://commons.wikimedia.org/wiki/File:Kultrun_MNHN.jpg | 21/12/2026 | CC BY-SA 3.0 |
 
 **Foto del encabezado de cada estación (21/12/2026).** Siete reutilizan fotos de las guías (EST-01 `CICLO-08`, EST-02
 `CICLO-07`, EST-03 `FAUNA-03`, EST-04 `HIDRO-02`, EST-05 `QUILACO-08`, EST-06 `SB-06`, EST-08 `HIDRO-09`; créditos en la
