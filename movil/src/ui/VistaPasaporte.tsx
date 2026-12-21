@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { useTraduccion } from '@/idiomas/Idioma';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { anchoMaximoContenido, escalaTextoUnaColumna, espaciado, hexagono } from '@/tema';
+import { anchoMaximoContenido, colores, escalaTextoUnaColumna, espaciado, hexagono } from '@/tema';
 import { AvisoEstacionPendiente } from './AvisoEstacionPendiente';
 import { BarraProgreso } from './BarraProgreso';
-import { EncabezadoIlustrado } from './EncabezadoIlustrado';
+import { EncabezadoIlustrado, type FotoEncabezadoVista } from './EncabezadoIlustrado';
 import { FilaEstacion } from './FilaEstacion';
 import { anchoHexagonoPanal, PanalSellos } from './PanalSellos';
 import { Pantalla } from './Pantalla';
@@ -22,6 +22,8 @@ import { TarjetaGranTravesia, type GranTravesiaVista } from './TarjetaGranTraves
 export type AvanceVista = { sellos: number; total: number; porcentaje: number };
 
 export type PropsVistaPasaporte = {
+  /** Foto de portada del encabezado (21/12/2026); sin ella se dibuja la ilustración. */
+  fondo?: FotoEncabezadoVista | null;
   /** Un sello por estación de la versión, en orden del recorrido. */
   sellos: SelloVista[];
   avance: AvanceVista;
@@ -110,6 +112,7 @@ export function VistaPasaporte({
   onAbrirGranTravesia,
   onVerDiploma,
   tarjetaAvatar,
+  fondo = null,
   testID,
 }: PropsVistaPasaporte) {
   const traducir = useTraduccion();
@@ -135,8 +138,11 @@ export function VistaPasaporte({
         ) : undefined
       }
     >
-      <EncabezadoIlustrado variante="pasaporte">
-        <Titulo display="mediano">MI PASAPORTE</Titulo>
+      {/* Portada: la foto llena el encabezado y el título va encima en blanco sobre el velo oscuro. */}
+      <EncabezadoIlustrado variante="pasaporte" foto={fondo} cedeConLetra={fondo !== null}>
+        <Titulo display="mediano" style={fondo !== null ? estilos.tituloSobreFoto : undefined}>
+          MI PASAPORTE
+        </Titulo>
       </EncabezadoIlustrado>
 
       <View style={estilos.cuerpo}>
@@ -221,6 +227,7 @@ export function VistaPasaporte({
 }
 
 const estilos = StyleSheet.create({
+  tituloSobreFoto: { color: colores.primarioTexto },
   raiz: { paddingHorizontal: 0, paddingVertical: 0 },
   cuerpo: { padding: espaciado.md, gap: espaciado.lg },
   avance: { gap: espaciado.md },

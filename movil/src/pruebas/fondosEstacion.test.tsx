@@ -85,3 +85,18 @@ describe('portada con foto en Estación', () => {
     );
   });
 });
+
+describe('portada de Mi pasaporte', () => {
+  it('usa una foto local con crédito libre y descripción traducida', () => {
+    const { fondoPasaporte } = jest.requireActual(
+      '@/datos/fondosEstacion',
+    ) as typeof import('@/datos/fondosEstacion');
+    const { tieneTraduccion } = jest.requireActual(
+      '@/idiomas/traduccion',
+    ) as typeof import('@/idiomas/traduccion');
+    const foto = fondoPasaporte();
+    expect(foto).not.toBeNull();
+    expect(foto?.origen).toContain('Wikimedia Commons');
+    expect(tieneTraduccion(foto?.textoAlternativo ?? '')).toBe(true);
+  });
+});

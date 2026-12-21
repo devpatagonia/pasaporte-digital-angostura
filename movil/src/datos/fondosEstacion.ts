@@ -39,6 +39,11 @@ function desdeGuia(codigoFicha: string): FotoEncabezado | null {
   return { fuente, textoAlternativo: entrada.textoAlternativo, ...credito };
 }
 
+/** Foto de portada de «Mi pasaporte»: el río Biobío en Loncopangue, Quilaco (la misma de la estación 5). */
+export function fondoPasaporte(): FotoEncabezado | null {
+  return desdeGuia('QUILACO-08');
+}
+
 /** Foto de fondo del encabezado de una estación, o null si no tiene (se dibuja la ilustración). */
 export function fondoDeEstacion(codigoEstacion: string): FotoEncabezado | null {
   const codigo = codigoEstacion.toUpperCase();

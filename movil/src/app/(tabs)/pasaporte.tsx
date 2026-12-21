@@ -4,6 +4,7 @@ import { Redirect, useFocusEffect, useRouter } from 'expo-router';
 
 import { pasaporteSesion, type PasaporteSesion } from '@/datos/consultas';
 import { useDatos } from '@/datos/expo/ProveedorDatos';
+import { fondoPasaporte } from '@/datos/fondosEstacion';
 import { insigniasSesion, type InsigniasSesion } from '@/datos/insignias';
 import { estadoGranTravesiaSesion, type EstadoGranTravesia } from '@/datos/repoGranTravesia';
 import { sellosPorEstampar } from '@/estado/sellosVistos';
@@ -151,6 +152,7 @@ export default function Pasaporte() {
   return (
     <VistaPasaporte
       testID="pantalla-pasaporte"
+      fondo={fondoPasaporte()}
       sellos={sellos}
       plumas={aPlumasVista(carga.pasaporte)}
       granTravesia={carga.granTravesia}
