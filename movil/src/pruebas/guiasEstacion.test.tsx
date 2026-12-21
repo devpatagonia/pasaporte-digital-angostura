@@ -52,7 +52,7 @@ describe('Guías de estación (datos)', () => {
         if (existsSync(ruta)) {
           const credito = creditoFoto(e.codigo);
           expect(credito?.origen).toContain('Wikimedia Commons');
-          expect(credito?.licencia).toMatch(/^(CC |Public domain)/);
+          expect(credito?.licencia).toMatch(/^(CC |CC0$|Public domain)/);
           expect(statSync(ruta).size).toBeLessThanOrEqual(300 * 1024);
           expect(IMAGENES_GUIAS[e.codigo]).toBeDefined();
         } else {
@@ -127,7 +127,8 @@ describe('Guías de estación (pantallas)', () => {
       />,
     );
     expect(screen.getByText('Etapa 5 de 8')).toBeTruthy();
-    expect(screen.getByTestId('ficha-imagen')).toBeTruthy();
+    // Portada: la foto llena el encabezado y el título va encima (21/12/2026).
+    expect(screen.getByTestId('encabezado-foto')).toBeTruthy();
     expect(screen.getByText(entrada.secciones[0].texto)).toBeTruthy();
     expect(screen.getByText(entrada.secciones[1].texto)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('ficha-fuente-dinamo'));

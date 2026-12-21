@@ -23,7 +23,6 @@ import {
 import { Boton } from './Boton';
 import { Chip } from './Chip';
 import { EncabezadoIlustrado } from './EncabezadoIlustrado';
-import { ImagenContenido } from './ImagenContenido';
 import { Pantalla } from './Pantalla';
 import { Texto } from './Texto';
 import { Titulo } from './Titulo';
@@ -60,44 +59,55 @@ export function VistaFichaGuia({
   const siguiente = siguienteEntrada(guia, entrada.codigo);
   const vuelve = siguiente !== null && posicionEnGrupo(guia, siguiente) === 1;
   const icono = (entrada.icono ?? 'leaf-outline') as keyof typeof Ionicons.glyphMap;
+  // Portada (21/12/2026, como en Estación): la foto llena el encabezado y el título va encima en blanco.
+  const sobreFoto = imagen !== null;
+  const cabecera = (
+    <View style={estilos.cabecera}>
+      <View style={estilos.chips}>
+        {secuencial ? (
+          <Chip
+            testID="ficha-chip"
+            texto={`${grupo.unidad ?? 'Etapa'} ${posicionEnGrupo(guia, entrada)} de ${entradasDeGrupo(guia, grupo.id).length}`}
+            icono={icono}
+          />
+        ) : (
+          <Chip testID="ficha-chip" texto={grupo.nombre} icono={icono} />
+        )}
+        {(entrada.etiquetas ?? []).map((etiqueta) => (
+          <Chip key={etiqueta} texto={etiqueta} />
+        ))}
+      </View>
+      <Titulo display="mediano" style={sobreFoto ? estilos.textoSobreFoto : undefined}>
+        {entrada.titulo}
+      </Titulo>
+      {entrada.subtitulo ? (
+        <Texto tono={sobreFoto ? 'sobreOscuro' : 'suave'}>{entrada.subtitulo}</Texto>
+      ) : null}
+    </View>
+  );
+
   return (
     <Pantalla testID={testID} contenidoStyle={estilos.raiz}>
-      <EncabezadoIlustrado
-        variante="especie"
-        etiquetaIlustracion={imagen !== null ? 'ninguna' : 'pie'}
-        onAtras={onAtras}
-      />
+      {imagen !== null ? (
+        <EncabezadoIlustrado
+          variante="especie"
+          foto={{
+            fuente: imagen,
+            textoAlternativo: entrada.textoAlternativo ?? entrada.titulo,
+            origen: credito?.origen ?? 'Wikimedia Commons',
+            licencia: credito?.licencia ?? 'licencia libre',
+          }}
+          onAtras={onAtras}
+          cedeConLetra
+        >
+          {cabecera}
+        </EncabezadoIlustrado>
+      ) : (
+        <EncabezadoIlustrado variante="especie" etiquetaIlustracion="pie" onAtras={onAtras} />
+      )}
 
       <View style={estilos.cuerpo}>
-        {imagen !== null ? (
-          <ImagenContenido
-            testID="ficha-imagen"
-            fuente={imagen}
-            textoAlternativo={entrada.textoAlternativo ?? entrada.titulo}
-            origen={credito?.origen ?? 'Wikimedia Commons'}
-            licencia={credito?.licencia ?? 'licencia libre'}
-            relacion="especie"
-          />
-        ) : null}
-
-        <View style={estilos.cabecera}>
-          <View style={estilos.chips}>
-            {secuencial ? (
-              <Chip
-                testID="ficha-chip"
-                texto={`${grupo.unidad ?? 'Etapa'} ${posicionEnGrupo(guia, entrada)} de ${entradasDeGrupo(guia, grupo.id).length}`}
-                icono={icono}
-              />
-            ) : (
-              <Chip testID="ficha-chip" texto={grupo.nombre} icono={icono} />
-            )}
-            {(entrada.etiquetas ?? []).map((etiqueta) => (
-              <Chip key={etiqueta} texto={etiqueta} />
-            ))}
-          </View>
-          <Titulo display="mediano">{entrada.titulo}</Titulo>
-          {entrada.subtitulo ? <Texto tono="suave">{entrada.subtitulo}</Texto> : null}
-        </View>
+        {imagen === null ? cabecera : null}
 
         {entrada.secciones.map((seccion, i) => (
           <View
@@ -182,6 +192,7 @@ export function VistaFichaGuia({
 }
 
 const estilos = StyleSheet.create({
+  textoSobreFoto: { color: colores.primarioTexto },
   raiz: { paddingHorizontal: 0, paddingVertical: 0 },
   cuerpo: { padding: espaciado.md, gap: espaciado.lg },
   cabecera: { gap: espaciado.xs, alignItems: 'flex-start' },

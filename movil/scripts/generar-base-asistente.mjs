@@ -114,7 +114,7 @@ L();
 L('### Estación');
 L(
   '- Muestra el contenido de la estación, sus especies (se tocan para abrir la ficha) y su estado.',
-  '- Arriba, cada estación muestra a todo lo ancho una foto de su tema, con el nombre encima (por ejemplo, un lago con nubes en la 1, un pudú en la 3 o una turbina en la 4). Las fichas de especies y de aves también abren con su foto arriba y el nombre encima.',
+  '- Arriba, cada estación muestra a todo lo ancho una foto de su tema, con el nombre encima (por ejemplo, un lago con nubes en la 1, un pudú en la 3 o una turbina en la 4). Las fichas de especies, de aves y de las guías también abren con su foto arriba y el nombre encima.',
 );
 L(
   '- Las estaciones 1 a 7 tienen un desafío: botón «Responder desafío». La estación 8, el Tour de la Energía, es guiada por el personal del Centro y no tiene desafío.',
