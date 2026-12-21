@@ -1,4 +1,4 @@
-// Fase B del juego (contenido real version 105, migracion 013, decision del usuario del 19/12/2026):
+// Fase B del juego (contenido real version 106, migracion 013, decision del usuario del 19/12/2026):
 //   - registrarRonda guarda mejor_racha y suma preguntas falladas en la misma transaccion;
 //   - Gran Travesia: bloqueada hasta superar una ronda en cada estacion con desafio; superarla da
 //     «Guardian del Biobio» (INS-18) una sola vez con su evento y el diploma con honores;
@@ -59,7 +59,7 @@ const PERDIDA: EntradaGranTravesia = {
 const nombres = (resultado: ResultadoRonda | ResultadoGranTravesia) =>
   resultado.estado === 'registrada' ? resultado.insigniasNuevas.map((i) => i.nombre) : null;
 
-describe('Fase B del juego (contenido 105)', () => {
+describe('Fase B del juego (contenido 106)', () => {
   let base: BaseDePrueba;
   let db: BaseDatos;
   let deps: Dependencias;
@@ -73,7 +73,7 @@ describe('Fase B del juego (contenido 105)', () => {
     deps = { ...dependenciasDePrueba(), alRegistrarEvento: () => (avisos += 1) };
     expect(await cargarContenido(db, leerContenidoReal(), deps)).toMatchObject({
       estado: 'instalada',
-      numero: 105,
+      numero: 106,
     });
     sesion = (await iniciarSesion(db, deps)).sesion;
   });

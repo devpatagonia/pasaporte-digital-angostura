@@ -146,7 +146,7 @@ EST-01 Ciclo de la vida · EST-02 Flora local · EST-03 Fauna local · EST-04 Pr
 EST-05 Comuna de Quilaco · EST-06 Comuna de Santa Bárbara · EST-07 Destino turístico ·
 EST-08 Tour de la Energía (guiada).
 Contenido que empaqueta la app: `contenido/contenido_real.json`. Para pruebas: `contenido/contenido_prueba.json`
-(ambos con 7 desafíos y 14 especies; el real, versión 105, tiene 18 insignias y el de pruebas 4).
+(ambos con 7 desafíos y 14 especies; el real, versión 106, tiene 18 insignias y el de pruebas 4).
 
 ## Identidad visual
 Logo y colores de Colbún autorizados (`docs/fuentes/marca/`). Paleta oficial y reglas de contraste en

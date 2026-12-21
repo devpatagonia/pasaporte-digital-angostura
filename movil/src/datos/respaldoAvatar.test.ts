@@ -75,7 +75,7 @@ describe('respaldo del avatar: exportar e importar', () => {
     for (const base of [origen, destino]) {
       expect(await cargarContenido(base.db, leerContenidoReal(), deps)).toMatchObject({
         estado: 'instalada',
-        numero: 105,
+        numero: 106,
       });
     }
   });
@@ -171,7 +171,7 @@ describe('respaldo del avatar: exportar e importar', () => {
     const texto = JSON.stringify(respaldo);
     expect(texto).not.toContain(sesionOrigen.uuid_sesion);
     expect(texto).not.toMatch(/uuid|id_estacion|id_desafio|id_opcion|id_insignia/);
-    expect(respaldo).toMatchObject({ formato: 1, version_contenido: 105 });
+    expect(respaldo).toMatchObject({ formato: 1, version_contenido: 106 });
     expect(respaldo.visitas).toHaveLength(8);
 
     avisosCola = 0;
@@ -357,7 +357,7 @@ describe('respaldo del avatar: exportar e importar', () => {
     ['formato distinto', { formato: 2 }],
     [
       'sin listas',
-      { formato: 1, version_contenido: 105, exportado_en: '2026-12-20T12:00:00.000Z' },
+      { formato: 1, version_contenido: 106, exportado_en: '2026-12-20T12:00:00.000Z' },
     ],
   ])('rechaza basura sin escribir nada (%s)', async (_caso, valor) => {
     expect(await importarRespaldo(destino.db, valor, deps)).toEqual({

@@ -1,4 +1,4 @@
-// Cliente del avatar con SQLite real (contenido 105) y fetch simulado.
+// Cliente del avatar con SQLite real (contenido 106) y fetch simulado.
 import type { BaseDatos } from '@/datos/baseDatos';
 import { cargarContenido } from '@/datos/cargaContenido';
 import type { Dependencias, RespuestaHttp } from '@/datos/dependencias';
@@ -230,7 +230,7 @@ describe('clienteAvatar', () => {
       expect(opciones.method).toBe('PUT');
       expect(opciones.headers.Authorization).toBe(`Bearer ${CODIGO}`);
       const cuerpo = JSON.parse(opciones.body);
-      expect(cuerpo.version_contenido).toBe(105);
+      expect(cuerpo.version_contenido).toBe(106);
       expect(cuerpo.respaldo).toMatchObject({
         formato: 1,
         visitas: [{ codigo_estacion: 'EST-01' }],
@@ -531,7 +531,7 @@ describe('clienteAvatar', () => {
             id_avatar: 7,
             apodo: 'Huala del Biobío 4821',
             icono: 'huala',
-            version_contenido: 105,
+            version_contenido: 106,
             respaldo,
             actualizado_en: '2026-12-20T09:59:00.000Z',
             version_respaldo: 5,
