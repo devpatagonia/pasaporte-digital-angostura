@@ -33,6 +33,38 @@ PowerShell en Windows 11 y se ejecutan desde la raíz del repositorio, salvo que
 | Expo Go | para SDK 58 | Ejecutar la app en el teléfono sin compilarla |
 | Android Platform Tools (`adb`) | actual | Conexión por USB (`adb reverse`) |
 
+### Instalación de las herramientas del entorno
+
+Se instalan una sola vez con `winget`, en PowerShell como administrador:
+
+```powershell
+winget install --id Docker.DockerDesktop -e
+winget install --id OpenJS.NodeJS.LTS -e
+winget install --id Git.Git -e
+winget install --id Google.PlatformTools -e
+```
+
+1. **Docker Desktop:** después de instalarlo hay que reiniciar Windows, abrir Docker Desktop y aceptar que active WSL 2.
+   Docker Desktop debe quedar abierto mientras se use el servidor.
+2. **Expo Go:** en el teléfono Android se instala desde Google Play, y en el iPad desde App Store.
+3. **Depuración USB:** en el teléfono se activa en «Opciones de desarrollador». Al conectarlo al notebook, hay que
+   aceptar la huella del equipo.
+4. **Comprobar las herramientas:** se abre una consola nueva y se ejecutan estos comandos. Cada uno debe responder con
+   su versión; `adb devices` debe mostrar el teléfono como `device`.
+
+```powershell
+docker --version
+docker compose version
+node -v
+npm -v
+git --version
+adb devices
+```
+
+Las dependencias del proyecto **no** se instalan a mano:
+- las del servidor (Python y sus bibliotecas) las instala Docker al construir la imagen `api` (sección 4, paso 3);
+- las de la app las instala `npm install` (sección 6, paso 1), con las versiones fijadas en `movil/package-lock.json`.
+
 ## 2. Tecnologías y versiones (fijadas)
 
 **App móvil** (`movil/package.json`)
@@ -137,6 +169,53 @@ Los diagramas son las figuras 5 (componentes), 7 (topología) y 8 (despliegue) d
 6. **Abrir el panel** en `https://<DIRECCION_SITIO>/admin`.
    - Desde ahí se crean las demás cuentas y se fija el PIN de reinicio del centro, en Configuración.
    - Para que el navegador o el dispositivo confíe en el certificado, hay que instalar la raíz de Caddy: `infra/README.md`, sección 4.
+
+### Configurar el asistente (Gemini y OpenRouter)
+
+El asistente con IA es el único componente que usa servicios externos. Las claves se guardan solo en `infra/.env`, en
+el servidor: nunca se suben al repositorio ni van dentro de la app. Sin claves, el asistente responde que no está
+disponible y el resto del sistema funciona igual.
+
+1. **Obtener la clave de Gemini (proveedor principal):**
+   - Entrar a Google AI Studio (https://aistudio.google.com) con una cuenta de Google.
+   - Crear una clave en «Get API key».
+   - Con la facturación activa, Google no usa los datos enviados para entrenar sus modelos.
+2. **Obtener la clave de OpenRouter (respaldo, opcional):**
+   - Crear una cuenta en https://openrouter.ai y generar una clave en «Keys».
+   - Se usa solo si Gemini falla.
+3. **Escribir las claves en `infra/.env`:**
+   ```
+   GEMINI_API_KEY=<clave de Google AI Studio>
+   OPENROUTER_API_KEY=<clave de OpenRouter>
+   ```
+4. **Revisar las demás variables del asistente.** Todas traen un valor por omisión en `infra/.env.ejemplo`:
+
+   | Variable | Valor de ejemplo | Para qué sirve |
+   |---|---|---|
+   | `CHAT_MODELO` | `gemini-3.5-flash-lite` | Modelo de Gemini (identificador exacto de AI Studio) |
+   | `CHAT_MODELO_OPENROUTER` | `google/gemini-3.5-flash-lite` | Mismo modelo en OpenRouter |
+   | `CHAT_TOPE_DIARIO` | `1500` | Consultas por día de todo el servicio, para controlar el gasto. Por dispositivo: 8 por minuto y 80 por día |
+   | `CHAT_BUSQUEDA_WEB` | `1` | Búsqueda en la web (`0` la apaga sin tocar la app) |
+   | `CHAT_TOPE_WEB_DIARIO` | `300` | Búsquedas web por día en total |
+   | `CHAT_IMAGENES` | `1` | Permite enviar una foto al asistente |
+   | `CHAT_TOPE_IMAGEN_DIARIO` | `300` | Fotos por día en total |
+   | `CHAT_VOZ` | `1` | Modo voz (`0` lo apaga) |
+   | `CHAT_TOPE_VOZ_DIARIO` | `600` | Consultas por voz al día en total |
+   | `CHAT_VOZ_TTS` | `1` | Voz natural de Gemini para la respuesta hablada. Sin ella, la app usa la voz del teléfono |
+   | `CHAT_VOZ_TTS_VOZ` | `Sulafat` | Voz de Gemini que se usa |
+
+5. **Aplicar los cambios.** La API lee `infra/.env` al arrancar, así que hay que recrear su contenedor:
+   ```powershell
+   docker compose -f infra/docker-compose.yml up -d --force-recreate --wait api
+   ```
+6. **Probar el asistente:** con el notebook conectado a internet, abrir el asistente en la app y hacer una pregunta
+   sobre el centro.
+   - Si responde, la configuración está bien.
+   - Si dice que no está disponible, revisar la clave y el registro de la API:
+     ```powershell
+     docker compose -f infra/docker-compose.yml logs api
+     ```
+     El registro nunca muestra la clave.
 
 ## 5. Base de datos
 
