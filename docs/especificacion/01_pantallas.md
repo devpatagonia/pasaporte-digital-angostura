@@ -194,6 +194,10 @@ src/app/
 
 ### Estación (HU05, CU-06)
 
+> **Portada con foto también en las fichas de la Colección (21/12/2026):** la Ficha de especie y la Ficha de ave usan la
+> misma portada que Estación: la foto llena el encabezado y encima van los chips, el nombre común y el científico en
+> blanco sobre el velo oscuro. Sin foto (o con el archivo faltante) siguen el dibujo y el hexágono de respaldo.
+
 > **Créditos de fotos ocultos (21/12/2026, decisión del usuario por estética):** ninguna foto de la app muestra el pie
 > «Imagen: autor · licencia» (`ImagenContenido` y el encabezado con foto). Autor, página y licencia de cada foto siguen
 > en los datos y en `docs/fuentes/README.md`. Donde este archivo hable del pie con el crédito, ya no se dibuja.
