@@ -6,6 +6,8 @@ ni el audio (RNF09): solo el modelo y un motivo fijo.
 
 Variables: CHAT_VOZ_TTS (1 por defecto; 0 apaga), CHAT_VOZ_TTS_VOZ (Sulafat por defecto) y
 CHAT_VOZ_TTS_MODELOS (lista separada por comas, opcional). La clave es GEMINI_API_KEY, la del chat.
+Los modelos gemini-3.8-* van por la API Interactions con el estilo (ESTILO_VOZ) en una anotación
+aparte del texto; los demás, por generateContent con solo el texto.
 El visitante puede elegir otra voz de VOCES_TTS por consulta (ConsultaVoz.voz).
 """
 
@@ -18,6 +20,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from datetime import time as hora_del_dia
 from typing import Any, Literal, get_args
@@ -27,6 +30,10 @@ from app import reloj
 from app.errores import registro
 
 URL_TTS = "https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
+# API Interactions: separa el estilo (anotación speech_metadata) del texto que se pronuncia.
+URL_INTERACCIONES = "https://generativelanguage.googleapis.com/v1beta/interactions"
+# Modelos que usan Interactions (comprobado el 20-12-2026). Los demás siguen con generateContent.
+PREFIJO_MODELOS_INTERACCIONES = "gemini-3.8-"
 # Modelos con cuota gratis (3 por minuto y 10 por día cada uno), en el orden en que se prueban.
 MODELOS_TTS_PREDETERMINADOS = (
     "gemini-3.8-flash-lite-tts",
@@ -70,8 +77,16 @@ VozTts = Literal[
 VOCES_TTS: tuple[str, ...] = get_args(VozTts)
 # Elección del visitante que pide la voz del teléfono: el servidor no llama al TTS (ahorra cuota).
 VOZ_TELEFONO = "telefono"
-# Solo se envía la respuesta, sin dirección de estilo: en la prueba en el teléfono (20-12-2026)
-# el modelo leía en voz alta «Dilo con calidez…:». La calidez la da la voz (Sulafat por defecto).
+# Con generateContent la dirección iba dentro del texto y el modelo la leía en voz alta («Dilo con
+# calidez…:», prueba en el teléfono del 20-12-2026). Con Interactions el estilo va en una anotación
+# aparte y el modelo pronuncia solo la respuesta. En inglés, sin acento chileno.
+ESTILO_VOZ: dict[str, str] = {
+    "es": (
+        "cálido, cercano y entusiasta, con acento chileno, "
+        "como una guía de parque que conversa con un visitante"
+    ),
+    "en": "warm, friendly and enthusiastic, like a park guide chatting with a visitor",
+}
 MAXIMO_CARACTERES_TTS = 700
 TIEMPO_LIMITE_TTS_SEGUNDOS = 12.0
 # Tope de toda la voz natural de un turno: la app espera la respuesta hasta 45 s en total.
@@ -197,25 +212,58 @@ def es_wav(datos: bytes) -> bool:
     return len(datos) > 44 and datos[:4] == b"RIFF" and datos[8:12] == b"WAVE"
 
 
+def _decodificar_audio(datos: object, mime: object) -> bytes:
+    """WAV listo para la app: se entrega igual si ya es WAV; PCM sin cabecera se envuelve."""
+    audio = base64.b64decode(str(datos or ""), validate=True)
+    tipo = str(mime or "").lower()
+    if es_wav(audio):
+        return audio
+    if tipo.startswith(("audio/l16", "audio/pcm")) and audio:
+        frecuencia = re.search(r"rate=(\d{4,6})", tipo)
+        return envolver_pcm_en_wav(
+            audio, int(frecuencia.group(1)) if frecuencia else FRECUENCIA_PCM_PREDETERMINADA
+        )
+    raise ErrorTts("respuesta no válida")
+
+
 def _extraer_audio(respuesta: dict[str, Any]) -> bytes:
+    """Audio de generateContent: candidates[0].content.parts[].inlineData."""
     for parte in respuesta["candidates"][0]["content"]["parts"]:
         en_linea = parte.get("inlineData") or parte.get("inline_data")
         if not isinstance(en_linea, dict):
             continue
-        mime = str(en_linea.get("mimeType") or en_linea.get("mime_type") or "").lower()
-        audio = base64.b64decode(str(en_linea.get("data", "")), validate=True)
-        if es_wav(audio):
-            return audio
-        if mime.startswith(("audio/l16", "audio/pcm")) and audio:
-            frecuencia = re.search(r"rate=(\d{4,6})", mime)
-            return envolver_pcm_en_wav(
-                audio, int(frecuencia.group(1)) if frecuencia else FRECUENCIA_PCM_PREDETERMINADA
-            )
-        raise ErrorTts("respuesta no válida")
+        return _decodificar_audio(
+            en_linea.get("data"), en_linea.get("mimeType") or en_linea.get("mime_type")
+        )
     raise ErrorTts("respuesta sin audio")
 
 
-def _cuerpo(texto: str, idioma: IdiomaTts, voz: str) -> dict[str, Any]:
+def _extraer_audio_interacciones(respuesta: dict[str, Any]) -> bytes:
+    """Audio de Interactions: el último content[] de tipo audio de los steps model_output."""
+    pasos = respuesta.get("steps")
+    if not isinstance(pasos, list):
+        raise ErrorTts("respuesta no válida")
+    ultimo: dict[str, Any] | None = None
+    for paso in pasos:
+        if not isinstance(paso, dict) or paso.get("type") != "model_output":
+            continue
+        contenido = paso.get("content")
+        if not isinstance(contenido, list):
+            continue
+        for bloque in contenido:
+            if isinstance(bloque, dict) and bloque.get("type") == "audio" and bloque.get("data"):
+                ultimo = bloque
+    if ultimo is None:
+        raise ErrorTts("respuesta sin audio")
+    return _decodificar_audio(ultimo["data"], ultimo.get("mime_type") or ultimo.get("mimeType"))
+
+
+def usa_interacciones(modelo: str) -> bool:
+    return modelo.startswith(PREFIJO_MODELOS_INTERACCIONES)
+
+
+def _cuerpo(texto: str, voz: str) -> dict[str, Any]:
+    """generateContent: solo el texto, sin dirección de estilo (el modelo la leería en voz alta)."""
     return {
         "contents": [{"parts": [{"text": texto}]}],
         "generationConfig": {
@@ -223,6 +271,41 @@ def _cuerpo(texto: str, idioma: IdiomaTts, voz: str) -> dict[str, Any]:
             "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voz}}},
         },
     }
+
+
+def _cuerpo_interacciones(modelo: str, texto: str, idioma: IdiomaTts, voz: str) -> dict[str, Any]:
+    """Interactions: el texto es solo la respuesta; el estilo va en la anotación speech_metadata."""
+    estilo = ESTILO_VOZ.get(idioma, ESTILO_VOZ["es"])
+    return {
+        "model": modelo,
+        "input": [
+            {
+                "type": "user_input",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": texto,
+                        "annotations": [{"type": "speech_metadata", "style": estilo}],
+                    }
+                ],
+            }
+        ],
+        "response_format": {"type": "audio"},
+        "generation_config": {"speech_config": [{"voice": voz}]},
+    }
+
+
+def _peticion(
+    modelo: str, texto: str, idioma: IdiomaTts, voz: str
+) -> tuple[str, dict[str, Any], Callable[[dict[str, Any]], bytes]]:
+    """URL, cuerpo y extractor de audio según la generación del modelo."""
+    if usa_interacciones(modelo):
+        return (
+            URL_INTERACCIONES,
+            _cuerpo_interacciones(modelo, texto, idioma, voz),
+            _extraer_audio_interacciones,
+        )
+    return URL_TTS.format(modelo=modelo), _cuerpo(texto, voz), _extraer_audio
 
 
 def _sintetizar(texto: str, idioma: IdiomaTts, voz: str | None) -> bytes | None:
@@ -235,7 +318,7 @@ def _sintetizar(texto: str, idioma: IdiomaTts, voz: str | None) -> bytes | None:
     if not clave:
         return None
     # La voz elegida por el visitante manda; si no hay (o no es prebuilt), la del servidor.
-    cuerpo = _cuerpo(texto, idioma, voz if voz in VOCES_TTS else voz_configurada())
+    voz_final = voz if voz in VOCES_TTS else voz_configurada()
     inicio = time.monotonic()
     for modelo in modelos_configurados():
         if _esta_agotado(modelo):
@@ -247,12 +330,11 @@ def _sintetizar(texto: str, idioma: IdiomaTts, voz: str | None) -> bytes | None:
         limite = min(TIEMPO_LIMITE_TTS_SEGUNDOS, restante)
         comienzo = time.monotonic()
         try:
-            respuesta = enviar_tts(
-                URL_TTS.format(modelo=modelo), cuerpo, {"x-goog-api-key": clave}, limite
-            )
+            url, cuerpo, extraer = _peticion(modelo, texto, idioma, voz_final)
+            respuesta = enviar_tts(url, cuerpo, {"x-goog-api-key": clave}, limite)
             if time.monotonic() - comienzo > limite:
                 raise ErrorTts("tiempo agotado")
-            return _extraer_audio(respuesta)
+            return extraer(respuesta)
         except ErrorTts as error:
             motivo = str(error)
             if motivo == "HTTP 429":

@@ -23,6 +23,14 @@ PREGUNTA = "¿Qué aves hay en la estación de fauna?"
 RESPUESTA = "En la estación de fauna puedes ver al martín pescador y a la garza cuca."
 MARCA_TTS = b"muestras-privadas-de-la-voz-778899"
 MODELOS = servicio_tts.MODELOS_TTS_PREDETERMINADOS
+# Los dos 3.8 van por Interactions; el 3.1 (generación anterior) sigue por generateContent.
+MODELO_GENERATE = "gemini-3.1-flash-tts-preview"
+URL_GENERATE = servicio_tts.URL_TTS.format(modelo=MODELO_GENERATE)
+ESTILO_ES = (
+    "cálido, cercano y entusiasta, con acento chileno, "
+    "como una guía de parque que conversa con un visitante"
+)
+ESTILO_EN = "warm, friendly and enthusiastic, like a park guide chatting with a visitor"
 
 
 def wav_falso(muestras: bytes = MARCA_TTS * 8) -> bytes:
@@ -30,8 +38,50 @@ def wav_falso(muestras: bytes = MARCA_TTS * 8) -> bytes:
 
 
 def respuesta_tts(datos: bytes, mime: str = "audio/wav") -> dict:
+    """Forma de generateContent."""
     parte = {"inlineData": {"mimeType": mime, "data": base64.b64encode(datos).decode("ascii")}}
     return {"candidates": [{"content": {"parts": [parte]}}]}
+
+
+def bloque_audio(datos: bytes, mime: str = "audio/wav") -> dict:
+    return {"type": "audio", "mime_type": mime, "data": base64.b64encode(datos).decode("ascii")}
+
+
+def respuesta_interacciones(datos: bytes, mime: str = "audio/wav") -> dict:
+    """Forma de la API Interactions: el audio va en steps[model_output].content[audio]."""
+    return {
+        "id": "interaccion-simulada",
+        "steps": [
+            {"type": "user_input", "content": [{"type": "text", "text": "eco del texto"}]},
+            {"type": "model_output", "content": [bloque_audio(datos, mime)]},
+        ],
+    }
+
+
+def respuesta_de(modelo: str, datos: bytes, mime: str = "audio/wav") -> dict:
+    if servicio_tts.usa_interacciones(modelo):
+        return respuesta_interacciones(datos, mime)
+    return respuesta_tts(datos, mime)
+
+
+def cuerpo_interacciones(modelo: str, texto: str, estilo: str, voz: str) -> dict:
+    return {
+        "model": modelo,
+        "input": [
+            {
+                "type": "user_input",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": texto,
+                        "annotations": [{"type": "speech_metadata", "style": estilo}],
+                    }
+                ],
+            }
+        ],
+        "response_format": {"type": "audio"},
+        "generation_config": {"speech_config": [{"voice": voz}]},
+    }
 
 
 def es_transcripcion(cuerpo: dict) -> bool:
@@ -57,15 +107,23 @@ class Chat:
 
 
 class Tts:
-    """Simula Gemini TTS. `por_modelo[modelo]`: respuesta, excepción o función (cuerpo) -> dict."""
+    """Simula Gemini TTS por sus dos URL: Interactions (el modelo va en el cuerpo) y
+    generateContent (el modelo va en la URL). `por_modelo[modelo]`: respuesta, excepción o
+    función (cuerpo) -> dict. Cada llamada guarda (modelo, cuerpo, cabeceras, límite, url)."""
 
     def __init__(self) -> None:
-        self.llamadas: list[tuple[str, dict, dict, float]] = []
-        self.por_modelo: dict[str, object] = {m: respuesta_tts(wav_falso()) for m in MODELOS}
+        self.llamadas: list[tuple[str, dict, dict, float, str]] = []
+        self.por_modelo: dict[str, object] = {m: respuesta_de(m, wav_falso()) for m in MODELOS}
+        # Lo que dejó `sin_voz_natural_real` antes de este simulador (se completa en la fixture).
+        self.bloqueo_conftest: object = None
 
     def __call__(self, url, cuerpo, cabeceras, tiempo_limite):
-        modelo = url.split("/models/")[1].split(":")[0]
-        self.llamadas.append((modelo, cuerpo, cabeceras, tiempo_limite))
+        if url == servicio_tts.URL_INTERACCIONES:
+            modelo = cuerpo["model"]
+        else:
+            assert url.endswith(":generateContent")
+            modelo = url.split("/models/")[1].split(":")[0]
+        self.llamadas.append((modelo, cuerpo, cabeceras, tiempo_limite, url))
         valor = self.por_modelo.get(modelo, servicio_tts.ErrorTts("HTTP 404"))
         if isinstance(valor, Exception):
             raise valor
@@ -101,6 +159,7 @@ def tts(sin_voz_natural_real, monkeypatch, caplog) -> Tts:
         monkeypatch.delenv(variable, raising=False)
     monkeypatch.setattr(servicio_chat, "base_conocimiento", lambda: "Base del Centro")
     simulado = Tts()
+    simulado.bloqueo_conftest = servicio_tts.enviar_tts
     monkeypatch.setattr(servicio_tts, "enviar_tts", simulado)
     yield simulado
     limite_chat.reiniciar()
@@ -143,38 +202,80 @@ def test_respuesta_trae_audio_wav_valido(cliente, chat, tts):
         assert (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) == (1, 2, 24000)
         assert wav.readframes(wav.getnframes()) == MARCA_TTS * 8
     assert tts.modelos() == [MODELOS[0]]
-    _, enviado, cabeceras, limite = tts.llamadas[0]
+    modelo, enviado, cabeceras, limite, url = tts.llamadas[0]
+    assert url == "https://generativelanguage.googleapis.com/v1beta/interactions"
     assert cabeceras == {"x-goog-api-key": "clave-gemini-simulada"}
     assert limite == servicio_tts.TIEMPO_LIMITE_TTS_SEGUNDOS
-    # Solo el texto ya limpio para voz, sin dirección de estilo (el modelo la leía en voz alta).
-    assert enviado["contents"] == [{"parts": [{"text": RESPUESTA}]}]
-    configuracion = enviado["generationConfig"]
-    assert configuracion["responseModalities"] == ["AUDIO"]
-    voz = configuracion["speechConfig"]["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"]
-    assert voz == "Sulafat"
+    # Cuerpo exacto: el texto es solo la respuesta limpia; el estilo va en la anotación.
+    assert enviado == cuerpo_interacciones(modelo, RESPUESTA, ESTILO_ES, "Sulafat")
 
 
-def test_respuesta_en_ingles_se_envia_sin_direccion(cliente, chat, tts):
+def test_respuesta_en_ingles_lleva_el_estilo_en_ingles(cliente, chat, tts):
     chat.idioma = "en"
     chat.transcripcion = "Which birds can I see?"
     chat.respuesta = "You can see the kingfisher."
     r = cliente.post(RUTA, json=consulta(idioma="es"))
     assert r.status_code == 200 and r.json()["idioma"] == "en"
-    texto = tts.llamadas[0][1]["contents"][0]["parts"][0]["text"]
-    assert texto == "You can see the kingfisher."
+    modelo, enviado, *_ = tts.llamadas[0]
+    assert enviado == cuerpo_interacciones(
+        modelo, "You can see the kingfisher.", ESTILO_EN, "Sulafat"
+    )
+    assert "chilen" not in json.dumps(enviado, ensure_ascii=False).lower()
 
 
 def test_el_texto_se_envia_limpio_para_voz(cliente, chat, tts):
     chat.respuesta = "**Martín pescador** 😀 en [la web](https://ejemplo.cl)"
     r = cliente.post(RUTA, json=consulta())
     assert r.json()["respuesta"] == "Martín pescador en la web."
-    texto = tts.llamadas[0][1]["contents"][0]["parts"][0]["text"]
+    texto = tts.llamadas[0][1]["input"][0]["content"][0]["text"]
     assert texto == "Martín pescador en la web."
+
+
+def test_el_31_sigue_por_generate_content_con_solo_el_texto(cliente, chat, tts):
+    tts.por_modelo[MODELOS[0]] = servicio_tts.ErrorTts("HTTP 429")
+    tts.por_modelo[MODELOS[1]] = servicio_tts.ErrorTts("HTTP 503")
+    r = cliente.post(RUTA, json={**consulta(), "voz": "Kore"})
+    assert r.status_code == 200 and r.json()["audio"] is not None
+    assert tts.modelos() == list(MODELOS)
+    assert [ll[4] for ll in tts.llamadas] == [
+        servicio_tts.URL_INTERACCIONES,
+        servicio_tts.URL_INTERACCIONES,
+        URL_GENERATE,
+    ]
+    enviado = tts.llamadas[2][1]
+    # Sin dirección de estilo: con generateContent el modelo la leía en voz alta.
+    assert enviado == {
+        "contents": [{"parts": [{"text": RESPUESTA}]}],
+        "generationConfig": {
+            "responseModalities": ["AUDIO"],
+            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Kore"}}},
+        },
+    }
+
+
+def test_se_toma_el_ultimo_audio_de_los_steps(tts):
+    primero, ultimo = b"\x01\x00" * 50, b"\x02\x00" * 60
+    tts.por_modelo[MODELOS[0]] = {
+        "steps": [
+            {"type": "user_input", "content": [bloque_audio(b"\x09\x00" * 10)]},
+            {"type": "model_output", "content": [bloque_audio(wav_falso(primero))]},
+            {"type": "thought", "content": [{"type": "text", "text": "pensando"}]},
+            {
+                "type": "model_output",
+                "content": [{"type": "text", "text": "x"}, bloque_audio(wav_falso(ultimo))],
+            },
+        ]
+    }
+    datos = servicio_tts.sintetizar_voz("Hola.", "es")
+    assert datos is not None
+    with abrir_wav(datos) as wav:
+        assert wav.readframes(wav.getnframes()) == ultimo
+    assert tts.modelos() == [MODELOS[0]]
 
 
 def test_pcm_sin_cabecera_se_envuelve_en_wav(cliente, chat, tts):
     pcm = MARCA_TTS * 4
-    tts.por_modelo[MODELOS[0]] = respuesta_tts(pcm, "audio/L16;codec=pcm;rate=24000")
+    tts.por_modelo[MODELOS[0]] = respuesta_interacciones(pcm, "audio/L16;codec=pcm;rate=24000")
     r = cliente.post(RUTA, json=consulta())
     datos = audio_de(r)
     assert datos[:4] == b"RIFF" and datos[8:12] == b"WAVE"
@@ -184,8 +285,10 @@ def test_pcm_sin_cabecera_se_envuelve_en_wav(cliente, chat, tts):
         assert wav.readframes(wav.getnframes()) == pcm
 
 
-def test_pcm_respeta_la_frecuencia_del_mime(tts):
-    tts.por_modelo[MODELOS[0]] = respuesta_tts(b"\x01\x00" * 100, "audio/pcm;rate=16000")
+@pytest.mark.parametrize("modelo", [MODELOS[0], MODELO_GENERATE])
+def test_pcm_respeta_la_frecuencia_del_mime(monkeypatch, tts, modelo):
+    monkeypatch.setenv("CHAT_VOZ_TTS_MODELOS", modelo)
+    tts.por_modelo[modelo] = respuesta_de(modelo, b"\x01\x00" * 100, "audio/pcm;rate=16000")
     datos = servicio_tts.sintetizar_voz("Hola.", "es")
     assert datos is not None
     with abrir_wav(datos) as wav:
@@ -193,7 +296,7 @@ def test_pcm_respeta_la_frecuencia_del_mime(tts):
 
 
 def test_audio_que_no_es_wav_ni_pcm_pasa_al_siguiente(tts):
-    tts.por_modelo[MODELOS[0]] = respuesta_tts(b"ID3" + MARCA_TTS, "audio/mpeg")
+    tts.por_modelo[MODELOS[0]] = respuesta_interacciones(b"ID3" + MARCA_TTS, "audio/mpeg")
     assert servicio_tts.sintetizar_voz("Hola.", "es") is not None
     assert tts.modelos() == list(MODELOS[:2])
     assert servicio_tts.agotado_hasta(MODELOS[0]) is None
@@ -220,7 +323,7 @@ def test_429_marca_agotado_hasta_medianoche_del_pacifico(cliente, chat, tts, rel
 
     # Pasada la medianoche del Pacífico vuelve a ser el primero.
     tts.llamadas.clear()
-    tts.por_modelo[MODELOS[0]] = respuesta_tts(wav_falso())
+    tts.por_modelo[MODELOS[0]] = respuesta_interacciones(wav_falso())
     reloj_falso.actual = medianoche
     assert cliente.post(RUTA, json=consulta()).json()["audio"] is not None
     assert tts.modelos() == [MODELOS[0]]
@@ -247,8 +350,16 @@ def test_proxima_medianoche_del_pacifico(momento, esperado):
         servicio_tts.ErrorTts("HTTP 500"),
         servicio_tts.ErrorTts("tiempo agotado"),
         servicio_tts.ErrorTts("sin conexión"),
-        {"candidates": []},
-        {"candidates": [{"content": {"parts": [{"text": "sin audio"}]}}]},
+        # Interactions sin audio o con una forma desconocida: fallo de ese modelo.
+        {"steps": []},
+        {"steps": [{"type": "model_output", "content": [{"type": "text", "text": "sin audio"}]}]},
+        {"steps": [{"type": "model_output", "content": [{"type": "audio", "data": ""}]}]},
+        {"steps": [{"type": "user_input", "content": [bloque_audio(wav_falso())]}]},
+        {"steps": [{"type": "model_output", "content": "audio"}]},
+        {"steps": "no es lista"},
+        {"outputs": [bloque_audio(wav_falso())]},
+        respuesta_tts(wav_falso()),
+        {},
     ],
 )
 def test_error_o_tiempo_pasa_al_siguiente_sin_marcar_agotado(cliente, chat, tts, fallo):
@@ -259,13 +370,25 @@ def test_error_o_tiempo_pasa_al_siguiente_sin_marcar_agotado(cliente, chat, tts,
     assert servicio_tts.agotado_hasta(MODELOS[0]) is None
 
 
+@pytest.mark.parametrize(
+    "fallo",
+    [{"candidates": []}, {"candidates": [{"content": {"parts": [{"text": "sin audio"}]}}]}],
+)
+def test_generate_content_sin_audio_pasa_al_siguiente(monkeypatch, tts, fallo):
+    monkeypatch.setenv("CHAT_VOZ_TTS_MODELOS", f"{MODELO_GENERATE},{MODELOS[1]}")
+    tts.por_modelo[MODELO_GENERATE] = fallo
+    assert servicio_tts.sintetizar_voz("Hola.", "es") is not None
+    assert tts.modelos() == [MODELO_GENERATE, MODELOS[1]]
+    assert servicio_tts.agotado_hasta(MODELO_GENERATE) is None
+
+
 def test_respuesta_tardia_cuenta_como_tiempo_agotado(monkeypatch, tts):
     reloj = {"t": 1000.0}
     monkeypatch.setattr(servicio_tts.time, "monotonic", lambda: reloj["t"])
 
     def lenta(cuerpo):
         reloj["t"] += servicio_tts.TIEMPO_LIMITE_TTS_SEGUNDOS + 1
-        return respuesta_tts(wav_falso())
+        return respuesta_interacciones(wav_falso())
 
     tts.por_modelo[MODELOS[0]] = lenta
     assert servicio_tts.sintetizar_voz("Hola.", "es") is not None
@@ -360,8 +483,7 @@ def test_sin_clave_de_gemini_no_hay_voz_natural(monkeypatch, tts):
 def test_voz_configurada_valida_contra_la_lista(monkeypatch, tts, valor, esperada):
     monkeypatch.setenv("CHAT_VOZ_TTS_VOZ", valor)
     servicio_tts.sintetizar_voz("Hola.", "es")
-    configuracion = tts.llamadas[0][1]["generationConfig"]["speechConfig"]
-    assert configuracion["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"] == esperada
+    assert _voz_enviada(tts.llamadas[0]) == esperada
     assert len(servicio_tts.VOCES_TTS) == 30
 
 
@@ -369,7 +491,11 @@ def test_voz_configurada_valida_contra_la_lista(monkeypatch, tts, valor, esperad
 # Voz elegida por el visitante (ConsultaVoz.voz)
 # ---------------------------------------------------------------------------
 def _voz_enviada(llamada) -> str:
-    configuracion = llamada[1]["generationConfig"]["speechConfig"]
+    cuerpo = llamada[1]
+    if "generation_config" in cuerpo:  # Interactions
+        [voz] = cuerpo["generation_config"]["speech_config"]
+        return voz["voice"]
+    configuracion = cuerpo["generationConfig"]["speechConfig"]
     return configuracion["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"]
 
 
@@ -384,9 +510,11 @@ def test_voz_elegida_llega_al_tts(cliente, chat, tts, monkeypatch, voz):
 
 def test_voz_elegida_se_mantiene_al_rotar_modelos(cliente, chat, tts):
     tts.por_modelo[MODELOS[0]] = servicio_tts.ErrorTts("HTTP 429")
+    tts.por_modelo[MODELOS[1]] = {"steps": []}
     r = cliente.post(RUTA, json={**consulta(), "voz": "Puck"})
     assert r.status_code == 200 and r.json()["audio"] is not None
-    assert [_voz_enviada(llamada) for llamada in tts.llamadas] == ["Puck", "Puck"]
+    # La misma voz en las dos formas de llamada (Interactions y generateContent).
+    assert [_voz_enviada(llamada) for llamada in tts.llamadas] == ["Puck", "Puck", "Puck"]
 
 
 def test_voz_telefono_no_llama_al_tts(cliente, chat, tts):
@@ -429,6 +557,23 @@ def test_sintetizar_voz_ignora_una_voz_que_no_es_prebuilt(tts):
     # Defensa en profundidad: el servicio nunca envía un nombre fuera de la lista.
     assert servicio_tts.sintetizar_voz("Hola.", "es", "telefono") is not None
     assert _voz_enviada(tts.llamadas[0]) == "Sulafat"
+
+
+def test_la_fixture_del_conftest_bloquea_las_dos_urls(monkeypatch, tts):
+    # Las dos formas pasan por enviar_tts, que `sin_voz_natural_real` reemplaza: nada sale a la red.
+    def sin_red(*_args, **_kwargs):
+        raise AssertionError("llamada real a la red")
+
+    monkeypatch.setattr(servicio_tts.urllib.request, "urlopen", sin_red)
+    urls: list[str] = []
+
+    def bloqueo_espiado(url, cuerpo, cabeceras, tiempo_limite):
+        urls.append(url)
+        return tts.bloqueo_conftest(url, cuerpo, cabeceras, tiempo_limite)
+
+    monkeypatch.setattr(servicio_tts, "enviar_tts", bloqueo_espiado)
+    assert servicio_tts.sintetizar_voz("Hola.", "es") is None
+    assert urls == [servicio_tts.URL_INTERACCIONES, servicio_tts.URL_INTERACCIONES, URL_GENERATE]
 
 
 def test_lista_de_modelos_configurable(monkeypatch, tts):

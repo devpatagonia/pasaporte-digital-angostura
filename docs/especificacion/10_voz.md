@@ -100,11 +100,27 @@ Sin autenticación, tag `asistente`, no guarda ni registra audio, transcripcione
     y no se gasta cuota). También se sintetizan los mensajes fijos (fuera de alcance, pregunta larga).
   - Voz: la que eligió el visitante en `voz`; sin elección, `CHAT_VOZ_TTS_VOZ`. La misma voz se usa en todos los
     modelos de la rotación.
-  - Llamada: `POST …/models/{modelo}:generateContent` con la misma `GEMINI_API_KEY`, `responseModalities: ["AUDIO"]`
-    y `prebuiltVoiceConfig.voiceName`. Se envía solo la respuesta, sin dirección de estilo: en la prueba en el teléfono
-    (20-12-2026) el modelo leía en voz alta «Dilo con calidez…:». La calidez la da la voz elegida.
-  - Audio: si llega WAV (`RIFF…WAVE`) se entrega igual; si llega PCM sin cabecera (`audio/L16` o `audio/pcm`, toma
-    `rate=` del mime o 24 kHz) se envuelve en WAV mono de 16 bits. Otro formato cuenta como fallo de ese modelo.
+  - Estilo (pedido de Gerald del 20/12/2026: cálida, cercana y con acento chileno, sin leer la instrucción): por qué
+    hay dos llamadas. Con `generateContent` el estilo tenía que ir dentro del texto («Dilo con calidez…: texto») y en
+    la prueba en el teléfono del 20-12-2026 el modelo leía esa dirección en voz alta. La API Interactions separa el
+    estilo del texto en una anotación, y en llamadas reales con los dos modelos 3.8 se pronunció solo la respuesta.
+  - Llamada de los modelos `gemini-3.8-*` (Interactions): `POST https://generativelanguage.googleapis.com/v1beta/interactions`
+    con la misma `GEMINI_API_KEY` en `x-goog-api-key` y el cuerpo
+    `{"model": <modelo>, "input": [{"type": "user_input", "content": [{"type": "text", "text": <respuesta limpia>,
+    "annotations": [{"type": "speech_metadata", "style": <estilo>}]}]}], "response_format": {"type": "audio"},
+    "generation_config": {"speech_config": [{"voice": <voz>}]}}`. `text` es solo la respuesta; el estilo
+    (`ESTILO_VOZ`) depende del idioma efectivo: en español «cálido, cercano y entusiasta, con acento chileno, como una
+    guía de parque que conversa con un visitante»; en inglés «warm, friendly and enthusiastic, like a park guide
+    chatting with a visitor» (sin acento chileno). El audio es el `data` (base64) del **último** bloque de
+    `content[]` con `type == "audio"` dentro de los `steps[]` con `type == "model_output"`. Una respuesta sin audio o
+    con otra forma cuenta como fallo de ese modelo y pasa al siguiente.
+  - Llamada de `gemini-3.1-flash-tts-preview` (generación anterior, no comprobada con Interactions) y de cualquier otro
+    modelo de `CHAT_VOZ_TTS_MODELOS`: `POST …/models/{modelo}:generateContent` con `responseModalities: ["AUDIO"]` y
+    `prebuiltVoiceConfig.voiceName`, y **solo el texto**, sin dirección de estilo (la leería en voz alta). Audio en
+    `candidates[0].content.parts[].inlineData`.
+  - Audio (ambas llamadas): si llega WAV (`RIFF…WAVE`, lo normal: 24 kHz) se entrega igual; si llega PCM sin cabecera
+    (`audio/L16` o `audio/pcm` en `mime_type`/`mimeType`, toma `rate=` del mime o 24 kHz) se envuelve en WAV mono de
+    16 bits. Otro formato cuenta como fallo de ese modelo.
   - Rotación en orden: `gemini-3.8-flash-lite-tts`, `gemini-3.8-flash-tts`, `gemini-3.1-flash-tts-preview` (cuota
     gratis de 3 por minuto y 10 por día cada uno). Un **429** marca el modelo como agotado en memoria hasta la
     próxima medianoche de `America/Los_Angeles` y pasa al siguiente. Otro error, una respuesta sin audio o un
@@ -116,8 +132,10 @@ Sin autenticación, tag `asistente`, no guarda ni registra audio, transcripcione
   - Privacidad: no se guarda ni registra el texto ni el audio; el registro dice solo el modelo y un motivo fijo
     (cuota agotada, HTTP nnn, tiempo agotado, sin conexión, respuesta no válida o sin audio). Tarda unos 6 a 8 s por
     ~14 s de audio (~670 KB de WAV, ~900 KB en base64).
-  - Pruebas en `api/pruebas/test_chat_voz_tts.py`, con el proveedor simulado. Un fixture autouse de `conftest.py`
-    impide que cualquier prueba llame de verdad a Gemini TTS.
+  - Pruebas en `api/pruebas/test_chat_voz_tts.py`, con el proveedor simulado (distingue la URL de Interactions y la de
+    `generateContent`, y sus formas de respuesta). Las dos llamadas pasan por `enviar_tts`, así que el fixture autouse
+    `sin_voz_natural_real` de `conftest.py` impide que cualquier prueba llame de verdad a Gemini TTS por cualquiera de
+    las dos URL.
 - **429** (`Retry-After`): cuotas del chat (8/min y 80/día por `cliente`) y además de voz: 6 por minuto y 60 por día
   por `cliente`, y `CHAT_TOPE_VOZ_DIARIO` (600 por defecto) en total.
 - **503:** «El modo de voz no está disponible ahora. Escribe tu pregunta.» si `CHAT_VOZ=0`, sin claves o si

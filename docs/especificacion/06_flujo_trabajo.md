@@ -192,6 +192,13 @@ se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada
   simulado). App: «Voz de la respuesta» en la pantalla de voz (Cálida = Sulafat, Amigable = Achird, Animada = Puck, Del
   teléfono), recordada en SecureStore (`src/voz/preferenciaVoz.ts`); aviso cuando la voz elegida no sonó y respondió la del
   teléfono. Base del asistente regenerada; jest 1797 en verde.
+- **Modo voz, voz cálida con acento chileno (20-12, especialista-api, pedido de Gerald):** los modelos `gemini-3.8-*`
+  sintetizan por la API Interactions (`/v1beta/interactions`), con el estilo (`ESTILO_VOZ`: cálido, cercano, acento
+  chileno; en inglés sin acento) en una anotación `speech_metadata` aparte del texto, así el modelo ya no lee la
+  dirección en voz alta; `gemini-3.1-flash-tts-preview` sigue por `generateContent` con solo el texto. Rotación, 429,
+  topes de 12 y 20 s, voz elegida y registros sin texto ni audio sin cambios; contrato HTTP igual. Verificado contra
+  `pasaporte_pruebas`, todo simulado: ruff, formato, mypy y 278 pruebas `test_chat*`/`test_openapi*` (13 más); `api`
+  reconstruida. **Pendiente:** escucharla una vez en el teléfono cuidando la cuota.
 - **Panel, fase 6 · CSV de Vista general (20-12, Codex, `panel-codex`):** «Descargar CSV» envía el mes
   por POST a `/admin/vista-general/csv`. Solo el encargado exporta. `consultar_vista_general` suprime y
   audita `exportar` para ese mes. CSV para Excel de Chile con `celda_segura` en todas las celdas.
