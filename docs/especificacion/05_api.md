@@ -367,6 +367,11 @@ El modo voz usa `POST /api/v1/chat/voz` (implementado el 20/12/2026), con el con
 mismo flujo de `/chat` (base, regla de foco, reintento con la web y cuotas web) en modo voz, sin sugerencias y con
 el texto limpio para leerse (`limpiar_para_voz`). Interruptor `CHAT_VOZ` (encendido por defecto) y cuotas propias
 (6 por minuto y 60 por día por `cliente`, `CHAT_TOPE_VOZ_DIARIO` 600 en total) además de las del chat.
+Desde el 20/12/2026 la salida 200 trae además `audio: { "formato": "wav", "datos": "<base64>" } | null`: la respuesta
+leída con voz natural de Gemini TTS (`api/app/servicio_tts.py`, `sintetizar_voz`), solo si `escuchado` es true, la
+respuesta no está vacía y tiene hasta 700 caracteres. Rota tres modelos con cuota gratis; un 429 deja el modelo agotado
+hasta la medianoche del Pacífico y nunca hay error por la voz natural: con `audio: null` la app usa la voz del teléfono.
+Variables `CHAT_VOZ_TTS`, `CHAT_VOZ_TTS_VOZ` y `CHAT_VOZ_TTS_MODELOS` (detalle en `10_voz.md`, «Voz natural»).
 
 - **Entrada:** `{ "cliente": <UUID v4>, "mensajes": [{ "rol": "usuario" | "asistente", "texto": str }],
   "idioma": "es" | "en", "busqueda_web": bool, "imagen": { "tipo": "image/jpeg", "datos": "<base64>" } }`.

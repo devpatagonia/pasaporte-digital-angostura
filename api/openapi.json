@@ -605,7 +605,7 @@
           "asistente"
         ],
         "summary": "Modo voz del asistente: un turno hablado (requiere internet en el servidor)",
-        "description": "Recibe la pregunta hablada (M4A, AAC o WAV en base64) y el historial previo en texto. Una llamada transcribe el audio y aplica el filtro de alcance (Gemini y luego OpenRouter); si es del ámbito, responde como `/chat` (base de conocimiento, búsqueda automática en la web si la base no tiene el dato) en modo voz: 2 a 4 oraciones, sin Markdown, enlaces ni sugerencias. Sin voz entendible responde `escuchado: false` sin generar respuesta. No guarda ni registra audio, transcripciones ni respuestas. Cuotas: las del chat y además 6 por minuto y 60 por día por dispositivo y CHAT_TOPE_VOZ_DIARIO (600) en total (429 con Retry-After). 503 si CHAT_VOZ=0, sin claves o si ningún proveedor transcribe. La ruta no requiere autenticación ni usa datos de la sesión.",
+        "description": "Recibe la pregunta hablada (M4A, AAC o WAV en base64) y el historial previo en texto. Una llamada transcribe el audio y aplica el filtro de alcance (Gemini y luego OpenRouter); si es del ámbito, responde como `/chat` (base de conocimiento, búsqueda automática en la web si la base no tiene el dato) en modo voz: 2 a 4 oraciones, sin Markdown, enlaces ni sugerencias. Sin voz entendible responde `escuchado: false` sin generar respuesta. Con respuesta (hasta 700 caracteres) agrega `audio`: la respuesta leída con voz natural (Gemini TTS, WAV en base64), o null si CHAT_VOZ_TTS=0 o ningún modelo entrega audio; con null la app usa la voz del teléfono. No guarda ni registra audio, transcripciones ni respuestas. Cuotas: las del chat y además 6 por minuto y 60 por día por dispositivo y CHAT_TOPE_VOZ_DIARIO (600) en total (429 con Retry-After). 503 si CHAT_VOZ=0, sin claves o si ningún proveedor transcribe. La ruta no requiere autenticación ni usa datos de la sesión.",
         "operationId": "conversar_por_voz_api_v1_chat_voz_post",
         "requestBody": {
           "content": {
@@ -931,6 +931,28 @@
   },
   "components": {
     "schemas": {
+      "AudioRespuestaVoz": {
+        "properties": {
+          "formato": {
+            "type": "string",
+            "const": "wav",
+            "title": "Formato",
+            "description": "WAV RIFF PCM 16 bits mono (24 kHz)"
+          },
+          "datos": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "title": "Datos",
+            "description": "Audio WAV en base64 estándar"
+          }
+        },
+        "type": "object",
+        "required": [
+          "formato",
+          "datos"
+        ],
+        "title": "AudioRespuestaVoz"
+      },
       "AudioVoz": {
         "properties": {
           "formato": {
@@ -2034,6 +2056,17 @@
             "type": "array",
             "title": "Fuentes",
             "description": "Páginas web consultadas; vacío si no se usó la web"
+          },
+          "audio": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AudioRespuestaVoz"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Voz natural (Gemini TTS) con la respuesta leída. null si no se escuchó nada, si la respuesta supera 700 caracteres, si CHAT_VOZ_TTS=0 o si ningún modelo entregó audio: entonces la app lee `respuesta` con la voz del teléfono."
           }
         },
         "type": "object",

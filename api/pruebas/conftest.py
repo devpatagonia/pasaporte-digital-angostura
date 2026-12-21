@@ -100,6 +100,20 @@ def base_pruebas() -> Iterator[None]:
     obtener_motor().dispose()
 
 
+@pytest.fixture(autouse=True)
+def sin_voz_natural_real(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Ninguna prueba llama de verdad a Gemini TTS (cuota de 10 al dia); cada una lo simula."""
+    from app import servicio_tts
+
+    def prohibido(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
+        raise servicio_tts.ErrorTts("sin red en pruebas")
+
+    servicio_tts.reiniciar()
+    monkeypatch.setattr(servicio_tts, "enviar_tts", prohibido)
+    yield
+    servicio_tts.reiniciar()
+
+
 @pytest.fixture
 def bd() -> Iterator[Session]:
     with fabrica_sesiones()() as sesion:

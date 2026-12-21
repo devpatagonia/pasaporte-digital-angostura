@@ -1,5 +1,6 @@
 """Rutas /api/v1."""
 
+import base64
 from typing import Annotated, Any
 from uuid import UUID
 
@@ -9,11 +10,13 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app import servicio_tts
 from app.bd import obtener_sesion_bd
 from app.cargar_contenido import Paquete
 from app.errores import MENSAJES_HTTP, ErrorApi, registro
 from app.esquemas import (
     MAXIMO_LOTE,
+    AudioRespuestaVoz,
     AvatarCreado,
     AvatarEntrada,
     AvatarRecuperado,
@@ -415,7 +418,10 @@ def preguntar_al_asistente(consulta: ConsultaChat) -> RespuestaChat:
         "OpenRouter); si es del ámbito, responde como `/chat` (base de conocimiento, búsqueda "
         "automática en la web si la base no tiene el dato) en modo voz: 2 a 4 oraciones, sin "
         "Markdown, enlaces ni sugerencias. Sin voz entendible responde `escuchado: false` sin "
-        "generar respuesta. No guarda ni registra audio, transcripciones ni respuestas. Cuotas: "
+        "generar respuesta. Con respuesta (hasta 700 caracteres) agrega `audio`: la respuesta "
+        "leída con voz natural (Gemini TTS, WAV en base64), o null si CHAT_VOZ_TTS=0 o ningún "
+        "modelo entrega audio; con null la app usa la voz del teléfono. No guarda ni registra "
+        "audio, transcripciones ni respuestas. Cuotas: "
         "las del chat y además 6 por minuto y 60 por día por dispositivo y "
         "CHAT_TOPE_VOZ_DIARIO (600) en total (429 con Retry-After). 503 si CHAT_VOZ=0, sin "
         "claves o si ningún proveedor transcribe. La ruta no requiere autenticación ni usa "
@@ -448,12 +454,19 @@ def conversar_por_voz(consulta: ConsultaVoz) -> RespuestaVoz:
     resultado = responder_voz(
         mensajes, consulta.audio.datos, consulta.audio.formato, consulta.idioma, pedir_web
     )
+    audio = None
+    # Voz natural solo si hay algo que decir; `resultado.texto` ya viene de limpiar_para_voz.
+    if resultado.escuchado and resultado.texto:
+        wav = servicio_tts.sintetizar_voz(resultado.texto, resultado.idioma)
+        if wav:
+            audio = AudioRespuestaVoz(formato="wav", datos=base64.b64encode(wav).decode("ascii"))
     return RespuestaVoz(
         escuchado=resultado.escuchado,
         transcripcion=resultado.transcripcion,
         idioma=resultado.idioma,
         respuesta=resultado.texto,
         fuentes=[FuenteChat(titulo=t, url=u) for t, u in resultado.fuentes],
+        audio=audio,
     )
 
 

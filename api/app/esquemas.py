@@ -397,6 +397,13 @@ class ConsultaVoz(Estricto):
         return self
 
 
+class AudioRespuestaVoz(BaseModel):
+    formato: Literal["wav"] = Field(description="WAV RIFF PCM 16 bits mono (24 kHz)")
+    datos: str = Field(
+        description="Audio WAV en base64 estándar", json_schema_extra={"contentEncoding": "base64"}
+    )
+
+
 class RespuestaVoz(BaseModel):
     escuchado: bool = Field(
         description="false si el audio no traía voz entendible (transcripción y respuesta vacías)"
@@ -408,6 +415,14 @@ class RespuestaVoz(BaseModel):
     respuesta: str = Field(description="Texto para leer en voz alta, sin Markdown ni enlaces")
     fuentes: list[FuenteChat] = Field(
         default_factory=list, description="Páginas web consultadas; vacío si no se usó la web"
+    )
+    audio: AudioRespuestaVoz | None = Field(
+        default=None,
+        description=(
+            "Voz natural (Gemini TTS) con la respuesta leída. null si no se escuchó nada, si la "
+            "respuesta supera 700 caracteres, si CHAT_VOZ_TTS=0 o si ningún modelo entregó audio: "
+            "entonces la app lee `respuesta` con la voz del teléfono."
+        ),
     )
 
 

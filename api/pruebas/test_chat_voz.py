@@ -93,6 +93,9 @@ def proveedor(monkeypatch, caplog):
     monkeypatch.setenv("CHAT_BUSQUEDA_WEB", "1")
     for variable in (
         "CHAT_VOZ",
+        "CHAT_VOZ_TTS",
+        "CHAT_VOZ_TTS_VOZ",
+        "CHAT_VOZ_TTS_MODELOS",
         "CHAT_TOPE_VOZ_DIARIO",
         "CHAT_TOPE_WEB_DIARIO",
         "CHAT_TOPE_DIARIO",
@@ -136,6 +139,7 @@ def test_turno_con_gemini_transcribe_filtra_y_responde_en_modo_voz(
         "idioma": "es",
         "respuesta": RESPUESTA,
         "fuentes": [],
+        "audio": None,
     }
     assert len(proveedor.llamadas) == 2
     (url, transcripcion), (_, generacion) = proveedor.llamadas
@@ -231,6 +235,7 @@ def test_sin_voz_responde_escuchado_false_sin_generar(cliente, proveedor, transc
         "idioma": "es",
         "respuesta": "",
         "fuentes": [],
+        "audio": None,
     }
     assert len(proveedor.llamadas) == 1
 
