@@ -210,13 +210,13 @@ export const GUIA_HIDRO: GuiaEstacion = {
       codigo: 'HIDRO-09',
       grupo: 'obra',
       titulo: 'El montaje y el llenado',
-      subtitulo: 'Compuertas, turbinas y pruebas',
+      subtitulo: 'Compuertas, turbinas y puesta en marcha',
       icono: 'settings-outline',
       secciones: [
         {
           titulo: 'Qué ocurrió',
           texto:
-            'Luego se montaron las compuertas y las turbinas, y las pruebas de puesta en servicio empezaron en septiembre de 2013 con el llenado del embalse.',
+            'Luego se montaron las compuertas y las turbinas, y la puesta en servicio empezó en septiembre de 2013 con el llenado del embalse.',
         },
         {
           titulo: 'Por qué importa',

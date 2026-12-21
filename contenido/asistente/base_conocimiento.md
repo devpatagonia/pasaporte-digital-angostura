@@ -533,8 +533,8 @@ Cinco hitos del proyecto, del estudio ambiental a la inauguración.
 - Etapa 3: La presa y la caverna de máquinas — El tercer año de obras
   - Qué ocurrió: El tercer año se construyeron la presa, el pretil y la caverna de máquinas.
   - Por qué importa: La caverna de máquinas mide 59 metros de alto y 177 de largo, y fue la más grande del país cuando se inauguró.
-- Etapa 4: El montaje y el llenado — Compuertas, turbinas y pruebas
-  - Qué ocurrió: Luego se montaron las compuertas y las turbinas, y las pruebas de puesta en servicio empezaron en septiembre de 2013 con el llenado del embalse.
+- Etapa 4: El montaje y el llenado — Compuertas, turbinas y puesta en marcha
+  - Qué ocurrió: Luego se montaron las compuertas y las turbinas, y la puesta en servicio empezó en septiembre de 2013 con el llenado del embalse.
   - Por qué importa: El embalse cubre 641 hectáreas y almacena unos 100 millones de metros cúbicos de agua.
 - Etapa 5: La inauguración — 2014
   - Qué ocurrió: La central comenzó su operación comercial en 2014 y fue inaugurada el 8 de julio de ese año, con la presencia de la Presidenta de la República. Fue el mayor proyecto hidroeléctrico construido en Chile desde 2004, con una inversión de 700 millones de dólares.
