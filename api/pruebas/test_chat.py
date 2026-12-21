@@ -878,6 +878,57 @@ def test_el_filtro_deja_dentro_avatar_idioma_y_modo_voz(reglas):
     assert "«How do I recover my passport on a new phone?»" in reglas
 
 
+VOCABULARIO_CICLO_AGUA = (
+    "ciclo del agua",
+    "precipitación",
+    "deshielo",
+    "escorrentía",
+    "infiltración",
+    "embalse",
+    "desembocadura",
+    "evapotranspiración",
+    "condensación",
+    "río Biobío",
+    "laguna Galletué",
+    "lago Icalma",
+    "acuíferos",
+    "agua subterránea",
+    "estiaje",
+    "crecidas",
+    "caudal",
+    "water cycle",
+    "precipitation",
+    "snowmelt",
+    "runoff",
+    "infiltration",
+    "groundwater",
+    "aquifer",
+    "evaporation",
+    "transpiration",
+    "condensation",
+    "river mouth",
+    "reservoir",
+)
+
+
+@pytest.mark.parametrize(
+    "reglas",
+    [
+        servicio_chat.CRITERIOS_ALCANCE,
+        servicio_chat.INSTRUCCIONES_CLASIFICADOR,
+        servicio_chat.INSTRUCCIONES_TRANSCRIPCION,
+    ],
+    ids=["criterios", "clasificador", "transcripcion"],
+)
+def test_el_filtro_deja_dentro_la_guia_del_ciclo_del_agua(reglas):
+    # La guía del ciclo del agua de la estación 1 está en la base; el filtro no debe rechazarla.
+    for termino in VOCABULARIO_CICLO_AGUA:
+        assert termino.lower() in reglas.lower(), termino
+    assert "«¿Qué es la escorrentía?»" in reglas
+    assert "«¿Dónde nace el Biobío?»" in reglas
+    assert "«What is the water cycle guide?»" in reglas
+
+
 def test_el_modelo_que_responde_explica_la_aplicacion_con_la_guia_de_la_base():
     for web in (False, True):
         sistema = servicio_chat.instrucciones_sistema(web)

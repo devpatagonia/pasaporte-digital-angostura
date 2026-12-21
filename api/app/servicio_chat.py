@@ -1038,6 +1038,15 @@ reinstall the phone or the app, delete the avatar, language (Spanish or English)
 microphone, assistant's voice. El juego de la aplicación no es «entretenimiento» general: es DENTRO. Las preguntas \
 sobre perder, guardar o recuperar el avance, el avatar o los datos de la propia aplicación también son DENTRO.
 
+EL AGUA DEL DESTINO ES DENTRO: la Guía del ciclo del agua de la estación 1 y el agua de la cuenca del Biobío. \
+Vocabulario: ciclo del agua, guía del ciclo del agua, precipitación, lluvia, nieve, deshielo, escorrentía, \
+infiltración, agua subterránea, acuíferos, embalse, desembocadura, evaporación, transpiración, evapotranspiración, \
+condensación, nubes, río Biobío, laguna Galletué, lago Icalma, nacimiento del río, cuenca, caudal, estiaje, \
+crecidas. También sus equivalentes en inglés: water cycle, water cycle guide, precipitation, rain, snow, snowmelt, \
+runoff, infiltration, groundwater, aquifers, reservoir, river mouth, evaporation, transpiration, \
+evapotranspiration, condensation, clouds, Biobío River, Galletué lagoon, Icalma lake, source of the river, river \
+basin, flow, dry season or low flow, floods.
+
 FUERA: todo lo demás, aunque suene útil: recetas de cocina, programación, matemáticas o tareas, consejos de salud, \
 opiniones o debates políticos, \
 deportes, noticias, dinero, entretenimiento ajeno a la aplicación (películas, series, otros juegos), consejos \
@@ -1050,7 +1059,7 @@ sirven los comodines?», «¿Cómo desbloqueo la Gran Travesía?», «¿Qué son
 «What are Journey feathers?», «How do lifelines work?», «Si pierdo la aplicación pero tengo un avatar, \
 ¿puedo recuperar mi progreso?», «¿Dónde veo mi código de recuperación?», «¿Cómo cambio el idioma?», «¿Cómo uso el \
 modo voz?», «How do I recover my passport on a new phone?», «Where is my recovery code?», «How does voice mode \
-work?».
+work?», «¿Qué es la escorrentía?», «¿Dónde nace el Biobío?», «What is the water cycle guide?».
 Ejemplos FUERA: «¿Qué opinas del alcalde de Quilaco?», «¿Cuántos habitantes tiene Concepción?», «Dame una receta \
 de panqueques», «Ayúdame con mi tarea de matemáticas».
 """
