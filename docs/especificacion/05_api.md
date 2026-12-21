@@ -372,6 +372,9 @@ leída con voz natural de Gemini TTS (`api/app/servicio_tts.py`, `sintetizar_voz
 respuesta no está vacía y tiene hasta 700 caracteres. Rota tres modelos con cuota gratis; un 429 deja el modelo agotado
 hasta la medianoche del Pacífico y nunca hay error por la voz natural: con `audio: null` la app usa la voz del teléfono.
 Variables `CHAT_VOZ_TTS`, `CHAT_VOZ_TTS_VOZ` y `CHAT_VOZ_TTS_MODELOS` (detalle en `10_voz.md`, «Voz natural»).
+La entrada acepta además `voz` opcional (20/12/2026): una de las 30 voces prebuilt de Gemini TTS (exacta, con su
+mayúscula) que se usa en vez de `CHAT_VOZ_TTS_VOZ`, o `"telefono"`, con la que el servidor no llama al TTS y `audio`
+es `null`. Ausente o `null`: la voz por defecto. Otro valor da 422 en `cuerpo.voz` sin repetirlo.
 
 - **Entrada:** `{ "cliente": <UUID v4>, "mensajes": [{ "rol": "usuario" | "asistente", "texto": str }],
   "idioma": "es" | "en", "busqueda_web": bool, "imagen": { "tipo": "image/jpeg", "datos": "<base64>" } }`.

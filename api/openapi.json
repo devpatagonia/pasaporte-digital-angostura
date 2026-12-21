@@ -1231,6 +1231,51 @@
           "audio": {
             "$ref": "#/components/schemas/AudioVoz",
             "description": "La pregunta hablada del visitante"
+          },
+          "voz": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "Zephyr",
+                  "Puck",
+                  "Charon",
+                  "Kore",
+                  "Fenrir",
+                  "Leda",
+                  "Orus",
+                  "Aoede",
+                  "Callirrhoe",
+                  "Autonoe",
+                  "Enceladus",
+                  "Iapetus",
+                  "Umbriel",
+                  "Algieba",
+                  "Despina",
+                  "Erinome",
+                  "Algenib",
+                  "Rasalgethi",
+                  "Laomedeia",
+                  "Achernar",
+                  "Alnilam",
+                  "Schedar",
+                  "Gacrux",
+                  "Pulcherrima",
+                  "Achird",
+                  "Zubenelgenubi",
+                  "Vindemiatrix",
+                  "Sadachbia",
+                  "Sadaltager",
+                  "Sulafat",
+                  "telefono"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voz",
+            "description": "Voz que eligió el visitante (opcional). Una de las 30 voces prebuilt de Gemini TTS (distingue mayúsculas): el servidor la usa para `audio`. `telefono`: el servidor no sintetiza (`audio` null) y la app lee con la voz del teléfono. Ausente o null: la voz por defecto del servidor (CHAT_VOZ_TTS_VOZ, Sulafat)."
           }
         },
         "additionalProperties": false,
@@ -2066,7 +2111,7 @@
                 "type": "null"
               }
             ],
-            "description": "Voz natural (Gemini TTS) con la respuesta leída. null si no se escuchó nada, si la respuesta supera 700 caracteres, si CHAT_VOZ_TTS=0 o si ningún modelo entregó audio: entonces la app lee `respuesta` con la voz del teléfono."
+            "description": "Voz natural (Gemini TTS) con la respuesta leída. null si no se escuchó nada, si la consulta pidió `voz: telefono`, si la respuesta supera 700 caracteres, si CHAT_VOZ_TTS=0 o si ningún modelo entregó audio: entonces la app lee `respuesta` con la voz del teléfono."
           }
         },
         "type": "object",

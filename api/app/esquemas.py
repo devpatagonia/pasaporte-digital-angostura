@@ -19,6 +19,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.servicio_tts import VozTts
+
 MAXIMO_LOTE = 200
 
 PATRON_TOKEN = re.compile(r"^[A-Za-z0-9_-]{43}$")
@@ -384,6 +386,15 @@ class ConsultaVoz(Estricto):
         description="Idioma de la aplicación; respaldo si la transcripción no trae idioma.",
     )
     audio: AudioVoz = Field(repr=False, description="La pregunta hablada del visitante")
+    voz: Literal[VozTts, "telefono"] | None = Field(
+        default=None,
+        description=(
+            "Voz que eligió el visitante (opcional). Una de las 30 voces prebuilt de Gemini TTS "
+            "(distingue mayúsculas): el servidor la usa para `audio`. `telefono`: el servidor no "
+            "sintetiza (`audio` null) y la app lee con la voz del teléfono. Ausente o null: la "
+            "voz por defecto del servidor (CHAT_VOZ_TTS_VOZ, Sulafat)."
+        ),
+    )
 
     @model_validator(mode="after")
     def _validar_historial(self) -> "ConsultaVoz":
@@ -420,7 +431,8 @@ class RespuestaVoz(BaseModel):
         default=None,
         description=(
             "Voz natural (Gemini TTS) con la respuesta leída. null si no se escuchó nada, si la "
-            "respuesta supera 700 caracteres, si CHAT_VOZ_TTS=0 o si ningún modelo entregó audio: "
+            "consulta pidió `voz: telefono`, si la respuesta supera 700 caracteres, si "
+            "CHAT_VOZ_TTS=0 o si ningún modelo entregó audio: "
             "entonces la app lee `respuesta` con la voz del teléfono."
         ),
     )

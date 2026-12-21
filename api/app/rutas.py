@@ -455,9 +455,10 @@ def conversar_por_voz(consulta: ConsultaVoz) -> RespuestaVoz:
         mensajes, consulta.audio.datos, consulta.audio.formato, consulta.idioma, pedir_web
     )
     audio = None
-    # Voz natural solo si hay algo que decir; `resultado.texto` ya viene de limpiar_para_voz.
-    if resultado.escuchado and resultado.texto:
-        wav = servicio_tts.sintetizar_voz(resultado.texto, resultado.idioma)
+    # Voz natural solo si hay algo que decir y el visitante no eligió la voz del teléfono;
+    # `resultado.texto` ya viene de limpiar_para_voz.
+    if resultado.escuchado and resultado.texto and consulta.voz != servicio_tts.VOZ_TELEFONO:
+        wav = servicio_tts.sintetizar_voz(resultado.texto, resultado.idioma, consulta.voz)
         if wav:
             audio = AudioRespuestaVoz(formato="wav", datos=base64.b64encode(wav).decode("ascii"))
     return RespuestaVoz(

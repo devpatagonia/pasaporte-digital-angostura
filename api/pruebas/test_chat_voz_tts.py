@@ -365,6 +365,72 @@ def test_voz_configurada_valida_contra_la_lista(monkeypatch, tts, valor, esperad
     assert len(servicio_tts.VOCES_TTS) == 30
 
 
+# ---------------------------------------------------------------------------
+# Voz elegida por el visitante (ConsultaVoz.voz)
+# ---------------------------------------------------------------------------
+def _voz_enviada(llamada) -> str:
+    configuracion = llamada[1]["generationConfig"]["speechConfig"]
+    return configuracion["voiceConfig"]["prebuiltVoiceConfig"]["voiceName"]
+
+
+@pytest.mark.parametrize("voz", ["Achird", "Puck", "Kore", "Zephyr"])
+def test_voz_elegida_llega_al_tts(cliente, chat, tts, monkeypatch, voz):
+    # La elección del visitante manda sobre la variable del servidor.
+    monkeypatch.setenv("CHAT_VOZ_TTS_VOZ", "Charon")
+    r = cliente.post(RUTA, json={**consulta(), "voz": voz})
+    assert r.status_code == 200 and r.json()["audio"] is not None
+    assert [_voz_enviada(llamada) for llamada in tts.llamadas] == [voz]
+
+
+def test_voz_elegida_se_mantiene_al_rotar_modelos(cliente, chat, tts):
+    tts.por_modelo[MODELOS[0]] = servicio_tts.ErrorTts("HTTP 429")
+    r = cliente.post(RUTA, json={**consulta(), "voz": "Puck"})
+    assert r.status_code == 200 and r.json()["audio"] is not None
+    assert [_voz_enviada(llamada) for llamada in tts.llamadas] == ["Puck", "Puck"]
+
+
+def test_voz_telefono_no_llama_al_tts(cliente, chat, tts):
+    r = cliente.post(RUTA, json={**consulta(), "voz": "telefono"})
+    assert r.status_code == 200
+    cuerpo = r.json()
+    assert cuerpo["respuesta"] == RESPUESTA and cuerpo["escuchado"] is True
+    assert cuerpo["audio"] is None
+    assert tts.llamadas == []
+
+
+@pytest.mark.parametrize("cuerpo_extra", [{}, {"voz": None}])
+def test_voz_ausente_o_null_usa_la_del_servidor(cliente, chat, tts, monkeypatch, cuerpo_extra):
+    r = cliente.post(RUTA, json={**consulta(), **cuerpo_extra})
+    assert r.status_code == 200 and r.json()["audio"] is not None
+    assert _voz_enviada(tts.llamadas[0]) == "Sulafat"
+
+    tts.llamadas.clear()
+    monkeypatch.setenv("CHAT_VOZ_TTS_VOZ", "Kore")
+    cliente.post(RUTA, json={**consulta(), **cuerpo_extra})
+    assert _voz_enviada(tts.llamadas[0]) == "Kore"
+
+
+@pytest.mark.parametrize(
+    "voz",
+    ["VozInventada-913", "sulafat", "Telefono", "", " Puck", 7, ["Puck"], {"nombre": "Puck"}],
+)
+def test_voz_invalida_422_sin_eco_ni_llamadas(cliente, tts, monkeypatch, voz):
+    llamadas_chat: list[object] = []
+    monkeypatch.setattr(servicio_chat, "enviar_http", lambda *a: llamadas_chat.append(a))
+    r = cliente.post(RUTA, json={**consulta(), "voz": voz})
+    assert r.status_code == 422
+    assert r.json()["errores"] == [{"campo": "cuerpo.voz", "mensaje": "valor no permitido"}]
+    assert "VozInventada-913" not in r.text
+    assert AUDIO_PREGUNTA[:16] not in r.text
+    assert llamadas_chat == [] and tts.llamadas == []
+
+
+def test_sintetizar_voz_ignora_una_voz_que_no_es_prebuilt(tts):
+    # Defensa en profundidad: el servicio nunca envía un nombre fuera de la lista.
+    assert servicio_tts.sintetizar_voz("Hola.", "es", "telefono") is not None
+    assert _voz_enviada(tts.llamadas[0]) == "Sulafat"
+
+
 def test_lista_de_modelos_configurable(monkeypatch, tts):
     monkeypatch.setenv("CHAT_VOZ_TTS_MODELOS", " otro-tts , ../malo, otro-tts,segundo-tts ")
     tts.por_modelo = {

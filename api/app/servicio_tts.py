@@ -6,6 +6,7 @@ ni el audio (RNF09): solo el modelo y un motivo fijo.
 
 Variables: CHAT_VOZ_TTS (1 por defecto; 0 apaga), CHAT_VOZ_TTS_VOZ (Sulafat por defecto) y
 CHAT_VOZ_TTS_MODELOS (lista separada por comas, opcional). La clave es GEMINI_API_KEY, la del chat.
+El visitante puede elegir otra voz de VOCES_TTS por consulta (ConsultaVoz.voz).
 """
 
 import base64
@@ -19,7 +20,7 @@ import urllib.error
 import urllib.request
 from datetime import UTC, datetime, timedelta
 from datetime import time as hora_del_dia
-from typing import Any, Literal
+from typing import Any, Literal, get_args
 from zoneinfo import ZoneInfo
 
 from app import reloj
@@ -33,7 +34,8 @@ MODELOS_TTS_PREDETERMINADOS = (
     "gemini-3.1-flash-tts-preview",
 )
 VOZ_PREDETERMINADA = "Sulafat"
-VOCES_TTS = (
+# Voces prebuilt de Gemini TTS. El visitante puede elegir una en ConsultaVoz.voz.
+VozTts = Literal[
     "Zephyr",
     "Puck",
     "Charon",
@@ -64,7 +66,10 @@ VOCES_TTS = (
     "Sadachbia",
     "Sadaltager",
     "Sulafat",
-)
+]
+VOCES_TTS: tuple[str, ...] = get_args(VozTts)
+# Elección del visitante que pide la voz del teléfono: el servidor no llama al TTS (ahorra cuota).
+VOZ_TELEFONO = "telefono"
 # Solo se envía la respuesta, sin dirección de estilo: en la prueba en el teléfono (20-12-2026)
 # el modelo leía en voz alta «Dilo con calidez…:». La calidez la da la voz (Sulafat por defecto).
 MAXIMO_CARACTERES_TTS = 700
@@ -220,7 +225,7 @@ def _cuerpo(texto: str, idioma: IdiomaTts, voz: str) -> dict[str, Any]:
     }
 
 
-def _sintetizar(texto: str, idioma: IdiomaTts) -> bytes | None:
+def _sintetizar(texto: str, idioma: IdiomaTts, voz: str | None) -> bytes | None:
     if not tts_habilitado():
         return None
     texto = texto.strip()
@@ -229,7 +234,8 @@ def _sintetizar(texto: str, idioma: IdiomaTts) -> bytes | None:
     clave = os.environ.get("GEMINI_API_KEY", "").strip()
     if not clave:
         return None
-    cuerpo = _cuerpo(texto, idioma, voz_configurada())
+    # La voz elegida por el visitante manda; si no hay (o no es prebuilt), la del servidor.
+    cuerpo = _cuerpo(texto, idioma, voz if voz in VOCES_TTS else voz_configurada())
     inicio = time.monotonic()
     for modelo in modelos_configurados():
         if _esta_agotado(modelo):
@@ -265,13 +271,14 @@ def _sintetizar(texto: str, idioma: IdiomaTts) -> bytes | None:
     return None
 
 
-def sintetizar_voz(texto: str, idioma: IdiomaTts) -> bytes | None:
+def sintetizar_voz(texto: str, idioma: IdiomaTts, voz: str | None = None) -> bytes | None:
     """WAV con la respuesta leída por Gemini TTS, o None (la app usa la voz del teléfono).
 
-    Nunca lanza error: la voz natural es opcional y ningún fallo llega a la ruta.
+    `voz`: una de VOCES_TTS; None usa CHAT_VOZ_TTS_VOZ. Nunca lanza error: la voz natural es
+    opcional y ningún fallo llega a la ruta.
     """
     try:
-        return _sintetizar(texto, idioma)
+        return _sintetizar(texto, idioma, voz)
     except Exception:
         registro.warning("Voz natural: error inesperado")
         return None
