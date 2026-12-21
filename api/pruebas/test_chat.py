@@ -520,7 +520,9 @@ def test_casos_cruzados_usan_idioma_del_visitante_en_modelo_y_textos_fijos(clien
         json={**_consulta("¿Qué sabes de la central Ralco?"), "idioma": "en"},
     )
     assert r_es.status_code == 200
-    assert "en español de Chile" in sistemas_es[0] and "en inglés" not in sistemas_es[0]
+    # Se mira la regla IDIOMA y no «en inglés» suelto: la base explica que la app está en ambos.
+    assert "sugeridas en español de Chile" in sistemas_es[0]
+    assert "sugeridas en inglés" not in sistemas_es[0]
     assert r_es.json()["respuesta"].startswith("Parece ser la Central Ralco.")
 
     # App en español, pregunta en inglés -> instrucción, web y FUERA_DEL_DESTINO en inglés.
@@ -538,7 +540,8 @@ def test_casos_cruzados_usan_idioma_del_visitante_en_modelo_y_textos_fijos(clien
         json=_web(texto="Tell me about the Ralco dam"),
     )
     assert r_en.status_code == 200
-    assert "en inglés" in sistemas_en[0] and "en español de Chile" not in sistemas_en[0]
+    assert "sugeridas en inglés" in sistemas_en[0]
+    assert "sugeridas en español de Chile" not in sistemas_en[0]
     assert "According to the web:" in sistemas_en[0]
     assert r_en.json()["respuesta"].startswith("It appears to be the Ralco plant.")
 
@@ -844,6 +847,35 @@ def test_el_filtro_deja_dentro_el_uso_de_la_aplicacion_y_su_juego():
     # El juego de la app no cae en «entretenimiento»; el entretenimiento ajeno sigue fuera.
     assert "entretenimiento ajeno a la aplicación" in reglas
     assert "Si dudas, responde FUERA" in reglas
+
+
+VOCABULARIO_AVATAR_IDIOMA_VOZ = (
+    "avatar",
+    "código de recuperación",
+    "recuperar",
+    "respaldo",
+    "idioma",
+    "modo voz",
+    "recovery code",
+    "voice mode",
+)
+
+
+@pytest.mark.parametrize(
+    "reglas",
+    [
+        servicio_chat.CRITERIOS_ALCANCE,
+        servicio_chat.INSTRUCCIONES_CLASIFICADOR,
+        servicio_chat.INSTRUCCIONES_TRANSCRIPCION,
+    ],
+    ids=["criterios", "clasificador", "transcripcion"],
+)
+def test_el_filtro_deja_dentro_avatar_idioma_y_modo_voz(reglas):
+    # Pregunta real que el filtro dejaba fuera: el avatar y recuperar el avance son de la app.
+    for termino in VOCABULARIO_AVATAR_IDIOMA_VOZ:
+        assert termino.lower() in reglas.lower(), termino
+    assert "«Si pierdo la aplicación pero tengo un avatar, ¿puedo recuperar mi progreso?»" in reglas
+    assert "«How do I recover my passport on a new phone?»" in reglas
 
 
 def test_el_modelo_que_responde_explica_la_aplicacion_con_la_guia_de_la_base():

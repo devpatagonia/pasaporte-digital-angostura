@@ -1026,10 +1026,17 @@ funciona una pantalla, pestaña, botón o función, incluido su juego, aunque la
 tenga faltas de ortografía. Vocabulario propio de la aplicación: sellos, pasaporte, insignias, colección, escanear, \
 escáner, código QR, mapa, estación, desafío, ronda, Travesía del Biobío, modos Explorador, Guardaparques y Experto, \
 gotas, corriente, repaso, plumas (Plumas de la Travesía), comodines, binoculares, pista, Gran Travesía, diploma, \
-Guía de aves, asistente, ajustes, enviar datos. También sus equivalentes en inglés: stamps, passport, badges, \
+Guía de aves, asistente, ajustes, enviar datos, avatar, apodo, código de recuperación, código QR del pasaporte, \
+recuperar el pasaporte o el avance o progreso, «Ya tengo un pasaporte», respaldo, respaldar, autoguardado, guardar \
+en la nube, perder, cambiar o reinstalar el teléfono o la app, borrar el avatar, idioma (español o inglés), modo \
+voz, conversar por voz, micrófono, voz del asistente. También sus equivalentes en inglés: stamps, passport, badges, \
 collection, scan, scanner, QR code, map, station, challenge, round, Biobío Journey, Explorer, Park Ranger and Expert \
 modes, drops, on a roll, review, feathers (Journey feathers), lifelines, binoculars, hint, Grand Journey, diploma, \
-Bird Guide, assistant, settings, send data. El juego de la aplicación no es «entretenimiento» general: es DENTRO.
+Bird Guide, assistant, settings, send data, avatar, nickname, recovery code, passport QR code, recover the passport \
+or the progress, «I already have a passport», backup, back up, autosave, save to the cloud, lose, change or \
+reinstall the phone or the app, delete the avatar, language (Spanish or English), voice mode, talk by voice, \
+microphone, assistant's voice. El juego de la aplicación no es «entretenimiento» general: es DENTRO. Las preguntas \
+sobre perder, guardar o recuperar el avance, el avatar o los datos de la propia aplicación también son DENTRO.
 
 FUERA: todo lo demás, aunque suene útil: recetas de cocina, programación, matemáticas o tareas, consejos de salud, \
 opiniones o debates políticos, \
@@ -1040,7 +1047,10 @@ Ejemplos DENTRO: «¿Cuántos habitantes tiene Quilaco?», «¿Quién es el alca
 historia de Quilaco?», «¿Dónde hay una posta en Santa Bárbara?», «¿Cómo llego desde Los Ángeles?», «¿De qué trata \
 las plumas de la travesía?», «Plumas de la travesía en esta app, ¿qué es?», «¿Cómo uso el escáner?», «¿Para qué \
 sirven los comodines?», «¿Cómo desbloqueo la Gran Travesía?», «¿Qué son las gotas?», «¿Cómo consigo el diploma?», \
-«What are Journey feathers?», «How do lifelines work?».
+«What are Journey feathers?», «How do lifelines work?», «Si pierdo la aplicación pero tengo un avatar, \
+¿puedo recuperar mi progreso?», «¿Dónde veo mi código de recuperación?», «¿Cómo cambio el idioma?», «¿Cómo uso el \
+modo voz?», «How do I recover my passport on a new phone?», «Where is my recovery code?», «How does voice mode \
+work?».
 Ejemplos FUERA: «¿Qué opinas del alcalde de Quilaco?», «¿Cuántos habitantes tiene Concepción?», «Dame una receta \
 de panqueques», «Ayúdame con mi tarea de matemáticas».
 """
