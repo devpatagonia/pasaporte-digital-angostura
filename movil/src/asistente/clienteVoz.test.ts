@@ -26,6 +26,7 @@ test('respeta la transcripción recortada, el idioma detectado y las fuentes seg
     idioma: 'en',
     respuesta: 'Shorter please',
     fuentes: [{ url: 'https://b', titulo: 'B' }],
+    audio: null,
   });
   expect(deps.fetch).toHaveBeenCalledWith(
     'https://centro.cl/api/v1/chat/voz',
@@ -71,4 +72,16 @@ test('corta a los 45 segundos aun cuando fetch no reacciona', async () => {
   } finally {
     jest.useRealTimers();
   }
+});
+
+test('acepta la voz natural en WAV y descarta formatos o datos inválidos', async () => {
+  const base = { escuchado: true, transcripcion: 'Hola', idioma: 'es', respuesta: 'Hola' };
+  responder({ ...base, audio: { formato: 'wav', datos: 'UklGRg==' } });
+  expect(await preguntarPorVoz(deps, audio)).toMatchObject({ tipo: 'ok', audio: 'UklGRg==' });
+  responder({ ...base, audio: { formato: 'mp3', datos: 'UklGRg==' } });
+  expect(await preguntarPorVoz(deps, audio)).toMatchObject({ audio: null });
+  responder({ ...base, audio: { formato: 'wav', datos: '<script>' } });
+  expect(await preguntarPorVoz(deps, audio)).toMatchObject({ audio: null });
+  responder({ ...base, audio: null });
+  expect(await preguntarPorVoz(deps, audio)).toMatchObject({ tipo: 'ok', audio: null });
 });

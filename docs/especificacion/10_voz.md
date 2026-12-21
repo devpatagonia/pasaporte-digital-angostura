@@ -83,7 +83,32 @@ Sin autenticación, tag `asistente`, no guarda ni registra audio, transcripcione
   la conversación; sin línea `SUGERENCIAS`. Si usa la web, empieza con «Según la web» y no lee direcciones.
   El servidor además limpia el texto para voz (`limpiar_para_voz`: quita Markdown, URL y símbolos).
 - **Salida 200:** `{ "escuchado": bool, "transcripcion": str, "idioma": "es"|"en", "respuesta": str,
-  "fuentes": [{titulo, url}] }`. Con `escuchado: false`, `transcripcion` y `respuesta` van vacías.
+  "fuentes": [{titulo, url}], "audio": { "formato": "wav", "datos": "<base64>" } | null }`. Con
+  `escuchado: false`, `transcripcion` y `respuesta` van vacías y `audio` es `null`.
+- **Voz natural (`audio`, decisión de Gerald del 20/12/2026):** voces de Gemini TTS gratis mientras dure la cuota; con
+  `audio: null` la app lee `respuesta` con la voz del teléfono. Implementación en `api/app/servicio_tts.py`
+  (`sintetizar_voz(texto, idioma) -> bytes | None`, que nunca lanza error hacia la ruta).
+  - Solo se sintetiza si `escuchado` es true y `respuesta` (ya pasada por `limpiar_para_voz`) no está vacía y tiene
+    hasta 700 caracteres. También se sintetizan los mensajes fijos (fuera de alcance, pregunta larga).
+  - Llamada: `POST …/models/{modelo}:generateContent` con la misma `GEMINI_API_KEY`, `responseModalities: ["AUDIO"]`
+    y `prebuiltVoiceConfig.voiceName`. El texto lleva una dirección breve, dos puntos y la respuesta (constante
+    `DIRECCION_VOZ`: «Dilo con calidez y cercanía, como una guía de parque que conversa con un visitante: …», en
+    inglés si la respuesta es en inglés), para que la instrucción no se lea en voz alta.
+  - Audio: si llega WAV (`RIFF…WAVE`) se entrega igual; si llega PCM sin cabecera (`audio/L16` o `audio/pcm`, toma
+    `rate=` del mime o 24 kHz) se envuelve en WAV mono de 16 bits. Otro formato cuenta como fallo de ese modelo.
+  - Rotación en orden: `gemini-3.8-flash-lite-tts`, `gemini-3.8-flash-tts`, `gemini-3.1-flash-tts-preview` (cuota
+    gratis de 3 por minuto y 10 por día cada uno). Un **429** marca el modelo como agotado en memoria hasta la
+    próxima medianoche de `America/Los_Angeles` y pasa al siguiente. Otro error, una respuesta sin audio o un
+    intento de **más de 12 s** pasan al siguiente sin marcarlo. Presupuesto total de 20 s por turno (la app espera
+    45 s): si no quedan al menos 2 s, no se prueba otro modelo. Si ninguno entrega audio, `audio: null`.
+  - Variables: `CHAT_VOZ_TTS` (1 por defecto; 0 apaga y `audio` es siempre `null`), `CHAT_VOZ_TTS_VOZ` (Sulafat por
+    defecto; se valida contra las 30 voces prebuilt y una inválida vuelve a Sulafat) y `CHAT_VOZ_TTS_MODELOS` (lista
+    separada por comas, opcional; solo minúsculas, cifras, punto y guion).
+  - Privacidad: no se guarda ni registra el texto ni el audio; el registro dice solo el modelo y un motivo fijo
+    (cuota agotada, HTTP nnn, tiempo agotado, sin conexión, respuesta no válida o sin audio). Tarda unos 6 a 8 s por
+    ~14 s de audio (~670 KB de WAV, ~900 KB en base64).
+  - Pruebas en `api/pruebas/test_chat_voz_tts.py`, con el proveedor simulado. Un fixture autouse de `conftest.py`
+    impide que cualquier prueba llame de verdad a Gemini TTS.
 - **429** (`Retry-After`): cuotas del chat (8/min y 80/día por `cliente`) y además de voz: 6 por minuto y 60 por día
   por `cliente`, y `CHAT_TOPE_VOZ_DIARIO` (600 por defecto) en total.
 - **503:** «El modo de voz no está disponible ahora. Escribe tu pregunta.» si `CHAT_VOZ=0`, sin claves o si
@@ -104,6 +129,7 @@ Sin autenticación, tag `asistente`, no guarda ni registra audio, transcripcione
 | `voces.ts` | Elige la voz del teléfono: idioma exacto, luego variante (es-CL, es-419, es-US, es-MX, es-ES / en-US, en-GB), prefiere calidad `Enhanced` | Codex |
 | `grabadora.ts` | Envoltorio de `expo-audio`: permiso, modo de audio, grabar con medición, detener y borrar el archivo | Codex |
 | `lector.ts` | Envoltorio de `expo-speech`: hablar, detener, eventos de fin | Codex |
+| `reproductor.ts` | Reproduce la voz natural (`audio` WAV del servidor) desde la caché y borra el archivo; si no suena en 4 s, el gancho lee con `lector.ts` | Claude Code |
 | `../asistente/clienteVoz.ts` | Cliente de `/chat/voz` (tiempo máximo 45 s, mismos tipos de error que `preguntar`) | Codex |
 | `useConversacionVoz.ts` | Gancho que une todo y cumple `ConversacionVoz` | Codex |
 | `../app/asistente-voz.tsx` | Pantalla del modo voz | agy |

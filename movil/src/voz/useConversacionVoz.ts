@@ -12,6 +12,7 @@ import { preguntarPorVoz } from '@/asistente/clienteVoz';
 import { crearDetector } from './detectorVoz';
 import { grabar, pedirPermiso } from './grabadora';
 import { leer } from './lector';
+import { reproducirAudio } from './reproductor';
 import { estadoInicial, reducirConversacion, type Accion } from './maquinaConversacion';
 import {
   INACTIVIDAD_MS,
@@ -130,7 +131,18 @@ function crearConversacion(
         opciones.alAgregarTurnos?.(turnos);
         if (senal.aborted) return;
         lectura = new AbortController();
-        await leer(resultado.respuesta, resultado.idioma, lectura.signal);
+        // Voz natural del servidor si llegó; si falla o no llegó, la voz del teléfono (nunca queda mudo).
+        let sono = false;
+        if (resultado.audio) {
+          try {
+            await reproducirAudio(resultado.audio, lectura.signal);
+            sono = true;
+          } catch {
+            sono = false;
+          }
+        }
+        if (!sono && !lectura.signal.aborted)
+          await leer(resultado.respuesta, resultado.idioma, lectura.signal);
         const interrumpida = lectura.signal.aborted;
         lectura = undefined;
         if (senal.aborted) return;

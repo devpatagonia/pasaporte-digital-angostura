@@ -205,7 +205,7 @@ L(
   '- Responde sobre el Centro, el recorrido, la app y el destino. «Buscar en la web» busca una vez en internet, y se puede adjuntar una foto con el botón de imagen. No escribas datos personales.',
 );
 L(
-  '- Modo voz: el botón «Conversar por voz», dentro del asistente, permite conversar hablando, como una audioguía y sin tocar la pantalla. El asistente escucha, responde en voz alta con la voz del teléfono y vuelve a escuchar. Se puede silenciar el micrófono, interrumpir la respuesta o terminar. Necesita internet y permiso de micrófono. La voz se envía para entender la pregunta y no se guarda; las preguntas y respuestas quedan también en el chat.',
+  '- Modo voz: el botón «Conversar por voz», dentro del asistente, permite conversar hablando, como una audioguía y sin tocar la pantalla. El asistente escucha, responde en voz alta con una voz natural (si esa voz no está disponible en ese momento, con la voz del teléfono) y vuelve a escuchar. Se puede silenciar el micrófono, interrumpir la respuesta o terminar. Necesita internet y permiso de micrófono. La voz se envía para entender la pregunta y no se guarda; las preguntas y respuestas quedan también en el chat.',
 );
 L();
 L('## Estaciones del recorrido');

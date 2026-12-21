@@ -3,10 +3,12 @@ import { AppState, type AppStateStatus } from 'react-native';
 import { preguntarPorVoz } from '@/asistente/clienteVoz';
 import { grabar, pedirPermiso } from './grabadora';
 import { leer } from './lector';
+import { reproducirAudio } from './reproductor';
 import { useConversacionVoz } from './useConversacionVoz';
 
 jest.mock('./grabadora', () => ({ grabar: jest.fn(), pedirPermiso: jest.fn() }));
 jest.mock('./lector', () => ({ leer: jest.fn() }));
+jest.mock('./reproductor', () => ({ reproducirAudio: jest.fn() }));
 jest.mock('@/asistente/clienteVoz', () => ({ preguntarPorVoz: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => String(mockId++) }));
 jest.mock('@/idiomas/Idioma', () => ({ useIdioma: () => ({ idioma: 'es' }) }));
@@ -19,6 +21,7 @@ const respuesta = {
   transcripcion: 'Question',
   respuesta: 'Answer',
   fuentes: [],
+  audio: null,
 } as const;
 const grabacion = jest.mocked(grabar);
 const consulta = jest.mocked(preguntarPorVoz);
@@ -186,4 +189,21 @@ test('un fallo de lectura conserva el par del chat', async () => {
   const { result } = await montar();
   expect(result.current.error).toBe('lectura');
   expect(result.current.turnos).toHaveLength(2);
+});
+
+test('con voz natural la reproduce y no usa la voz del teléfono', async () => {
+  grabacion.mockResolvedValueOnce('audio');
+  consulta.mockResolvedValueOnce({ ...respuesta, fuentes: [], audio: 'UklGRg==' });
+  jest.mocked(reproducirAudio).mockResolvedValueOnce(undefined);
+  await montar();
+  expect(reproducirAudio).toHaveBeenCalledWith('UklGRg==', expect.anything());
+  expect(sintetizar).not.toHaveBeenCalled();
+});
+test('si la voz natural falla, lee la respuesta con la voz del teléfono', async () => {
+  grabacion.mockResolvedValueOnce('audio');
+  consulta.mockResolvedValueOnce({ ...respuesta, fuentes: [], audio: 'UklGRg==' });
+  jest.mocked(reproducirAudio).mockRejectedValueOnce(new Error('sin sonido'));
+  const { result } = await montar();
+  expect(sintetizar).toHaveBeenCalledWith('Answer', 'en', expect.anything());
+  expect(result.current.error).toBeNull();
 });

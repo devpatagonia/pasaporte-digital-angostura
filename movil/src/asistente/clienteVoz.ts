@@ -17,7 +17,20 @@ type ResultadoVoz =
       respuesta: string;
       idioma: Idioma;
       fuentes: FuenteAsistente[];
+      /** Voz natural (WAV en base64) si el servidor la generó; null para leer con la voz del teléfono. */
+      audio: string | null;
     };
+
+/** Tope de la voz natural aceptada (unos 30 s de WAV a 24 kHz); más grande se ignora. */
+const MAXIMO_AUDIO_RESPUESTA = 2_000_000;
+
+function leerAudio(valor: unknown): string | null {
+  const { formato, datos } = (valor ?? {}) as Record<string, unknown>;
+  if (formato !== 'wav' || typeof datos !== 'string') return null;
+  if (!datos || datos.length > MAXIMO_AUDIO_RESPUESTA || !/^[A-Za-z0-9+/]+=*$/.test(datos))
+    return null;
+  return datos;
+}
 
 function historial(mensajes: readonly MensajeAsistente[]) {
   const fin = mensajes.map((m) => m.rol).lastIndexOf('asistente') + 1;
@@ -27,7 +40,7 @@ function historial(mensajes: readonly MensajeAsistente[]) {
 }
 
 function interpretar(datos: unknown): ResultadoVoz {
-  const { escuchado, transcripcion, respuesta, idioma, fuentes } = (datos ?? {}) as Record<
+  const { escuchado, transcripcion, respuesta, idioma, fuentes, audio } = (datos ?? {}) as Record<
     string,
     unknown
   >;
@@ -59,6 +72,7 @@ function interpretar(datos: unknown): ResultadoVoz {
     respuesta: respuesta.trim(),
     idioma,
     fuentes: enlaces,
+    audio: leerAudio(audio),
   };
 }
 
