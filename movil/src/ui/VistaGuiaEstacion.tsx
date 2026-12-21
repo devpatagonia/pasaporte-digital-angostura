@@ -3,7 +3,12 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import { ETAPAS_CICLO_AGUA, type EtapaCiclo } from '@/dominio/guiaCicloAgua';
+import {
+  entradasDeGrupo,
+  type EntradaGuiaEstacion,
+  type GrupoGuia,
+  type GuiaEstacion,
+} from '@/dominio/guiasEstacion';
 import {
   anchoMaximoContenido,
   colores,
@@ -21,31 +26,35 @@ const LADO_BOTON_ATRAS = tactilMinimo + espaciado.xs;
 const LADO_MINIATURA = 72;
 const LADO_NUMERO = 28;
 
-export type PropsVistaGuiaCicloAgua = {
-  /** Foto empaquetada de cada etapa por su código (CICLO-01…); sin foto se muestra el ícono de la etapa. */
+type Icono = keyof typeof Ionicons.glyphMap;
+
+export type PropsVistaGuiaEstacion = {
+  guia: GuiaEstacion;
+  /** Foto empaquetada de cada entrada por su código; sin foto se muestra el ícono de la entrada. */
   imagenes: Readonly<Record<string, number>>;
-  onAbrirEtapa: (codigo: string) => void;
+  onAbrirEntrada: (codigo: string) => void;
   onAtras: () => void;
   testID?: string;
 };
 
 /**
- * Guía del ciclo del agua en la cuenca del Biobío (estación 1). Las 8 etapas en el orden del viaje del agua: la
- * numeración es la secuencia real del ciclo, y la última vuelve a la primera. Contenido local de consulta.
+ * Guía de una estación: introducción y las entradas agrupadas. Los grupos secuenciales (el viaje del agua) se numeran
+ * en el orden real del proceso; los demás son listas de consulta. Contenido local, sin conexión.
  */
-export function VistaGuiaCicloAgua({
+export function VistaGuiaEstacion({
+  guia,
   imagenes,
-  onAbrirEtapa,
+  onAbrirEntrada,
   onAtras,
   testID,
-}: PropsVistaGuiaCicloAgua) {
+}: PropsVistaGuiaEstacion) {
   const traducir = useTraduccion();
   return (
     <SafeAreaView testID={testID} style={estilos.raiz}>
-      <ScrollView testID="ciclo-desplazable" contentContainerStyle={estilos.scroll}>
+      <ScrollView testID="guia-desplazable" contentContainerStyle={estilos.scroll}>
         <View style={estilos.columna}>
           <Pressable
-            testID="ciclo-atras"
+            testID="guia-atras"
             accessibilityRole="button"
             accessibilityLabel={traducir('Volver')}
             onPress={onAtras}
@@ -63,63 +72,105 @@ export function VistaGuiaCicloAgua({
           </Pressable>
 
           <View style={estilos.textos}>
-            <Titulo display="mediano">GUÍA DEL CICLO DEL AGUA</Titulo>
-            <Texto tono="suave">
-              Sigue el agua por la cuenca del Biobío: de la nieve de la cordillera al embalse
-              Angostura, al mar y de vuelta a las nubes. Son 8 etapas; toca una para ver su ficha.
-            </Texto>
+            <Titulo display="mediano">{guia.titulo}</Titulo>
+            <Texto tono="suave">{guia.introduccion}</Texto>
           </View>
 
-          <Tarjeta testID="ciclo-etapas" style={estilos.tarjeta}>
-            {ETAPAS_CICLO_AGUA.map((etapa) => (
-              <FilaEtapa
-                key={etapa.codigo}
-                etapa={etapa}
-                imagen={imagenes[etapa.codigo] ?? null}
-                onPress={() => onAbrirEtapa(etapa.codigo)}
-              />
-            ))}
-            <View testID="ciclo-vuelta" style={estilos.vuelta}>
-              <Ionicons
-                name="repeat"
-                size={tamanoIcono.normal}
-                color={colores.primario}
-                accessible={false}
-              />
-              <Texto tono="suave" style={estilos.textoFlexible}>
-                Después de la condensación, el agua vuelve a caer en la cordillera y el ciclo
-                empieza otra vez.
-              </Texto>
-            </View>
-          </Tarjeta>
+          {guia.grupos.map((grupo) => (
+            <SeccionGrupo
+              key={grupo.id}
+              grupo={grupo}
+              entradas={entradasDeGrupo(guia, grupo.id)}
+              imagenes={imagenes}
+              onAbrirEntrada={onAbrirEntrada}
+            />
+          ))}
 
-          <Texto variante="pequeno" tono="suave">
-            Fuentes: USGS, Escuela de Ciencias del Agua; Wikipedia, «Río Biobío» y «Central
-            hidroeléctrica Angostura»; El Dínamo (2014); MCH (2014). Fotos: Wikimedia Commons, con
-            su autor y licencia en cada ficha.
-          </Texto>
+          {guia.notaPie ? (
+            <Texto variante="pequeno" tono="suave">
+              {guia.notaPie}
+            </Texto>
+          ) : null}
         </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function FilaEtapa({
-  etapa,
+function SeccionGrupo({
+  grupo,
+  entradas,
+  imagenes,
+  onAbrirEntrada,
+}: {
+  grupo: GrupoGuia;
+  entradas: EntradaGuiaEstacion[];
+  imagenes: Readonly<Record<string, number>>;
+  onAbrirEntrada: (codigo: string) => void;
+}) {
+  return (
+    <View testID={`guia-grupo-${grupo.id}`} style={estilos.grupo}>
+      <View style={estilos.textos}>
+        <Titulo>{grupo.nombre}</Titulo>
+        {grupo.descripcion ? <Texto tono="suave">{grupo.descripcion}</Texto> : null}
+      </View>
+      <Tarjeta style={estilos.tarjeta}>
+        {entradas.map((entrada, i) => (
+          <FilaEntrada
+            key={entrada.codigo}
+            entrada={entrada}
+            numero={grupo.secuencial ? i + 1 : null}
+            unidad={grupo.unidad ?? 'Etapa'}
+            imagen={imagenes[entrada.codigo] ?? null}
+            onPress={() => onAbrirEntrada(entrada.codigo)}
+          />
+        ))}
+        {grupo.cierre ? (
+          <View testID={`guia-cierre-${grupo.id}`} style={estilos.vuelta}>
+            <Ionicons
+              name="repeat"
+              size={tamanoIcono.normal}
+              color={colores.primario}
+              accessible={false}
+            />
+            <Texto tono="suave" style={estilos.textoFlexible}>
+              {grupo.cierre}
+            </Texto>
+          </View>
+        ) : null}
+      </Tarjeta>
+    </View>
+  );
+}
+
+function FilaEntrada({
+  entrada,
+  numero,
+  unidad,
   imagen,
   onPress,
 }: {
-  etapa: EtapaCiclo;
+  entrada: EntradaGuiaEstacion;
+  numero: number | null;
+  unidad: string;
   imagen: number | null;
   onPress: () => void;
 }) {
   const traducir = useTraduccion();
+  const icono = (entrada.icono ?? 'leaf-outline') as Icono;
+  const etiqueta = [
+    numero !== null ? traducir(`${unidad} ${numero}`) : null,
+    traducir(entrada.titulo),
+    entrada.subtitulo ? traducir(entrada.subtitulo) : null,
+  ]
+    .filter((parte) => parte !== null)
+    .join(', ');
   return (
     <Pressable
-      testID={`etapa-${etapa.codigo}`}
+      testID={`guia-entrada-${entrada.codigo}`}
       accessibilityRole="button"
-      accessibilityLabel={`${traducir(`Etapa ${etapa.orden}`)}: ${traducir(etapa.proceso)}, ${traducir(etapa.titulo)}`}
-      accessibilityHint={traducir('Abre la ficha de la etapa')}
+      accessibilityLabel={etiqueta}
+      accessibilityHint={traducir('Abre la ficha')}
       onPress={onPress}
       style={({ pressed }) => [estilos.fila, pressed && { opacity: opacidad.presionado }]}
     >
@@ -130,35 +181,39 @@ function FilaEtapa({
             style={estilos.miniatura}
             contentFit="cover"
             accessible={false}
-            recyclingKey={etapa.codigo}
+            recyclingKey={entrada.codigo}
           />
         ) : (
           <View style={[estilos.miniatura, estilos.sinFoto]}>
             <Ionicons
-              name={etapa.icono}
+              name={icono}
               size={tamanoIcono.normal}
               color={colores.textoSuave}
               accessible={false}
             />
           </View>
         )}
-        <View style={estilos.numero} accessible={false}>
-          <Texto variante="pequeno" style={estilos.textoNumero}>
-            {String(etapa.orden)}
-          </Texto>
-        </View>
+        {numero !== null ? (
+          <View style={estilos.numero} accessible={false}>
+            <Texto variante="pequeno" style={estilos.textoNumero}>
+              {String(numero)}
+            </Texto>
+          </View>
+        ) : null}
       </View>
       <View style={estilos.textoFlexible}>
-        <View style={estilos.filaProceso}>
+        <View style={estilos.filaTitulo}>
           <Ionicons
-            name={etapa.icono}
+            name={icono}
             size={tamanoIcono.pequeno}
             color={colores.primario}
             accessible={false}
           />
-          <Texto variante="etiqueta">{etapa.proceso}</Texto>
+          <Texto variante="etiqueta" style={estilos.textoFlexible}>
+            {entrada.titulo}
+          </Texto>
         </View>
-        <Texto tono="suave">{etapa.titulo}</Texto>
+        {entrada.subtitulo ? <Texto tono="suave">{entrada.subtitulo}</Texto> : null}
       </View>
       <Ionicons
         name="chevron-forward"
@@ -177,7 +232,7 @@ const estilos = StyleSheet.create({
     width: '100%',
     maxWidth: anchoMaximoContenido,
     alignSelf: 'center',
-    gap: espaciado.md,
+    gap: espaciado.lg,
   },
   botonAtras: {
     width: LADO_BOTON_ATRAS,
@@ -188,6 +243,7 @@ const estilos = StyleSheet.create({
     backgroundColor: colores.superficie,
   },
   textos: { gap: espaciado.xs },
+  grupo: { gap: espaciado.sm },
   tarjeta: { gap: 0 },
   fila: {
     flexDirection: 'row',
@@ -218,7 +274,7 @@ const estilos = StyleSheet.create({
     borderColor: colores.borde,
   },
   textoNumero: { color: colores.texto, fontWeight: '700' },
-  filaProceso: { flexDirection: 'row', alignItems: 'center', gap: espaciado.xs },
+  filaTitulo: { flexDirection: 'row', alignItems: 'center', gap: espaciado.xs },
   vuelta: {
     flexDirection: 'row',
     alignItems: 'center',

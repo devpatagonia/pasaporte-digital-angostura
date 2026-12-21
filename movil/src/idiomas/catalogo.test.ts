@@ -4,7 +4,7 @@ import ts from 'typescript';
 import contenido from '../../../contenido/contenido_real.json';
 import banco from '../../../contenido/banco_preguntas.json';
 import { AVES, FUENTES_GUIA_AVES, NOMBRE_GRUPO_AVE } from '@/dominio/guiaAves';
-import { ETAPAS_CICLO_AGUA, FUENTES_CICLO_AGUA } from '@/dominio/guiaCicloAgua';
+import { GUIAS_ESTACION } from '@/dominio/guias/todas';
 import {
   CATEGORIAS_GUIA,
   GUIA_SERVICIOS,
@@ -13,6 +13,26 @@ import {
 } from '@/dominio/guiaServicios';
 import { FESTIVIDADES_MAPA, PUNTOS_MAPA, SERVICIOS_MAPA } from '@/dominio/puntosMapa';
 import { enIngles, textoEnIngles, tieneTraduccion } from './traduccion';
+
+function textosDeGuia(g: (typeof GUIAS_ESTACION)[number]): (string | null)[] {
+  return [
+    g.titulo,
+    g.boton,
+    g.indicacion,
+    g.introduccion,
+    g.notaPie ?? null,
+    ...g.grupos.flatMap((x) => [x.nombre, x.descripcion ?? null, x.cierre ?? null]),
+    ...g.fuentes.map((f) => f.titulo),
+    ...g.entradas.flatMap((e) => [
+      e.titulo,
+      e.subtitulo ?? null,
+      e.textoAlternativo ?? null,
+      ...e.secciones.flatMap((x) => [x.titulo, x.texto]),
+      ...(e.datos ?? []).map((d) => d.etiqueta),
+      ...(e.etiquetas ?? []),
+    ]),
+  ];
+}
 
 function verificar(textos: (string | null)[]) {
   const faltantes = textos.filter((t) => t && !tieneTraduccion(t));
@@ -56,14 +76,7 @@ it('cubre las fichas de aves, las de destino y los servicios', () => {
     FUENTES_GUIA_AVES,
     ...Object.values(NOMBRE_GRUPO_AVE),
     ...AVES.flatMap((a) => [a.nombreComun, a.uicn, a.descripcion, a.imagen.textoAlternativo]),
-    ...ETAPAS_CICLO_AGUA.flatMap((e) => [
-      e.proceso,
-      e.titulo,
-      e.queOcurre,
-      e.enElBiobio,
-      e.imagen.textoAlternativo,
-    ]),
-    ...FUENTES_CICLO_AGUA.map((f) => f.titulo),
+    ...GUIAS_ESTACION.flatMap(textosDeGuia),
     ...[...PUNTOS_MAPA, ...SERVICIOS_MAPA].flatMap((p) => [p.nombre, p.descripcion, ...p.datos]),
     ...FESTIVIDADES_MAPA.flatMap((f) => [f.nombre, f.mes]),
     ...CATEGORIAS_GUIA,

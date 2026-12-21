@@ -1,6 +1,7 @@
 import aves from './aves.json';
 import cicloAgua from './cicloAgua.json';
 import destino from './destino.json';
+import guias from './guias.json';
 import interfaz from './interfaz.json';
 import preguntas from './preguntas.json';
 import recorrido from './recorrido.json';
@@ -13,6 +14,7 @@ const ingles: Readonly<Record<string, string>> = {
   ...aves,
   ...cicloAgua,
   ...destino,
+  ...guias,
   ...preguntas,
   ...recorrido,
   ...interfaz,
@@ -52,6 +54,10 @@ const cantidades: Readonly<Record<string, string>> = {
   'Pregunta # de #': 'Question # of #',
   'Estación #': 'Station #',
   'Etapa #': 'Stage #',
+  'Paso #': 'Step #',
+  'Hito #': 'Milestone #',
+  'Paso # de #': 'Step # of #',
+  'Hito # de #': 'Milestone # of #',
   'Etapa # de #': 'Stage # of #',
   'ESTACIÓN #': 'STATION #',
   'Atractivo #': 'Attraction #',

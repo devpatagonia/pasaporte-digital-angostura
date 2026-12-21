@@ -1,0 +1,51 @@
+{
+  "FLORA-01": {
+    "familia": "Nothofagaceae",
+    "uicn": "Preocupación menor (LC)",
+    "wikipedia": "https://es.wikipedia.org/wiki/Nothofagus_obliqua",
+    "imagen": "Nothofagus obliqua (8645995778).jpg",
+    "extracto": "El roble, también conocido como hualle, pellín, roble de Neuquén, roble pellín o coyán; es un árbol caducifolio que habita los bosques templados de Chile y la Argentina. Crece desde los 33 a 43° latitud Sur, en Chile desde la Región de Valparaíso a la Región de Los Lagos, y en la Argentina en la franja occidental de la Provincia de Neuquén."
+  },
+  "FLORA-02": {
+    "familia": "Nothofagaceae",
+    "uicn": "Preocupación menor (LC)",
+    "wikipedia": "https://es.wikipedia.org/wiki/Nothofagus_alpina",
+    "imagen": "Nothofagus alpina, Raulí by Pato Novoa.jpg",
+    "extracto": "El raulí, también llamado ruili o roblí, es una especie arbórea de los bosques subantárticos de Chile y Argentina, con importancia ecológica y económica."
+  },
+  "FLORA-03": {
+    "familia": "Nothofagaceae",
+    "uicn": "Preocupación menor (LC)",
+    "wikipedia": "https://es.wikipedia.org/wiki/Nothofagus_dombeyi",
+    "imagen": "Nothofagus dombeyi.jpg",
+    "extracto": "El coihue, coigüe o roble, es un árbol perenne que crece en el centro y sur de Chile y en el sudoeste de Argentina. En Chile se lo encuentra entre las regiones de O'Higgins y Aysén, desde los 35 a 44° latitud sur, y desde el nivel del mar hasta 1600 m s. n. m. de altitud en los Andes. En Argentina se lo encuentra en cercanías a la cordillera de los Andes, al sur del paralelo 38° S; administrativamente en las provincias de Neuquén, Río Negro, y en el noroeste de Chubut."
+  },
+  "FLORA-04": {
+    "familia": "Cupressaceae",
+    "uicn": "Casi amenazada (NT)",
+    "wikipedia": "https://es.wikipedia.org/wiki/Austrocedrus_chilensis",
+    "imagen": "Austrocedrus chilensis Maule River.jpg",
+    "extracto": "Austrocedrus chilensis, el len o ciprés de la Cordillera, es la única especie del género de plantas Austrocedrus, el cual pertenece a la familia de las cupresáceas."
+  },
+  "FLORA-05": {
+    "familia": "Cunoniaceae",
+    "uicn": "En peligro (EN)",
+    "wikipedia": "https://en.wikipedia.org/wiki/Eucryphia_glutinosa",
+    "imagen": "Eucryphia glutinosa2.jpg",
+    "extracto": null
+  },
+  "FLORA-06": {
+    "familia": "Myrtaceae",
+    "uicn": null,
+    "wikipedia": "https://es.wikipedia.org/wiki/Myrceugenia_exsucca",
+    "imagen": "Myrceugenia exsucca 3c.JPG",
+    "extracto": "Myrceugenia exsucca es un árbol pequeño siempreverde del género Myrceugenia, endémica de Chile y Argentina; en Chile se le puede encontrar desde el Aconcagua hasta Chiloé continental."
+  },
+  "FLORA-07": {
+    "familia": "Salicaceae",
+    "uicn": "Preocupación menor (LC)",
+    "wikipedia": "https://es.wikipedia.org/wiki/Azara_petiolaris",
+    "imagen": "Azara petiolaris 1.jpg",
+    "extracto": "Azara petiolaris, es un árbol siempreverde perteneciente a la familia Salicaceae. esta especie es endémica de Chile y se puede ubicar desde la Región de Coquimbo hasta la Región del Biobío."
+  }
+}

@@ -2,7 +2,7 @@
 // respuestas. Junta lo que ya trae la app (contenido_real.json, plano oficial, guia de servicios), asi que no se
 // escribe nada nuevo del Centro: si un dato no esta aqui, el asistente debe decir que no lo sabe.
 // Uso: npm run asistente:base   (despues de cambiar el contenido, el plano o la guia)
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +26,12 @@ function cargarModuloTs(ruta) {
 const contenido = JSON.parse(readFileSync(resolve(raiz, 'contenido/contenido_real.json'), 'utf8'));
 const mapa = cargarModuloTs('movil/src/dominio/puntosMapa.ts');
 const guia = cargarModuloTs('movil/src/dominio/guiaServicios.ts');
-const ciclo = cargarModuloTs('movil/src/dominio/guiaCicloAgua.ts');
+// Guías de estación: cada archivo de dominio/guias/ (menos el registro) es una guía de datos puros.
+const guiasEstacion = readdirSync(resolve(raiz, 'movil/src/dominio/guias'))
+  .filter((f) => f.endsWith('.ts') && f !== 'todas.ts')
+  .sort()
+  .map((f) => Object.values(cargarModuloTs(`movil/src/dominio/guias/${f}`))[0]);
+guiasEstacion.sort((a, b) => a.estacion.localeCompare(b.estacion) || a.id.localeCompare(b.id));
 
 const lineas = [];
 const L = (texto = '') => lineas.push(texto);
@@ -160,7 +165,7 @@ L(
   '- Colección: las especies de flora y fauna descubiertas al visitar las estaciones, con filtro Flora o Fauna. Las no descubiertas aparecen como «Por descubrir» e indican qué estación visitar. Tocar una descubierta abre su ficha.',
 );
 L(
-  '- El botón «Guía de aves del embalse», en la Colección, abre las 100 aves del embalse Angostura con buscador, filtro por grupo y ficha con foto.',
+  '- El botón «Guía de aves del embalse», en la estación 3 «Fauna local», abre las 100 aves del embalse Angostura con buscador, filtro por grupo y ficha con foto.',
 );
 L();
 L('### Tu avatar: guardar y recuperar el pasaporte');
@@ -291,18 +296,33 @@ for (const e of guia.GUIA_SERVICIOS) {
 }
 L();
 
-L('## Guía del ciclo del agua (estación 1)');
+L('## Guías de consulta de las estaciones');
 L();
 L(
-  'En la estación 1, «Ciclo de la vida», el botón «Guía del ciclo del agua» abre las 8 etapas del viaje del agua por la cuenca del Biobío, en orden. Cada etapa tiene una ficha con foto, «Qué ocurre», «En el Biobío», sus fuentes y el botón para pasar a la siguiente; desde la última se vuelve al inicio del ciclo. Es de consulta: no da sellos ni cuenta para el pasaporte.',
+  'Cada estación tiene, bajo su texto, uno o más botones que abren una guía de consulta propia de esa estación: la lista de sus entradas con foto, y una ficha por entrada con su texto, sus datos, la foto con su autor y licencia, y las fuentes tocables. Son de consulta: no dan sellos ni cuentan para el pasaporte y funcionan sin conexión. Estas son las guías de cada estación (además de la Guía de aves del embalse en la estación 3 y la Guía de servicios en la estación 7).',
 );
-for (const e of ciclo.ETAPAS_CICLO_AGUA) {
-  L(`### Etapa ${e.orden}: ${e.proceso} — ${e.titulo}`);
-  L(`- Qué ocurre: ${e.queOcurre}`);
-  L(`- En el Biobío: ${e.enElBiobio}`);
-}
-L(`Fuentes: ${ciclo.FUENTES_CICLO_AGUA.map((f) => f.titulo).join('; ')}.`);
 L();
+for (const g of guiasEstacion) {
+  const numero = Number(g.estacion.slice(-2));
+  L(`### ${g.boton} (estación ${numero})`);
+  L(g.introduccion);
+  for (const grupo of g.grupos) {
+    L(`#### ${grupo.nombre}`);
+    if (grupo.descripcion) L(grupo.descripcion);
+    const entradas = g.entradas.filter((e) => e.grupo === grupo.id);
+    entradas.forEach((e, i) => {
+      const prefijo = grupo.secuencial ? `Etapa ${i + 1}: ` : '';
+      L(`- ${prefijo}${e.titulo}${e.subtitulo ? ` — ${e.subtitulo}` : ''}`);
+      for (const sec of e.secciones) L(`  - ${sec.titulo}: ${sec.texto}`);
+      if (e.datos?.length)
+        L(`  - Datos: ${e.datos.map((d) => `${d.etiqueta}: ${d.valor}`).join('; ')}`);
+      if (e.etiquetas?.length) L(`  - Etiquetas: ${e.etiquetas.join(', ')}`);
+    });
+    if (grupo.cierre) L(grupo.cierre);
+  }
+  L(`Fuentes: ${g.fuentes.map((f) => f.titulo).join('; ')}.`);
+  L();
+}
 
 L('## Aves del embalse Angostura');
 L();

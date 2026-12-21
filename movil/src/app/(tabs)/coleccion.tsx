@@ -101,7 +101,6 @@ export default function Coleccion() {
       porGrupo={porGrupo}
       onEscanear={() => router.push('/escanear')}
       onAbrirEspecie={(id) => router.push(`/especie/${id}`)}
-      onAbrirGuiaAves={() => router.push('/guia-aves')}
     />
   );
 }

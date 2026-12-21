@@ -1,0 +1,51 @@
+{
+  "FAUNA-01": {
+    "familia": "Felidae",
+    "uicn": "Preocupación menor (LC)",
+    "wikipedia": "https://es.wikipedia.org/wiki/Puma_concolor",
+    "imagen": "Puma - 49044464307.jpg",
+    "extracto": "El puma, león de montaña o león americano es un mamífero carnívoro de la familia Felidae nativo de América. Este felino vive en más lugares que cualquier otro mamífero silvestre terrestre del continente, ya que su área de distribución se extiende desde el Yukón, en Canadá, hasta el sur de la cordillera de los Andes y la Patagonia en América del Sur. Con esta amplia distribución geográfica, el puma tiene decenas de nombres y es mencionado con diversas referencias en la mitología de los pueblos aborígenes de América y también en la cultura contemporánea. Además, el puma es territorial y tiene una baja densidad de población."
+  },
+  "FAUNA-02": {
+    "familia": "Mephitidae",
+    "uicn": "Preocupación menor (LC)",
+    "wikipedia": "https://es.wikipedia.org/wiki/Conepatus_chinga",
+    "imagen": "Chingue (Conepatus chinga) Inao Vásquez 001.jpg",
+    "extracto": "El chingue, chingüe, yaguané, zorrillo o zorrino, es una especie de mofeta suramericana. Habita en Argentina, Bolivia, Brasil, Chile, Paraguay, Perú y Uruguay."
+  },
+  "FAUNA-03": {
+    "familia": "Cervidae",
+    "uicn": "Casi amenazada (NT)",
+    "wikipedia": "https://es.wikipedia.org/wiki/Pudu_puda",
+    "imagen": "Pudupuda hem 8 FdoVidal Villarr 08Abr06-PhotoJimenez.JPG",
+    "extracto": "El pudú del sur, llamado simplemente pudú o también venadito, es un cérvido endémico de los bosques de Chile y Argentina."
+  },
+  "FAUNA-04": {
+    "familia": "Liolaemidae",
+    "uicn": "Preocupación menor (LC)",
+    "wikipedia": "https://es.wikipedia.org/wiki/Liolaemus_tenuis",
+    "imagen": "Liolaemus Tenuis.jpg",
+    "extracto": "La lagartija esbelta o tenue corresponde a un pequeño lagarto perteneciente a la familia Liolaemidae, de amplia distribución en Chile."
+  },
+  "FAUNA-05": {
+    "familia": "Colubridae",
+    "uicn": "Preocupación menor (LC)",
+    "wikipedia": "https://es.wikipedia.org/wiki/Philodryas_chamissonis",
+    "imagen": "Culebra de cola larga.jpg",
+    "extracto": "La culebra de cola larga es una especie de serpiente venenosa de la familia Dipsadidae. Su nombre hace honor al naturalista y poeta Adelbert von Chamisso. Es la serpiente más grande de Chile"
+  },
+  "FAUNA-06": {
+    "familia": "Colubridae",
+    "uicn": "Casi amenazada (NT)",
+    "wikipedia": "https://es.wikipedia.org/wiki/Galvarinus_chilensis",
+    "imagen": "Galvarinus chilensis - Pablo Silva - 465263200.jpeg",
+    "extracto": "La culebra de cola corta es una especie de reptil de la familia Colubridae. Antes denominada Tachymenis chilensis, ha sido recientemente clasificada en el nuevo género Galvarinus por Trevine et al. (2022), separándola del género Tachymenis Wiegmann 1835."
+  },
+  "FAUNA-07": {
+    "familia": "Aeglidae",
+    "uicn": null,
+    "wikipedia": "https://es.wikipedia.org/wiki/Aegla",
+    "imagen": "Aegla.JPG",
+    "extracto": "Los cangrejos tanque, cangrejos pancora, cangrejos de agua dulce, falsos cangrejos o cucarachas de río (Aegla) son un conjunto de especies que pertenecen al único género de crustáceos decápodos de la familia de los aéglidos que cuenta con especies vivientes, ya que los restantes sólo se conocen por sus restos fósiles cretácicos. Habitan en ambientes de agua dulce del centro y sur de América del Sur."
+  }
+}

@@ -48,8 +48,8 @@ export type PropsVistaEstacion = {
   desafio: DesafioEnEstacion;
   /** Abre el desafío de la estación (por responder o para verlo de nuevo). */
   onAbrirDesafio: () => void;
-  /** Guía de consulta ligada a la estación (la 1.ª abre la Guía del ciclo del agua); sin ella no hay botón. */
-  guia?: { titulo: string; indicacion: string; onAbrir: () => void };
+  /** Guías de consulta ligadas a la estación (un botón por guía); sin guías no hay botones. */
+  guias?: readonly { id: string; titulo: string; indicacion: string; onAbrir: () => void }[];
   /** Avisos de esta apertura (null = ninguno). `sello` true → «¡Sello obtenido!»; `insignias` → una línea de texto por insignia, p. ej. «Nueva insignia: Explorador». Deben ser visibles con ícono + texto, rol alert/liveRegion polite. */
   aviso: AvisoEstacion | null;
   /** Descarta el aviso (botón ✕). */
@@ -136,7 +136,7 @@ export function VistaEstacion({
   onAbrirEspecie,
   desafio,
   onAbrirDesafio,
-  guia,
+  guias = [],
   aviso,
   onCerrarAviso,
   reducirMovimiento,
@@ -224,16 +224,17 @@ export function VistaEstacion({
 
         <Texto>{texto}</Texto>
 
-        {guia ? (
+        {guias.map((guia) => (
           <Boton
-            testID="estacion-guia"
+            key={guia.id}
+            testID={`estacion-guia-${guia.id}`}
             titulo={guia.titulo}
             variante="secundario"
             icono="book"
             accessibilityHint={guia.indicacion}
             onPress={guia.onAbrir}
           />
-        ) : null}
+        ))}
 
         {especies.length > 0 ? (
           <View testID="estacion-especies" style={estilos.especies}>

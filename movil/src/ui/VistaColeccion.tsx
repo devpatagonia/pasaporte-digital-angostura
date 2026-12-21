@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { escalaTextoUnaColumna, espaciado } from '@/tema';
-import { Boton } from './Boton';
 import { Chip } from './Chip';
 import { EstadoVacio } from './EstadoVacio';
 import { Pantalla } from './Pantalla';
@@ -22,8 +21,6 @@ export type PropsVistaColeccion = {
   onEscanear: () => void;
   /** Abre la ficha de una especie descubierta (las por descubrir no son tocables). */
   onAbrirEspecie?: (idEspecie: number) => void;
-  /** Abre la Guía de aves del embalse (consulta, no se colecciona). Sin él no se muestra el botón. */
-  onAbrirGuiaAves?: () => void;
   testID?: string;
 };
 
@@ -61,7 +58,6 @@ export function VistaColeccion({
   porGrupo,
   onEscanear,
   onAbrirEspecie,
-  onAbrirGuiaAves,
   testID,
 }: PropsVistaColeccion) {
   const [filtro, setFiltro] = useState<FiltroVista>('todas');
@@ -77,17 +73,6 @@ export function VistaColeccion({
           {`${conteo.descubiertas} de ${conteo.total} especies descubiertas`}
         </Texto>
       </View>
-
-      {onAbrirGuiaAves ? (
-        <Boton
-          testID="coleccion-guia-aves"
-          titulo="Guía de aves del embalse"
-          variante="secundario"
-          icono="book"
-          accessibilityHint="Abre la guía con las 100 aves del embalse Angostura, con foto y ficha"
-          onPress={onAbrirGuiaAves}
-        />
-      ) : null}
 
       {conteo.descubiertas === 0 ? (
         <EstadoVacio

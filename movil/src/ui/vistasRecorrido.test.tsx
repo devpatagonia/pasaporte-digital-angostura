@@ -485,15 +485,19 @@ function montarEstacion(cambios: Partial<Parameters<typeof VistaEstacion>[0]> = 
 }
 
 describe('VistaEstacion', () => {
-  it('muestra el botón de la guía de la estación solo si la estación tiene una', async () => {
+  it('muestra un botón por cada guía de la estación y ninguno si no tiene', async () => {
     const onAbrir = jest.fn();
     await montarEstacion({
-      guia: { titulo: 'Guía del ciclo del agua', indicacion: 'Abre la guía', onAbrir },
+      guias: [
+        { id: 'agua', titulo: 'Guía del ciclo del agua', indicacion: 'Abre la guía', onAbrir },
+        { id: 'aves', titulo: 'Guía de aves del embalse', indicacion: 'Abre las aves', onAbrir },
+      ],
     }).vista;
-    await fireEvent.press(screen.getByTestId('estacion-guia'));
-    expect(onAbrir).toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('estacion-guia-agua'));
+    expect(onAbrir).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('estacion-guia-aves')).toBeTruthy();
     await montarEstacion().vista;
-    expect(screen.queryByTestId('estacion-guia')).toBeNull();
+    expect(screen.queryByTestId('estacion-guia-agua')).toBeNull();
   });
 
   it('encabezado: «ESTACIÓN 03», nombre como encabezado, tema y estado con ícono + texto', async () => {

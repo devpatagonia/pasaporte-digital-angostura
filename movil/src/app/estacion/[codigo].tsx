@@ -12,7 +12,7 @@ import {
   normalizarEtiquetaSerieRnf02,
 } from '@/estado/medicionRnf02';
 import { espaciado } from '@/tema';
-import { ESTACION_GUIA_CICLO } from '@/dominio/guiaCicloAgua';
+import { guiasDeEstacion } from '@/dominio/guias/todas';
 import {
   Cargando,
   MensajeError,
@@ -163,21 +163,52 @@ export default function Estacion() {
       onAbrirEspecie={(id) => router.push(`/especie/${id}`)}
       desafio={desafio}
       onAbrirDesafio={() => router.push(`/desafio/${detalle.codigo}`)}
-      guia={
-        detalle.codigo === ESTACION_GUIA_CICLO
-          ? {
-              titulo: 'Guía del ciclo del agua',
-              indicacion: 'Abre las 8 etapas del viaje del agua por la cuenca del Biobío',
-              onAbrir: () => router.push('/guia-ciclo-agua'),
-            }
-          : undefined
-      }
+      guias={guiasDeLaEstacion(detalle.codigo, router)}
       aviso={carga.aviso}
       onCerrarAviso={descartarAviso}
       reducirMovimiento={reducirMovimiento}
       onAtras={volver}
     />
   );
+}
+
+type GuiaEnEstacion = { id: string; titulo: string; indicacion: string; onAbrir: () => void };
+
+/**
+ * Guías de consulta que se abren desde una estación: las propias (`dominio/guias/`) y las dos que ya existían, la de
+ * aves del embalse (estación 3, fauna local) y la de servicios (estación 7, destino turístico).
+ */
+function guiasDeLaEstacion(codigo: string, router: ReturnType<typeof useRouter>): GuiaEnEstacion[] {
+  const propias = guiasDeEstacion(codigo).map((g) => ({
+    id: g.id,
+    titulo: g.boton,
+    indicacion: g.indicacion,
+    onAbrir: () => router.push({ pathname: '/guia-estacion/[id]/index', params: { id: g.id } }),
+  }));
+  if (codigo === 'EST-03') {
+    return [
+      {
+        id: 'aves',
+        titulo: 'Guía de aves del embalse',
+        indicacion: 'Abre la guía con las 100 aves del embalse Angostura, con foto y ficha',
+        onAbrir: () => router.push('/guia-aves'),
+      },
+      ...propias,
+    ];
+  }
+  if (codigo === 'EST-07') {
+    return [
+      ...propias,
+      {
+        id: 'servicios',
+        titulo: 'Guía de servicios',
+        indicacion:
+          'Abre la lista de alojamientos, restaurantes, guías y transporte con su teléfono',
+        onAbrir: () => router.push('/guia-servicios'),
+      },
+    ];
+  }
+  return propias;
 }
 
 const estilos = StyleSheet.create({

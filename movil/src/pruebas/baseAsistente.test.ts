@@ -28,7 +28,7 @@ describe('base de conocimiento del asistente', () => {
     'Ver mi diploma',
     'Guía de aves del embalse',
     'Guía de servicios',
-    'Guía del ciclo del agua',
+    'Guías de consulta de las estaciones',
     'Enviar ahora',
     'Borrar mis datos de este teléfono',
     'Crear mi avatar',
