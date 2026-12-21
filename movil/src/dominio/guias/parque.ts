@@ -42,6 +42,7 @@ export const GUIA_PARQUE: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Sala de un centro de interpretación con vitrinas y visitantes',
       fuentes: ['centro'],
     },
     {
@@ -62,6 +63,7 @@ export const GUIA_PARQUE: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Embalse Pangue en el Alto Biobío, visto desde lo alto entre cerros',
       fuentes: ['miradorc'],
     },
     {
@@ -83,6 +85,7 @@ export const GUIA_PARQUE: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Pasarela de madera a la entrada de un sendero en el bosque',
       fuentes: ['huequecura'],
     },
     {
@@ -127,6 +130,7 @@ export const GUIA_PARQUE: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Vivero con hileras de árboles jóvenes',
       fuentes: ['arboretum'],
     },
     {
@@ -192,6 +196,7 @@ export const GUIA_PARQUE: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Laguna Santa Rosa y cerros rocosos con araucarias en Altos de Pemehue',
       fuentes: ['sietepicos'],
     },
     {

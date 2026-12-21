@@ -56,7 +56,7 @@
  ],
  "entradas": [
   {
-   "codigo": "HIDRO-01",
+   "codigo": "HIDRO-01", "alt": "Embalse Ralco, aguas arriba en el mismo río Biobío, rodeado de cerros con bosque", "foto": {"commons": "Embalse Ralco.JPG"},
    "grupo": "energia",
    "titulo": "El embalse",
    "subtitulo": "El agua se guarda detrás de la presa",
@@ -278,7 +278,7 @@
    ]
   },
   {
-   "codigo": "HIDRO-10",
+   "codigo": "HIDRO-10", "alt": "Presa de la Central Ralco, en el Alto Biobío, con agua saliendo por su vertedero", "foto": {"commons": "Enel-Generacion-Central-Ralco.jpg"},
    "grupo": "obra",
    "titulo": "La inauguración",
    "subtitulo": "2014",

@@ -153,6 +153,9 @@
   "FLORA-07": {
     "commons": "Azara petiolaris 1.jpg"
   },
+  "HIDRO-01": {
+    "commons": "Embalse Ralco.JPG"
+  },
   "HIDRO-02": {
     "commons": "Turbine Runner, Francis Type.JPG"
   },
@@ -177,14 +180,29 @@
   "HIDRO-09": {
     "commons": "Construcción Presa Angostura - panoramio (2).jpg"
   },
+  "HIDRO-10": {
+    "commons": "Enel-Generacion-Central-Ralco.jpg"
+  },
   "HIDRO-11": {
     "commons": "Quilaco - Av. Arturo Prat (1).jpg"
   },
   "HIDRO-12": {
     "commons": "Tropelhueno.jpg"
   },
+  "PARQUE-01": {
+    "commons": "Dentro centro interpretacion todas las aguas del mundo.jpg"
+  },
+  "PARQUE-02": {
+    "commons": "Central pangue alto bio-bio.jpg"
+  },
+  "PARQUE-03": {
+    "commons": "Entrada Senderos 2.jpg"
+  },
   "PARQUE-04": {
     "commons": "Tropelhueno.jpg"
+  },
+  "PARQUE-05": {
+    "commons": "Mexico City- Viveros de Coyoacan- native oak tree seedlings.jpg"
   },
   "PARQUE-06": {
     "credito": {
@@ -195,6 +213,9 @@
   },
   "PARQUE-07": {
     "commons": "Quilaco - Puente sobre río Biobío.jpg"
+  },
+  "PARQUE-08": {
+    "commons": "Laguna Santa Rosa altos de pemehue.jpg"
   },
   "PARQUE-09": {
     "commons": "Las Canteras. - panoramio (2).jpg"
@@ -207,6 +228,9 @@
   },
   "QUILACO-03": {
     "commons": "Quilaco - Plaza de armas de Quilaco (1).jpg"
+  },
+  "QUILACO-04": {
+    "commons": "Canal en Hijuelas 20231005 01.jpg"
   },
   "QUILACO-05": {
     "commons": "Quilaco - Escudo.jpg"

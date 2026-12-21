@@ -323,5 +323,45 @@
     "origen": "Gmagno / Wikimedia Commons",
     "licencia": "CC BY-SA 3.0",
     "pagina": "https://commons.wikimedia.org/wiki/File:Kultrun_MNHN.jpg"
+  },
+  "HIDRO-01": {
+    "origen": "Albinfo / Wikimedia Commons",
+    "licencia": "CC0",
+    "pagina": "https://commons.wikimedia.org/wiki/File:Embalse_Ralco.JPG"
+  },
+  "HIDRO-10": {
+    "origen": "Ignaciomorgan / Wikimedia Commons",
+    "licencia": "CC BY-SA 4.0",
+    "pagina": "https://commons.wikimedia.org/wiki/File:Enel-Generacion-Central-Ralco.jpg"
+  },
+  "PARQUE-01": {
+    "origen": "Charlie danvers / Wikimedia Commons",
+    "licencia": "CC BY-SA 4.0",
+    "pagina": "https://commons.wikimedia.org/wiki/File:Dentro_centro_interpretacion_todas_las_aguas_del_mundo.jpg"
+  },
+  "PARQUE-02": {
+    "origen": "Christianfotografo / Wikimedia Commons",
+    "licencia": "CC BY-SA 4.0",
+    "pagina": "https://commons.wikimedia.org/wiki/File:Central_pangue_alto_bio-bio.jpg"
+  },
+  "PARQUE-03": {
+    "origen": "Rodolfo Ditzel Lacoa / Wikimedia Commons",
+    "licencia": "CC BY-SA 4.0",
+    "pagina": "https://commons.wikimedia.org/wiki/File:Entrada_Senderos_2.jpg"
+  },
+  "PARQUE-05": {
+    "origen": "Thayne Tuason / Wikimedia Commons",
+    "licencia": "CC BY 4.0",
+    "pagina": "https://commons.wikimedia.org/wiki/File:Mexico_City-_Viveros_de_Coyoacan-_native_oak_tree_seedlings.jpg"
+  },
+  "PARQUE-08": {
+    "origen": "Pazuag / Wikimedia Commons",
+    "licencia": "CC BY-SA 4.0",
+    "pagina": "https://commons.wikimedia.org/wiki/File:Laguna_Santa_Rosa_altos_de_pemehue.jpg"
+  },
+  "QUILACO-04": {
+    "origen": "Carlos Figueroa Rojas / Wikimedia Commons",
+    "licencia": "CC BY-SA 4.0",
+    "pagina": "https://commons.wikimedia.org/wiki/File:Canal_en_Hijuelas_20231005_01.jpg"
   }
 }

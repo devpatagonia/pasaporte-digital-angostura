@@ -35,7 +35,7 @@
     {"titulo": "Qué ocurrió", "texto": "El 13 de diciembre de 1760 el misionero franciscano Fray Juan Matud creó una casa misional que llamó «Purísima Concepción de Quilaco». Las tierras eran dirigidas entonces por el lonco Mallacán."},
     {"titulo": "Antecedentes", "texto": "Los misioneros del Colegio de San Ildefonso de Chillán entraron al territorio pehuenche después de que, en 1756, los loncos acordaran su ingreso con el gobernador en el Parlamento General del Salto de la Laja. Alrededor de la misión empezó a formarse el pueblo.", "destacada": true}],
    "alt": "Plaza de armas de Quilaco, con árboles y un sendero", "fuentes": ["wpq", "pmc"]},
-  {"codigo": "QUILACO-04", "grupo": "historia", "titulo": "El canal y el poblamiento", "subtitulo": "Cómo creció la comuna", "icono": "trail-sign-outline",
+  {"codigo": "QUILACO-04", "alt": "Canal de regadío entre cerros en el campo chileno", "foto": {"commons": "Canal en Hijuelas 20231005 01.jpg"}, "grupo": "historia", "titulo": "El canal y el poblamiento", "subtitulo": "Cómo creció la comuna", "icono": "trail-sign-outline",
    "secciones": [
     {"titulo": "Qué ocurrió", "texto": "El poblamiento de Quilaco y de sus localidades se completó con el tiempo por varios caminos: los «enganches» que buscaban trabajadores agrícolas, la construcción del Canal Biobío Sur, los proyectos de la Caja de Colonización, la Reforma Agraria y la parcelación de algunos fundos."},
     {"titulo": "El Canal Biobío Sur", "texto": "Según el Plan Municipal de Cultura, se construyó sin maquinaria, solo con fuerza humana y animal, y lleva agua desde las comunas cordilleranas del Biobío hasta La Araucanía.", "destacada": true}],

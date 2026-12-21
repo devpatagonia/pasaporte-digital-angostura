@@ -114,6 +114,7 @@ export const GUIA_QUILACO: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo: 'Canal de regadío entre cerros en el campo chileno',
       fuentes: ['wpq', 'pmc'],
     },
     {

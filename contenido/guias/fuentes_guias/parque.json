@@ -68,7 +68,7 @@
  ],
  "entradas": [
   {
-   "codigo": "PARQUE-01",
+   "codigo": "PARQUE-01", "alt": "Sala de un centro de interpretación con vitrinas y visitantes", "foto": {"commons": "Dentro centro interpretacion todas las aguas del mundo.jpg"},
    "grupo": "parque",
    "titulo": "Centro de Visitantes",
    "subtitulo": "Donde empieza la visita",
@@ -89,7 +89,7 @@
    ]
   },
   {
-   "codigo": "PARQUE-02",
+   "codigo": "PARQUE-02", "alt": "Embalse Pangue en el Alto Biobío, visto desde lo alto entre cerros", "foto": {"commons": "Central pangue alto bio-bio.jpg"},
    "grupo": "parque",
    "titulo": "Mirador Central Angostura",
    "subtitulo": "La primera vista del embalse",
@@ -110,7 +110,7 @@
    ]
   },
   {
-   "codigo": "PARQUE-03",
+   "codigo": "PARQUE-03", "alt": "Pasarela de madera a la entrada de un sendero en el bosque", "foto": {"commons": "Entrada Senderos 2.jpg"},
    "grupo": "parque",
    "titulo": "Sendero y Mirador Huequecura",
    "subtitulo": "400 metros con señalética",
@@ -152,7 +152,7 @@
    ]
   },
   {
-   "codigo": "PARQUE-05",
+   "codigo": "PARQUE-05", "alt": "Vivero con hileras de árboles jóvenes", "foto": {"commons": "Mexico City- Viveros de Coyoacan- native oak tree seedlings.jpg"},
    "grupo": "parque",
    "titulo": "Arboretum",
    "subtitulo": "Un centro botánico de árboles nativos",
@@ -219,7 +219,7 @@
    ]
   },
   {
-   "codigo": "PARQUE-08",
+   "codigo": "PARQUE-08", "alt": "Laguna Santa Rosa y cerros rocosos con araucarias en Altos de Pemehue", "foto": {"commons": "Laguna Santa Rosa altos de pemehue.jpg"},
    "grupo": "cerca",
    "titulo": "Cordillera Siete Picos",
    "subtitulo": "Trikauco",

@@ -120,6 +120,10 @@ export const CREDITOS_GUIAS: Readonly<Record<string, { origen: string; licencia:
     origen: 'Stan Shebs / Wikimedia Commons',
     licencia: 'CC BY-SA 3.0',
   },
+  'HIDRO-01': {
+    origen: 'Albinfo / Wikimedia Commons',
+    licencia: 'CC0',
+  },
   'HIDRO-02': {
     origen: 'Wasrts / Wikimedia Commons',
     licencia: 'CC BY-SA 3.0',
@@ -152,6 +156,10 @@ export const CREDITOS_GUIAS: Readonly<Record<string, { origen: string; licencia:
     origen: 'Marcelo A Contreras (Panoramio) / Wikimedia Commons',
     licencia: 'CC BY-SA 3.0',
   },
+  'HIDRO-10': {
+    origen: 'Ignaciomorgan / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
   'HIDRO-11': {
     origen: 'LuisCG11 / Wikimedia Commons',
     licencia: 'CC BY-SA 4.0',
@@ -160,9 +168,25 @@ export const CREDITOS_GUIAS: Readonly<Record<string, { origen: string; licencia:
     origen: 'Bastet&Anubis / Wikimedia Commons',
     licencia: 'CC BY-SA 4.0',
   },
+  'PARQUE-01': {
+    origen: 'Charlie danvers / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
+  'PARQUE-02': {
+    origen: 'Christianfotografo / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
+  'PARQUE-03': {
+    origen: 'Rodolfo Ditzel Lacoa / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
   'PARQUE-04': {
     origen: 'Bastet&Anubis / Wikimedia Commons',
     licencia: 'CC BY-SA 4.0',
+  },
+  'PARQUE-05': {
+    origen: 'Thayne Tuason / Wikimedia Commons',
+    licencia: 'CC BY 4.0',
   },
   'PARQUE-06': {
     origen: 'Jason Quinn / Wikimedia Commons',
@@ -170,6 +194,10 @@ export const CREDITOS_GUIAS: Readonly<Record<string, { origen: string; licencia:
   },
   'PARQUE-07': {
     origen: 'LuisCG11 / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
+  'PARQUE-08': {
+    origen: 'Pazuag / Wikimedia Commons',
     licencia: 'CC BY-SA 4.0',
   },
   'PARQUE-09': {
@@ -186,6 +214,10 @@ export const CREDITOS_GUIAS: Readonly<Record<string, { origen: string; licencia:
   },
   'QUILACO-03': {
     origen: 'LuisCG11 / Wikimedia Commons',
+    licencia: 'CC BY-SA 4.0',
+  },
+  'QUILACO-04': {
+    origen: 'Carlos Figueroa Rojas / Wikimedia Commons',
     licencia: 'CC BY-SA 4.0',
   },
   'QUILACO-05': {

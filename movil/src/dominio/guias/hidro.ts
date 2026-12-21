@@ -51,6 +51,8 @@ export const GUIA_HIDRO: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo:
+        'Embalse Ralco, aguas arriba en el mismo río Biobío, rodeado de cerros con bosque',
       fuentes: ['dinamo', 'mch'],
     },
     {
@@ -249,6 +251,8 @@ export const GUIA_HIDRO: GuiaEstacion = {
           destacada: true,
         },
       ],
+      textoAlternativo:
+        'Presa de la Central Ralco, en el Alto Biobío, con agua saliendo por su vertedero',
       fuentes: ['dinamo', 'mch'],
     },
     {
