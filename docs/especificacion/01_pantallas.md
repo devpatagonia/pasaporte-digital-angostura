@@ -195,6 +195,11 @@ src/app/
 ### Estación (HU05, CU-06)
 
 - Número y nombre, tema, imagen (si hay), texto, fuente al pie («Fuente: …»).
+- Encabezado con **foto del tema** en lugar de la ilustración (21/12/2026; prop `fondo` de `VistaEstacion` →
+  `foto` de `EncabezadoIlustrado`, datos en `src/datos/fondosEstacion.ts`): EST-01 lago con nubes, EST-02 bosque de
+  robles, EST-03 pudú, EST-04 turbina Francis, EST-05 el Biobío en Loncopangue, EST-06 letrero de la Capital de la Miel,
+  EST-07 playa de un camping cerca de Quilaco, EST-08 la presa Angostura en montaje. Misma banda y proporción que el
+  dibujo (cede con la letra grande), sin texto encima y con «Imagen: autor · licencia» debajo.
 - Especies de la estación (tarjetas) → se agregan a la colección al visitar (RN06); tocar abre la ficha
   (`/especie/<id_especie>`; botón con la etiqueta «nombre, científico» y la indicación «Abre la ficha»). Al volver,
   la estación se relee y se ve igual (los avisos ya cerrados no vuelven).
@@ -318,6 +323,8 @@ src/app/
 - Guías propias (`src/dominio/guias/`): EST-01 `agua` (ciclo del agua y especies del agua), EST-02 `flora`, EST-03 `fauna`,
   EST-04 `hidro`, EST-05 `quilaco`, EST-06 `santabarbara`, EST-07 `parque`. Además, en EST-03 se abre la Guía de aves del
   embalse (antes en la Colección; `/guia-aves`) y en EST-07 la Guía de servicios (`/guia-servicios`).
+- El botón de cada guía propia abre su lista en `/guia-estacion/[id]`. Si se abre una ficha directamente
+  sin historial, «Volver» lleva a esa misma lista. Agregar `/index` haría que el enrutador lo leyera como código de ficha.
 - Lista: título, introducción y los grupos de la guía. Un grupo puede ser una **secuencia** (`secuencial`: filas con número,
   «Etapa N», «Paso N» o «Hito N» según su `unidad`; con `ciclo` la última vuelve a la primera y `cierre` es la frase final)
   o una colección sin orden. Cada fila (≥ 44 pt) lleva miniatura si hay foto, ícono, título y subtítulo. Al final, la nota

@@ -303,6 +303,14 @@ fotos de la turbina, el generador y las líneas de transmisión (estación 4) so
 | `movil/assets/guias/SB-06.jpg` (56.605 bytes) | Cuidro. https://commons.wikimedia.org/wiki/File:Santa_B%C3%A1rbara_VIII_Regi%C3%B3n.jpg | 21/12/2026 | CC BY-SA 4.0 |
 | `movil/assets/guias/SB-09.jpg` (141.718 bytes) | LuisCG11. https://commons.wikimedia.org/wiki/File:Santa_B%C3%A1rbara_-_Santuario_Santa_B%C3%A1rbara.jpg | 21/12/2026 | CC BY-SA 4.0 |
 
+**Foto del encabezado de cada estación (21/12/2026).** Siete reutilizan fotos de las guías (EST-01 `CICLO-08`, EST-02
+`CICLO-07`, EST-03 `FAUNA-03`, EST-04 `HIDRO-02`, EST-05 `QUILACO-08`, EST-06 `SB-06`, EST-08 `HIDRO-09`; créditos en la
+tabla de arriba). La de EST-07 es nueva:
+
+| Archivo | Autor y página | Fecha | Licencia |
+|---|---|---|---|
+| `movil/assets/estaciones/EST-07.jpg` (159.052 bytes) | Bastet&Anubis, https://commons.wikimedia.org/wiki/File:Tropelhueno.jpg (camping Tropelhueno, cerca de Quilaco) | 21/12/2026 | CC BY-SA 4.0 |
+
 **Cómo se generan.** `contenido/guias/`: `fuentes_guias/<id>.json` (texto en español) → `preparar.py` (Wikidata, Wikipedia,
 Commons) → `componer.py` (escribe `movil/src/dominio/guias/<id>.ts`) → `descargar_fotos.py` (fotos y créditos). Las
 traducciones salen con `faltantes.mjs` y `traducir.py` hacia `movil/src/idiomas/guias.json`.
