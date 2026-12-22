@@ -71,7 +71,7 @@ React ni de SQLite.
   especialista-datos implementa la sincronización idempotente.»
 - Al final de cada una: «Usa el revisor para revisar la etapa N.»
 
-## Estado actual (actualizado el 21-12-2026; rama `etapa-7-entrega`)
+## Estado actual (actualizado el 22-12-2026; rama `etapa-7-entrega`)
 
 Cada agente actualiza esta sección al terminar un trabajo (regla «Registro obligatorio» de `CLAUDE.md`).
 
@@ -79,6 +79,9 @@ Congelamiento de código y APK final v1.0.0: 20-12-2026. Presentación: lunes 21
 se hacen solo cuando exista el APK final y Gerald lo indique. El detalle de cada pantalla está en
 `01_pantallas.md`; el de los datos, en `02_datos_locales.md`, `03_contenido.md` y `05_api.md`.
 
+- **README del repositorio (22-12, Documentación).** `README.md` en la raíz: descripción, funciones, arquitectura,
+  versiones, instalación, pruebas, enlaces a `docs/` y créditos. Enlaces comprobados contra los archivos versionados.
+  Pendiente: decidir el push (en `main` se verá solo tras el merge).
 - **Entregables de la Nota 3 (21-12, Documentación).** En `docs/entrega/` se agregan:
   - `Manual_tecnico_instalacion.md`: requisitos, versiones, arquitectura, instalación, base de datos, app, despliegue y
     solución de errores.
